@@ -15,10 +15,11 @@
     // economy: pays Gold or cards each turn, or cuts a running cost; the eco and boss styles buy these before units
     economy: ['sot', 'workshop', 'farm', 'farmTutor', 'upkeepCut', 'fullUpkeepCut', 'interestMax', 'perTwoCivilians', 'popGoldPer', 'perCivilianStack',
       'harbor', 'titheEvery', 'mineTutor', 'handTutor', 'civilianTutor', 'scry', 'otherGold', 'civGold', 'playDraw', 'interestBonusPer', 'drawCutPer',
-      'fightWinGold', 'fightDeathGold', 'fightKillGold', 'killGold', 'winStealPer', 'openingFree', 'keepGold'],
+      'fightWinGold', 'fightDeathGold', 'fightKillGold', 'killGold', 'winStealPer', 'openingFree', 'keepGold',
+      'upkeepPerTwo', 'sotXp', 'structureCutPer', 'workerToken', 'handTutorTag', 'techCutPer'], // v0.152 (Q-341)
     // support: a field passive or token for the army already fielded; bought after units, and a subtype or race buff waits for a Stack it serves
     support: ['fortGuard', 'armyAttack', 'armyArmor', 'subtypeAttack', 'subtypeArmor', 'otherSubtypeAttack', 'otherFocus', 'raceAttack', 'token', 'endHeal',
-      'heroSlot', 'fortDmg', 'peekEffect', 'armsVolatile', 'armyUpkeepCut', 'witchShadow', 'leaderAttack', 'evilAttack'],
+      'heroSlot', 'fortDmg', 'peekEffect', 'armsVolatile', 'armyUpkeepCut', 'witchShadow', 'leaderAttack', 'evilAttack', 'craftAttack'],
     // dig: searches the deck (Swamp Hag Srah's Tarot search; she is a unit by type and digs while a Tarot Deck is in the deck)
     dig: ['tarotTutor'],
     // hold: waits in the Field of Play to be used before a fight (V.isHeld)

@@ -306,6 +306,10 @@
       if ((pl.captives || {})[id] > 0) c = Math.max(0, c - ((ffx(pl).captives || {}).discount || 1)); // v0.78 a Captive costs 1 less
       if (d.type === 'Technology' && perk(pl).techCut && pl.techTurn !== s.turn) c = Math.max(0, c - perk(pl).techCut); // v0.109 Tinkers' Consortium (Q-311): the first Technology card each turn
       if (d.type === 'Structure' && c > 0) c = Math.max(0, c - fullStacks(pl, 'structureDiscount').reduce((a, f) => a + V.STACK_BONUS[f.id].structureDiscount, 0)); // v0.68 Ironvault Assayer Max Stack (Q-223)
+      // v0.152 (Q-341) Woodworker: Structures cost 1 less for every 2 in a Woodworker Stack, never below 1.
+      if (d.type === 'Structure' && c > 1) { const cut = pl.field.reduce((a, f) => a + ((V.CARD_FX[f.id] || {}).structureCutPer ? Math.floor(f.n / V.CARD_FX[f.id].structureCutPer) : 0), 0); if (cut) c = Math.max(1, c - cut); }
+      // v0.152 (Q-341) Goblin Hewer: Technology cards cost 1 less for every 2 in a Hewer Stack, never below 1.
+      if (d.type === 'Technology' && c > 1) { const cut = pl.field.reduce((a, f) => a + ((V.CARD_FX[f.id] || {}).techCutPer ? Math.floor(f.n / V.CARD_FX[f.id].techCutPer) : 0), 0); if (cut) c = Math.max(1, c - cut); }
       // v0.99 Route passives (Kharad Stoneway, Lanternfall Road): Structures or Magic cost 1 less, never below 1.
       const rf = routeFx(s);
       if (rf.structureCostCut && d.type === 'Structure' && c > 0) c = Math.max(1, c - rf.structureCostCut);
@@ -444,6 +448,8 @@
           // v0.22 armament Technology (Tempered Blades, Tower Shields): per card in the Stack, per copy on the Field.
           built.forEach(f => { const fx = V.CARD_FX[f.id] || {};
             if (army && fx.subtypeAttack && u.subtype === fx.subtypeAttack[0] && u.id !== f.id) u.atk += fx.subtypeAttack[1] * n * f.n;
+            // v0.152 (Q-341) Elven Woodcrafter and Goblin Hewer: Attack per card of a subtype's Stack, per 2 crafters and again at their Max Stack.
+            if (army && fx.craftAttack && u.subtype === fx.craftAttack.subtype) { const k = (fx.craftAttack.per ? Math.floor(f.n / fx.craftAttack.per) : 0) + (f.n >= stackMaxOf(f.id) ? (V.STACK_BONUS[f.id] || {}).craftAttack || 0 : 0); if (k) u.atk += k * n; }
             if (army && fx.subtypeArmor && u.subtype === fx.subtypeArmor[0] && u.id !== f.id) u.armor += fx.subtypeArmor[1] * n * f.n;
             if (army && fx.armsVolatile && u.subtype === fx.armsVolatile[0] && u.id !== f.id) u.fx.volatile = u.fx.volatile || fx.armsVolatile[1]; // v0.67 (Q-222 B): Blasting Powder makes the Artillery it arms Volatile // v0.64: a unit with a field passive (Crown Vanguard) buffs the others, not itself
             // v0.64 (Q-214): Deep Forge, a flat Armor for every Army; Blood Pit, Attack per card for one race.
@@ -514,6 +520,8 @@
       if (decreeNow(s, pl, 'muster') && (!cats || cats.includes('leader'))) out.forEach(u => { if (u.subtype === 'Soldier') u.armor += ffx(pl).decree.musterArmor; });
       // v0.109 Guild perks in the fight (Q-311): Order of the Crown's Soldiers +5 Armor and the Gilded Flame's Paladins +5 Ward (Army units), the
       // Black Iron Raiders' full Stacks of 5 +1 Attack a card, the Bandit Gang's Mercenaries +1 Attack a card.
+      // v0.152 (Q-341) Harrow Knight and Harrow Blight: more Attack (and Armor) a card for each Population, capped.
+      if (!cats || cats.includes('field')) out.forEach(u => { const pb = (u.fx || {}).popBonus; if (pb) { const k = Math.min(pb.max, Math.floor(population(pl) / pb.per)), n = u.n || 1; u.atk += pb.attack * k * n; u.armor += pb.armor * k * n; } });
       const PK = perk(pl);
       if (!cats || cats.includes('leader')) out.forEach(u => { const d = def(u.id) || {}, n = u.n || 1, army = !u.isLeader && d.type === 'Army';
         if (PK.armor && army && u.subtype === PK.armor[0]) u.armor += PK.armor[1];
@@ -962,6 +970,13 @@
           if (farmGold(pl, f)) add(farmGold(pl, f), 'structure', nm + (f.n > 1 ? ' x' + f.n : '')); // v0.46 Farms
           const b = f.n >= stackMaxOf(f.id) ? V.STACK_BONUS[f.id] || {} : {};
           if (b.goldPerTurn) add(b.goldPerTurn, 'structure', nm + ' (Max Stack)');
+          if (fx.sotXp) { const xp = Math.floor(f.n / fx.sotXp.per) * fx.sotXp.xp + (b.xpPerTurn || 0); if (xp) gainXp(s, p, xp); if (xp) ledger(pl, 'civilian', nm + ': ' + xp + ' Leader XP', 0); } // v0.152 (Q-341) Poet
+        });
+        // v0.152 (Q-341) Village Reeve: each turn after it is played, a Worker token of the Leader's race joins that Worker's Stack (a new Stack when none has room).
+        builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).workerToken && s.turn > f.turn && (s.turn - f.turn) % V.CARD_FX[f.id].workerToken === 0).forEach(f => {
+          const wid = V.WORKER_OF[racesOf(pl)[0]] || 'peasant', own = pl.field.find(x => x.id === wid && x.n < stackMaxOf(wid));
+          const wn = (def(wid) || {}).name || wid, line = (def(f.id) || {}).name + ': ' + (/^[AEIOU]/.test(wn) ? 'an ' : 'a ') + wn + ' joins';
+          addToField(s, p, wid, own ? own.uid : 'new'); ledger(pl, 'token', line, 0); log(s, line, p);
         });
         // v0.28 Scry (Q-129): a Lens Crafter placed before this turn lets you look at your top card and keep it or bottom it.
         // v0.35: each Lens Crafter card in a Stack gives its own Scry 1, one after the other.
@@ -1600,6 +1615,7 @@
       if (fx.play === 'draw') draw(s, p, fx.amount, d.name);
       if (fx.playDraw) draw(s, p, fx.playDraw, d.name); // v0.38 Peasant, Drudge and City Elf draw 1 on play
       // v0.95 Tax Collector: put the named card from the deck into your hand, then shuffle; nothing when the deck holds none.
+      if (fx.handTutorTag) { const i = pl.deck.findIndex(x => V.hasTag(def(x), fx.handTutorTag) && (def(x) || {}).type !== 'Hero' && (def(x) || {}).name !== d.name); if (i >= 0) { const id = pl.deck.splice(i, 1)[0]; pl.hand.push(id); pl.deck = shuffle(s, pl.deck); ledger(pl, 'draw', d.name, 0, { card: id }); log(s, d.name + ' finds ' + (def(id) || {}).name, p); } else log(s, d.name + ' finds no ' + fx.handTutorTag + ' card in the deck', p); } // v0.152 (Q-341) Pilgrim
       if (fx.handTutor) { const i = pl.deck.indexOf(fx.handTutor); if (i >= 0) { pl.deck.splice(i, 1); pl.hand.push(fx.handTutor); pl.deck = shuffle(s, pl.deck); ledger(pl, 'draw', d.name, 0, { card: fx.handTutor }); log(s, d.name + ' finds ' + (def(fx.handTutor) || {}).name, p); } else log(s, d.name + ' finds no ' + (def(fx.handTutor) || { name: fx.handTutor }).name + ' in the deck', p); }
       if (fx.play === 'heroTutor') { const h = pl.deck.find(x => (def(x) || {}).type === 'Hero'); if (h) { pl.deck.splice(pl.deck.indexOf(h), 1); pl.hand.push(h); pl.deck = shuffle(s, pl.deck); ledger(pl, 'draw', d.name, 0, { card: h }); log(s, d.name + ' finds ' + def(h).name, p); } }
       if (fx.play === 'tithe') { const g = fx.base + fx.per * pl.field.filter(f => ['church', 'cathedral'].includes(f.id)).reduce((a, f) => a + f.n, 0) + (fx.popPer || 0) * population(pl); /* v0.70 (Q-230): +1 per Population */ pl.gold += g; ledger(pl, 'play', d.name, g); }

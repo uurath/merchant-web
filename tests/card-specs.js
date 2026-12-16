@@ -433,9 +433,9 @@ module.exports = function (T) {
     const c = db.cards[id], full = real(id, MAX(id)), short = real(id, MAX(id) - 1), base = stat === 'atk' ? c.attack : c.armor;
     return all(is(full[stat], base * MAX(id) + amt), is(short[stat], base * (MAX(id) - 1)));
   }, { keywords: ['Max Stack'] });
-  [['town-militia', 10], ['orc-warrior', 10], ['templar', 5], ['mercenary-knight', 5], ['free-company-pikeman', 5], ['pavise-guard', 5], ['sellsword', 5] /* v0.104 (Q-306) */].forEach(([id, n]) => flatBonus(id, 'armor', n, 'Armor'));
-  [['man-at-arms', 5], ['goblin-rabble', 5], ['orc-brawler', 5], ['ogre-bruiser', 5], ['trebuchet', 6], ['ballista', 4], ['goblin-mortar', 5]].forEach(([id, n]) => flatBonus(id, 'atk', n, 'Attack'));
-  ['royal-scout', 'elven-bladedancer', 'goblin-sneak', 'ghoul-stalker'].forEach(id => spec(id, 'Max Stack', 'a full Stack attacks 20% faster (0.75 s becomes 0.63 s)', () => {
+  [['town-militia', 10], ['orc-warrior', 10], ['templar', 5], ['mercenary-knight', 5], ['free-company-pikeman', 5], ['pavise-guard', 5], ['sellsword', 5] /* v0.104 (Q-306) */, ['harrow-knight', 5] /* v0.152 (Q-341) */].forEach(([id, n]) => flatBonus(id, 'armor', n, 'Armor'));
+  [['man-at-arms', 5], ['goblin-rabble', 5], ['orc-brawler', 5], ['ogre-bruiser', 5], ['trebuchet', 6], ['ballista', 4], ['goblin-mortar', 5], ['harrow-blight', 5] /* v0.152 (Q-341) */].forEach(([id, n]) => flatBonus(id, 'atk', n, 'Attack'));
+  ['royal-scout', 'elven-bladedancer', 'goblin-sneak', 'ghoul-stalker', 'blight-spectre' /* v0.152 (Q-341) */].forEach(id => spec(id, 'Max Stack', 'a full Stack attacks 20% faster (0.75 s becomes 0.63 s)', () => {
     const full = real(id, 5), one = real(id, 1); return all(is(Math.round(full.spd * 100), Math.round(one.spd * 1.2 * 100)), is(Math.round(1 / full.spd * 100) / 100, 0.63));
   }, { keywords: ['Max Stack'] }));
   const rangeBonus = (id, n, note) => spec(id, 'Max Stack', 'a full Stack hits from ' + n + ' hexes' + (note ? ' (' + note + ')' : ''), () => {
@@ -461,7 +461,7 @@ module.exports = function (T) {
   healSpec('mine-foreman', 'Ability', 1, 12, 1, 'Patch the Line: heals the most wounded ally 12');
   healSpec('paymaster-hesk', 'Ability', 1, 15, 1, 'Back Pay: heals the most wounded ally 15'); // v0.110 draft (Q-312), Odile the Turncoat's Retainer
   // Charge (Cavalry and the Hired Lancer): the first attack each fight deals double; at Max Stack it hits every adjacent enemy too.
-  const chargers = ['royal-raiding-party', 'elven-raiding-party', 'boar-raiding-party', 'bone-raiding-party', 'dwarven-raiding-party', 'hired-lancer'];
+  const chargers = ['royal-raiding-party', 'elven-raiding-party', 'boar-raiding-party', 'bone-raiding-party', 'dwarven-raiding-party', 'hired-lancer', 'blight-knight' /* v0.152 (Q-341) */];
   chargers.forEach(id => {
     const a = db.cards[id].attack;
     spec(id, 'Combat', 'Charge: the first attack deals double (' + a * 2 + '), the next the printed ' + a, () => {
@@ -547,7 +547,7 @@ module.exports = function (T) {
     return all(is(o['Dwarven Miner (Max Stack)'], 1), is(ledger(s, 0, /Dwarven Miner \(Max Stack\)/)[0].gold, 1), is(Object.fromEntries(e.economyOf(field(game(), 0, [['dwarven-miner', 4]]), 0).other)['Dwarven Miner (Max Stack)'], undefined));
   }, { keywords: ['Max Stack'] });
   // Civilians: 1 Gold per 2 in the Stack, draw 1 on play, a full Stack musters into an Army card.
-  [['peasant', 'town-militia'], ['drudge', 'goblin-rabble'], ['city-elf', 'elven-warden']].forEach(([id, army]) => {
+  [['peasant', 'town-militia'], ['drudge', 'goblin-rabble'], ['city-elf', 'elven-warden'], ['ore-hauler', 'dwarven-miner'] /* v0.152 (Q-341) */].forEach(([id, army]) => {
     spec(id, 'Passive', '1 Gold per 2 in the Stack at Start of Turn (4 pay 2, 3 pay 1)', () => {
       const s = field(game(), 0, [[id, 4], [id, 3]]), o = e.economyOf(s, 0).other.filter(x => x[0].startsWith(db.cards[id].name)).map(x => x[1]);
       return is(o.join(), '2,1');
@@ -1518,7 +1518,7 @@ module.exports = function (T) {
   });
   spec('Tank', 'Keyword', 'a Tank is a front line subtype (row 0, range 1) with about twice a Soldier\'s Health at the same cost', () => {
     const tanks = Object.values(db.cards).filter(c => c.subtype === 'Tank' && c.type === 'Army' && c.status !== 'Retired').map(c => c.id);
-    return all(is(V.SUBTYPES.Tank.row, 0), is(V.SUBTYPES.Tank.range, 1), is(V.SUBTYPES.Tank.tank, true), is(tanks.sort().join(), 'anvilguard-warden,bone-hulk,clockwork-bodyguard,dwarven-shieldbearer,glade-bulwark,ironhold-bulwark,ogre-bruiser,orc-brawler,pavise-guard,tower-guard') /* v0.76 (Q-260 T1): Orc Brawler and Pavise Guard are Mercenary Tanks */, is(db.cards['ogre-bruiser'].health - 6 >= 2 * (db.cards['man-at-arms'].health - 6), true) /* printed before v0.90's flat +6 Health, which narrows the ratio (46 vs 26 now) */);
+    return all(is(V.SUBTYPES.Tank.row, 0), is(V.SUBTYPES.Tank.range, 1), is(V.SUBTYPES.Tank.tank, true), is(tanks.sort().join(), 'anvilguard-warden,bone-hulk,clockwork-bodyguard,dwarven-shieldbearer,glade-bulwark,hill-troll,ironhold-bulwark,ogre-bruiser,orc-brawler,pavise-guard,tower-guard') /* v0.152 (Q-341): Hill Troll */ /* v0.76 (Q-260 T1): Orc Brawler and Pavise Guard are Mercenary Tanks */, is(db.cards['ogre-bruiser'].health - 6 >= 2 * (db.cards['man-at-arms'].health - 6), true) /* printed before v0.90's flat +6 Health, which narrows the ratio (46 vs 26 now) */);
   });
   spec('Sanctify Earth', 'Keyword', 'every Paladin burns enemies within 2 hexes for 10 Light every 10 s; a full Stack deals 20 and gives allies within 2 hexes 1 Armor a pulse', () => {
     const run = n => { const p = real('gilded-flame-paladin', n, front), r = fight([p, D('a', front2)], [D('x', Object.assign({ hp: 5000 }, front)), D('far', { hp: 5000, slot: { c: 0, r: 3 }, fx: { immobile: true } })], { fightCap: 21 }); // far stays 4 or more hexes away
@@ -1668,7 +1668,7 @@ module.exports = function (T) {
   });
   spec('Mercenary', 'Keyword', 'v0.76 (Q-260 T1): Mercenary is a tag on 15 cards with a role subtype each (v0.104: the Sellsword; v0.110: Paymaster Hesk); nothing is subtype Mercenary any more', () => {
     const m = Object.values(db.cards).filter(d => V.hasTag(d, 'Mercenary'));
-    return all(is(m.length, 15 /* v0.110: Paymaster Hesk (Q-312) */), is(Object.values(db.cards).some(d => d.subtype === 'Mercenary'), false), is(db.cards['sellsword-crossbowman'].subtype, 'Archer'), is(db.cards['pavise-guard'].subtype, 'Tank'), is(db.cards['camp-surgeon'].subtype, 'Cleric'));
+    return all(is(m.length, 16 /* v0.110: Paymaster Hesk (Q-312); v0.152: Aimless Retainer (Q-341) */), is(Object.values(db.cards).some(d => d.subtype === 'Mercenary'), false), is(db.cards['sellsword-crossbowman'].subtype, 'Archer'), is(db.cards['pavise-guard'].subtype, 'Tank'), is(db.cards['camp-surgeon'].subtype, 'Cleric'));
   });
   // v0.77 (from Jacob, Dec 6 2026, doc 5c Q-241 to Q-247, Q-255, Q-266, Q-267): Factions, the deck pool, Light and Corrupted, Shakedown.
   spec('Faction', 'Keyword', 'v0.77: every Leader has one of the six Factions; every Leader deck fits its pool; core race, Neutral, own race and opening tags are in, anything else is out', () => {
@@ -1684,14 +1684,14 @@ module.exports = function (T) {
   });
   spec('Blessed', 'Keyword', 'v0.77 (Jacob\'s Q-266 note): 12 Blessed cards (the tag was Holy, v0.104 Blessed; v0.114 Orla Kindlevow); the Blightborne Bandits can\'t run them, even Corvin\'s own Human ones; King Dom can', () => {
     const H = Object.values(db.cards).filter(d => V.hasTag(d, 'Blessed')).map(d => d.id), P = (d, L) => e.poolProblem(db.cards[d], L);
-    return all(is(H.length, 12, H), is(['church', 'cathedral', 'tithe', 'temple-priest', 'gilded-flame-paladin', 'aldric-the-lightsworn', 'dawn-blessing'].every(x => H.includes(x)), true),
+    return all(is(H.length, 13 /* v0.152: Pilgrim (Q-341) */, H), is(['church', 'cathedral', 'tithe', 'temple-priest', 'gilded-flame-paladin', 'aldric-the-lightsworn', 'dawn-blessing'].every(x => H.includes(x)), true),
       is(H.includes('camp-surgeon') || H.includes('grave-priest') || H.includes('fallen-paladin'), false),
       is(/Blessed: Blightborne Bandits/.test(P('temple-priest', 'corvin-blackpurse')), true), is(/Blessed/.test(P('aldric-the-lightsworn', 'bandit-king-theratrix')), true),
       is(P('temple-priest', 'king-dom'), ''), is(P('camp-surgeon', 'corvin-blackpurse'), ''));
   });
   spec('Corrupted', 'Keyword', 'v0.77 (from Jacob: a counterpart to Light; pool rules Q-267 draft): 9 Corrupted cards; the Light Factions can\'t run them, the Drowned Kingdoms and the Blightborne Bandits can', () => {
     const C = Object.values(db.cards).filter(d => V.hasTag(d, 'Corrupted')).map(d => d.id), P = (d, L) => e.poolProblem(db.cards[d], L);
-    return all(is(C.length, 9, C), is(['fallen-paladin', 'grave-priest', 'crypt-lich'].every(x => C.includes(x)), true),
+    return all(is(C.length, 10 /* v0.152: Blight Knight (Q-341) */, C), is(['fallen-paladin', 'grave-priest', 'crypt-lich'].every(x => C.includes(x)), true),
       is(/Corrupted: Human Kingdoms/.test(P('fallen-paladin', 'king-dom')), true), is(/Corrupted/.test(P('grave-priest', 'goldraham')), true), is(/Corrupted/.test(P('lich-acolyte', 'eldewyhen')), true),
       is(P('fallen-paladin', 'ancient-king'), ''), is(P('grave-priest', 'bandit-king-theratrix'), ''));
   });
@@ -1975,4 +1975,114 @@ module.exports = function (T) {
     return all(is(tags.includes('Vampire'), true), is(tags.length <= 6, true, tags), is(!!V.KEYWORD_TEXT.Vampire, true), is(Object.values(db.cards).filter(c => V.hasTag(c, 'Vampire')).length, 0),
       is(Object.values(V.FACTION_POOL.open).concat(Object.values(V.FACTION_POOL.ban)).some(l => l.includes('Vampire')), false));
   });
+
+  // ========== v0.152 (Q-341): the new Rares from audit item 8, the Ore Hauler and the race woodworkers ==========
+  spec('blight-spectre', 'Passive', 'it drifts over the front line: its first hit lands on the enemy back line', () => {
+    const u = real('blight-spectre', 1, front), r = fight([u], [D('frontman', front), D('backman', { subtype: 'Archer', slot: { c: 3, r: 2 } })], { fightCap: 6 });
+    const first = hitsBy(r, u.key)[0];
+    return all(is(first && first.to, 'backman'), is(u.fx.flying, true), is(u.fx.drift, true), is(u.ward, 0), is(u.armor, 10));
+  });
+  spec('blight-knight', 'Passive', 'Blight Aura: an enemy within 1 hex heals half as much (a 20 heal lands for 10)', () => {
+    const me = real('blight-knight', 1, Object.assign({ atk: 1 }, front)), them = real('camp-surgeon', 1, front), r = fight([me], [them], Object.assign({ fightCap: 6, opening: [[{ amount: 10, target: 'all' }], []] }, QUICK));
+    const h = ev(r, 'heal', x => x.u === them.key);
+    return all(is(h.length > 0, true), is(h[0] && h[0].amt, 10), is(db.cards['blight-knight'].tags.includes('Corrupted'), true));
+  });
+  spec('harrow-knight', 'Passive', 'Sworn to the Fields: 1 more Attack and 2 more Armor a card for each Population, up to 4 and 8 (2 Population: +2/+4; 6: +4/+8)', () => {
+    const at = civs => unit(field(game({ leaders: ['priestess-kari', 'king-dom'] }), 0, [['harrow-knight', 2]].concat(civs)), 0, 'harrow-knight');
+    const u0 = at([]), u2 = at([['peasant', 2]]), u6 = at([['peasant', 3], ['poet', 3]]);
+    return all(is(u2.atk - u0.atk, 4), is(u2.armor - u0.armor, 8), is(u6.atk - u0.atk, 8), is(u6.armor - u0.armor, 16));
+  });
+  spec('harrow-blight', 'Passive', 'Blighted Harvest: 1 more Attack a card for each Population, up to 4, and its hits heal it for a quarter of the damage', () => {
+    const at = civs => unit(field(game({ leaders: ['ancient-king', 'king-dom'] }), 0, [['harrow-blight', 1]].concat(civs)), 0, 'harrow-blight');
+    const u0 = at([]), u3 = at([['corpse-walker', 3]]), u6 = at([['corpse-walker', 3], ['clerk', 3]]);
+    const u = real('harrow-blight', 1, Object.assign({ atk: 20 }, front)), r = fight([u], [D('x', front)], Object.assign({ fightCap: 3 }, WOUND(20))), h = ev(r, 'heal', x => x.u === u.key && x.to === u.key);
+    return all(is(u3.atk - u0.atk, 3), is(u6.atk - u0.atk, 4), is(u6.armor, u0.armor), is(h.length > 0, true), is(h.every(x => x.amt === 5), true, h.slice(0, 2)));
+  });
+  spec('pilgrim', 'On Play', 'puts a Blessed card from the deck into the hand (not a Pilgrim, not a Hero) and shuffles; with none it finds nothing and still lands', () => {
+    let a = hand(game(), 0, ['pilgrim']); pl(a, 0).deck = ['man-at-arms', 'pilgrim', 'aldric-the-lightsworn', 'temple-priest', 'wall']; a = play(a, 0);
+    let b = hand(game(), 0, ['pilgrim']); pl(b, 0).deck = ['man-at-arms', 'pilgrim', 'wall']; b = play(b, 0);
+    return all(is(pl(a, 0).hand.join(), 'temple-priest'), is(pl(a, 0).deck.length, 4), is(pl(a, 0).deck.includes('aldric-the-lightsworn'), true), is(pl(b, 0).hand.length, 0),
+      is(pl(b, 0).field.some(f => f.id === 'pilgrim'), true), is(db.cards.pilgrim.cost, 0), is(db.cards.pilgrim.tags.includes('Blessed'), true));
+  });
+  spec('pilgrim', 'Max Stack', 'a full Stack of 5 gives Scry 1 at the Start of Turn (4: none)', () => {
+    let s = field(game(), 0, [['pilgrim', 5]]); s = endTurn(s); const top = pl(s, 0).deck[0];
+    let t = field(game(), 0, [['pilgrim', 4]]); t = endTurn(t);
+    return all(is(!!pl(s, 0).scry, true), is(pl(s, 0).scry.card, top), is(pl(t, 0).scry, null));
+  }, { keywords: ['Max Stack', 'Scry'] });
+  const xpAfter = list => { let s = field(game(), 0, list); s = endTurn(s); return pl(s, 0).lead.xp; };
+  spec('poet', 'Start of Turn', 'the Leader gains 1 XP for each Poet in the Stack (3 Poets: 3 more than without)', () => {
+    let s = field(game(), 0, [['poet', 3]]); s = endTurn(s);
+    return all(is(xpAfter([['poet', 3]]) - xpAfter([]), 3), is(ledger(s, 0, /^Poet: 3 Leader XP/).length, 1));
+  });
+  spec('poet', 'Max Stack', 'a full Stack of 5 gives 1 more XP (6 in all; 4 Poets give 4)', () => all(is(xpAfter([['poet', 5]]) - xpAfter([]), 6), is(xpAfter([['poet', 4]]) - xpAfter([]), 4)), { keywords: ['Max Stack'] });
+  spec('clerk', 'Passive', 'Upkeep is 1 less for every 2 Clerks in the Stack (3 Army Stacks: 3, with 2 Clerks 2, with 4 Clerks 1)', () => {
+    const at = n => field(game(), 0, [['man-at-arms', 1], ['man-at-arms', 1], ['man-at-arms', 1]].concat(n ? [['clerk', n]] : []));
+    return all(is(e.upkeepOf(at(0), 0), 3), is(e.upkeepOf(at(2), 0), 2), is(e.upkeepOf(at(4), 0), 1), is(e.upkeepLines(at(2), 0).lines.some(l => /^Clerk x2 save/.test(l[0]) && l[1] === -1), true));
+  });
+  spec('clerk', 'Max Stack', 'a full Stack of 5 pays 1 Gold at the Start of Turn (4: nothing)', () => {
+    let s = field(game(), 0, [['clerk', 5]]); s = endTurn(s);
+    return all(is(ledger(s, 0, /Clerk \(Max Stack\)/)[0].gold, 1), is(Object.fromEntries(e.economyOf(field(game(), 0, [['clerk', 4]]), 0).other)['Clerk (Max Stack)'], undefined));
+  }, { keywords: ['Max Stack'] });
+  spec('woodworker', 'Passive', 'Structures cost 1 less for every 2 Woodworkers in the Stack, never below 1 (Workshop 5: 4 with 2, 3 with 4; Farmland 2: 1); Armies unchanged', () => {
+    const s = n => field(game(), 0, [['woodworker', n]]);
+    return all(is(e.costOf(s(2), 0, 'workshop'), 4), is(e.costOf(s(4), 0, 'workshop'), 3), is(e.costOf(s(4), 0, 'farmland'), 1), is(e.costOf(s(4), 0, 'man-at-arms'), 3), is(db.cards.woodworker.race, 'Human'));
+  });
+  spec('woodworker', 'Max Stack', 'a full Stack of 5 takes 1 more Gold off each Structure (Workshop 5: 2)', () => is(e.costOf(field(game(), 0, [['woodworker', 5]]), 0, 'workshop'), 2), { keywords: ['Max Stack'] });
+  spec('elven-woodcrafter', 'Passive', 'Archer Stacks get 1 more Attack a card for every 2 Woodcrafters (3 Glade Archers: +3 with 2, +6 with 4); Militia unchanged', () => {
+    const at = n => field(game(), 0, [['glade-archer', 3], ['elven-warden', 2]].concat(n ? [['elven-woodcrafter', n]] : [])), a = (n, id) => unit(at(n), 0, id).atk;
+    return all(is(a(2, 'glade-archer') - a(0, 'glade-archer'), 3), is(a(4, 'glade-archer') - a(0, 'glade-archer'), 6), is(a(4, 'elven-warden'), a(0, 'elven-warden')));
+  });
+  spec('elven-woodcrafter', 'Max Stack', 'a full Stack of 5 gives Archers 1 more Attack a card again (3 Glade Archers: +9)', () => {
+    const a = n => unit(field(game(), 0, [['glade-archer', 3]].concat(n ? [['elven-woodcrafter', n]] : [])), 0, 'glade-archer').atk;
+    return is(a(5) - a(0), 9);
+  }, { keywords: ['Max Stack'] });
+  spec('goblin-hewer', 'Passive', 'Technology costs 1 less for every 2 Hewers in the Stack, never below 1 (Goblin Rocketry 3: 2 with 2, 1 with 4; Field Rations 1: 1); Structures unchanged', () => {
+    const s = n => field(game(), 0, [['goblin-hewer', n]]);
+    return all(is(e.costOf(s(2), 0, 'goblin-rocketry'), 2), is(e.costOf(s(4), 0, 'goblin-rocketry'), 1), is(e.costOf(s(4), 0, 'field-rations'), 1), is(e.costOf(s(4), 0, 'workshop'), 5));
+  });
+  spec('goblin-hewer', 'Max Stack', 'a full Stack of 5 gives Artillery 1 more Attack a card (2 Goblin Mortars: +2; 4 Hewers: none)', () => {
+    const a = n => unit(field(game(), 0, [['goblin-mortar', 2]].concat(n ? [['goblin-hewer', n]] : [])), 0, 'goblin-mortar').atk;
+    return all(is(a(5) - a(0), 2), is(a(4), a(0)));
+  }, { keywords: ['Max Stack'] });
+  spec('village-reeve', 'Start of Turn', "each turn a Worker token of the Leader's race joins its Worker Stack: a Peasant for King Dom, an Ore Hauler for Goldraham; a 5th musters", () => {
+    let a = field(game({ leaders: ['king-dom', 'priestess-kari'] }), 0, [['village-reeve', 1], ['peasant', 2]]); a = endTurn(a);
+    let b = field(game({ leaders: ['goldraham', 'king-dom'] }), 0, [['village-reeve', 1]]); b = endTurn(b);
+    let c = field(game({ leaders: ['king-dom', 'priestess-kari'] }), 0, [['village-reeve', 1], ['peasant', 4]]); c = endTurn(c);
+    return all(is((pl(a, 0).field.find(f => f.id === 'peasant') || {}).n, 3), is((pl(b, 0).field.find(f => f.id === 'ore-hauler') || {}).n, 1), is(ledger(b, 0, /^Village Reeve: an Ore Hauler joins/).length, 1),
+      is((pl(c, 0).field.find(f => f.id === 'town-militia') || {}).n, 5), is(db.cards['village-reeve'].cost, 4), is(db.cards['village-reeve'].fieldLimit, 1));
+  });
+  spec('aimless-retainer', 'Passive', 'it gains Enrage when its Leader dies', () => {
+    const s = field(game({ leaders: ['priestess-kari', 'king-dom'] }), 0, [['aimless-retainer', 1]]), side = e.buildSide(s, 0), k = side.find(u => u.isLeader), g = side.find(u => u.id === 'aimless-retainer');
+    const r = fight([Object.assign(k, front, { hp: 1 }), Object.assign(g, front2, { hp: 5000, ability: null, focusMax: 0 })], [D('x', Object.assign({ hp: 100000, atk: 50 }, front))], { fightCap: 6, critChance: 0 });
+    const rage = ev(r, 'enrage', x => x.u === g.key);
+    return all(is(rage.length, 1), is(rage[0] && rage[0].why, 'leader'));
+  }, { keywords: ['Enrage'] });
+  const swornShield = (n, amt) => () => {
+    const s = field(game({ leaders: ['priestess-kari', 'king-dom'] }), 0, [['aimless-retainer', n]]), side = e.buildSide(s, 0), g = side.find(u => u.id === 'aimless-retainer'), k = side[0];
+    const r = fight([Object.assign(k, back), Object.assign(g, front)], [D('x', Object.assign({ atk: 1 }, front))], QUICK), tc = cast(r, g.key)[0].t;
+    const got = key => (ev(r, 'armor', x => x.t === tc && x.u === key)[0] || {}).armor, at0 = key => r.start.find(u => u.key === key).armor;
+    return all(is(got(g.key), at0(g.key) + amt), is(got(k.key), at0(k.key) + amt));
+  };
+  spec('aimless-retainer', 'Ability', 'Sworn Shield: it and its Leader gain 10 Armor', swornShield(1, 10));
+  spec('aimless-retainer', 'Max Stack', 'a full Stack\'s Sworn Shield gives 20 Armor', swornShield(5, 20), { keywords: ['Max Stack'] });
+  spec('hill-troll', 'Passive', 'it regains 1 Health a second', () => {
+    const u = real('hill-troll', 1, front), r = fight([u], [D('x', front)], Object.assign({ fightCap: 4 }, WOUND(30))), h = ev(r, 'heal', x => x.to === u.key).map(x => x.amt);
+    return all(is(h.length >= 3, true, h), is(h.every(x => x === 1), true, h));
+  }, { keywords: ['Tank'] });
+  spec('hill-troll', 'Ability', 'Boulder Slam (Focus 50): 20 damage split evenly, rounded up, between its target and every enemy next to it (3 enemies: 7 each)', () => {
+    const u = Object.assign(real('hill-troll', 1), front), r = fight([u], [D('t', front), D('n', front2), D('m', { slot: { c: 4, r: 0 } }), D('far', { slot: { c: 0, r: 3 } })], QUICK), tc = cast(r, u.key)[0].t;
+    return all(is([...new Set(ev(r, 'hit', x => x.u === u.key && x.t === tc && x.dmg === 7).map(x => x.to))].sort().join(), 'm,n,t'), is(ev(r, 'hit', x => x.to === 'far' && x.u === u.key).length, 0));
+  });
+  spec('hill-troll', 'Max Stack', 'a full Stack stands back up once with 20 Health the first time it dies', () => {
+    const u = real('hill-troll', 5, Object.assign({ fx: {} }, front)), r = fight([u], [D('x', Object.assign({ atk: 400 }, front))], { fightCap: 8 }), rev = ev(r, 'revive', x => x.u === u.key);
+    return all(is(rev.length, 1), is(rev[0] && rev[0].hp, 20), is(ev(r, 'die', x => x.u === u.key).length, 1));
+  }, { keywords: ['Max Stack', 'Tank'] });
+  spec('pit-champion', 'Passive', 'Crowd Pleaser: a Stack of 1 hits a fresh enemy for 8 and a wounded one for 10; it Enrages at half Health like every Orc', () => {
+    const u = real('pit-champion', 1, front), r = fight([u], [D('x', front)], { fightCap: 3, critChance: 0 }), h = hitsBy(r, u.key).map(x => x.dmg);
+    return all(is(h[0], 8), is(h[1], 10), is(V.ORC_ENRAGE.includes('pit-champion'), true), is([].concat(u.fx.enrage).includes('half'), true));
+  }, { keywords: ['Enrage'] });
+  spec('pit-champion', 'Max Stack', 'a full Stack heals 3 each time it hits', () => {
+    const u = real('pit-champion', 5, front), r = fight([u], [D('x', front)], Object.assign({ fightCap: 3 }, WOUND(30))), h = ev(r, 'heal', x => x.u === u.key && x.to === u.key && x.amt === 3);
+    return all(is(h.length > 0, true), is(h.length, hitsBy(r, u.key).length));
+  }, { keywords: ['Max Stack'] });
 };
