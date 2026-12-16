@@ -155,7 +155,7 @@ def body(c, p, S):
     if S.get('apron'):  # a long apron spattered from the work
         ap = c.poly([(13.5 + l, 16 + b), (18.5 + l, 16 + b), (19 + l, 25.5 + b), (13 + l, 25.5 + b)])
         c.part(ap, S['apron'], 2, sep=False)
-        c.put(c.dots([(15 + l, 19 + b), (17 + l, 21 + b), (16 + l, 23 + b), (14 + l, 22 + b)]) & ap, 'red', 2)
+        if not S.get('apron_clean'): c.put(c.dots([(15 + l, 19 + b), (17 + l, 21 + b), (16 + l, 23 + b), (14 + l, 22 + b)]) & ap, 'red', 2)
     if S.get('trim'):  # a robe's hem and front seam
         hem = torso & ~shift(torso, 0, -2) & (c.Y > FOOT - 4)
         c.put(hem, S['trim'], 3)
@@ -364,6 +364,13 @@ def purse(c, sx, sy):
 def bottle(c, sx, sy):
     c.part(c.ell(sx, sy + 1.8, 1.5, 1.9) | c.line([(sx, sy + 1), (sx, sy - 1)], 1), 'green', 2, hi=(sx - .5, sy + 1))
     c.put(c.dots([(sx, sy - 1)]), 'wood', 2)
+
+def tankard(c, sx, sy):
+    """A brass tankard held up: a squat body with two hoops, a handle and a head of foam."""
+    c.part(c.poly([(sx - 1.6, sy - 1.5), (sx + 1.6, sy - 1.5), (sx + 1.6, sy + 2.5), (sx - 1.6, sy + 2.5)]), 'gold', 2, hi=(sx - 1, sy - 1))
+    c.put(c.line([(sx - 1.6, sy + 1), (sx + 1.6, sy + 1)], 1), 'gold', 1)
+    c.put(c.dots([(sx + 2.3, sy), (sx + 2.3, sy + 1)]), 'gold', 2)
+    c.part(c.ell(sx, sy - 2, 1.9, 1), 'bone', 3)
 
 def book(c, sx, sy):
     c.part(c.poly([(sx - 2.5, sy - 1), (sx + 2, sy - 1.5), (sx + 2.5, sy + 2), (sx - 2, sy + 2.5)]), 'wood', 2)
@@ -613,6 +620,9 @@ POSES = {
     'claws': {'idle-1': dict(h=(23, 17), s=(20, 16)), 'idle-2': dict(b=1, h=(23, 18), s=(20, 17)),
               'windup': dict(l=-1, h=(19, 8), s=(14, 10)), 'strike': dict(l=1, b=1, h=(27, 20), s=(23, 19), smear=1),
               'hit': dict(l=-2, hurt=1, h=(18, 21), s=(10, 18))},
+    'tankard': {'idle-1': dict(h=(21, 18), s=(11, 20)), 'idle-2': dict(b=1, h=(21, 19), s=(11, 21)),  # a story person's tankard: held, then raised
+                'windup': dict(h=(21, 12), s=(11, 19)), 'strike': dict(l=1, h=(24, 14), s=(12, 20)),
+                'hit': dict(l=-2, hurt=1, h=(18, 20), s=(9, 18))},
     'fist': {'idle-1': dict(h=(22, 16), s=(20, 15)), 'idle-2': dict(b=1, h=(22, 17), s=(20, 16)),
              'windup': dict(l=-1, h=(17, 15), s=(21, 14)), 'strike': dict(l=2, h=(28, 15), s=(17, 17)),
              'hit': dict(l=-2, hurt=1, h=(18, 20), s=(10, 18))},
@@ -690,6 +700,7 @@ def humanoid(S, f):
         if P.get('pw'): spell(c, (P['h'][0] + 1.5, P['h'][1] - 1.8), S.get('spell', 'holy'), P['pw'])
     elif wp == 'claws': claws(c, P['h'], hr, S.get('talon', 'bone'), sm)
     elif wp == 'fist': knuckles(c, P['h'], hr)
+    elif wp == 'tankard': tankard(c, P['h'][0] + 1, P['h'][1] - 1.5); handdot(c, P['h'], hr)
     return c
 
 # ---------------- beasts, flyers, brutes, engines, a rider ----------------
@@ -1122,6 +1133,10 @@ unit('moonmere-priestess', 'Moonmere Priestess', weapon='staff', form='robe', he
      staffhead='moon', orb='holy', wrap=None)
 unit('glade-bulwark', 'Glade Bulwark', weapon='spear', head='elf', body='green', legs='wood', hat='helm', hc='wood', front='woven')
 unit('hawk', 'Hawk', plan=hawk, body='wood', breast='bone')
+
+# Story people of the campaign's towns (no card): they stand and talk in the tile scenes, never fight.
+unit('innkeeper', 'Innkeeper', weapon='tankard', body='bone', legs='darkwood', apron='wood', apron_clean=True, belt='darkwood', hat='turban', hc='red',
+     hc2='red', beard='stone', beard_cut='trim', build='broad')
 
 # Monsters met on the campaign's roads.
 unit('bandit-crossbow', 'Bandit Crossbow', weapon='xbow', body='wood', legs='darkwood', belt='darkwood', hat='flatcap', hc='wood', scarf='red')

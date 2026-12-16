@@ -8097,6 +8097,69 @@ def hesper_calendre(ic):
     coin_chain(ic, cy=47, rx=14, ry=8, n=7)
     black_flower(ic, 32, 56, 5)
 
+@icon('innkeeper', 'Human')
+def innkeeper(ic):
+    # The Innkeeper of Wellsend (from Jacob, Dec 16 2026: "create a unique Innkeeper sprite"), a story NPC with no card: a heavy, sun-dark
+    # innkeeper of the desert's last town, a rust-red linen wrap knotted round a shaved head with its tail at the shoulder, grey mutton chops
+    # grown into a thick moustache over a bare chin, one brow raised (the coin comes before the word), a linen shirt under a leather apron,
+    # a striped bar cloth over his shoulder and a brass tankard, the inn's own sign, held up in his fist. Claude's draft; the look is Sarah's call.
+    body = poly([(0, 63), (2, 54), (12, 47), (24, 45), (40, 45), (52, 47), (62, 54), (63, 63)])
+    ic.shape(body, 'bone', 'flat', k=2, tex=0)  # the linen shirt: cloth is planar, so flat, no grain
+    ic.paint(body & (XX > 44) & (YY > 50), ('bone', 1))  # its shadow side, one tone down as one shape
+    # the leather apron: a bib over the chest on two straps round the neck, flat (a planar part)
+    bib = poly([(20, 63), (21, 52), (24, 49), (39, 49), (42, 52), (43, 63)])
+    ic.shape(bib, 'wood', 'flat', k=1, tex=0)
+    ic.paint(line([(24, 49), (27, 44)], 2) | line([(39, 49), (36, 44)], 2), ('wood', 1), solid=True)
+    ic.paint(rect(23, 55, 40, 55) & bib, ('wood', 1))  # the pocket's seam
+    ic.paint(rect(31, 55, 31, 62) & bib, ('wood', 1))
+    # the bar cloth over his right shoulder (the viewer's left): undyed with two red stripes
+    towel = poly([(4, 52), (10, 46), (19, 45), (21, 49), (14, 52), (12, 63), (3, 63)])
+    ic.shape(towel, 'bone', 'flat', k=1, tex=0)
+    ic.paint((rect(0, 55, 20, 56) | rect(0, 59, 20, 60)) & towel, ('red', 2))
+    neck = rect(25, 41, 37, 48)
+    ic.shape(neck, 'skin', 'flat', k=1, tex=0)
+    # a broad, round head with heavy jowls
+    h = head(ic, 'skin', cx=31, cy=29, rx=12, ry=13, chin=46, jaw=1.12, tex=0, soft=True)
+    ic.shape(ell(44, 31, 2.5, 3.5), 'skin', 'round', k=1, tex=0)  # ear
+    # mutton chops: from under the wrap down both cheeks into the moustache, the chin left bare
+    chops = poly([(18, 26), (22, 25), (23, 34), (27, 37), (30, 36), (33, 36), (36, 37), (39, 34), (40, 25), (44, 26), (44, 36), (40, 42), (35, 40),
+                  (31, 39), (27, 40), (22, 42), (18, 36)])
+    ic.shape(chops & h, 'stone', 'round', k=1, tex=0, line=False)
+    ic.paint(line([(25, 38), (29, 37)], 1) | line([(33, 37), (37, 38)], 1), ('stone', 4))  # the moustache's lit upper edge
+    ic.paint(line([(21, 30), (21, 36)], 1) & h, ('stone', 1))
+    ic.paint(rect(29, 40, 33, 40), ('red', 1))  # mouth under the moustache
+    ic.paint(rect(27, 41, 35, 45) & shrink(h, 1) & ~chops, ('skin', 2))  # the bare chin
+    ic.paint(rect(28, 42, 32, 43) & shrink(h, 1) & ~chops, ('skin', 3))
+    # eyes: small and shrewd; the left brow (viewer's right) cocked up
+    face_eyes(ic, y=29, xs=(25, 34), white=('bone', 3), pupil=OUTLINE)
+    nose(ic, x=31, y0=29, y1=35)
+    ic.paint(rect(30, 33, 32, 34), ('skin', 3))  # a broad, lit nose tip
+    ic.paint(ell(24, 34, 2, 1) | ell(39, 34, 2, 1), ('red', 3))  # cheeks flushed by the hearth
+    # the rust-red wrap: wound tight round the shaved head, the knot over the right temple and its tail to the shoulder
+    wrap = ell(31, 19, 14, 8) & (YY < 24)
+    ic.shape(wrap, 'red', 'flat', k=2, tex=0)
+    for x0 in (20, 27, 34): ic.paint(line([(x0, 23), (x0 + 9, 12)], 1) & shrink(wrap, 1), ('red', 1))  # the turns of the cloth, wound on a slant
+    ic.paint(line(arc(31, 19, 12, 6, 205, 290), 1) & wrap, ('red', 4))  # lit from the top left
+    ic.paint(rect(24, 27, 28, 27), ('stone', 0))
+    ic.paint(line([(33, 26), (35, 25), (38, 26)], 1) | rect(34, 25, 36, 25), ('stone', 0))  # the cocked brow, under the wrap's edge
+    tail = poly([(42, 19), (47, 21), (50, 35), (49, 44), (45, 44), (45, 33), (43, 25)])
+    ic.shape(tail, 'red', 'round', k=1, tex=0)
+    ic.paint(line([(46, 26), (47, 41)], 1) & tail, ('red', 1))
+    ic.shape(ell(44, 20, 4, 3), 'red', 'round', k=1, tex=0)  # the knot
+    # the brass tankard, held up in his fist at the lower right: the inn's sign
+    hand = ell(44, 56, 5, 4)
+    ic.shape(hand, 'skin', 'round', k=1, tex=0)
+    mug = rect(46, 42, 58, 60)
+    ic.shape(mug, 'gold', 'flat', k=1, tex=0)
+    ic.paint(rect(46, 46, 58, 47) | rect(46, 56, 58, 57), ('gold', 1))  # the hoops
+    ic.paint(rect(48, 43, 49, 59), ('gold', 4))  # the lit edge
+    handle = circ(60, 51, 5) & ~circ(60, 51, 2.5) & (XX > 58)
+    ic.shape(handle, 'gold', 'flat', k=1, tex=0)
+    foam = ell(52, 41, 7, 3) | ell(48, 39, 3, 2) | ell(55, 39, 3, 2)
+    ic.shape(foam, 'bone', 'round', k=1, tex=0)
+    ic.paint(rect(55, 43, 56, 46), ('bone', 3), solid=True)  # foam running down the side
+    ic.shape(ell(43, 54, 3, 2) | ell(42, 58, 3, 2), 'skin', 'round', k=1, tex=0)  # knuckles over the hoop
+
 def path_mask(pts, r0, r1):
     """A tapering stroke along pts: radius r0 at the first point to r1 at the last."""
     m = np.zeros((N, N), bool); n = len(pts)
