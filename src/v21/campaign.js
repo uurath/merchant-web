@@ -132,7 +132,7 @@
     if (L.purse && L.purse.cap !== undefined && gold > L.purse.cap) { out.left = gold - L.purse.cap; rows.push({ label: L.purse.ledger || 'Left behind', gold: -out.left }); gold = L.purse.cap; }
     // v0.140 (Q-334): Take Nothing on the chapter before pays after any take or cap, so the story never takes it back
     const light = camp.picks && camp.picks[prev.level] === V.NO_PICK ? V.defaultConfig().takeNothingGold || 0 : 0;
-    if (light) { rows.push({ label: 'Travelled light', gold: light }); gold += light; out.light = light; }
+    if (light) { rows.push({ label: 'Take Nothing', gold: light }); gold += light; out.light = light; }
     out.gold = gold;
     return out;
   };
