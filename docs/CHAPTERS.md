@@ -102,6 +102,12 @@ rows shape the opening fight; a won chapter keeps them with its flags. Wellsend'
 the house), `crest-fish` (a third Field Rations into the deck), `blessed` (the 5 Gold offering: Caravan Health +5) and `pikeman-stayed` (the Free
 Company Pikeman turned down at the desert gate). `tools/campaign-sims.js --town crest-yard,blessed` plays a chapter as if the walk made them.
 
+A town's `list: { name, items: [{ flag, text }] }` (Q-339 6 B) is what the player must do before its exit, shown in the Monster panel while the town
+is walked and ticked as each flag goes up (roam.js `list`; the texts are scenes.csv lines; every item's flag must be one a talk raises). Wellsend's
+desert gate needs the word, the Caravan, the swords and a night slept at the inn (`slept`, Q-339 5 B): the beds can be booked at any time after the
+word, and the Innkeeper asks to turn in (a title card for the night, the Retainer at dawn) until the night is slept. The beds and the night are the
+shared beats `hk-1-beds` and `hk-1-sleep`.
+
 ## campaign-scripts.json
 
     { "shared": { "<key>": [beats] },

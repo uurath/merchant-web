@@ -1,5 +1,18 @@
 {
   "shared": {
+    "hk-1-beds": [
+      { "choose": { "text": "hk-1.town.inn04", "at": "gold", "options": [
+        { "label": "hk-1.town.inn05", "then": [{ "spend": [-5, "hk-1.goons.in12", "hk-1.ledger04"] }, { "set": ["beds"] }, { "say": ["npc:innkeeper", "hk-1.town.inn06"] }] },
+        { "label": "hk-1.town.inn07", "then": [{ "set": ["beds", "crest-inn"] }, { "say": ["npc:innkeeper", "hk-1.town.inn08"] }] },
+        { "label": "hk-1.town.inn11", "then": [{ "say": ["npc:innkeeper", "hk-1.town.inn12"] }] }
+      ] } }
+    ],
+    "hk-1-sleep": [
+      { "if": "beds", "unless": "slept", "choose": { "text": "hk-1.town.inn13", "at": "board", "options": [
+        { "label": "hk-1.town.inn14", "then": [{ "set": ["slept"] }, { "card": "hk-1.town.night01", "sub": "hk-1.town.night02" }, { "say": ["me:ret", "hk-1.town.inn09"] }] },
+        { "label": "hk-1.town.inn15", "then": [{ "say": ["npc:innkeeper", "hk-1.town.inn16"] }] }
+      ] } }
+    ],
     "hk-debt": [
       { "show": "mine" },
       { "say": ["me:ret", "hk.debt.in01"] },
@@ -153,6 +166,8 @@
           "arrive": { "wellsend-inn": "in", "wellsend-street": "inn-step" },
           "auto": ["innkeeper", "swords", "yard", "innkeeper"],
           "keeps": ["crest-yard", "crest-inn", "crest-fish", "blessed", "pikeman-stayed"],
+          "list": { "name": "hk-1.town.list00", "items": [{ "flag": "word", "text": "hk-1.town.list01" }, { "flag": "caravan", "text": "hk-1.town.list02" },
+            { "flag": "swords", "text": "hk-1.town.list03" }, { "flag": "slept", "text": "hk-1.town.list04" }] },
           "people": {
             "innkeeper": { "map": "wellsend-inn", "at": "keeper", "face": "down", "from": [[4, 5], "counter"],
               "talks": [
@@ -165,15 +180,13 @@
                   { "say": ["npc:innkeeper", "hk-1.town.inn02"] },
                   { "say": ["npc:innkeeper", "hk-1.town.inn03"] }
                 ] },
-                { "if": ["caravan", "swords"], "unless": "beds", "set": ["beds"], "beats": [
+                { "unless": ["beds", "beds-met"], "set": ["beds-met"], "beats": [
                   { "say": ["me:leader", "hk-1.goons.in11"] },
-                  { "choose": { "text": "hk-1.town.inn04", "at": "gold", "options": [
-                    { "label": "hk-1.town.inn05", "then": [{ "spend": [-5, "hk-1.goons.in12", "hk-1.ledger04"] }, { "say": ["npc:innkeeper", "hk-1.town.inn06"] }] },
-                    { "label": "hk-1.town.inn07", "then": [{ "set": ["crest-inn"] }, { "say": ["npc:innkeeper", "hk-1.town.inn08"] }] }
-                  ] } },
-                  { "say": ["me:ret", "hk-1.town.inn09"] }
+                  { "use": "hk-1-beds" },
+                  { "use": "hk-1-sleep" }
                 ] },
-                { "unless": "beds", "beats": [{ "say": ["npc:innkeeper", "hk-1.town.inn10"] }] },
+                { "unless": "beds", "beats": [{ "use": "hk-1-beds" }, { "use": "hk-1-sleep" }] },
+                { "unless": "slept", "beats": [{ "use": "hk-1-sleep" }] },
                 { "beats": [{ "say": ["npc:innkeeper", "hk-1.goons.in06"] }] }
               ] },
             "swords": { "map": "wellsend-inn", "at": "sellswords", "face": "left", "follow": "swords",
@@ -275,7 +288,7 @@
             "cat": { "map": "wellsend-street", "at": [5, 10], "wander": [[5, 7], [5, 10]], "pace": 2, "rest": 12 }
           },
           "exits": [
-            { "map": "wellsend-street", "at": "desert-gate", "need": ["word", "caravan", "swords", "beds"],
+            { "map": "wellsend-street", "at": "desert-gate", "need": ["word", "caravan", "swords", "slept"],
               "beats": [
                 { "say": ["npc:pikeman", "hk-1.town.pike04"] },
                 { "say": ["me:leader", "hk-1.town.pike05"] },
@@ -290,7 +303,7 @@
                 { "unless": "word", "say": ["me:ret", "hk-1.town.gate01"] },
                 { "if": "word", "unless": "caravan", "say": ["me:ret", "hk-1.town.gate02"] },
                 { "if": ["word", "caravan"], "unless": "swords", "say": ["me:ret", "hk-1.town.gate03"] },
-                { "if": ["word", "caravan", "swords"], "unless": "beds", "say": ["me:ret", "hk-1.town.gate04"] }
+                { "if": ["word", "caravan", "swords"], "unless": "slept", "say": ["me:ret", "hk-1.town.gate04"] }
               ] }
           ]
         }

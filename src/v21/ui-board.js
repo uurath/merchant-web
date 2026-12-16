@@ -234,6 +234,8 @@
     // scene).
     const tollBtn = FB => { const s = app.s, T = !FB && app.engine.tollOf && app.engine.tollOf(s); if (!T || T.paid || s.phase !== 'market' || s.players[ME].ready || s.players[ME].toll) return '';
       const ok = app.engine.legalActions(s, ME).some(x => x.type === 'payToll'); return `<button class="sbtn go tollbtn21" data-a="paytoll"${ok ? '' : ' disabled'}>Pay the toll: ${T.gold} Gold</button>`; };
+    // Q-339 (6 B): a town's list in the Monster panel while the player walks it: a box for each thing to do, ticked once done
+    const townList = items => `<ul class="tlist21">${items.map(x => `<li${x.done ? ' class="done"' : ''}><i aria-hidden="true"></i><span>${esc(x.text)}</span></li>`).join('')}</ul>`;
     function rivalHTML() {
       const s = app.s, e = app.engine, t = tcsNow(), biome = e.biomeOf(s);
       const tbl = tableHTML();
@@ -249,8 +251,8 @@
         const named = {}; units.forEach(u => { const n = entry(u.id).name || u.name || u.id; named[n] = (named[n] || 0) + (u.n || 1); });
         // Q-283 A: with room to spare (a phone's panel), up to 4 kinds of Monster show at 64 px with their names.
         return `<div class="rival21 wild${Object.keys(named).length <= 4 ? ' few' : ''}" data-a="peek">${tbl}<div class="rh"><b>${TH ? esc(TH.name) : 'Wild Monsters'}</b><small>${TH ? esc(TH.sub) : (FB ? 'Fighting' : '') + (FB && biome ? ' · ' : '') + (biome ? esc(entry(biome).name) : FB ? '' : 'Ahead on the road')}</small></div>
-        <div class="rfold"><span>${TH ? esc(TH.name) : units.length ? units.length + ' Monster' + (units.length > 1 ? 's' : '') + ' ahead' : 'The road ahead'}</span></div>
-        <div class="rchips">${Object.entries(named).map(([n, k]) => { const u = units.find(x => (entry(x.id).name || x.name || x.id) === n); return `<button class="rchip wild" data-card="${esc(u.id)}" aria-label="${esc(n)}">${art(entry(u.id), 64)}${k > 1 ? `<i>x${k}</i>` : ''}<em>${esc(n)}</em></button>`; }).join('') || `<span class="rnote">${veiled ? '' : TH && TH.hide ? esc(TH.note || '') : TH && TH.toll ? 'The toll is paid. Nothing stops you today; build, hire and place.' : TH && TH.quiet ? 'The night is quiet. Build, hire and place; nothing comes until morning.' : 'Scout the road ahead'}</span>`}${tollBtn(FB)}</div></div>`;
+        <div class="rfold"><span>${TH ? esc(TH.name) + (TH.list ? ' · ' + esc(TH.sub) : '') : units.length ? units.length + ' Monster' + (units.length > 1 ? 's' : '') + ' ahead' : 'The road ahead'}</span></div>
+        <div class="rchips">${TH && TH.list ? townList(TH.list) : Object.entries(named).map(([n, k]) => { const u = units.find(x => (entry(x.id).name || x.name || x.id) === n); return `<button class="rchip wild" data-card="${esc(u.id)}" aria-label="${esc(n)}">${art(entry(u.id), 64)}${k > 1 ? `<i>x${k}</i>` : ''}<em>${esc(n)}</em></button>`; }).join('') || `<span class="rnote">${veiled ? '' : TH && TH.hide ? esc(TH.note || '') : TH && TH.toll ? 'The toll is paid. Nothing stops you today; build, hire and place.' : TH && TH.quiet ? 'The night is quiet. Build, hire and place; nothing comes until morning.' : 'Scout the road ahead'}</span>`}${tollBtn(FB)}</div></div>`;
       }
       // Their Field of Play is one row across the far side of the board, as many chips as the row holds, then +N, which opens the rest.
       const P = scoutSeat(), S = rivalView(), f = S.players[P], eco = e.economyOf(S, P), scouting = P !== FOE();

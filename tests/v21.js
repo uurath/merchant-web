@@ -3632,7 +3632,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   require(path.join(__dirname, '..', 'src', 'v21', 'tile-maps.js')); require(path.join(__dirname, '..', 'src', 'v21', 'roam.js'));
   const R = M.ROAM, maps = M.TILE_MAPS, L = V.campaignLevel('hk-1'), T = L.towns && L.towns.wellsend;
   check('v0.144: chapter 1 has the town of Wellsend: the Innkeeper and the Sellswords are its people, its exit is the desert gate, and every place is a spot or an open tile of its maps',
-    !!T && T.people.innkeeper.map === 'wellsend-inn' && T.people.swords.follow === 'swords' && T.exits[0].at === 'desert-gate' && T.exits[0].need.join() === 'word,caravan,swords,beds' /* v0.149 (Q-339) */
+    !!T && T.people.innkeeper.map === 'wellsend-inn' && T.people.swords.follow === 'swords' && T.exits[0].at === 'desert-gate' && T.exits[0].need.join() === 'word,caravan,swords,slept' /* v0.149 (Q-339); Q-339 5 B: a night at the inn, not only the beds */
     && Object.values(T.people).every(P => maps[P.map] && R.tileOf(maps[P.map], P.at) && R.open(maps[P.map], ...R.tileOf(maps[P.map], P.at)) && (P.from || []).concat(P.wander || []).every(h => R.tileOf(maps[P.map], h) && R.open(maps[P.map], ...R.tileOf(maps[P.map], h)))) && T.exits.every(x => R.tileOf(maps[x.map], x.at))
     && Object.entries(T.arrive).every(([m, s]) => maps[m] && maps[m].spots[s]));
   const intro = L.script.goons.intro, ri = intro.findIndex(b => b.roam === 'wellsend' && !b.show), shown = intro.findIndex(b => b.roam === 'wellsend' && b.show);
@@ -3646,8 +3646,8 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   check('v0.149 (Q-339): the Innkeeper takes the coin before the word (20 Gold, the tip row), then names the hermit, the list and the Crest; the Caravan, the swords and the beds are bought from the yard, the back table and the Innkeeper again',
     buys('innkeeper') === '-20 ' + db.scenes['hk-1.ledger01'] && talk.findIndex(b => b.spend) < talk.findIndex(b => b.say && /hermit/i.test(b.say[1]))
     && buys('yard') === ['-60 ' + db.scenes['hk-1.ledger02'], '-50 ' + db.scenes['hk-1.ledger07']].join('|') && buys('swords') === '-10 ' + db.scenes['hk-1.ledger03']
-    && T.people.innkeeper.talks[1].if.join() === 'caravan,swords' && JSON.stringify(T.people.innkeeper.talks[1].beats).includes(db.scenes['hk-1.ledger04'])
-    && T.people.innkeeper.talks[3].beats[0].say[1] === db.scenes['hk-1.goons.in06'] && T.exits[0].beats[T.exits[0].beats.length - 1].prompt === db.scenes['hk-1.goons.in13']);
+    && !T.people.innkeeper.talks[1].if && JSON.stringify(T.people.innkeeper.talks[1].beats).includes(db.scenes['hk-1.ledger04']) /* Q-339 5 B: the beds at any time */
+    && T.people.innkeeper.talks[4].beats[0].say[1] === db.scenes['hk-1.goons.in06'] && T.exits[0].beats[T.exits[0].beats.length - 1].prompt === db.scenes['hk-1.goons.in13']);
   // A walk played by the rules: up the street into the inn, round to the counter, a talk, out by the door and down to the road.
   const st = R.start(T, maps, { id: 'wellsend', map: 'wellsend-street', at: [9, 7], behind: [8, 7] });
   const go = d => R.step(T, st, maps, d);
@@ -3667,8 +3667,8 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   const beats = R.talk(T, st, 'innkeeper');
   const before = st.follow.length, sw = R.talk(T, st, 'swords'), hire = sw.find(b => b.choose).choose.options[0].then; // v0.149: the Sellswords are hired at their table
   hire.filter(b => b.set).forEach(b => b.set.forEach(k => { st.flags[k] = true; })); R.join(T, st);
-  check('v0.144: the talk raises its flag and the next talk is another; v0.149 (Q-339): the Sellswords fall in behind the Leader once hired at their table, not before', beats === talk && st.flags.word && before === 0 && st.follow.join() === 'swords' && !R.people(T, st, maps).some(x => x.key === 'swords') && R.talkOf(T, st, 'innkeeper').i === 2);
-  st.flags.caravan = true; st.flags.beds = true; // the yard and the beds, bought on the way
+  check('v0.144: the talk raises its flag and the next talk is another; v0.149 (Q-339): the Sellswords fall in behind the Leader once hired at their table, not before', beats === talk && st.flags.word && before === 0 && st.follow.join() === 'swords' && !R.people(T, st, maps).some(x => x.key === 'swords') && R.talkOf(T, st, 'innkeeper').i === 1);
+  st.flags.caravan = true; st.flags.beds = true; st.flags.slept = true; // the yard, the beds and the night, on the way (Q-339 5 B)
   ['down', 'down', 'down', 'right', 'right'].forEach(go); const out = go('down');
   check('v0.144: out through the inn door to the step outside, the line (Retainer, then the Sellswords) behind him', out.door && out.door.to === 'wellsend-street' && out.door.arrive.join() === '9,6');
   R.enter(st, maps, out.door); let last = null; const way = ['right', 'right', 'right', 'right', 'right', 'right', 'up', 'up', 'up', 'up', 'up'];
@@ -3676,6 +3676,36 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   const line = R.line(st);
   check('v0.144: across the square to the desert gate, open now, which ends the walk; the Retainer and the Sellswords walk the tiles he left', last && last.exit && last.exit.ok && st.me.join() === '15,1' && line.ret.join() === '15,2' && line.follow[0].at.join() === '15,3');
   check('v0.144: a walk saves as plain JSON and reads back the same', JSON.stringify(JSON.parse(JSON.stringify(st))) === JSON.stringify(st));
+  // Q-339 (5 B, 6 B): the beds at any time once the Innkeeper has spoken, the night slept before the desert gate opens, and the town's list on screen.
+  {
+    const qs = R.start(T, maps, { id: 'wellsend', map: 'wellsend-inn', at: [4, 5], behind: [4, 6] }), I = T.people.innkeeper.talks, gate = T.exits[0];
+    const pick = (beats, label) => { const c = beats.find(b => b.choose && (b.choose.options || []).some(o => o.label === label)); return c ? c.choose.options.find(o => o.label === label).then : null; };
+    const L0 = R.list(T, qs); R.talk(T, qs, 'innkeeper'); const L1 = R.list(T, qs), beds = R.talk(T, qs, 'innkeeper');
+    check('Q-339 (5 B): once the Innkeeper has given his word the beds are his next talk, before the Caravan or the swords, with Pay 5 Gold, Show the Crest and Not yet',
+      !!beds && !qs.flags.caravan && !qs.flags.swords && beds[0].say && beds[0].say[1] === db.scenes['hk-1.goons.in11']
+      && beds[1].choose.options.map(o => o.label).join('|') === [db.scenes['hk-1.town.inn05'], db.scenes['hk-1.town.inn07'], db.scenes['hk-1.town.inn11']].join('|'), beds);
+    const pay = pick(beds, db.scenes['hk-1.town.inn05']), crest = pick(beds, db.scenes['hk-1.town.inn07']), later = pick(beds, db.scenes['hk-1.town.inn11']), sleep = beds[2];
+    const sl = sleep && sleep.choose && pick([sleep], db.scenes['hk-1.town.inn14']), wait = sleep && sleep.choose && pick([sleep], db.scenes['hk-1.town.inn15']);
+    check('Q-339 (5 B): paying or the Crest books the beds (the Crest also keeps crest-inn); Not yet books nothing; then, only with the beds booked, the Innkeeper asks to turn in',
+      pay.some(b => b.spend && b.spend[0] === -5) && pay.some(b => b.set && b.set.join() === 'beds') && crest.some(b => b.set && b.set.join() === 'beds,crest-inn') && !later.some(b => b.set)
+      && sleep.if === 'beds' && sleep.unless === 'slept' && sleep.choose.text === db.scenes['hk-1.town.inn13']);
+    check('Q-339 (5 B): Sleep till dawn raises slept, the night passes on a title card, and the Retainer speaks at dawn; Not yet leaves the beds booked and the Innkeeper asks again until the night is slept',
+      sl[0].set.join() === 'slept' && sl[1].card === db.scenes['hk-1.town.night01'] && sl[1].sub === db.scenes['hk-1.town.night02'] && sl[2].say[0] === 'me:ret' && sl[2].say[1] === db.scenes['hk-1.town.inn09']
+      && wait.length === 1 && wait[0].say[0] === 'npc:innkeeper' && I[3].unless === 'slept' && JSON.stringify(I[3].beats) === JSON.stringify([sleep]));
+    Object.assign(qs.flags, { caravan: true, swords: true, beds: true });
+    const at = Object.assign({}, qs, { map: 'wellsend-street', me: [15, 1] }), shut = R.exitAt(T, at, maps), why = gate.blocked.filter(b => R.passes(at, b));
+    qs.flags.slept = true; const open = R.exitAt(T, Object.assign({}, qs, { map: 'wellsend-street', me: [15, 1] }), maps);
+    check('Q-339 (5 B): with the beds paid but the night not slept the desert gate stays shut and the Retainer says Jacob\'s line; slept, it opens',
+      shut && !shut.ok && why.length === 1 && why[0].say[0] === 'me:ret' && why[0].say[1] === 'Sire! Night falls soon, we should rest at the inn.' && open && open.ok, why);
+    const L2 = R.list(T, qs);
+    check('Q-339 (6 B): the town\'s list names the word, the Caravan, the swords and the night, in that order, each ticked once its flag is up',
+      L0.name === db.scenes['hk-1.town.list00'] && L0.items.map(x => x.text).join('|') === ['list01', 'list02', 'list03', 'list04'].map(k => db.scenes['hk-1.town.' + k]).join('|')
+      && L0.done === 0 && L1.done === 1 && L1.items[0].done && L2.done === 4 && T.list.items.map(x => x.flag).join() === gate.need.join(), [L0, L1, L2]);
+    const tr = src('ui-trail.js'), bd = src('ui-board.js'), css = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'style21.css'), 'utf8');
+    check('Q-339 (6 B): while the town is walked the Monster panel is its list (its name, how many are done, a ticked box for each), folded to the name and the count',
+      tr.includes('M.ROAM.list(') && tr.includes('list: TL.items') && bd.includes('TH && TH.list ? townList(TH.list)') && bd.includes('<ul class="tlist21">') && bd.includes("(TH.list ? ' · ' + esc(TH.sub) : '')")
+      && /\.g21 \.tlist21 \.done i::after/.test(css) && /@container \(min-height: 130px\) \{ \.g21 \.tlist21 \{ flex-direction: column/.test(css));
+  }
   // The walled Wellsend's life: the children, the dog and the cat walk their loops on the screen's clock (R.drift), round everyone else.
   const lw = R.start(T, maps, { id: 'wellsend', map: 'wellsend-street', at: [7, 11], behind: [8, 11] });
   const spotOf = k => { const x = R.people(T, lw, maps).find(y => y.key === k); return x.c + ',' + x.r; };
