@@ -138,7 +138,7 @@
   };
   // v0.144 (Q-336): the camp choice on the road between chapters (ui-road.js), one of these where the chapter's Road cell offers it: rest (the Trading
   // Post ahead stands with roadRestHealth more Health), recruit (roadRecruitCopies more of the company's largest Army Stack march on, or answer the
-  // muster), trade (roadTradeGold into the Purse, a Ledger row). The numbers live in rules.js; the words are built in V.chapterRoad. v0.159 (Q-336 2,
+  // muster), trade (roadTradeGold for each Resource sold into the Purse, a Ledger row, v0.159 Q-346 2 B). The numbers live in rules.js; the words are built in V.chapterRoad. v0.159 (Q-336 2,
   // Q-346): none is the reason a stop lacks it (the Road cell offers what the stop's place has nearby).
   V.ROAD_CHOICES = { rest: { name: 'Rest', key: 'roadRestHealth', none: 'No shelter' }, recruit: { name: 'Recruit', key: 'roadRecruitCopies', none: 'No one to hire' },
     trade: { name: 'Trade', key: 'roadTradeGold', ledger: 'Traded on the road', none: 'No market' } };
@@ -146,8 +146,9 @@
   // (an old save, a chapter played on its own). v0.159 (Q-336 2, Q-346): a road with a stop (Road and Road Stop) shows every choice in V.ROAD_CHOICES
   // order (choices), each open where the stop has it and it can be met, or shut with its reason (short): Recruit needs an Army Stack in the company,
   // Trade a Resource the campaign holds that is not story cargo (v0.159, Q-336 1: the trade sells a load and the Resource stays, since a Resource is
-  // access, not a copy). offered: the open ones; stop: the stop's words; pick: the choice saved for this chapter (save.js V.campaignRoad), the only
-  // open one when there is one, else none until the player chooses (Q-336 3); 'none' saved takes nothing; choice: the picked one. from: the level before.
+  // access, not a copy; Q-346 2 B: roadTradeGold for each Resource sold). offered: the open ones; stop: the stop's words; pick: the choice saved for
+  // this chapter (save.js V.campaignRoad), else none until the player taps one, even when only one is open (Q-336 3, Q-346 4 B); 'none' saved takes
+  // nothing; choice: the picked one. from: the level before.
   V.chapterRoad = function (db, camp, levelId) {
     const at = V.chapterOfLevel && V.chapterOfLevel(levelId), L = V.campaignLevel(levelId); if (!at || at.index < 1) return null;
     const prev = at.campaign.chapters[at.index - 1], rec = prev && prev.level && camp && camp.levels && camp.levels[prev.level];
@@ -171,12 +172,13 @@
       } else if (id === 'trade') {
         const held = Object.keys(V.chapterResources(camp, levelId, true)).filter(r => !V.isStoryResource(r)); if (!held.length) return shut('No Resource');
         const names = held.map(r => ((db.resources || {})[r] || {}).name || r), list = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
-        choices.push({ id, name: R.name, open: true, short: '+' + n + ' Gold', gold: n, ledger: R.ledger + ': ' + list, sells: held,
-          text: 'A load of ' + list + ' sold here: ' + n + ' Gold into the Purse. You keep ' + (held.length === 1 ? names[0] : held.length === 2 ? 'both' : 'them all') + ': a Resource is access, not a single load.' });
+        const g = n * held.length, each = held.length > 1 ? ' (' + n + ' each)' : '';
+        choices.push({ id, name: R.name, open: true, short: '+' + g + ' Gold', gold: g, ledger: R.ledger + ': ' + list, sells: held,
+          text: (held.length > 1 ? 'A load each of ' : 'A load of ') + list + ' sold here: ' + g + ' Gold' + each + ' into the Purse. You keep ' + (held.length === 1 ? names[0] : held.length === 2 ? 'both' : 'them all') + ': a Resource is access, not a single load.' });
       }
     });
     const offered = choices.filter(o => o.open), saved = camp && camp.road ? camp.road[levelId] : null;
-    const pick = saved === 'none' ? null : offered.some(o => o.id === saved) ? saved : offered.length === 1 ? offered[0].id : null;
+    const pick = saved === 'none' ? null : offered.some(o => o.id === saved) ? saved : null;
     return { from: prev.level, stop: here.length ? L.roadStop || '' : '', choices, offered, pick, choice: offered.find(o => o.id === pick) || null };
   };
   // A won chapter banks what it found (end minus start, its carry included) in place of what an earlier win of it banked, and marks what its story took.

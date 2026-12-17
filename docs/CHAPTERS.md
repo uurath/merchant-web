@@ -66,11 +66,11 @@ One row per chapter, grouped by campaign, in play order. The first playable row 
   stays behind with a row and the flag `purse-left`), Purse Ledger (the row's line id for a purse taken or capped), Road (Q-336, v0.144: the camp
   choice the Road screen offers on the way into this chapter, `rest`, `recruit` and `trade` in any order, blank where the story has no stop; v0.159,
   Q-336 2: only what the stop's place has nearby, shelter for Rest, people to hire for Recruit, a market for Trade; the numbers are rules.js
-  roadRestHealth, roadRecruitCopies and roadTradeGold; Trade sells a load of each Resource the campaign holds, the story's cargo excepted, and keeps
+  roadRestHealth, roadRecruitCopies and roadTradeGold; Trade sells a load of each Resource the campaign holds, the story's cargo excepted, at roadTradeGold each (Q-346 2 B), and keeps
   them, since a Resource is access, not a copy, v0.159, Q-336 1, so with no Resource held there is no Trade; into a chapter the Caravan crosses whole,
   Caravan Turns 99, where no Trading Post ever stands, Rest is Caravan Health instead, rules.js roadRestCaravan, v0.157), Road Stop (v0.159, Q-346: the
   stop's line id, its place and what it has; Road and Road Stop are both filled or both blank; the Road screen shows every choice, greys the ones the
-  stop lacks with their reason, and picks nothing for the player unless one choice alone is open, Q-336 3), Won Line and Lost Line (the score card's lines). The Purse (Q-333, v0.137): a won chapter keeps the Gold it ends with and the next chapter opens its Ledger at it;
+  stop lacks with their reason, and picks nothing for the player, even when one choice alone is open, Q-336 3, Q-346 4 B), Won Line and Lost Line (the score card's lines). The Purse (Q-333, v0.137): a won chapter keeps the Gold it ends with and the next chapter opens its Ledger at it;
   Start Gold stands only when the chapter before has nothing on record (an old save, a chapter played on its own).
 - What the screen tells: Show Count (`no`: the Monster panel never counts the chapter's fights, no "Fight 2 of 3" or "Attack 2 of 4"; the
   prologue, where the player only knows they are on a road). Whatever this says, a fight's name and its foes stay off the panel and the bar

@@ -68,7 +68,7 @@ const path = require('path'), fs = require('fs');
         waits: !!o.querySelector('[data-a=setout]:disabled'), stop: (o.querySelector('.rdstop21') || {}).textContent || '' }; });
       if (!L.road || !L.rover || !L.fit || (title && !title.test(L.h2))) problems.push(name + ': ' + tag + ' Road screen ' + JSON.stringify(L));
       if (tag) await shot(tag + '-road');
-      // v0.159 (Q-336 3): nothing is picked for the player: with more than one open choice Set out waits, so the walk takes the first open one
+      // v0.159 (Q-336 3, Q-346 4 B): nothing is picked for the player: with any open choice Set out waits, so the walk takes the first open one
       if (L.waits) { await page.click('.rd21 .rdopt21:not(.shut)'); await page.waitForTimeout(60); if (await page.$('.rd21 [data-a=setout]:disabled')) problems.push(name + ': ' + tag + ' Set out still waits after a pick'); }
       await page.click('.rd21 [data-a=setout]'); await page.waitForSelector('.g21'); await page.waitForTimeout(60);
       if (await page.$('.load21')) problems.push(name + ': ' + tag + ' walks its road twice (a loading screen after the Road screen)');

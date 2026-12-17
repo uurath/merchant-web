@@ -2217,7 +2217,7 @@ p.biome.art21 small.bfx, .legs21 small.bfx { display: block; margin-top: 2px; co
    the part that stays (frame() keeps the pin within the top two fifths); a plate taller than its share scrolls */
 .rd21 .rdplate21 { position: relative; z-index: 2; flex: none; max-height: 0; overflow: hidden auto; overscroll-behavior: contain; background: linear-gradient(var(--leather-2), var(--leather-3)); color: var(--parch); transition: max-height .5s ease-out; }
 .rd21 .rdplate21::before { content: ''; display: block; height: 3px; background: var(--gold-dark); }
-.rd21.open .rdplate21 { max-height: 62%; box-shadow: 0 -3px 10px #000a; }
+.rd21.open .rdplate21 { max-height: max(62%, 100% - 270px); box-shadow: 0 -3px 10px #000a; } /* v0.159 (Q-346 4): a long plate (the Hermit's warning and an unpicked choice) takes room from the map, never less than 270 px of it */
 .calm21 .rd21 .rdplate21, .calm21 .rd21 .rdlore21 { transition: none; }
 .rd21 .rdplate21 > div { display: grid; align-content: start; gap: 8px; max-width: 600px; margin: 0 auto; padding: 10px 14px max(10px, env(safe-area-inset-bottom)); }
 .rd21 .rdplate21 .where { margin: 0; font-family: 'Cinzel', serif; font-size: 13px; color: var(--gold-light); }
@@ -2241,7 +2241,7 @@ p.biome.art21 small.bfx, .legs21 small.bfx { display: block; margin-top: 2px; co
 .rd21 .rdfoot21 { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; padding-top: 2px; }
 .rd21 .rdfoot21 .btn { min-height: 52px; border-radius: 6px; }
 .rd21 .rdfoot21 .btn.primary { font-family: 'Cinzel', serif; font-size: 19px; } .rd21 .rdfoot21 .btn.primary small { display: block; font-family: 'Alegreya Sans', system-ui, sans-serif; font-size: 13px; }
-@media (max-height: 700px) { .rd21 .brboss21, .rd21 .rdchoice21 p { display: none; } .rd21.open .rdplate21 { max-height: 70%; } } /* a small phone keeps the choice, the ledger and Set out in view */
+@media (max-height: 700px) { .rd21 .brboss21, .rd21 .rdchoice21 p { display: none; } .rd21.open .rdplate21 { max-height: max(70%, 100% - 140px); } } /* a small phone keeps the choice, the ledger and Set out in view */
 @media (min-width: 1024px) {
   .rd21 .rdbody21 { flex-direction: row; }
   .rd21 .ldmap21 { flex: 3 1 0; }

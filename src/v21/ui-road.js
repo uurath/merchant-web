@@ -62,10 +62,10 @@
       const C = road.choice, opt = o => o.open
         ? `<button class="rdopt21${o.id === road.pick ? ' on' : ''}" role="radio" aria-checked="${o.id === road.pick}" data-a="roadpick" data-level="${esc(levelId)}" data-id="${esc(o.id)}"><b>${esc(o.name)}</b><small>${esc(o.short)}</small></button>`
         : `<button class="rdopt21 shut" role="radio" aria-checked="false" aria-disabled="true" disabled data-id="${esc(o.id)}"><b>${esc(o.name)}</b><small>${esc(o.short)}</small></button>`;
-      return `<div class="rdchoice21">${road.stop ? `<p class="rdstop21">${esc(road.stop)}</p>` : ''}<div class="rdopts21" role="radiogroup" aria-label="On the road">${road.choices.map(opt).join('')}</div>${C ? road.offered.length > 1 ? `<p>${esc(C.text)}</p>` : '' : road.offered.length ? '<p class="ask">Choose one before you set out.</p>' : ''}</div>`;
+      return `<div class="rdchoice21">${road.stop ? `<p class="rdstop21">${esc(road.stop)}</p>` : ''}<div class="rdopts21" role="radiogroup" aria-label="On the road">${road.choices.map(opt).join('')}</div>${C ? road.offered.length > 1 ? `<p>${esc(C.text)}</p>` : '' : road.offered.length > 1 ? '<p class="ask">Choose one before you set out.</p>' : road.offered.length ? `<p class="ask">Tap ${esc(road.offered[0].name)} before you set out.</p>` : ''}</div>`;
     }
-    // v0.159 (Q-336 3): Set out waits for a choice while the road offers more than one and none is picked; its line says what to choose.
-    const waits = road => !!road && road.offered.length > 1 && !road.pick;
+    // v0.159 (Q-336 3, Q-346 4 B): Set out waits for a tap while the road offers a choice and none is picked, even a lone one; its line says what to choose.
+    const waits = road => !!road && road.offered.length > 0 && !road.pick;
     const orList = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' or ' + a[a.length - 1] : a[0] || '';
     // The screen. view: the window's size and pixel ratio (tests pass one). Null when the chapter has no road: the caller shows the briefing instead.
     function road(cid, chid, view) {
