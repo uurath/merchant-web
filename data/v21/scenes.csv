@@ -26,16 +26,16 @@ Thibault,"If it were, I'd have charged them admission.",Dialogue,Prologue,hk-0.r
 ,Your Chips heal between fights on the road.,Tutorial,Prologue,hk-0.rocks.out03
 ,"Fight 2, Borguth's forward party: before the fight",Scene,Prologue,hk-0.forward.in
 ,Borguth's forward party,Fight name,Prologue,hk-0.forward.name
-Goblin Sneak,Fine boots. Fine purse. Borguth's road takes both.,Dialogue,Prologue,hk-0.forward.in01
+Goblin Sneak,"No more walking, soft one! We wants your gold pieces for our boss!",Dialogue,Prologue,hk-0.forward.in01
 Thibault,Gentlemen. I'm a merchant. Let's discuss a price for the road.,Dialogue,Prologue,hk-0.forward.in02
-Orc Warrior,Price is everything you've got.,Dialogue,Prologue,hk-0.forward.in03
+Orc Warrior,Now empty your pockets!,Dialogue,Prologue,hk-0.forward.in03
 Thibault,Then I'm afraid we can't do business.,Dialogue,Prologue,hk-0.forward.in04
 Hired Sellsword,Is this the part where I earn my pay?,Dialogue,Prologue,hk-0.forward.in05
 Thibault,This is the part where you earn a raise.,Dialogue,Prologue,hk-0.forward.in06
 ,Before a fight you place your Chips on your half of the board. Drag them anywhere on your hexes.,Coach mark (placing Chips),Prologue,hk-0.forward.coach1
 ,"Tap a Chip to see its card: Attack, Health, Armor, Magic Resist, range and ability.",Coach mark (placing Chips),Prologue,hk-0.forward.coach2
 ,Armor cuts damage from attacks. Magic Resist cuts damage from spells. Each point is 1 percent.,Coach mark (placing Chips),Prologue,hk-0.forward.coach3
-,"The Orc Warrior hits hardest, and at half Health he Enrages and hits harder still.",Coach mark (placing Chips),Prologue,hk-0.forward.coach4
+,The Orc Warrior hits hard and enrages!,Coach mark (placing Chips),Prologue,hk-0.forward.coach4
 ,Press Ready when your Chips are where you want them.,Coach mark (placing Chips),Prologue,hk-0.forward.coach5
 ,Cheap Shot: your Sellsword's ability. Retainers fight beside their Leader and each has its own trick.,Fight tip (during the fight),Prologue,hk-0.forward.tip1
 ,Try putting the Sellsword in front so Thibault isn't the one taking hits.,Hint after a loss,Prologue,hk-0.forward.hint
@@ -52,14 +52,13 @@ Thibault,Camps have water. And people who know where things are buried.,Dialogue
 Borguth,Little man walks into Borguth's camp. Little man pays Borguth's toll.,Dialogue,Prologue,hk-0.camp.in06
 Thibault,Everyone out here wants a toll. Is no one simply selling anything?,Dialogue,Prologue,hk-0.camp.in07
 Snik the Lookout,"Boss, he's got a purse!",Dialogue,Prologue,hk-0.camp.in08
-Captain Odile Varrow,"I was paid to watch this road, merchant. Not to bleed on it.",Dialogue,Prologue,hk-0.camp.in09
-,"This is an enemy Leader. Like you, they fight with a Retainer. The captain standing apart is a Hero, a hired champion, and she stays out of this fight.",Tutorial,Prologue,hk-0.camp.in10
-,"Bosses always break one rule. Borguth's is Club Sweep: his club hits every Chip standing next to him.",Tutorial,Prologue,hk-0.camp.in11
+Hired Sellsword,I've been paid to do plenty worse than bleed some gobbos on a cursed road such as this...,Dialogue,Prologue,hk-0.camp.in09
+,"This is the enemy Leader. Like you, they fight with a Retainer and cast a Special Ability.",Tutorial,Prologue,hk-0.camp.in10
+,Watch out for Borguth's Club Sweep! Tap his card for more details about the ability.,Tutorial,Prologue,hk-0.camp.in11
 ,Place your Chips. Remember the club.,Coach mark (placing Chips),Prologue,hk-0.camp.coach1
 ,"Borguth hits the hardest, so Bought Loyalty stops him first. Watch for his next swing.",Fight tip (during the fight),Prologue,hk-0.camp.tip1
 ,Keep your Chips apart so the club only finds one of them.,Hint after a loss,Prologue,hk-0.camp.hint
 ,"Fight 3, Borguth's camp: after the win",Scene,Prologue,hk-0.camp.out
-Captain Odile Varrow,"Your coin talks louder than his, merchant. Remember that if you ever need a blade.",Dialogue,Prologue,hk-0.camp.out01
 Borguth,Borguth knows things. Knowing costs coin.,Dialogue,Prologue,hk-0.camp.out02
 Thibault,"You just lost, Borguth. Losing costs more. Talk.",Dialogue,Prologue,hk-0.camp.out03
 Borguth,Shiny-stone men came through. Paid the toll. Went on to Wellsend.,Dialogue,Prologue,hk-0.camp.out04
@@ -194,7 +193,7 @@ Hired Sellsword,They had the gate. We had the Sellswords.,Dialogue,Ch 1,hk-1.bru
 Thibault,And three Gold for the trouble. Mark that: wins pay.,Dialogue,Ch 1,hk-1.brutes.out02
 ,"Turn 3, Corvin Blackpurse: before the fight",Scene,Ch 1,hk-1.corvin.in
 ,Corvin Blackpurse,Fight name,Ch 1,hk-1.corvin.name
-Thibault,The captain from Borguth's camp.,Dialogue,Ch 1,hk-1.corvin.in08
+Thibault,"I've slain worse than Borguth before, but why are Orcs so far south?",Dialogue,Ch 1,hk-1.corvin.in08
 Captain Odile Varrow,"Captain Odile Varrow. Free company, lately unpaid. You are hunting the Hermit. So am I.",Dialogue,Ch 1,hk-1.corvin.in01
 Thibault,"Then hunt with us, Captain. Five Upkeep a turn and a share of what we find.",Dialogue,Ch 1,hk-1.corvin.in02
 Captain Odile Varrow,Done. I take my wages in advance.,Dialogue,Ch 1,hk-1.corvin.in03

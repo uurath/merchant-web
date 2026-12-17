@@ -140,10 +140,10 @@ Nothing.
 - **Goblin Lensgrinder** (Civilian / Artisan, Orcs & Goblins, Epic): Play ok, Upkeep ok, Passive ok, Start of Turn ok, Max Stack ok; also in v21.js
 - **Goblin Mortar** (Army / Artillery, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Goblin Pyromancer** (Army / Wizard, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
-- **Goblin Rabble** (Army / Militia, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok
+- **Goblin Rabble** (Army / Militia, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
 - **Goblin Rocketry** (Technology / Gadget, Orcs & Goblins, Basic): Play ok, Upkeep ok, Combat ok; also in v21.js
 - **Goblin Sapper** (Army / Engineer, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
-- **Goblin Sneak** (Army / Assassin, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok
+- **Goblin Sneak** (Army / Assassin, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
 - **Gold Mine** (Structure / Workshop, Neutral, Basic): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
 - **Grand Harbor** (Structure / Market, Neutral, Legendary): Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Granite Rune** (Magic / Nature, Dwarf, Basic): Play ok, Upkeep ok, Combat ok; also in v21.js
@@ -198,7 +198,7 @@ Nothing.
 - **Orc Brawler** (Army / Tank, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok, Max Stack ok; also in v21.js
 - **Orc Javelineer** (Army / Archer, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Orc Warlord** (Army / Soldier, Orcs & Goblins, Epic): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok, Max Stack ok; also in v21.js
-- **Orc Warrior** (Army / Soldier, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok
+- **Orc Warrior** (Army / Soldier, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Ore Hauler** (Civilian / Worker, Dwarf, Basic): Play ok, Upkeep ok, Passive ok, Max Stack ok
 - **Orla Kindlevow** (Hero / Paladin, Dwarf, Hero): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Ossuary Archive** (Structure / Library, Blightborne, Rare): Play ok, Upkeep ok, Start of Turn ok; also in v21.js

@@ -199,8 +199,8 @@ he lost, so he talks for free, and the real answers wait in Wellsend's inn, chap
 ```text
 Hargra stands at the camp's edge and holds back (watch): with her in the fight no formation wins it (60-seed sims, Dec 11 2026);
 Borguth and Snik as printed win 98% of first tries in about 13 s. Whether she ever fights here is a Q for Jacob (the script's open question).
-v0.146 (from Jacob, Dec 16 2026: "Instead of Hargra spying on us, shouldn't it be the Bandit who is eventually gonna join us and steal from us?"):
-Captain Odile Varrow is the bystander now, paid to watch the road (by Blackpurse, as chapter 8 lets slip); Hargra Ashtusk leaves the prologue.
+v0.155 (from Jacob, Dec 16 2026: "Instead of Hargra spying on us, shouldn't it be the Bandit who is eventually gonna join us and steal from us?"):
+Captain Odile Varrow watches the camp from hiding (no Chip on the board and no line, by Jacob's answer the same day; chapter 8 lets slip whose coin she took); Hargra Ashtusk leaves the prologue.
 Fight 2 is Borguth's forward party (2 Goblin Rabble, a Goblin Sneak, an Orc Warrior, Card foes at 1.35 Health) in place of the desert bandits, and
 the Borguth fight has no placement (the script's formation, Thibault c3 r1 and the Sellsword c1 r1, two hexes apart): 200 chained seeds, fight 2
 100% in 14.8 s (bandits 100% in 15.2 s), Borguth 98% first try (98% before) with 0.37 deaths a win (0.86 before).
