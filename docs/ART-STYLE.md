@@ -531,3 +531,9 @@ From Jacob, Dec 16 2026 (thread "Make Wellsend a walkable town", answer 9 B: the
 _Merged Dec 17 2026, PR #283._
 
 From Jacob, Dec 16 2026 (prologue fight 2 becomes goblins and one beefy orc). Three 32x32 combat figures in tools/art-src/sprites.py, colours and props from their 64 px icons: Goblin Rabble (a ragged goblin with an iron cleaver and a pot-lid shield), Goblin Sneak (a sackcloth hood, gold eyes, a knife), Orc Warrior (a broad bare-headed orc with big tusks, mail, an iron cleaver-sword and a red-marked round shield). A new `head='goblin'` kind: the round head with a long hooked nose and a big swept-back ear. Placeholders until Sarah signs off.
+
+## Tile scenes redrawn roomier (Dec 17 2026)
+
+_Merged Dec 17 2026, PR #284._
+
+From Jacob, Dec 16 2026 (thread "Make Wellsend a walkable town": "up the scale again to make it feel right"; his pick, a roomier town first). `wellsend-street` 30 x 27 (was 20 x 18), `wellsend-inn` 21 x 15 (was 14 x 10), `hermit-hut` 20 x 16 (was 13 x 11), all from tools/art-src/tiles.py at the same 16 px tile: the buildings six to eight tiles tall for a figure two tiles tall, the square 12 x 9 round a three-tile well (`well(c, r, k=1.5)`), the lane and both gates three wide, the inn's counter nine tiles long and its door two wide. Nothing in the kit changed; the maps are laid out again with more ground round the people. Drive: Merchant Art/Tile Scenes (the three maps and tile-scenes-sheet.png replaced).

@@ -1,3 +1,0 @@
-## Tile scenes redrawn roomier (Dec 17 2026)
-
-From Jacob, Dec 16 2026 (thread "Make Wellsend a walkable town": "up the scale again to make it feel right"; his pick, a roomier town first). `wellsend-street` 30 x 27 (was 20 x 18), `wellsend-inn` 21 x 15 (was 14 x 10), `hermit-hut` 20 x 16 (was 13 x 11), all from tools/art-src/tiles.py at the same 16 px tile: the buildings six to eight tiles tall for a figure two tiles tall, the square 12 x 9 round a three-tile well (`well(c, r, k=1.5)`), the lane and both gates three wide, the inn's counter nine tiles long and its door two wide. Nothing in the kit changed; the maps are laid out again with more ground round the people. Drive: Merchant Art/Tile Scenes (the three maps and tile-scenes-sheet.png replaced).
