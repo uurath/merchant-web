@@ -2699,7 +2699,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   check('v0.129 (review pick 1): the Upkeep card names the Caravan, and a lethal owe that is still allowed is not the gold button',
     /That Debt would destroy your \$\{pl\.fort \? 'Trading Post' : 'Caravan'\}, so you must sell\./.test(ui) && /class="btn\$\{lethal \? ' alt' : ''\}" data-a="owe"/.test(ui));
   // pick 3: chapter 5's joiners are granted to the Field (the Ledger row brings them; no hand cards to pay for again)
-  { const L5 = V.campaignLevel('hk-5'); check('v0.129 (review pick 3): chapter 5\'s battle-mages and priests are granted to the Field', L5.grants.filter(g => g.cards && !g.if).length === 2 && L5.grants.every(g => !g.to || g.if === 'tabby-joined')); } // v0.153: the Hermit's cat goes to the deck
+  { const L5 = V.campaignLevel('hk-5'); check('v0.129 (review pick 3): chapter 5\'s battle-mages and priests are granted to the Field', L5.grants.filter(g => g.cards && !g.if).length === 2 && L5.grants.every(g => !g.to)); } // v0.156 (Q-342 4 C): the Hermit's cat goes to the Field too
   // pick 4: the Start of Turn card's names wrap, and Gold now is a balance only
   check('v0.129 (review pick 4): the Start of Turn card\'s note names wrap on a phone and Gold now shows only its balance',
     /\.notes21 li b \{ white-space: normal; \}/.test(css) && /<li class="total"><span>Gold now<\/span><b><\/b>/.test(ui));
@@ -3675,7 +3675,13 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   R.enter(st, maps, b.door);
   check('v0.144: through the door the Leader stands inside on the arrival tile and the line waits on the door behind him', st.map === 'wellsend-inn' && st.me.join() === '6,8' && st.trail[0].join() === '6,9');
   const wall = R.step(T, st, maps, 'right'), stuck = st.me.join(); R.step(T, st, maps, 'left');
-  check('v0.144: a wall or a person stops a step but turns the Leader to face it', (wall.moved ? true : stuck === '6,8') && st.face === 'left' && st.me.join() === '6,8');
+  check('v0.144: a wall stops a step but turns the Leader to face it', (wall.moved ? true : stuck === '6,8') && st.face === 'left' && st.me.join() === '6,8');
+  { // v0.156: people never block the Leader: a step into a person's tile goes through, and a click's way and a talk's way run through people
+    const P0 = R.people(T, st, maps)[0], ws = R.start(T, maps, { id: 'wellsend', map: st.map, at: [P0.c, P0.r + 1], behind: [P0.c, P0.r + 1] }), m0 = maps[st.map], into = R.step(T, ws, maps, 'up');
+    const open = (c, r) => r >= 0 && r < m0.size[1] && c >= 0 && c < m0.size[0] && m0.walk[r][c] !== '#';
+    check('v0.156: the Leader walks through a person standing in his way (people never block him)', !open(P0.c, P0.r + 1) || (into.moved && ws.me.join() === P0.c + ',' + P0.r), [P0.key, P0.c, P0.r, into]);
+    check('v0.156: roam.js steps and approaches without people as a block, and a click\'s walk (ui-roam.js) finds its way without them', !/blockedBy\(town, st, maps\)\.has\(to\[0\]/.test(src('roam.js')) && /const p = path\(m, st\.me, t\);/.test(src('roam.js')) && src('ui-roam.js').includes('const p = R.path(m, W.me, t); if (!p) return;'));
+  }
   const A = R.approach(T, st, maps, 'innkeeper');
   check('v0.144: walking up to the Innkeeper ends at the nearer of his two tiles at the counter, facing him across it and turned toward him, by a shortest path', !!A && A.face === 'up' && A.look === 'left' && A.steps[A.steps.length - 1].join() === '4,5' && A.steps.every(x => maps['wellsend-inn'].walk[x[1]][x[0]] !== '#'));
   A.steps.forEach(x => { const d = Object.keys(R.DIRS).find(k => st.me[0] + R.DIRS[k][0] === x[0] && st.me[1] + R.DIRS[k][1] === x[1]); R.step(T, st, maps, d); }); st.face = A.face;
@@ -3837,8 +3843,8 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   const none = R.start(H, maps, { id: 'hut' }), c0 = R.talk(H, none, 'tabby');
   check('v0.153 (Q-342): with no saltfish the cat only looks (no choice); with the saltfish brought from Wellsend the cat can be offered it on the flat stone',
     !c0.some(b => b.choose) && R.talkOf(H, st, 'tabby').i === 1 && R.talk(H, st, 'tabby').find(b => b.choose).choose.options[0].then.some(b => b.set && b.set.includes('fish-set')));
-  st.flags['fish-set'] = true; st.me = m.spots.rock.slice(); st.me[0] -= 1;
-  const near = R.watch(H, st, maps); st.me = m.spots['trail-out'].slice(); const far = R.watch(H, st, maps), again = R.watch(H, st, maps);
+  st.flags['fish-set'] = true; st.me = m.spots.stone.slice(); st.me[0] -= 2; // v0.156 (Q-342 3 B): 2 tiles off the stone is still too near; 3 is far enough
+  const near = R.watch(H, st, maps); st.me[0] -= 1; const far = R.watch(H, st, maps), again = R.watch(H, st, maps);
   check('v0.153 (Q-342): the cat comes down only once the Leader has stepped back from the stone, once, and then follows the company',
     near === null && Array.isArray(far) && far.some(b => b.walk && b.walk['npc:tabby']) && again === null && st.flags['tabby-joined'] && st.follow.includes('tabby'));
   const ex = R.exitAt(H, Object.assign({}, st, { me: m.spots['trail-out'].slice() }), maps), ex0 = R.exitAt(H, Object.assign({}, none, { me: m.spots['trail-out'].slice() }), maps);
@@ -3847,8 +3853,12 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   const deal = (id, flags) => { const L = V.campaignLevel(id), cs = V.chapterStart(db, null, id), e = V.createEngine(db, V.campaignConfig(L, undefined, Object.assign({}, cs.flags || {}, flags), cs.purse || undefined, cs.road || undefined));
     const P = e.newGame({ seed: 5, leaders: [L.player, L.boss], decks: V.levelDecks(db, L, []) || undefined, leads: cs.leads || undefined, company: cs.company || undefined }).players[0]; return P.deck.concat(P.hand, P.discard); };
   const n = (list, id) => list.filter(x => x === id).length, p3 = deal('hk-3', {}), f3 = deal('hk-3', { 'hermit-fed': 'hk-2', 'tabby-joined': 'hk-2' });
-  check('v0.153 (Q-342): chapter 3 deals one Field Rations fewer when the Hermit was fed, and the Tabby Cat once when it joined', n(f3, 'field-rations') === n(p3, 'field-rations') - 1 && n(p3, 'tabby-cat') === 0 && n(f3, 'tabby-cat') === 1, [n(p3, 'field-rations'), n(f3, 'field-rations')]);
-  check('v0.153 (Q-342): the Tabby Cat is in every later chapter\'s deck once it joined, and in none without', ['hk-4', 'hk-5', 'hk-6', 'hk-7', 'hk-8'].every(id => n(deal(id, { 'tabby-joined': 'hk-2' }), 'tabby-cat') === 1 && n(deal(id, {}), 'tabby-cat') === 0));
+  check('v0.153 (Q-342): chapter 3 deals one Field Rations fewer when the Hermit was fed, and no Tabby Cat into the deck', n(f3, 'field-rations') === n(p3, 'field-rations') - 1 && n(p3, 'tabby-cat') === 0 && n(f3, 'tabby-cat') === 0, [n(p3, 'field-rations'), n(f3, 'field-rations')]);
+  // v0.156 (Q-342 4 C): the Tabby Cat stands on the Field from turn 1 of chapters 3 to 8 once it joined (one copy, none in the deck or hand), and nowhere without
+  const seat = (id, flags) => { const L = V.campaignLevel(id), cs = V.chapterStart(db, null, id), e = V.createEngine(db, V.campaignConfig(L, undefined, Object.assign({}, cs.flags || {}, flags), cs.purse || undefined, cs.road || undefined));
+    return e.newGame({ seed: 5, leaders: [L.player, L.boss], decks: V.levelDecks(db, L, []) || undefined, leads: cs.leads || undefined, company: cs.company || undefined }).players[0]; };
+  const onField = P => P.field.filter(f => f.id === 'tabby-cat').reduce((a, f) => a + f.n, 0), inCards = P => n(P.deck.concat(P.hand, P.discard, P.exhaust), 'tabby-cat');
+  check('v0.156 (Q-342 4 C): the Tabby Cat stands on the Field from turn 1 of chapters 3 to 8 once it joined, never in the deck, and nowhere without', ['hk-3', 'hk-4', 'hk-5', 'hk-6', 'hk-7', 'hk-8'].every(id => { const a = seat(id, { 'tabby-joined': 'hk-2' }), b = seat(id, {}); return onField(a) === 1 && inCards(a) === 0 && onField(b) === 0 && inCards(b) === 0; }));
   // a cat that ended the chapter before on the Field marches in with the company and is not dealt again; Odile's theft in chapter 6 passes it over
   const marched = (id, prev, army) => { const c = V.emptyCampaign(); c.flags = { 'tabby-joined': 'hk-2' }; c.levels = { [prev]: { wins: 1, army, leadXp: 80, gold: 10, camp: [] } };
     const L = V.campaignLevel(id), cs = V.chapterStart(db, c, id), e = V.createEngine(db, V.campaignConfig(L, undefined, cs.flags || undefined, cs.purse || undefined, cs.road || undefined));
@@ -3861,7 +3871,10 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   check('v0.153 (Q-342): a walk\'s flags banked after the win go into the save (V.campaignFlag); the Hermit\'s warning shows for chapter 3 only with hermit-fed, naming the Sandstorm and Thirst',
     camp.flags['hermit-fed'] === 'hk-2' && !!FW && FW.who === 'desert-nomad' && /Sandstorm/.test(FW.lines[0]) && /Thirst/.test(FW.lines[1]) && V.chapterForewarn(V.emptyCampaign(), 'hk-3') === null && V.chapterForewarn(camp, 'hk-4') === null);
   const w1 = V.campaignLevel('hk-1').towns.wellsend, fish0 = w1.people.fish.talks[0].beats;
-  check('v0.153 (Q-342): the fish seller gives the saltfish on the first talk, free, and Wellsend keeps it for the chapters after', fish0.some(b => b.set && b.set.includes('saltfish')) && !fish0.some(b => b.spend) && w1.keeps.includes('saltfish'));
+  const buy = fish0.find(b => b.choose && b.choose.text === db.scenes['hk-1.town.fish13']), yes = buy && buy.choose.options[0].then, no = buy && buy.choose.options[1].then, h1 = V.campaignLevel('hk-1').grants.find(g => g.if === 'saltfish');
+  check('v0.156 (Q-342 2 B): the fish seller sells the saltfish for 1 Gold on a choice (a Pay card, then the flag), asks again until it is bought, and Wellsend keeps it; chapter 1\'s turn 1 takes the 1 Gold',
+    !fish0.some(b => b.set && b.set.includes('saltfish')) && yes.some(b => b.spend && b.spend[0] === -1 && b.spend[2] === db.scenes['hk-1.ledger11']) && yes.some(b => b.set && b.set.includes('saltfish')) && !no.some(b => b.set || b.spend)
+    && w1.people.fish.talks.findIndex(t => t.unless === 'saltfish') === 1 && w1.keeps.includes('saltfish') && !!h1 && h1.gold === -1 && (h1.turns || [h1.turn]).includes(1));
   const ui = src('ui21.js'), tr = src('ui-trail.js'), ro = src('ui-roam.js'), road = src('ui-road.js'), menus = src('ui-menus.js');
   check('v0.153 (Q-342): the screens: { bank } hands the walk\'s kept flags to the save (never on a test page), a step checks the watch, a walk starts with the save\'s brought flags, and the briefing and the Road screen show the warning',
     tr.includes('if (b.bank !== undefined)') && ui.includes("app.camp = V.campaignFlag(app.camp, app.level.id, app.banked); saveCamp();") && ui.includes("params.has('seed')")

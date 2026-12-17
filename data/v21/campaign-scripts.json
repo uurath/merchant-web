@@ -248,10 +248,23 @@
                   { "say": ["npc:fish", "hk-1.town.fish01"] },
                   { "say": ["me:leader", "hk-1.town.fish02"] },
                   { "say": ["npc:fish", "hk-1.town.fish03"] },
-                  { "set": ["saltfish"] },
                   { "say": ["npc:fish", "hk-1.town.fish11"] },
-                  { "prompt": "hk-1.town.fish12", "at": "board" },
+                  { "choose": { "text": "hk-1.town.fish13", "at": "board", "options": [
+                    { "label": "hk-1.town.fish14", "then": [{ "spend": [-1, "hk-1.town.fish15", "hk-1.ledger11"] }, { "set": ["saltfish"] }, { "prompt": "hk-1.town.fish12", "at": "board" }] },
+                    { "label": "hk-1.town.fish16", "then": [{ "say": ["npc:fish", "hk-1.town.fish17"] }] }
+                  ] } },
                   { "choose": { "text": "hk-1.town.fish04", "at": "board", "options": [
+                    { "label": "hk-1.town.fish05", "then": [{ "set": ["crest-fish"] }, { "say": ["npc:fish", "hk-1.town.fish06"] }, { "prompt": "hk-1.town.fish07", "at": "board" }] },
+                    { "label": "hk-1.town.fish08", "then": [{ "say": ["npc:fish", "hk-1.town.fish09"] }] }
+                  ] } }
+                ] },
+                { "unless": "saltfish", "beats": [
+                  { "say": ["npc:fish", "hk-1.town.fish11"] },
+                  { "choose": { "text": "hk-1.town.fish13", "at": "board", "options": [
+                    { "label": "hk-1.town.fish14", "then": [{ "spend": [-1, "hk-1.town.fish15", "hk-1.ledger11"] }, { "set": ["saltfish"] }, { "prompt": "hk-1.town.fish12", "at": "board" }] },
+                    { "label": "hk-1.town.fish16", "then": [{ "say": ["npc:fish", "hk-1.town.fish17"] }] }
+                  ] } },
+                  { "unless": "crest-fish", "choose": { "text": "hk-1.town.fish04", "at": "board", "options": [
                     { "label": "hk-1.town.fish05", "then": [{ "set": ["crest-fish"] }, { "say": ["npc:fish", "hk-1.town.fish06"] }, { "prompt": "hk-1.town.fish07", "at": "board" }] },
                     { "label": "hk-1.town.fish08", "then": [{ "say": ["npc:fish", "hk-1.town.fish09"] }] }
                   ] } }
@@ -417,7 +430,7 @@
               ] }
           },
           "watch": [
-            { "map": "hermit-hut", "if": "fish-set", "unless": "tabby-joined", "far": ["stone", 4], "set": ["tabby-joined"], "beats": [
+            { "map": "hermit-hut", "if": "fish-set", "unless": "tabby-joined", "far": ["stone", 3], "set": ["tabby-joined"], "beats": [
               { "walk": { "npc:tabby": ["stone"] } },
               { "say": ["npc:tabby", "hk-2.hut.cat09"] },
               { "say": ["me:ret", "hk-2.hut.cat10"] },

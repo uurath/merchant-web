@@ -114,11 +114,11 @@ word, and the Innkeeper asks to turn in (a title card for the night, the Retaine
 shared beats `hk-1-beds` and `hk-1-sleep`.
 
 More town fields (v0.153, Q-342, the Hermit's hut at the end of chapter 2): `brings` names save flags the walk starts with (the hut brings
-`saltfish`, the fish stall's gift in Wellsend); `watch: [{ map, if, unless, far: [spot, tiles], set, beats }]` plays its beats once, as soon as a
-step leaves the Leader that many tiles from the spot with its flags up (the cat comes to the saltfish once Thibault steps 4 tiles off the flat
-stone); a walk after a chapter's last fight hands its kept flags to the save with a `{ "bank": "<town>" }` beat (src/v21/ui21.js `bankFlags`,
+`saltfish`, bought for 1 Gold at the fish stall in Wellsend, v0.156, Q-342 2 B); `watch: [{ map, if, unless, far: [spot, tiles], set, beats }]` plays its beats once, as soon as a
+step leaves the Leader that many tiles from the spot with its flags up (the cat comes to the saltfish once Thibault steps 3 tiles off the flat
+stone, v0.156, Q-342 3 B); a walk after a chapter's last fight hands its kept flags to the save with a `{ "bank": "<town>" }` beat (src/v21/ui21.js `bankFlags`,
 V.campaignFlag; never on a test page), since no deal is left to make. The hut keeps `hermit-fed` (chapter 3 deals one Field Rations fewer, and its
-`forewarn` shows) and `tabby-joined` (chapters 3 to 8 shuffle the Tabby Cat into the deck on turn 1).
+`forewarn` shows) and `tabby-joined` (chapters 3 to 8 put the Tabby Cat on the Field on turn 1, v0.156, Q-342 4 C; a grant does not fire its On Play).
 
 A level's `forewarn: { if, who, title, lines }` (v0.153, Q-342) is a box on the chapter's briefing and on the Road screen into it, shown only with
 its flag in the save (V.chapterForewarn): `who` is a Monster id for its picture, `title` and `lines` are scenes.csv lines. Chapter 3's is the
