@@ -2135,7 +2135,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
     check('v0.126: a party with none of its race left (the Elves sold) gets the chapter\'s own Elf grant', !(st8b.flags || {}).company && grants8(st8b.flags) === 1, st8b);
     const x7 = V.chapterStart(db, null, 'hk-7'), x8 = V.chapterStart(db, null, 'hk-8');
     check('v0.126 (Q-324 draft): with nothing on record (an old save, the sims), chapters 7 and 8 start from their expect: the usual XP (v0.131, Q-328: 115 and 165 under the level 10 cap; was 105), five Sworn copies, seven Elves riding', x7.leads[0].xp === 115 && x8.leads[0].xp === 165 && Object.values(x7.company[0].sworn).reduce((a, n) => a + n, 0) === 5 && x7.flags.company === 'expect' && x8.company[0].field.filter(c => db.cards[c.id].race === 'Elf' && db.cards[c.id].type !== 'Hero').reduce((a, c) => a + c.n, 0) === 7 && x8.company[0].field.some(c => c.id === 'wrenna-the-moonbow') && x8.flags['hired-wrenna-the-moonbow'] /* v0.131 (Q-328): Wrenna rides in, hired */ && grants8(x8.flags) === 0, [x7, x8]);
-    check('v0.126 (Q-324 draft), v0.131 (Q-328): chapter 7\'s Post has 70 Health (36 in v0.126, was 30) and chapter 8\'s foes are x1.85 stronger again (Vorrakh 4.22; 2.28 in v0.126, was 1.9)', lv('hk-7').overrides.fortHealth === 70 && JSON.stringify(V.campaignConfig(lv('hk-8')).rounds).includes('4.22'));
+    check('v0.126 (Q-324 draft), v0.131 (Q-328): chapter 7\'s Post has 70 Health (36 in v0.126, was 30) and chapter 8\'s foes are x1.85 stronger again (Vorrakh 4.32 since v0.154, Q-343; 4.22 in v0.131, 2.28 in v0.126, was 1.9)', lv('hk-7').overrides.fortHealth === 70 && JSON.stringify(V.campaignConfig(lv('hk-8')).rounds).includes('4.32'));
     check('v0.126 (Q-322 1 A): the screen starts a chapter from V.chapterStart, keeps the company in the record and on resume, banks the Field at a win, marks a Sworn card in the hand, and a Versus game never carries a company', /app\.startCompany = st \? st\.company : null/.test(UI21) && /company: app\.startCompany \|\| undefined/.test(UI21) && /company: app\.startCompany \|\| null/.test(UI21) && /app\.startCompany = rec\.company \|\| null/.test(UI21) && /V\.companyOf\(app\.db, s\.players\[ME\]\)/.test(UI21) && /sworn21/.test(UI21) && /'Sworn'/.test(UI21) && /app\.startLeads = null; app\.startCompany = null;/.test(UI21));
   }
   // v0.137 (Q-333; travel and camp decisions 1 A, 2 A, 3, 4 B and 9 A): the Purse between chapters, the camps, Odile's theft, the Civilians march
@@ -2180,9 +2180,16 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   // Jacob's answers, Dec 11 2026 (4:59 PM Vancouver): phase 2 tuning (Q-310) and the chapter 2 Resource line
   { const L3 = V.CAMPAIGN.find(l => l.id === 'hk-3'), e3 = eng('hk-3'), r3 = rnd(2), L4 = lv('hk-4'), L2 = lv('hk-2');
     let s = e3.newGame({ seed: 2, leaders: [L3.player, L3.boss], route: 'sunscorch-trail', decks: L3.decks });
-    s = toPhase(e3, s, r3, x => x.turn === 3 && x.phase === 'upkeep', 4000);
-    const chest = s.players[0].ledger.find(x => /pay chest/.test(x.label));
-    check('v0.108 (Q-310 item 1, Claude\'s draft A): chapter 3\'s pay chest goes with the deserters when Upkeep comes due on turn 3 (a Ledger row), so the Upkeep step opens short and selling or Debt is the answer', L3.events.some(ev => ev.turn === 3 && ev.at === 'end' && ev.takeGold) && s.turn === 3 && s.phase === 'upkeep' && !s.players[0].upkeepDone && s.players[0].gold === 0 && chest && chest.gold < 0, [s.turn, s.phase, s.players[0].gold, chest]);
+    s = toPhase(e3, s, r3, x => x.turn === 3 && x.phase === 'market', 4000);
+    const at3 = JSON.parse(JSON.stringify(s));
+    s = toPhase(e3, s, r3, x => x.turn === 4 || (x.turn === 3 && x.phase === 'upkeep'), 4000);
+    // v0.154 (Q-343): the deserters take half the Gold held as Upkeep comes due, rounded down (the Ledger before the row gives the Gold held then)
+    { const P = s.players[0], i = P.ledger.findIndex(x => /pay chest/.test(x.label)), chest = P.ledger[i], held = P.goldBefore + P.ledger.slice(0, i).reduce((a, x) => a + x.gold, 0);
+      check('v0.154 (Q-343, from Jacob): chapter 3\'s deserters take half the Gold held as turn 3\'s Upkeep comes due, rounded down (a Ledger row, and the seat remembers it for the scene)', L3.events.some(ev => ev.turn === 3 && ev.at === 'end' && ev.takeGold === 0.5) && chest && held > 1 && chest.gold === -Math.floor(held / 2) && (P.taken || []).length === 1 && P.taken[0].gold === Math.floor(held / 2) && P.taken[0].turn === 3, [held, chest, P.taken]); }
+    // a purse spent down before the End Phase still opens the Upkeep step short, and the Royal Coffers answer it
+    s = at3; s.players[0].gold = 0; s.players[0].hand = [];
+    s = toPhase(e3, s, r3, x => x.turn === 4 || (x.turn === 3 && x.phase === 'upkeep'), 4000);
+    check('v0.108 (Q-310 item 1): chapter 3\'s Upkeep step still opens short on turn 3 when the deserters leave too little, so selling or Debt is the answer', s.turn === 3 && s.phase === 'upkeep' && !s.players[0].upkeepDone && s.players[0].gold - s.players[0].upkeepDue < 0, [s.turn, s.phase, s.players[0].gold, s.players[0].upkeepDue]);
     const bt = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'bot.js'), 'utf8');
     check('v0.108: in a chapter with only a Caravan the bot sells before it owes (Versus untouched)', /engine\.chapter && p === 0 && !pl\.fort && style !== 'random' && short > 0/.test(bt) && V.botMove(e3, s, 0, 'eco', rnd(1)).type === 'sell');
     const A = L4.rounds.list.find(x => x.id === 'assault');
@@ -2288,9 +2295,16 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   // Jacob's answers, Dec 11 2026 (4:59 PM Vancouver): phase 2 tuning (Q-310) and the chapter 2 Resource line
   { const L3 = V.CAMPAIGN.find(l => l.id === 'hk-3'), e3 = eng('hk-3'), r3 = rnd(2), L4 = lv('hk-4'), L2 = lv('hk-2');
     let s = e3.newGame({ seed: 2, leaders: [L3.player, L3.boss], route: 'sunscorch-trail', decks: L3.decks });
-    s = toPhase(e3, s, r3, x => x.turn === 3 && x.phase === 'upkeep', 4000);
-    const chest = s.players[0].ledger.find(x => /pay chest/.test(x.label));
-    check('v0.108 (Q-310 item 1, Claude\'s draft A): chapter 3\'s pay chest goes with the deserters when Upkeep comes due on turn 3 (a Ledger row), so the Upkeep step opens short and selling or Debt is the answer', L3.events.some(ev => ev.turn === 3 && ev.at === 'end' && ev.takeGold) && s.turn === 3 && s.phase === 'upkeep' && !s.players[0].upkeepDone && s.players[0].gold === 0 && chest && chest.gold < 0, [s.turn, s.phase, s.players[0].gold, chest]);
+    s = toPhase(e3, s, r3, x => x.turn === 3 && x.phase === 'market', 4000);
+    const at3 = JSON.parse(JSON.stringify(s));
+    s = toPhase(e3, s, r3, x => x.turn === 4 || (x.turn === 3 && x.phase === 'upkeep'), 4000);
+    // v0.154 (Q-343): the deserters take half the Gold held as Upkeep comes due, rounded down (the Ledger before the row gives the Gold held then)
+    { const P = s.players[0], i = P.ledger.findIndex(x => /pay chest/.test(x.label)), chest = P.ledger[i], held = P.goldBefore + P.ledger.slice(0, i).reduce((a, x) => a + x.gold, 0);
+      check('v0.154 (Q-343, from Jacob): chapter 3\'s deserters take half the Gold held as turn 3\'s Upkeep comes due, rounded down (a Ledger row, and the seat remembers it for the scene)', L3.events.some(ev => ev.turn === 3 && ev.at === 'end' && ev.takeGold === 0.5) && chest && held > 1 && chest.gold === -Math.floor(held / 2) && (P.taken || []).length === 1 && P.taken[0].gold === Math.floor(held / 2) && P.taken[0].turn === 3, [held, chest, P.taken]); }
+    // a purse spent down before the End Phase still opens the Upkeep step short, and the Royal Coffers answer it
+    s = at3; s.players[0].gold = 0; s.players[0].hand = [];
+    s = toPhase(e3, s, r3, x => x.turn === 4 || (x.turn === 3 && x.phase === 'upkeep'), 4000);
+    check('v0.108 (Q-310 item 1): chapter 3\'s Upkeep step still opens short on turn 3 when the deserters leave too little, so selling or Debt is the answer', s.turn === 3 && s.phase === 'upkeep' && !s.players[0].upkeepDone && s.players[0].gold - s.players[0].upkeepDue < 0, [s.turn, s.phase, s.players[0].gold, s.players[0].upkeepDue]);
     const bt = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'bot.js'), 'utf8');
     check('v0.108: in a chapter with only a Caravan the bot sells before it owes (Versus untouched)', /engine\.chapter && p === 0 && !pl\.fort && style !== 'random' && short > 0/.test(bt) && V.botMove(e3, s, 0, 'eco', rnd(1)).type === 'sell');
     const A = L4.rounds.list.find(x => x.id === 'assault');
@@ -2303,7 +2317,9 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   // the pacing thread's phase 2 review of chapters 5 and 6 (Dec 11 2026)
   { const L3 = V.CAMPAIGN.find(l => l.id === 'hk-3'), beats = sc => Object.values(sc).flatMap(x => Array.isArray(x) ? x : (x.intro || []).concat(x.outro || []));
     check('v0.108 review: the Royal Coffers moment is shared (chapter 3 keeps it as its own key) and the screen plays it on the first short Upkeep of any Human Kingdoms chapter with Debt open, until a won chapter remembers the loan',
-      V.HK_DEBT_MOMENT && V.HK_DEBT_MOMENT.intro.some(b => b.prompt && /Royal Coffers/.test(b.prompt)) && L3.script.debt.intro.slice(2).every((b, i) => b === V.HK_DEBT_MOMENT.intro[i + 2]) && /pay chest/.test(JSON.stringify(L3.script.debt)) && /debtScene/.test(tr) && /flags \|\| \{\}\)\.debt/.test(tr) && /HK_DEBT_MOMENT/.test(tr));
+      V.HK_DEBT_MOMENT && V.HK_DEBT_MOMENT.intro.some(b => b.prompt && /Royal Coffers/.test(b.prompt)) && L3.script.debt.intro.slice(2).every((b, i) => b === V.HK_DEBT_MOMENT.intro[i + 2]) && /Half the pay chest/.test(JSON.stringify(L3.script.taken)) && /debtScene/.test(tr) && /flags \|\| \{\}\)\.debt/.test(tr) && /HK_DEBT_MOMENT/.test(tr));
+    check('v0.154 (Q-343): chapter 3 says the deserters took half the pay chest on the first screen after it goes (the taken moment, ahead of the Royal Coffers when the Upkeep step opens short)', /\(pl\.taken \|\| \[\]\)\.length > 0 && moment\('taken'\)\) \|\| \(app\.s\.phase === 'upkeep' && !pl\.upkeepDone && moment\('debt'\)\)/.test(tr) && L3.script.taken.intro.some(b => b.say && /deserters/.test(b.say[1])));
+    check('v0.154 (Q-343 2 B, from Jacob): when the purse still covers chapter 3\'s Upkeep, the deserters moment teaches Debt and the Royal Coffers itself (a tutorial at the Gold tile, skipped when the Upkeep step opens short, where the Royal Coffers scene teaches it)', (b => !!b && b.at === 'gold' && b.unless === 'upkeep-short' && /New: Debt/.test(JSON.stringify(b)))(L3.script.taken.intro.find(b => b.prompt)) && /f === 'upkeep-short' && app\.s\.phase === 'upkeep' && !pl\.upkeepDone/.test(tr));
     check('v0.108 review: chapter 5 says plainly that the Temple Priests heal half under Foul Water; chapter 6 names the cards that left with Odile ({cut}) and gives Illendhevar\'s court its own panel with no Monsters',
       beats(L5.script).some(b => b.prompt && /Temple Priests/.test(b.prompt) && /half/.test(b.prompt)) && beats(L6.script).some(b => b.prompt && /\{cut\}/.test(b.prompt)) && V.HK_DEBT_MOMENT.intro.some(b => b.prompt && /\{home\}/.test(b.prompt)) && beats(L6.script).some(b => b.panel && /Illendhevar/.test(b.panel.name))
       && /S\.panel = b\.panel/.test(tr) && /TH && TH\.hide \? \[\]/.test(ui) && !beats(L5.script).some(b => b.prompt && /not healers/.test(b.prompt)));
@@ -2360,7 +2376,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
 }
 
 // v0.111 (Q-312 item 4 changed, Jacob Dec 11 2026, 7:24 PM Vancouver): Vorrakh the Sealed is the campaign's hardest fight, scale 1.9 (was 1.6).
-check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4.22 since v0.131 (Q-328: 2.28 times 1.85; 2.28 in v0.126, Q-324: 1.9 times 1.2; 1.9 in v0.111, was 1.6) on the Siege board', (r => !!r && r.scale === 4.22 && r.board === 'siege')(V.campaignLevel('hk-8').rounds.list.find(r => r.id === 'vorrakh')));
+check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4.32 since v0.154 (Q-343: the half take, 4.22 in v0.131, Q-328: 2.28 times 1.85; 2.28 in v0.126, Q-324: 1.9 times 1.2; 1.9 in v0.111, was 1.6) on the Siege board', (r => !!r && r.scale === 4.32 && r.board === 'siege')(V.campaignLevel('hk-8').rounds.list.find(r => r.id === 'vorrakh')));
 
 // ---------- v0.109: every Guild perk on (Jacob's plan answers 3 A and 12 A, Dec 12 2026), the Merchant Guild's Strongbox (his pick B) and black flower emblem; numbers Claude's drafts, Q-311 ----------
 {
@@ -3379,10 +3395,10 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
 {
   const cfgOf = (id, flags) => V.campaignConfig(V.campaignLevel(id), undefined, flags), round = (cfg, id) => cfg.rounds.list.find(r => r.id === id);
   const a0 = round(cfgOf('hk-4'), 'assault'), a1 = round(cfgOf('hk-4', { company: 'hk-3' }), 'assault');
-  check('v0.131 (Q-328 item 4), v0.137 (Q-333): with a company marched in, chapter 4\'s assault is Corvin 0.7 and Silas 0.65 (0.45 and 0.55 with none on record; Corvin was 0.55 before the Purse)', a0.boss.atk === 0.45 && a0.foes[0].atk === 0.55 && a1.boss.atk === 0.7 && a1.boss.hp === 0.7 && a1.foes[0].card === 'silas-two-penny-graves' && a1.foes[0].hp === 0.65 && !a1.company);
+  check('v0.131 (Q-328 item 4), v0.137 (Q-333), v0.154 (Q-343): with a company marched in, chapter 4\'s assault is Corvin 1.05 and Silas 0.8 (0.45 and 0.55 with none on record; Corvin 0.7 and Silas 0.65 before the half take, Corvin 0.55 before the Purse)', a0.boss.atk === 0.45 && a0.foes[0].atk === 0.55 && a1.boss.atk === 1.05 && a1.boss.hp === 1.05 && a1.foes[0].card === 'silas-two-penny-graves' && a1.foes[0].hp === 0.8 && !a1.company);
   const h0 = round(cfgOf('hk-6'), 'hopeless'), h1 = round(cfgOf('hk-6', { company: 'hk-5' }), 'hopeless');
   check('v0.131 (Q-328 item 5), v0.137 (Q-333): with a company marched in, chapter 6\'s hold-out Monsters are at 3.8 (1.7 with none on record; 2.9 before the Sellswords stayed), the survive rule kept', h0.scale === 1.7 && h1.scale === 3.8 && h1.survive && h1.survive.ally === 'aldric-the-lightsworn');
-  check('v0.131 (Q-328 items 6 to 8): chapter 7\'s camp Post 70, chapter 8\'s rounds x1.85 (Vorrakh 4.22), the expect XP 115 and 165', V.campaignLevel('hk-7').overrides.fortHealth === 70 && round(cfgOf('hk-8'), 'vorrakh').scale === 4.22 && V.chapterStart(db, null, 'hk-7').leads[0].xp === 115 && V.chapterStart(db, null, 'hk-8').leads[0].xp === 165);
+  check('v0.131 (Q-328 items 6 to 8): chapter 7\'s camp Post 70, chapter 8\'s rounds x1.85 (Vorrakh 4.32 since v0.154), the expect XP 115 and 165', V.campaignLevel('hk-7').overrides.fortHealth === 70 && round(cfgOf('hk-8'), 'vorrakh').scale === 4.32 && V.chapterStart(db, null, 'hk-7').leads[0].xp === 115 && V.chapterStart(db, null, 'hk-8').leads[0].xp === 165);
   check('v0.131: a won chapter\'s flags come from one place (V.chapterFlags: Debt, the carry, the toll, the marks)', V.chapterFlags({ debtTurn: 3, toll: 'fought', marks: ['left-wrenna-the-moonbow'] }, { carry: { id: 'starmetal' } }).join() === 'debt,starmetal,toll-fought,left-wrenna-the-moonbow');
   const sims = require('../tools/campaign-sims.js'), run = sims.playChain(1, { style: 'eco' });
   check('v0.131: the chained sims play hk-1 to hk-8 as one save, carrying the Leader\'s XP from chapter to chapter', run.map(r => r.id).join() === 'hk-1,hk-2,hk-3,hk-4,hk-5,hk-6,hk-7,hk-8' && run.every((r, i) => !i || r.xp0 >= run[i - 1].xp0) && run[7].lvl0 >= 8, run.map(r => r.id + ':' + r.xp0));

@@ -147,7 +147,7 @@
     // flag held) and unless a list (none of them held).
     const flagOn = f => { if (Array.isArray(f)) return f.every(flagOn); if (/^was-/.test(f)) return !!(app.flagsUsed || {})[f.slice(4)]; // v0.110: a choice remembered from an earlier chapter (the save's flags as this chapter began)
       if (app.roam && app.roam.flags[f]) return true; // v0.144: a flag the town raised (a talk had, a door opened)
-      const pl = app.s && app.s.players[ME]; if (!pl) return false; return f === 'toll-' + pl.toll || (f === 'debt' && !!pl.debtTurn); };
+      const pl = app.s && app.s.players[ME]; if (!pl) return false; return f === 'toll-' + pl.toll || (f === 'debt' && !!pl.debtTurn) || (f === 'upkeep-short' && app.s.phase === 'upkeep' && !pl.upkeepDone); }; // v0.154 (Q-343 2 B): upkeep-short, the Upkeep step is open and the Gold falls short
     // the chapter's own title card, and a card with { at }, open on the map of Luminara (ui-loading.js); goOf says where from and where to, or null.
     // v0.144 (Q-336): a chapter entered from the Road screen (ui-road.js, app.roadWalked) walked its road already: its own title card is no loading screen.
     const goOf = b => M.LOADING && app.level && !(app.roadWalked === app.level.id && !b.at) ? M.LOADING.goOf(V.chapterOfLevel(app.level.id), b) : null;
@@ -308,10 +308,12 @@
       played()[k + ':intro'] = true; app.scenes.push(makeScene(k, 'intro', sc.intro));
     }
     // v0.106 (Q-308): a storied chapter's one-time moments, queued from overlay before the screen it would cover is drawn: 'debt' plays the first
-    // time the Upkeep step opens short (the Royal Coffers). True when one was queued.
+    // time the Upkeep step opens short (the Royal Coffers). v0.154 (Q-343): 'taken' plays first, on the first screen after a story event took Gold
+    // (the seat's taken list: chapter 3's pay chest), so the take is said whether or not the Upkeep step then opens short. True when one was queued.
     function queueMoments() {
       if (app.scenes.length || !storied() || params.has('noscenes') || app.replay || app.result || app.pendingReplay) return false;
-      return app.s.phase === 'upkeep' && !app.s.players[ME].upkeepDone && moment('debt');
+      const pl = app.s.players[ME];
+      return ((pl.taken || []).length > 0 && moment('taken')) || (app.s.phase === 'upkeep' && !pl.upkeepDone && moment('debt'));
     }
     // v0.106: a script moment by key (not a round or a turn), once a game. v0.108: the Royal Coffers play on the first short Upkeep of any Human Kingdoms
     // chapter with Debt open, until flag 'debt' is saved; a level's own 'debt' key wins.

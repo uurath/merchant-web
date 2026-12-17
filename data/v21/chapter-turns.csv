@@ -11,7 +11,7 @@ hk-1,Grant,3,,,,,,captain-odile-varrow,,,,,,,,,,,hk-1.ledger05,,
 hk-1,Event,1,,,pikeman-stayed,,,,,,,card free-company-pikeman,,,,,,,hk-1.ledger10,,"v0.149 (Q-339, from Jacob 6 A): the Free Company Pikeman turned down at the desert gate stays there (his Stack leaves before the opening fight); taken on, his wage is his Upkeep"
 hk-3,Event,2; 3; 4; 5,,,,,,,,,2,,,,,,,,hk-3.ledger01,,
 hk-3,Event,3,,,,,,,,,,tag Mercenary; largest,,,,,,,hk-3.ledger02,,
-hk-3,Event,3,end,,,,,,,,,,yes,,,,,,hk-3.ledger03,,
+hk-3,Event,3,end,,,,,,,,,,0.5,,,,,,hk-3.ledger03,,"v0.154 (Q-343, from Jacob, Dec 16 2026): the deserters take half the Gold held as Upkeep comes due (rounded down), not all of it"
 hk-3,Grant,1,,,tabby-joined,,,tabby-cat,,,,,,,,,,,hk.tabby-joins,,"v0.156 (Q-342 4 C, from Jacob, Dec 16 2026; was 4 A, the deck): the Hermit's cat, fed the saltfish at the hut in chapter 2, stands on the Field of Play from turn 1 of chapter 3 on"
 hk-3,Event,1,,,hermit-fed,,,,,,,,,,,field-rations x1,,,,,"v0.153 (Q-342 1 A, from Jacob's Wellsend answer 9 B): the Field Rations left with the Hermit at his hut; chapter 3 deals one fewer"
 hk-4,Grant,1,,,,,,trebuchet x2,,,,,,,,,,,hk-4.ledger01,,

@@ -329,8 +329,11 @@ Hired Sellsword,Water is low. The Sellswords are counting the skins.,Dialogue,Ch
 ,Turn 3: the deserters: before the fight,Scene,Ch 3,hk-3.t3.in
 Hired Sellsword,The biggest company walked off in the night. Took their water.,Dialogue,Ch 3,hk-3.t3.in01
 Thibault,"Then we are lighter, and we owe less. Keep walking.",Dialogue,Ch 3,hk-3.t3.in02
-,"Turn 3, Upkeep comes due and the pay chest is gone: the Royal Coffers",Scene,Ch 3,hk-3.debt.in
-Hired Sellsword,"The pay chest is gone, Highness. The deserters took it, and the swords who stayed still want paying.",Dialogue,Ch 3,hk-3.debt.in01
+,"Turn 3, as Upkeep comes due, the deserters take half the pay chest (plays on the next screen: the Upkeep step if it opens short, else the next Start of Turn)",Scene,Ch 3,hk-3.taken
+Hired Sellsword,"Half the pay chest went with the deserters, Sire.",Dialogue,Ch 3,hk-3.taken.in01
+,"New: Debt. When Upkeep comes due and your Gold can't cover it, sell cards for Gold or owe the rest to the Royal Coffers: every End Phase in Debt costs your {home} Health, more the deeper it goes. This time the purse covers it.",Tutorial (only when the purse still covers the Upkeep),Ch 3,hk-3.taken.in02
+,"Turn 3, Upkeep comes due and what the deserters left will not cover it: the Royal Coffers",Scene,Ch 3,hk-3.debt.in
+Hired Sellsword,"What they left won't cover the swords who stayed, and they still want paying.",Dialogue,Ch 3,hk-3.debt.in01
 ,Then the shared Royal Coffers lines play (Shared tab),Scene,Ch 3,hk-3.debt.shared
 ,Turn 5: the storm lifts: after the win,Scene,Ch 3,hk-3.t5.out
 Thibault,The wind is dropping.,Dialogue,Ch 3,hk-3.t5.out01
@@ -341,7 +344,7 @@ Hired Sellsword,Highness. Look down.,Dialogue,Ch 3,hk-3.t5.out02
 ,The Ledger and the score card,Scene,Ch 3,hk-3.book
 ,Thirst,Ledger line,Ch 3,hk-3.ledger01
 ,Deserters,Ledger line,Ch 3,hk-3.ledger02
-,"The pay chest, gone with the deserters",Ledger line,Ch 3,hk-3.ledger03
+,"Half the pay chest, gone with the deserters",Ledger line,Ch 3,hk-3.ledger03
 ,Camp struck in the dunes,Ledger line,Ch 3,hk-3.ledger04
 ,"The storm lifts. Below the dunes, the Oasis Pit.",Score card: won,Ch 3,hk-3.won
 ,The desert keeps the Caravan.,Score card: lost,Ch 3,hk-3.lost
