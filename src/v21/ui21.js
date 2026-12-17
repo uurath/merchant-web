@@ -151,6 +151,11 @@
   // on the dark board.
   const myColour = () => { const pl = app.s.players[ME], L = app.db.leaders[pl.leader] || {}, F = (app.db.factions || {})[L.faction];
     return (F && F.colour) || SIDE_COLOURS[app.engine.pickedRace(pl) || (L.races || [])[0] || L.race] || SIDE_COLOURS.Human; };
+  // v0.158 (Q-345): the cloth a Field of Play wears: yours is the skin picked in the Collection once it is earned, else your Faction's colours;
+  // a rival always wears its Faction's. No Faction (a Monster round), no dress.
+  const dressCls = p => { const pl = app.s && app.s.players[p], L = pl && app.db.leaders[pl.leader];
+    const key = L ? V.fopDress(app.db, L.faction, p === ME ? app.skin : null, app.ach) : '';
+    return key && (M.FOP_SKINS || {})[key] ? ' dress21 fsk-' + key : ''; };
   const isDark = c => { const m = /^#([0-9a-f]{6})$/i.exec(c || ''); if (!m) return false; const n = parseInt(m[1], 16);
     return (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255 < 0.2; };
   // Attack range of a unit card: its own range, else its subtype's (battle.js uses the same order); 1 is melee.
@@ -329,7 +334,7 @@
   const achCounts = () => !params.has('seed') || params.has('ach');
   function saveAch() { V.saveAchievements(localStorage, app.ach); }
   function loadAchievements() {
-    app.ach = V.loadAchievements(localStorage);
+    app.ach = V.loadAchievements(localStorage); app.skin = V.loadSkin(localStorage); // v0.158 (Q-345): the Field of Play skin picked in the Collection
     const r = V.achievementsCheck(app.db, app.ach, { camp: app.camp }, V.achievementDate());
     if (r.earned.length) { app.ach = r.store; saveAch(); }
   }
@@ -347,11 +352,15 @@
   // One toast for whatever waits: "Achievement earned: Full Stack".
   function flushAchievements() {
     const q = (app.achQueue || []).map(id => app.db.achievements[id]).filter(Boolean); app.achQueue = [];
-    if (q.length) { toast((q.length > 1 ? 'Achievements earned: ' : 'Achievement earned: ') + q.map(a => a.name).join(', '), 'ach'); sfx('achievement'); }
+    // v0.158 (Q-345): an achievement that unlocks a Field of Play skin says so.
+    const sk = q.map(a => V.skinForAchievement(app.db, a.id)).filter(Boolean), skw = sk.length ? '. New Field of Play skin' + (sk.length > 1 ? 's' : '') + ': ' + sk.map(k => k.name).join(', ') : '';
+    if (q.length) { toast((q.length > 1 ? 'Achievements earned: ' : 'Achievement earned: ') + q.map(a => a.name).join(', ') + skw, 'ach'); sfx('achievement'); }
   }
   // The score card's line: each achievement this game earned, with its seal.
   const achHTML = () => { const L = (app.achNew || []).map(id => app.db.achievements[id]).filter(Boolean); if (!L.length) return '';
-    return `<p class="achline21"><small>${L.length > 1 ? 'Achievements earned' : 'Achievement earned'}</small>${L.map(a => `<span>${coll.sealHTML(a, true)}<b>${esc(a.name)}</b></span>`).join('')}</p>`; };
+    const sk = L.map(a => V.skinForAchievement(app.db, a.id)).filter(Boolean); // v0.158 (Q-345): and the Field of Play skins they unlock
+    return `<p class="achline21"><small>${L.length > 1 ? 'Achievements earned' : 'Achievement earned'}</small>${L.map(a => `<span>${coll.sealHTML(a, true)}<b>${esc(a.name)}</b></span>`).join('')}`
+      + (sk.length ? `<small class="achsk21">New Field of Play skin${sk.length > 1 ? 's' : ''}: ${sk.map(k => `<span class="skdot21 dress21 fsk-${esc(k.id)}"></span>${esc(k.name)}`).join(', ')}. Pick it in the Collection.</small>` : '') + '</p>'; };
   function loadSave() {
     let rec = null;
     try { rec = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { rec = null; }
@@ -621,7 +630,7 @@
   ({ routeFx, lines, GLOSSARY, secs, costMark, cardHTML, zoom, closeZoom, leaderLevelRows, popup, roundName, shownTurn, SHORT_PHASE, roundKind,
     ROUND_PIP, trackSpan, bar, shownGold, rail, fopChip, syncFopFx, fopItems, fieldHTML, fitFop, combatSecs, stackOf, pipsHTML, handHTML, placeKey,
     handZoom, playAsk, fieldZoom, offLeft, offWhy, perkText, perkLive, heraldryInfo, popInfo, resEntry, resourceInfo, campResInfo, unlockHTML,
-    keptHTML, tcsInfo, exportLog, fastForward, togglePause } = M.ui21Cards({ V, app, $, esc, ME, FOE, isFFA, UI, ICON, sfx, entry, art, raceBg,
+    keptHTML, tcsInfo, exportLog, fastForward, togglePause } = M.ui21Cards({ V, app, $, esc, ME, FOE, isFFA, UI, ICON, sfx, entry, art, raceBg, dressCls,
     isLeg, uniq, shortName, rangeOf, toast, trail, record, autosave, aiBrain, act, blocking, timeLeft, hpScaleNow: (...a) => hpScaleNow(...a),
     rivalView: (...a) => rivalView(...a), fireMap: (...a) => fireMap(...a), growPct: (...a) => growPct(...a),
     legDotsHTML: (...a) => legDotsHTML(...a), coachDone: (...a) => coachDone(...a), placeCoach: (...a) => placeCoach(...a),
@@ -629,7 +638,7 @@
   // the battlefield and the replay (src/v21/ui-board.js)
   ({ BD, boardVars, pos, previewUnits, hpScaleNow, tileRect, fightOnScreen, rivalView, shownLife, mendHTML, campName, lifeBar, boardHTML, fireMap,
     standingsInfo, gaugeHTML, hiddenNow, rivalItems, rchip, rivalHTML, fitFar, growPct, rivalCard, rivalSheet, rivalPile, xpHTML, infoStrip,
-    startCountdown, stepReplay, meterHTML, LOGICON, fmtT, renderBoardOnly, fitTiles } = M.ui21Board({ V, app, $, esc, ME, ENR_WHY, enrPct, enrTaken, FOE,
+    startCountdown, stepReplay, meterHTML, LOGICON, fmtT, renderBoardOnly, fitTiles } = M.ui21Board({ V, app, $, esc, ME, ENR_WHY, enrPct, enrTaken, FOE, dressCls,
     isFFA, FAST, REVEAL_PAUSE, unitSprite, spriteFig, ICON, calmNow, sfx, entry, art, isLeg, uniq, leaderName, shortName, lines, secs, zoom, popup,
     trail, arcanaRow, blocking, syncFopFx, combatSecs, miniCard: (...a) => miniCard(...a), encounterScene: (...a) => encounterScene(...a), offLeft,
     offWhy, render: (...a) => render(...a) }));

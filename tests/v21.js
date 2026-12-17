@@ -3941,7 +3941,6 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   check('v0.157 (audits 2, 7, 14, 15, 16): Thibault is Sire or Prince in every line (no Highness), the Oasis Pit is named (no Hermit\'s pit), cards join the Field of Play, Odile took half the purse (no strongbox), chapter 1\'s camp is struck at the desert\'s edge', !/Highness/.test(all) && !/Hermit's pit/i.test(all) && !/join your hand/.test(all) && !/strongbox/i.test(odile) && /half the purse/i.test(odile) && sc['hk-1.ledger06'] === "Camp struck at the desert's edge" && /Oasis Pit/.test(sc['hk-3.ledger04']));
 }
 
-
 // v0.159 (Q-333 1, Q-336 1 to 3, Q-346): Odile takes the weakest Stack; Trade sells a load of a Resource held and keeps it; each road offers what its stop
 // has nearby; nothing is picked for the player
 {
@@ -3982,4 +3981,40 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     (one.match(/role="radio"/g) || []).length === 3 && !/aria-checked="true"/.test(one) && /class="ask">Tap Rest before you set out\.</.test(one) && /data-walked="1" disabled aria-disabled="true">Set out<small>Choose Rest first</.test(one)
     && /aria-checked="true" data-a="roadpick" data-level="hk-4" data-id="rest"/.test(oneR) && !/class="ask"/.test(oneR) && !/disabled aria-disabled="true">Set out/.test(oneR) && UI.waits(V.chapterRoad(db, c4n, 'hk-4')) && !UI.waits(V.chapterRoad(db, V.campaignRoad(c4n, 'hk-4', 'rest'), 'hk-4')));
 }
+
+// v0.158 (Q-345): Field of Play skins (Jacob, Dec 17 2026: every Field of Play wears its Faction's colours and Heraldry; cosmetic skins earned from
+// achievements and picked in the Collection; Sarah signed off the look). The Skins tab (data/v21/skins.csv) lists them; tools/art-src/fop_skins.py
+// draws their tiles into src/v21/fop-skins.js.
+{
+  const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
+  require('../src/v21/fop-skins.js');
+  const SK = M.FOP_SKINS || {}, list = V.skinList(db), html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const ui = src('ui21.js'), menus = src('ui-menus.js'), collSrc = src('ui-collection.js'), css = src('style21.css');
+  const tiles = k => !!SK[k] && ['cloth', 'top', 'bot'].every(p => SK[k][p] && /^data:image\/png;base64,/.test(SK[k][p].src) && SK[k][p].w > 0 && SK[k][p].h > 0);
+  check('v0.158 (Q-345): every Faction has its dress (cloth, top hem and bottom hem) and every live skin row has its tiles; nothing is drawn for a row that is not there',
+    Object.keys(db.factions).every(tiles) && list.filter(k => k.id !== V.SKIN_DEFAULT).every(k => tiles(k.id)) && Object.keys(SK).every(k => db.factions[k] || db.skins[k]),
+    Object.keys(SK).filter(k => !tiles(k)));
+  const ach = list.filter(k => k.unlock).map(k => k.unlock);
+  check('v0.158 (Q-345): Faction Colours is always yours; each of the eight skins is unlocked by a live achievement, one skin an achievement, all on the Field of Play',
+    !!db.skins['faction-colours'] && !db.skins['faction-colours'].unlock && ach.length === 8 && new Set(ach).size === 8 && ach.every(id => V.achievementList(db).some(a => a.id === id))
+    && list.every(k => k.skinKind === 'Field of Play'), list.map(k => k.id + ':' + k.unlock));
+  const st = Object.assign(V.emptyAchievements(), { got: { 'the-badlands-road': { at: '2026-12-17', mode: 'campaign' } } });
+  check('v0.158 (Q-345): a Field of Play wears the picked skin once it is earned, else its Faction\'s colours; no Faction and no pick wears nothing',
+    V.fopDress(db, 'human-kingdoms', 'caravan-canvas', st) === 'caravan-canvas' && V.fopDress(db, 'human-kingdoms', 'cloth-of-gold', st) === 'human-kingdoms'
+    && V.fopDress(db, 'orc-goblin-warclans', V.SKIN_DEFAULT, st) === 'orc-goblin-warclans' && V.fopDress(db, 'human-kingdoms', 'no-such-skin', st) === 'human-kingdoms'
+    && V.fopDress(db, '', null, st) === '' && V.skinForAchievement(db, 'a-princes-errand').id === 'cloth-of-gold' && V.skinForAchievement(db, 'full-stack') === null);
+  const mem = { d: {}, getItem(k) { return k in this.d ? this.d[k] : null; }, setItem(k, v) { this.d[k] = String(v); } };
+  const fresh = V.loadSkin(mem); V.saveSkin(mem, 'wellsend-calico');
+  check('v0.158 (Q-345): the pick is one for every game, kept in localStorage merchant-fop-skin; with none, Faction Colours',
+    V.SKIN_KEY === 'merchant-fop-skin' && fresh === 'faction-colours' && V.loadSkin(mem) === 'wellsend-calico' && V.loadSkin({ getItem() { throw new Error('private'); } }) === 'faction-colours');
+  check('v0.158 (Q-345): index.html loads fop-skins.js before the screens; your Field of Play and the rival\'s row (never a Monster round\'s) take the dress class; rivals never wear a pick',
+    html.indexOf('src/v21/fop-skins.js') > 0 && html.indexOf('src/v21/fop-skins.js') < html.indexOf('src/v21/ui21.js')
+    && /\$\{dressCls\(ME\)\}/.test(ui) && /<div class="rchips\$\{dressCls\(P\)\}">/.test(ui) && /p === ME \? app\.skin : null/.test(ui) && !/rival21 wild[^`]*dressCls/.test(ui)
+    && /st\.id = 'fopskins21'/.test(collSrc) && /--dzp/.test(collSrc) && /--dzd/.test(collSrc) && html.indexOf('src/v21/fop-skins.js') < html.indexOf('src/v21/ui-collection.js'));
+  check('v0.158 (Q-345): the Collection has a Skins tab after Achievements (Use, In use, the counter\'s progress), locked skins dim by brightness only, the Achievements tab and the score card name the skin',
+    /achievements: 'Achievements', skins: 'Skins' \}/.test(menus) && /coll\(\)\.skinsTab\(\)/.test(menus) && /function skinsTab\(\)/.test(collSrc) && /if \(k === 'skin'\)/.test(collSrc)
+    && /\.skrow21:not\(\.got\):not\(:first-child\) \.skswatch21 \{ filter: brightness\(\.\d+\); \}/.test(css) && !/skswatch21[^}]*(saturate|grayscale)/.test(css)
+    && /Unlocks the \$\{esc\(sk\.name\)\} skin/.test(collSrc) && /New Field of Play skin/.test(ui));
+}
+
 done();

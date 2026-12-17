@@ -62,6 +62,8 @@
     // its number, Param what it points at; Icon a 16x16 UI glyph. Proposed rows stay off the screen.
     achievements: { file: 'achievements.csv', read: r => ({ kind: 'achievement', group: r['Group'] || 'Any', text: r['Text'] || '', check: r['Check'] || '',
       target: num(r['Target']) || 1, param: r['Param'] || '', icon: r['Icon'] || '', hidden: /^y/i.test(r['Hidden'] || '') }) },
+    // v0.158 (Q-345): Field of Play skins. Kind names where the skin goes; Unlock the achievement ID that earns it (blank: always yours); Look what it shows.
+    skins: { file: 'skins.csv', read: r => ({ kind: 'skin', skinKind: r['Kind'] || '', unlock: r['Unlock'] || '', look: r['Look'] || '' }) },
     glossary: { file: 'glossary.csv', read: r => ({ kind: 'term', type: 'Term', termKind: r['Kind'] || '', era: r['Era'] || '', paladin: r["In Paladin's day"] || '', merchant: r["In Merchant's day"] || '', canon: r['Canon'] || '' }) },
   };
   // v0.52: leader-decks.csv holds Versus decks for Leaders with no Test Deck (not a workbook tab; same columns as test-decks.csv). v0.85 (Q-274):

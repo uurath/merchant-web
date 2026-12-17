@@ -4,7 +4,7 @@
 // screen, and the functions it returns are the ones the other parts call.
 (function (M) {
   M.ui21Cards = function (K) {
-    const { V, app, $, esc, ME, FOE, isFFA, UI, ICON, sfx, entry, art, raceBg, isLeg, uniq, shortName, rangeOf, toast, trail, record, autosave,
+    const { V, app, $, esc, ME, FOE, isFFA, UI, ICON, sfx, entry, art, raceBg, dressCls, isLeg, uniq, shortName, rangeOf, toast, trail, record, autosave,
       aiBrain, act, blocking, timeLeft, hpScaleNow, rivalView, fireMap, growPct, legDotsHTML, coachDone, placeCoach, render } = K;
 
     // ---------- card faces ----------
@@ -325,7 +325,7 @@
         : Math.max(4, Math.floor((innerWidth - 12 - 7 * 5) / (px + 4))); // the window less the padding and the dividers
       const room = tall ? perRow * 2 : perRow;
       const shown = items.length > room ? items.slice(0, room - 1) : items, more = items.length - shown.length;
-      return `<div class="fop${tall ? ' two21' : ''}${desk ? ' one21' : ''}"><div class="gcards">${shown.map(fopChip).join('')}${more ? `<button class="chipc more" data-a="myfield" aria-label="${more} more: your whole Field of Play">+${more}</button>` : ''}</div></div>`;
+      return `<div class="fop${tall ? ' two21' : ''}${desk ? ' one21' : ''}${dressCls(ME)}"><div class="gcards">${shown.map(fopChip).join('')}${more ? `<button class="chipc more" data-a="myfield" aria-label="${more} more: your whole Field of Play">+${more}</button>` : ''}</div></div>`;
     }
     // Desktop draws the strip before it knows how much of the bottom row the hand takes, so after each render the strip is measured and,
     // when its width moved by a chip or more, drawn again at the right count. A window resize forces it.
