@@ -184,11 +184,12 @@
       else if (a === 'tomenu') { if (s.phase === 'over') app.s = null; app.overlayOpen = null; location.hash = '#'; }
       else if (a === 'newgame') { app.s = null; app.mode = 'campaign'; if (location.hash === '#play') render(); else location.hash = '#play'; }
       // v0.98: Set out on a chapter briefing starts that level, so the game opens on the road.
-      else if (a === 'setout') { const at = V.chapterOfLevel(el.dataset.level); if (at && app.camp.current !== at.campaign.id) { app.camp.current = at.campaign.id; if (!params.has('seed')) saveCamp(); } // v0.127: the run Continue picks up
+      else if (a === 'setout') { if (el.dataset.walked && roadUI.waits(V.chapterRoad(app.db, app.camp, el.dataset.level))) return; // v0.159 (Q-336 3): the road's choice comes first
+        const at = V.chapterOfLevel(el.dataset.level); if (at && app.camp.current !== at.campaign.id) { app.camp.current = at.campaign.id; if (!params.has('seed')) saveCamp(); } // v0.127: the run Continue picks up
         app.roadWalked = el.dataset.walked ? el.dataset.level : null; // v0.144 (Q-336): from the Road screen the chapter's road is walked, so its title card plays no second walk
         app.s = null; app.mode = 'campaign'; newGame({ level: el.dataset.level, scenes: [{ kind: 'route' }, { kind: 'encounter' }] }); if (location.hash === '#play') render(); else location.hash = '#play'; }
       else if (a === 'roadtap') roadUI.tap(); // v0.144: a tap on the Road screen's map ends the walk
-      else if (a === 'roadpick') { app.camp = V.campaignRoad(app.camp, el.dataset.level, el.dataset.id); if (!params.has('seed')) saveCamp(); render(); } // v0.144 (Q-336): the camp choice on the road, kept in the campaign save
+      else if (a === 'roadpick') { if (el.disabled) return; app.camp = V.campaignRoad(app.camp, el.dataset.level, el.dataset.id); if (!params.has('seed')) saveCamp(); render(); } // v0.144 (Q-336): the camp choice on the road, kept in the campaign save
       else if (vsAct(a, el)) { /* v0.112: the Rivals stepper and the seat sheet (ui-menus.js) */ }
       else if (guide.act(a)) { /* v0.139: How Versus works (ui-guide.js) */ }
       else if (a === 'vspick') { app.vsPick = el.dataset.id; app.vsSeatOpen = null; render(); const b = $('.vsconfirm21 [data-a=ffastart]'); if (b) b.focus(); }

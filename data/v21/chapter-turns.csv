@@ -20,7 +20,7 @@ hk-5,Grant,3,,,,,,battle-mage x2,,,,,,,,,,,hk-5.ledger01,,
 hk-5,Grant,4,,,,,,temple-priest x2,,,,,,,,,,,hk-5.ledger02,,
 hk-5,Event,2,,,,,,,,,,,,10,,,,,hk-5.ledger03,,
 hk-5,Grant,1,,,tabby-joined,,,tabby-cat,,,,,,,,,,,hk.tabby-joins,,v0.156 (Q-342 4 C): the Tabby Cat stays with the company, on the Field from turn 1
-hk-6,Event,1,,,,,,,,,,smallest; spare tabby-cat,,,,,,,hk-6.ledger02,,"v0.137 (Q-333 2 A): Odile takes the smallest Stack in the night (fewest copies, then the cheapest card; Civilians count, a Hero never); v0.153 (Q-342 7 A): never the Hermit's Tabby Cat"
+hk-6,Event,1,,,,,,,,,,weakest; spare tabby-cat,,,,,,,hk-6.ledger02,,"v0.137 (Q-333 2 A): Odile takes the smallest Stack in the night (fewest copies, then the cheapest card; Civilians count, a Hero never); v0.153 (Q-342 7 A): never the Hermit's Tabby Cat; v0.159 (Q-333 1, from Jacob, Dec 17 2026: ""odile takes your weakest stack""; Q-346 1 A): the weakest Army Stack, the lowest combat strength on its own (was: smallest); Civilians and Heroes never go"
 hk-6,Grant,1,,,tabby-joined,,,tabby-cat,,,,,,,,,,,hk.tabby-joins,,v0.156 (Q-342 4 C): the Tabby Cat stays with the company, on the Field from turn 1
 hk-7,Grant,1,,,,,,elven-warden x2; glade-archer x2,,,,,,,,,,,hk-7.ledger01,,
 hk-7,Grant,1,,,debt,,,royal-relief,hand,yes,,,,,,,,,hk-7.ledger02,,

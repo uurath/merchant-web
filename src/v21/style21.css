@@ -2217,7 +2217,7 @@ p.biome.art21 small.bfx, .legs21 small.bfx { display: block; margin-top: 2px; co
    the part that stays (frame() keeps the pin within the top two fifths); a plate taller than its share scrolls */
 .rd21 .rdplate21 { position: relative; z-index: 2; flex: none; max-height: 0; overflow: hidden auto; overscroll-behavior: contain; background: linear-gradient(var(--leather-2), var(--leather-3)); color: var(--parch); transition: max-height .5s ease-out; }
 .rd21 .rdplate21::before { content: ''; display: block; height: 3px; background: var(--gold-dark); }
-.rd21.open .rdplate21 { max-height: 62%; box-shadow: 0 -3px 10px #000a; }
+.rd21.open .rdplate21 { max-height: max(62%, 100% - 270px); box-shadow: 0 -3px 10px #000a; } /* v0.159 (Q-346 4): a long plate (the Hermit's warning and an unpicked choice) takes room from the map, never less than 270 px of it */
 .calm21 .rd21 .rdplate21, .calm21 .rd21 .rdlore21 { transition: none; }
 .rd21 .rdplate21 > div { display: grid; align-content: start; gap: 8px; max-width: 600px; margin: 0 auto; padding: 10px 14px max(10px, env(safe-area-inset-bottom)); }
 .rd21 .rdplate21 .where { margin: 0; font-family: 'Cinzel', serif; font-size: 13px; color: var(--gold-light); }
@@ -2233,12 +2233,15 @@ p.biome.art21 small.bfx, .legs21 small.bfx { display: block; margin-top: 2px; co
 .rd21 .rdopt21 small { font-size: 12px; color: var(--cream-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .rd21 .rdopt21.on { background: linear-gradient(#355e3bf2, #1e3523f2); border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold-dark); } .rd21 .rdopt21.on small { color: var(--parch); }
 .rd21 .rdopt21:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.rd21 .rdopt21.shut { cursor: default; border-color: #8b5a2b66; background: #1a100866; } .rd21 .rdopt21.shut b { color: var(--cream-muted); } .rd21 .rdopt21.shut small { font-style: italic; } /* v0.159 (Q-336 2): the stop lacks it */
+.rd21 .rdchoice21 .rdstop21 { font-style: italic; color: var(--parch-2); } .rd21 .rdchoice21 .ask { color: var(--gold-light); }
+.rd21 .rdfoot21 .btn.primary:disabled { cursor: default; color: var(--parch-2); } .rd21 .rdfoot21 .btn.primary:disabled small { color: var(--gold-light); } /* v0.159 (Q-336 3): Set out waits for the road's choice, its line still readable */
 .rd21 .rdchoice21 p { margin: 0; font-size: 14px; line-height: 1.35; color: var(--parch); }
 .rd21 .rdledger21 li.carry b { color: var(--parch); } .rd21 .rdledger21 li.total b { display: inline-flex; align-items: center; gap: 4px; color: var(--gold-light); }
 .rd21 .rdfoot21 { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; padding-top: 2px; }
 .rd21 .rdfoot21 .btn { min-height: 52px; border-radius: 6px; }
 .rd21 .rdfoot21 .btn.primary { font-family: 'Cinzel', serif; font-size: 19px; } .rd21 .rdfoot21 .btn.primary small { display: block; font-family: 'Alegreya Sans', system-ui, sans-serif; font-size: 13px; }
-@media (max-height: 700px) { .rd21 .brboss21, .rd21 .rdchoice21 p { display: none; } .rd21.open .rdplate21 { max-height: 70%; } } /* a small phone keeps the choice, the ledger and Set out in view */
+@media (max-height: 700px) { .rd21 .brboss21, .rd21 .rdchoice21 p { display: none; } .rd21.open .rdplate21 { max-height: max(70%, 100% - 140px); } } /* a small phone keeps the choice, the ledger and Set out in view */
 @media (min-width: 1024px) {
   .rd21 .rdbody21 { flex-direction: row; }
   .rd21 .ldmap21 { flex: 3 1 0; }

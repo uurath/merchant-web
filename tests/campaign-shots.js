@@ -64,9 +64,12 @@ const path = require('path'), fs = require('fs');
       if (!await page.waitForSelector('.rd21.open', { timeout: 6000 }).catch(() => null)) problems.push(name + ': ' + tag + ' Road screen never opened its sheet');
       await page.waitForTimeout(name === 'phone' ? 650 : 100);
       const L = await page.evaluate(() => { const o = document.querySelector('.rd21'), r = o.getBoundingClientRect(); return { h2: o.querySelector('h2').textContent, road: !!o.querySelector('.road21 .dots'), rover: !!o.querySelector('.rdrover21'), fit: r.width <= innerWidth + 1 && r.height <= innerHeight + 1 && o.scrollHeight <= o.clientHeight + 1,
-        opts: [...o.querySelectorAll('.rdopt21')].map(x => x.querySelector('b').textContent + (x.getAttribute('aria-checked') === 'true' ? '*' : '')).join(), rows: o.querySelectorAll('.rdledger21 li').length, key: (Merchant._app21.scenes[0] || {}).fight }; });
+        opts: [...o.querySelectorAll('.rdopt21')].map(x => x.querySelector('b').textContent + (x.getAttribute('aria-checked') === 'true' ? '*' : '') + (x.disabled ? '-' : '')).join(), rows: o.querySelectorAll('.rdledger21 li').length, key: (Merchant._app21.scenes[0] || {}).fight,
+        waits: !!o.querySelector('[data-a=setout]:disabled'), stop: (o.querySelector('.rdstop21') || {}).textContent || '' }; });
       if (!L.road || !L.rover || !L.fit || (title && !title.test(L.h2))) problems.push(name + ': ' + tag + ' Road screen ' + JSON.stringify(L));
       if (tag) await shot(tag + '-road');
+      // v0.159 (Q-336 3, Q-346 4 B): nothing is picked for the player: with any open choice Set out waits, so the walk takes the first open one
+      if (L.waits) { await page.click('.rd21 .rdopt21:not(.shut)'); await page.waitForTimeout(60); if (await page.$('.rd21 [data-a=setout]:disabled')) problems.push(name + ': ' + tag + ' Set out still waits after a pick'); }
       await page.click('.rd21 [data-a=setout]'); await page.waitForSelector('.g21'); await page.waitForTimeout(60);
       if (await page.$('.load21')) problems.push(name + ': ' + tag + ' walks its road twice (a loading screen after the Road screen)');
       return L;
@@ -259,28 +262,29 @@ const path = require('path'), fs = require('fs');
     ['scene:goons:intro', 'scene:goons:outro', 'scene:brutes:intro', 'scene:corvin:intro', 'scene:corvin:outro', 'scene:4:intro', 'scene:end:end', 'innkeeper', 'spend', 'left5', 'ledger', 'handprompt', 'odile', 'corvin', 'keep', 'guild', 'camp', 'endcard'].forEach(k => { if (!got[k]) problems.push(name + ': chapter 1 skipped ' + k); });
     // Chapter 2: the camp stands from turn 1 (a Trading Post, the camp tint, no Caravan bar), the Decrepit walk in, the briefing names no boss.
     // v0.144 (Q-336): Next chapter opens the Road screen (ui-road.js): the walk from Wellsend camp on the map (the road, its start ring struck, the
-    // Leader on the road, the pin above the sheet), then the sheet with the route, no boss (showBoss false), the company, the camp choice (Rest lit)
-    // and the Purse ledger ending on its total; it all fits the screen. Trade adds its row; Rest again, then Set out starts chapter 2 with no second walk.
+    // Leader on the road, the pin above the sheet), then the sheet with the route, no boss (showBoss false), the company, the stop and its camp choice (none lit, v0.159)
+    // and the Purse ledger ending on its total; it all fits the screen and Set out waits. Trade adds its row; then Rest, and Set out starts chapter 2 with no second walk.
     // a test page (?seed) records no win (ui21 noteResult), so write the record a real game would here: the Leader's XP, the company and the Purse at the game's end
     // v0.153 (Q-342): the walk above passed the fish stall by, so the record carries its saltfish for the Hermit's cat in chapter 2
-    await page.evaluate(() => { const A = Merchant._app21, V = Merchant.V21, me = A.s.players[0]; A.camp = V.campaignWon(A.camp, 'hk-1', V.chapterFlags(me, A.level).concat('saltfish'), me.lead.xp, V.companyOf(A.db, me), { gold: me.gold, camp: V.campStacks(A.db, me) }); });
+    await page.evaluate(() => { const A = Merchant._app21, V = Merchant.V21, me = A.s.players[0]; A.camp = V.campaignResPick(V.campaignWon(A.camp, 'hk-1', V.chapterFlags(me, A.level).concat('saltfish'), me.lead.xp, V.companyOf(A.db, me), { gold: me.gold, camp: V.campStacks(A.db, me) }), 'hk-1', 'salt'); }); // v0.159: and the Redstone Trail's Resource, picked on the chapter-complete card
     await page.click('.over21 [data-go$="/hk-2"]'); await page.waitForSelector('.rd21', { timeout: 4000 });
     if (!await page.waitForSelector('.rd21.open', { timeout: 4000 }).catch(() => null)) problems.push(name + ': the Road screen\'s sheet never rose');
     await page.waitForTimeout(name === 'phone' ? 650 : 100); // the sheet's rise
     const roadState = () => page.evaluate(() => { const o = document.querySelector('.rd21'), m = o.querySelector('.ldmap21').getBoundingClientRect(), p = o.querySelector('.pin21').getBoundingClientRect(), pl = o.querySelector('.rdplate21'), b = pl.getBoundingClientRect();
       const wide = innerWidth >= 1024, pinIn = p.left >= m.left && p.right <= m.right && p.top >= m.top - 20 && (wide ? p.bottom <= m.bottom : p.bottom <= b.top + 2);
       return { h2: o.querySelector('h2').textContent, hash: location.hash, road: !!o.querySelector('.road21 .dots'), struck: !!o.querySelector('.road21 .from.struck'), rover: !!o.querySelector('.rdrover21'), pinIn, boss: !!o.querySelector('.brboss21'),
-        opts: [...o.querySelectorAll('.rdopt21')].map(x => x.querySelector('b').textContent + (x.getAttribute('aria-checked') === 'true' ? '*' : '')).join(), rows: [...o.querySelectorAll('.rdledger21 li')].map(x => [...x.children].map(c => c.textContent.trim()).join(' ')),
+        opts: [...o.querySelectorAll('.rdopt21')].map(x => x.querySelector('b').textContent + (x.getAttribute('aria-checked') === 'true' ? '*' : '') + (x.disabled ? '-' : '')).join(), rows: [...o.querySelectorAll('.rdledger21 li')].map(x => [...x.children].map(c => c.textContent.trim()).join(' ')),
+        stop: (o.querySelector('.rdstop21') || {}).textContent || '', waits: (o.querySelector('[data-a=setout]:disabled small') || {}).textContent || '',
         fits: b.bottom <= innerHeight + 1 && b.right <= innerWidth + 1 && pl.scrollHeight <= pl.clientHeight + 1 && o.scrollHeight <= o.clientHeight + 1 && document.documentElement.scrollWidth <= innerWidth + 1, setout: !!o.querySelector('[data-a=setout][data-walked]'), company: o.querySelectorAll('.rdchip21').length, rec: JSON.stringify((Merchant._app21.camp.levels || {})['hk-1'] || null) }; });
     const RD = await roadState();
-    if (!/^Chapter 2: The Hermit/.test(RD.h2) || RD.hash !== '#road/human-kingdoms/hk-2' || !RD.road || !RD.struck || !RD.rover || !RD.pinIn || RD.boss || RD.opts !== 'Rest*,Recruit,Trade' || !RD.setout || !RD.company) problems.push(name + ': the Road screen into chapter 2 ' + JSON.stringify(RD));
+    if (!/^Chapter 2: The Hermit/.test(RD.h2) || RD.hash !== '#road/human-kingdoms/hk-2' || !RD.road || !RD.struck || !RD.rover || !RD.pinIn || RD.boss || RD.opts !== 'Rest,Recruit,Trade' || !/^Wellsend at your back/.test(RD.stop) || RD.waits !== 'Choose Rest, Recruit or Trade first' || !RD.setout || !RD.company) problems.push(name + ': the Road screen into chapter 2 ' + JSON.stringify(RD));
     if (RD.rows.length < 2 || !/^Carried from Wellsend camp \d+$/.test(RD.rows[0]) || !/^The Purse \d+$/.test(RD.rows[RD.rows.length - 1]) || (RD.rows.length === 3 && !/^Camp struck at Wellsend \+\d+$/.test(RD.rows[1]))) problems.push(name + ': the Road screen\'s Purse ledger ' + JSON.stringify(RD.rows));
     if (!RD.fits) problems.push(name + ': the Road screen does not fit the screen ' + JSON.stringify(RD));
     await rawCode('road'); await namesFit('road'); await page.screenshot({ path: `${out}/${name}-hk2-road.jpg`, quality: 80 });
     if (await page.$('.rdopt21[data-id=trade]')) {
       await page.click('.rdopt21[data-id=trade]'); await page.waitForTimeout(60);
       const RT = await roadState();
-      if (RT.opts !== 'Rest,Recruit,Trade*' || !RT.rows.some(r => /^Traded on the road \+8$/.test(r)) || !RT.fits) problems.push(name + ': Trade on the Road screen ' + JSON.stringify(RT));
+      if (RT.opts !== 'Rest,Recruit,Trade*' || !RT.rows.some(r => /^Traded on the road: Salt \+\d+$/.test(r)) || RT.waits || !RT.fits) problems.push(name + ': Trade on the Road screen ' + JSON.stringify(RT));
       await page.screenshot({ path: `${out}/${name}-hk2-road-trade.jpg`, quality: 80 });
       await page.click('.rdopt21[data-id=rest]'); await page.waitForTimeout(60);
     }
@@ -517,7 +521,7 @@ const path = require('path'), fs = require('fs');
     // v0.137 (Q-333): chapter 6 opens on a chapter 5 record (the company that marches in, 12 Gold and a camp), as a player reaches it, so Odile's theft has a Stack and a Purse to take
     await page.evaluate(() => { const V = Merchant.V21; let c = Merchant._app21.camp || V.emptyCampaign(); c = V.campaignWon(c, 'hk-5', ['toll-paid'], 90, [{ id: 'sellsword', n: 4 }, { id: 'pavise-guard', n: 2 }, { id: 'hired-lancer', n: 2 }, { id: 'peasant', n: 1 }], { gold: 12, camp: [{ id: 'barracks', n: 1 }] });
       localStorage.setItem('merchant-campaign', JSON.stringify(c)); localStorage.setItem('merchant-save', 'null'); location.hash = '#campaigns/human-kingdoms/hk-6'; }); await page.reload(); await page.waitForSelector('.chplay21 .btn.primary');
-    const ld6 = await setOut('hk6', /^Chapter 6/); if (ld6.opts !== undefined && ld6.opts !== 'Rest*,Recruit') problems.push(name + ': the road into chapter 6 offers ' + JSON.stringify(ld6)); if (await page.$('.routesc')) await page.click('[data-a=sceneok]');
+    const ld6 = await setOut('hk6', /^Chapter 6/); if (ld6.opts !== undefined && ld6.opts !== '') problems.push(name + ': the road into chapter 6 has a stop (v0.159: none through the Blighted Waste) ' + JSON.stringify(ld6)); if (await page.$('.routesc')) await page.click('[data-a=sceneok]');
     const g6 = {}; let armed = false;
     for (let step = 0; step < 700; step++) {
       const s6 = await TS();

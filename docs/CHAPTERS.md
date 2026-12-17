@@ -64,8 +64,13 @@ One row per chapter, grouped by campaign, in play order. The first playable row 
   where no Post can stand), Camp End (`struck`: every Structure standing at the end sells for half into the Purse, a Ledger row; `left`:
   it stands behind you; `lost`), Camp Ledger (the line id of the struck camp's row), Purse Cap (at most this much Gold rides in; the rest
   stays behind with a row and the flag `purse-left`), Purse Ledger (the row's line id for a purse taken or capped), Road (Q-336, v0.144: the camp
-  choice the Road screen offers on the way into this chapter, `rest`, `recruit` and `trade` in any order, blank where the story has no stop; the
-  numbers are rules.js roadRestHealth, roadRecruitCopies and roadTradeGold; into a chapter the Caravan crosses whole, Caravan Turns 99, where no Trading Post ever stands, Rest is Caravan Health instead, rules.js roadRestCaravan, v0.157), Won Line and Lost Line (the score card's lines). The Purse (Q-333, v0.137): a won chapter keeps the Gold it ends with and the next chapter opens its Ledger at it;
+  choice the Road screen offers on the way into this chapter, `rest`, `recruit` and `trade` in any order, blank where the story has no stop; v0.159,
+  Q-336 2: only what the stop's place has nearby, shelter for Rest, people to hire for Recruit, a market for Trade; the numbers are rules.js
+  roadRestHealth, roadRecruitCopies and roadTradeGold; Trade sells a load of each Resource the campaign holds, the story's cargo excepted, at roadTradeGold each (Q-346 2 B), and keeps
+  them, since a Resource is access, not a copy, v0.159, Q-336 1, so with no Resource held there is no Trade; into a chapter the Caravan crosses whole,
+  Caravan Turns 99, where no Trading Post ever stands, Rest is Caravan Health instead, rules.js roadRestCaravan, v0.157), Road Stop (v0.159, Q-346: the
+  stop's line id, its place and what it has; Road and Road Stop are both filled or both blank; the Road screen shows every choice, greys the ones the
+  stop lacks with their reason, and picks nothing for the player, even when one choice alone is open, Q-336 3, Q-346 4 B), Won Line and Lost Line (the score card's lines). The Purse (Q-333, v0.137): a won chapter keeps the Gold it ends with and the next chapter opens its Ledger at it;
   Start Gold stands only when the chapter before has nothing on record (an old save, a chapter played on its own).
 - What the screen tells: Show Count (`no`: the Monster panel never counts the chapter's fights, no "Fight 2 of 3" or "Attack 2 of 4"; the
   prologue, where the player only knows they are on a road). Whatever this says, a fight's name and its foes stay off the panel and the bar
@@ -93,7 +98,7 @@ a script calls them `foe:0`, `foe:1` and on.
 Chapter, Kind (`Grant` or `Event`), Turn (a number or a list), At (`end`: at the end of the turn, not the start), Seat (another seat than the
 player's), If and Unless (a flag: `toll-paid`, `was-company`, `hired-<card>`, `left-<card>`, or a town's kept choice such as `crest-yard`), then what happens: Gold (a gift, or a cost when
 negative), Cards (`id xN`) and To (`hand`; `deck`: shuffled into the deck, under turn 1's opening hand (v0.149); else the Field; a Legendary the player already holds, such as a Tabby Cat that marched in with the company, is not granted again, v0.153), From Deck (`yes`: the cards come out of the deck), Caravan Damage, Desert
-(`tag Mercenary; largest`: who walks off; `smallest`: the one smallest Stack, Civilians included, never a Hero; `card <id>`: that card's Stack, whole, v0.149; `spare <id>`: a card that never goes, v0.153), Take Gold (`yes`: the purse is taken), Toll (Gold asked on the road), Hire (a Hero offered for their
+(`tag Mercenary; largest`: who walks off; `smallest`: the one smallest Stack, Civilians included, never a Hero; `weakest`: the one Army Stack with the lowest combat strength on its own (its TCS as one unit: copies, Stack growth, Max Stack bonus and ability in, the Field's bonuses out; ties to fewer copies, then the cheaper card), never a Civilian or a Hero, v0.159 (chapter 6, Q-333 1); `card <id>`: that card's Stack, whole, v0.149; `spare <id>`: a card that never goes, v0.153), Take Gold (`yes`: the purse is taken), Toll (Gold asked on the road), Hire (a Hero offered for their
 Upkeep), Drop (cards that leave: a bare id takes every copy, `id xN` takes N, v0.153), Hero Slot, Caravan Health (a Grant only: the Caravan's Health and its most go up by this much, v0.149). Ledger and Leave Ledger are the Ledger rows' line ids (every spend is a Ledger row). Notes.
 
 A town's choices reach the game as flags (v0.149, Q-339): its `keeps` list names the flags that leave it, and a `{ "deal": "<town>" }` beat after the walk
