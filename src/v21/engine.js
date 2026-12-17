@@ -877,12 +877,16 @@
         if (ev.caravanDamage) { const d = Array.isArray(ev.caravanDamage) ? ev.caravanDamage[0] + randInt(s, ev.caravanDamage[1] - ev.caravanDamage[0] + 1) : ev.caravanDamage; damageLife(s, 0, d, ev.why || 'the road'); }
         if (ev.desert) {
           // v0.137 (Q-333): smallest takes the one smallest Stack, Civilians included (fewest copies, then the cheapest card; a Hero never), and the
-          // seat remembers who went (pl.deserted) so the scene can name them
+          // seat remembers who went (pl.deserted) so the scene can name them. v0.159 (Q-333 1, Q-346 1 A): weakest takes the one Army Stack with the
+          // lowest combat strength on its own (V.unitScore of the Stack as one unit: copies, Stack growth, Max Stack bonus and ability in, the Field's
+          // bonuses out); ties go to fewer copies, then the cheaper card. A Civilian has no combat strength and a Hero is no Army Stack: neither goes.
           const D = ev.desert, cost = f => (def(f.id) || {}).cost || 0, pool = pl.field.filter(f => { const d = def(f.id) || {}; return (d.type === 'Army' || (D.smallest && d.type === 'Civilian')) && !isToken(f.id) && !f.raid && (!D.tag || V.hasTag(d, D.tag)) && (!D.card || f.id === D.card) && f.id !== D.spare; });
+          const power = f => V.unitScore(cardUnit(s, pl, f.id, f.n, 'p0:' + f.uid, f.slot, false));
           // v0.149 (Q-339): card is one Stack of that card, whole (the Pikeman turned down at Wellsend's gate); v0.153 (Q-342 7 A): spare is a card that
           // never goes (Odile passes over the Hermit's Tabby Cat)
-          const gone = D.card ? pool.slice(0, 1) : D.largest ? pool.slice().sort((a, b) => b.n - a.n || a.uid.localeCompare(b.uid)).slice(0, 1) : D.smallest ? pool.slice().sort((a, b) => a.n - b.n || cost(a) - cost(b) || a.uid.localeCompare(b.uid)).slice(0, 1) : pool;
-          let n = 0; gone.forEach(f => { const k = D.largest || D.smallest || D.card ? f.n : Math.min(f.n, Math.max(D.min || 1, Math.floor(f.n * (D.share || 0.5)))); for (let i = 0; i < k; i++) pl.exhaust.push(f.id); f.n -= k; n += k; (pl.deserted = pl.deserted || []).push({ turn: s.turn, id: f.id, n: k }); });
+          const gone = D.card ? pool.slice(0, 1) : D.largest ? pool.slice().sort((a, b) => b.n - a.n || a.uid.localeCompare(b.uid)).slice(0, 1) : D.smallest ? pool.slice().sort((a, b) => a.n - b.n || cost(a) - cost(b) || a.uid.localeCompare(b.uid)).slice(0, 1)
+            : D.weakest ? pool.map(f => [f, power(f)]).sort((a, b) => a[1] - b[1] || a[0].n - b[0].n || cost(a[0]) - cost(b[0]) || a[0].uid.localeCompare(b[0].uid)).slice(0, 1).map(x => x[0]) : pool;
+          let n = 0; gone.forEach(f => { const k = D.largest || D.smallest || D.weakest || D.card ? f.n : Math.min(f.n, Math.max(D.min || 1, Math.floor(f.n * (D.share || 0.5)))); for (let i = 0; i < k; i++) pl.exhaust.push(f.id); f.n -= k; n += k; (pl.deserted = pl.deserted || []).push({ turn: s.turn, id: f.id, n: k }); });
           pl.field = pl.field.filter(f => f.n > 0);
           if (n && D.card && ev.why) { ledger(pl, 'event', ev.why, 0); log(s, ev.why, 0); } // v0.149: a named card's row says it all
           else if (n) { const what = gone.length === 1 ? n + ' ' + (def(gone[0].id) || {}).name : n + ' Mercenaries'; ledger(pl, 'event', (ev.why || 'Deserters') + ': ' + what + ' gone', 0); log(s, (ev.why || 'Deserters') + ': ' + what + ' left in the night', 0); }

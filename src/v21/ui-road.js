@@ -54,12 +54,19 @@
       const row = (label, gold, cls) => `<li${cls ? ` class="${cls}"` : ''}><span>${esc(label)}</span><b${!cls && gold ? ` class="${gold < 0 ? 'neg' : 'pos'}"` : ''}>${!cls && gold > 0 ? '+' : ''}${gold}</b></li>`;
       return `<ul class="ledger rdledger21" aria-label="The Purse">${row('Carried from ' + fromName, purse.carried, 'carry')}${purse.rows.map(r => row(r.label, r.gold)).join('')}<li class="total"><span>The Purse</span><b>${purse.gold} ${ICON.gold}</b></li></ul>`;
     }
-    // One camp choice: the offered choices in a row, the picked one lit, its line under the row.
+    // One camp choice: the stop's line (where the company stops and what it has nearby), every choice in a row, a shut one greyed with its reason
+    // (v0.159, Q-336 2), the picked one lit and its line under the row, or the ask to choose, since nothing is picked for the player (Q-336 3). A stop
+    // with one open choice takes it with no line under the row: its button says what it gives, and the sheet keeps its room on a phone.
     function choiceHTML(road, levelId) {
-      if (!road || !road.offered.length) return '';
-      const C = road.choice;
-      return `<div class="rdchoice21"><div class="rdopts21" role="radiogroup" aria-label="On the road">${road.offered.map(o => `<button class="rdopt21${o.id === road.pick ? ' on' : ''}" role="radio" aria-checked="${o.id === road.pick}" data-a="roadpick" data-level="${esc(levelId)}" data-id="${esc(o.id)}"><b>${esc(o.name)}</b><small>${esc(o.short)}</small></button>`).join('')}</div>${C ? `<p>${esc(C.text)}</p>` : ''}</div>`;
+      if (!road || !road.choices.length) return '';
+      const C = road.choice, opt = o => o.open
+        ? `<button class="rdopt21${o.id === road.pick ? ' on' : ''}" role="radio" aria-checked="${o.id === road.pick}" data-a="roadpick" data-level="${esc(levelId)}" data-id="${esc(o.id)}"><b>${esc(o.name)}</b><small>${esc(o.short)}</small></button>`
+        : `<button class="rdopt21 shut" role="radio" aria-checked="false" aria-disabled="true" disabled data-id="${esc(o.id)}"><b>${esc(o.name)}</b><small>${esc(o.short)}</small></button>`;
+      return `<div class="rdchoice21">${road.stop ? `<p class="rdstop21">${esc(road.stop)}</p>` : ''}<div class="rdopts21" role="radiogroup" aria-label="On the road">${road.choices.map(opt).join('')}</div>${C ? road.offered.length > 1 ? `<p>${esc(C.text)}</p>` : '' : road.offered.length ? '<p class="ask">Choose one before you set out.</p>' : ''}</div>`;
     }
+    // v0.159 (Q-336 3): Set out waits for a choice while the road offers more than one and none is picked; its line says what to choose.
+    const waits = road => !!road && road.offered.length > 1 && !road.pick;
+    const orList = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' or ' + a[a.length - 1] : a[0] || '';
     // The screen. view: the window's size and pixel ratio (tests pass one). Null when the chapter has no road: the caller shows the briefing instead.
     function road(cid, chid, view) {
       const C = V.campaignById(cid), ch = C && C.chapters.find(x => x.id === chid), at = ch && ch.level && V.chapterOfLevel(ch.level);
@@ -93,9 +100,9 @@
           ${companyHTML(co)}
           ${choiceHTML(road, ch.level)}
           ${purseHTML(purse, fromName)}
-          <div class="btnrow rdfoot21"><button class="btn alt" data-go="#campaigns/${esc(C.id)}">Back</button><button class="btn primary" data-a="setout" data-level="${esc(ch.level)}" data-walked="1">${wins ? 'Play again' : 'Set out'}<small>${esc(leader.name || '')}${boss ? ' against ' + esc(boss.name) : ''}</small></button></div>
+          <div class="btnrow rdfoot21"><button class="btn alt" data-go="#campaigns/${esc(C.id)}">Back</button><button class="btn primary" data-a="setout" data-level="${esc(ch.level)}" data-walked="1"${waits(road) ? ' disabled aria-disabled="true"' : ''}>${wins ? 'Play again' : 'Set out'}<small>${waits(road) ? 'Choose ' + esc(orList(road.offered.map(o => o.name))) + ' first' : esc(leader.name || '') + (boss ? ' against ' + esc(boss.name) : '')}</small></button></div>
         </div></section></div></div>`;
     }
-    return { road, tap, rover };
+    return { road, tap, rover, waits };
   };
 })(globalThis.Merchant = globalThis.Merchant || {});

@@ -9,8 +9,8 @@
 //   Leader's XP, the company, the flags; the reward picks; the Resources found). A lost chapter is played again from the same save, up to --tries
 //   times (default 5), as a player would. Reports each chapter's first-try win rate, how many runs stalled there, the Leader's level at its start,
 //   turns and life left. --pick 0|1|2|rand|none: the reward card a won chapter takes (default rand; none = Take Nothing, v0.140). tests/campaign.js checks the chained floors.
-//   --road rest|recruit|trade|none|rand (v0.144, Q-336): the camp choice taken on the road into each chapter that offers one (default rest, the Road
-//   screen's first choice; none skips it).
+//   --road rest|recruit|trade|none|rand (v0.144, Q-336): the camp choice taken on the road into each chapter that offers one (default rest; none skips
+//   it). v0.159: a road whose stop lacks the asked choice takes its first open one.
 //   --town crest-yard,blessed,... (v0.149, Q-339): the town choices a chapter's town keeps (its keeps list), as if the walk made them: they join the
 //   chapter's flags before it is dealt and the record's flags after a win, as ui21.js redeal does. Default none (the plain buys, the Pikeman taken on).
 'use strict';
@@ -60,9 +60,10 @@ function playChain(seed, o) {
   const tries = o.tries || 5, pick = o.pick == null ? 'rand' : String(o.pick), road = o.road || 'rest', rp = V.seededRandom((seed * 7919) >>> 0), out = [];
   let camp = V.emptyCampaign();
   for (const L of chainLevels()) {
-    // v0.144 (Q-336): the camp choice on the road in, as the Road screen saves it (rest unless asked otherwise; none takes no choice)
+    // v0.144 (Q-336): the camp choice on the road in, as the Road screen saves it (rest unless asked otherwise; none takes no choice). v0.159 (Q-336 3):
+    // nothing is picked for the player, so a road that lacks the asked choice takes its first open one, as a player must choose one to set out
     const rd = V.chapterRoad(db, camp, L.id);
-    if (rd && rd.offered.length) { const id = road === 'rand' ? rd.offered[Math.floor(rp() * rd.offered.length)].id : road; camp = V.campaignRoad(camp, L.id, rd.offered.some(x => x.id === id) ? id : 'none'); }
+    if (rd && rd.offered.length) { const id = road === 'rand' ? rd.offered[Math.floor(rp() * rd.offered.length)].id : road; camp = V.campaignRoad(camp, L.id, id === 'none' ? 'none' : rd.offered.some(x => x.id === id) ? id : rd.offered[0].id); }
     let n = 0, g;
     do { n++; g = playChapter(L, seed * 100 + n, o.style, camp); } while (!g.won && n < tries);
     out.push({ id: L.id, tries: n, won: g.won, first: g.won && n === 1, turn: g.turn, life: g.life, lvl0: g.lvl0, xp0: g.xp0, xpEnd: g.s.players[0].lead.xp, lost: g.lost });

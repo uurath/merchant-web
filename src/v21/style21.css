@@ -2233,6 +2233,9 @@ p.biome.art21 small.bfx, .legs21 small.bfx { display: block; margin-top: 2px; co
 .rd21 .rdopt21 small { font-size: 12px; color: var(--cream-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .rd21 .rdopt21.on { background: linear-gradient(#355e3bf2, #1e3523f2); border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold-dark); } .rd21 .rdopt21.on small { color: var(--parch); }
 .rd21 .rdopt21:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.rd21 .rdopt21.shut { cursor: default; border-color: #8b5a2b66; background: #1a100866; } .rd21 .rdopt21.shut b { color: var(--cream-muted); } .rd21 .rdopt21.shut small { font-style: italic; } /* v0.159 (Q-336 2): the stop lacks it */
+.rd21 .rdchoice21 .rdstop21 { font-style: italic; color: var(--parch-2); } .rd21 .rdchoice21 .ask { color: var(--gold-light); }
+.rd21 .rdfoot21 .btn.primary:disabled { opacity: .55; cursor: default; } /* v0.159 (Q-336 3): Set out waits for the road's choice */
 .rd21 .rdchoice21 p { margin: 0; font-size: 14px; line-height: 1.35; color: var(--parch); }
 .rd21 .rdledger21 li.carry b { color: var(--parch); } .rd21 .rdledger21 li.total b { display: inline-flex; align-items: center; gap: 4px; color: var(--gold-light); }
 .rd21 .rdfoot21 { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; padding-top: 2px; }

@@ -119,7 +119,7 @@ Written by `node tests/continuity.js --write` from the chapter tables (data/v21/
 - Leaves (desert): wellsend-pikeman: "The Starmetal is gone with her. Half the purse too, and {cut}."
 - Leaves (cut): odile: "Sire. Odile is gone."
 - Grant, turn 1: Tabby Cat to the Field, "The Hermit's Tabby Cat, on the Field" (only with tabby-joined)
-- Event, turn 1: the smallest Stack walks, "Taken by Odile"
+- Event, turn 1: the weakest Army Stack walks, "Taken by Odile"
 - Cut as it starts: Captain Odile Varrow
 - Story Resource taken: starmetal
 - Story Resource taken: purse

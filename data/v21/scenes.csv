@@ -233,6 +233,7 @@ Thibault,Everyone in Wellsend watched us buy a Caravan. Make camp. We leave at f
 ,The Hermit,Chapter title,Ch 2,hk-2.title
 ,Steppe camp,Camp name,Ch 2,hk-2.camp
 ,"Hold camp through the nights on the steppe, then find the Hermit.",Briefing,Ch 2,hk-2.brief
+,"Wellsend at your back: beds at the inn, Sellswords in the tavern and stalls by the well.",Road stop,Ch 2,hk-2.road
 ,"Turn 1, Things from the dark: before the fight (opens on the chapter's title card)",Scene,Ch 2,hk-2.shamblers.in
 ,Things from the dark,Fight name,Ch 2,hk-2.shamblers.name
 ,The steppe north-east of Wellsend. Night.,Chapter card line,Ch 2,hk-2.shamblers.in01
@@ -315,6 +316,7 @@ Thibault,"Fill the skins. Deeper and further, then.",Dialogue (at the trail),Ch 
 ,Campaigns screen: the chapter list and the briefing,Scene,Ch 3,hk-3.menu
 ,Into the Sands,Chapter title,Ch 3,hk-3.title
 ,"Heat, thirst and no road: six days of open sand between the steppe and the Oasis Pit.",Briefing,Ch 3,hk-3.brief
+,"The Hermit's hut: water in the jar by the door, and nobody else for days.",Road stop,Ch 3,hk-3.road
 ,The Hermit's warning,Forewarning title (if you left the Hermit a Field Ration),Ch 3,hk-3.warn00
 ,A Sandstorm blows all chapter: every unit starts each fight with 10% less Health. Bigger Stacks mind it less.,Forewarning line,Ch 3,hk-3.warn01
 ,"Thirst: the Caravan loses 2 Health at the Start of Turn, turns 2 to 5. There is no camp in the sand.",Forewarning line,Ch 3,hk-3.warn02
@@ -353,6 +355,7 @@ Hired Sellsword,Sire. Look down.,Dialogue,Ch 3,hk-3.t5.out02
 ,The Oasis Pit,Chapter title,Ch 4,hk-4.title
 ,Oasis Pit camp,Camp name,Ch 4,hk-4.camp
 ,"Water, shade and an old wall. Raise the Trebuchets and hold the pit against those who followed.",Briefing,Ch 4,hk-4.brief
+,"The Oasis Pit: water and shade at last, and a hidden market.",Road stop,Ch 4,hk-4.road
 ,"Fight 1, Blightborne scouts: before the fight (opens on the chapter's title card)",Scene,Ch 4,hk-4.scouts.in
 ,Blightborne scouts,Fight name,Ch 4,hk-4.scouts.name
 ,"Water, shade, and a wall that was here before you.",Chapter card line,Ch 4,hk-4.scouts.in01
@@ -392,6 +395,7 @@ Thibault,Starmetal. Load every ounce. We go home the long way.,Dialogue,Ch 4,hk-
 ,The Cursed Lands,Chapter title,Ch 5,hk-5.title
 ,Exarchs' camp,Camp name,Ch 5,hk-5.camp
 ,The long road south through a land where nothing grows and nobody drinks the water.,Briefing,Ch 5,hk-5.brief
+,The Oasis Pit at your back: the last clean water and the last market before the Cursed Lands.,Road stop,Ch 5,hk-5.road
 ,"Turn 1, Walkers on the glass: before the fight (opens on the chapter's title card)",Scene,Ch 5,hk-5.ashes.in
 ,Walkers on the glass,Fight name,Ch 5,hk-5.ashes.name
 ,"The Greywater Road, south. Glass underfoot, and nothing grows.",Chapter card line,Ch 5,hk-5.ashes.in01
