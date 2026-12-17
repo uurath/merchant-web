@@ -41,7 +41,7 @@ tomb-mummy,hk-4,tomb-guard,Monster,,c3 r0,,,,,,
 blightborne-mercenary,hk-4,tomb-guard,Card,3,c4 r1,,,,,,
 dust-wraith,hk-4,tomb-guard,Monster,,c1 r1,,,,,,
 dust-wraith,hk-4,tomb-guard,Monster,,c5 r1,,,,,,
-silas-two-penny-graves,hk-4,assault,Card,,c4 r3,0.55,0.55,,0.65,0.65,
+silas-two-penny-graves,hk-4,assault,Card,,c4 r3,0.55,0.55,,0.8,0.8,"v0.154 (Q-343): 0.65 to 0.8 with Corvin 1.05, when a company marched in"
 blightborne-mercenary,hk-4,assault,Card,2,c3 r0,,,,,,
 wayward-dead,hk-5,ashes,Monster,,c2 r0,,,,,,
 wayward-dead,hk-5,ashes,Monster,,c4 r0,,,,,,

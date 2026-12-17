@@ -889,13 +889,14 @@
         }
       });
     }
-    // v0.108 (chapter 3's squeeze, phase 2 tuning 1; Q-310): an event with at: 'end' happens as the End Phase opens, before Upkeep. takeGold empties
-    // the purse (the pay chest), so any Upkeep due opens short: sell, or owe the Royal Coffers.
+    // v0.108 (chapter 3's squeeze, phase 2 tuning 1; Q-310): an event with at: 'end' happens as the End Phase opens, before Upkeep. v0.154 (Q-343):
+    // takeGold is the share of the Gold held that goes (the pay chest: half, rounded down, so the odd coin stays), and the seat remembers it (pl.taken)
+    // so the scene can say so whether or not the Upkeep step then opens short.
     function chapterEnd(s) {
       if (!s.camp || s.camp.endEv === s.turn) return; s.camp.endEv = s.turn;
       const pl = s.players[0];
       (cfg.events || []).filter(ev => ev.at === 'end' && (ev.turns || [ev.turn]).includes(s.turn)).forEach(ev => {
-        if (ev.takeGold) { const g = Math.max(0, pl.gold); if (g) { pl.gold -= g; ledger(pl, 'event', ev.why || 'Gold taken', -g); log(s, (ev.why || 'Gold taken') + ': ' + g + ' Gold', 0); } }
+        if (ev.takeGold) { const g = Math.floor(Math.max(0, pl.gold) * (ev.takeGold === true ? 1 : ev.takeGold)); if (g) { pl.gold -= g; ledger(pl, 'event', ev.why || 'Gold taken', -g); log(s, (ev.why || 'Gold taken') + ': ' + g + ' Gold', 0); (pl.taken = pl.taken || []).push({ turn: s.turn, gold: g }); } }
       });
     }
     // How a chapter ends besides a fallen Trading Post (campaign.js win): checked at the end of each turn, after boons and Upkeep (Ready on win.ready is in apply).

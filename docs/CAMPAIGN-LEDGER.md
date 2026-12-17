@@ -67,7 +67,7 @@ Written by `node tests/continuity.js --write` from the chapter tables (data/v21/
 - Grant, turn 1: Tabby Cat shuffled into the deck, "The Hermit's Tabby Cat, into the deck" (only with tabby-joined)
 - Event, turns 2, 3, 4, 5: Caravan loses 2, "Thirst"
 - Event, turn 3: desertion (Mercenary), "Deserters"
-- Event, turn 3: the purse taken, "The pay chest, gone with the deserters"
+- Event, turn 3: half the purse taken, "Half the pay chest, gone with the deserters"
 - Event, turn 1: 1 Field Rations fewer in the deck (only with hermit-fed)
 
 ### Chapter 4: The Oasis Pit (hk-4)

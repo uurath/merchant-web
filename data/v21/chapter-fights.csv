@@ -12,7 +12,7 @@ lurker,hk-2,4,,,,,,,,,,,,,,
 scouts,hk-4,,,,,,,,,,,,,,,
 bandits,hk-4,,,,,,,,,,,,,,,
 tomb-guard,hk-4,,,,,,,,,,,,,,,
-assault,hk-4,,,,c3 r1,c2 r1,0.45,0.45,,0.7,0.7,,,,,"Corvin 0.45 and Silas 0.55: about 66% first try played alone (eco). v0.131 (Q-328): with a company marched in, 0.55 and 0.65 kept it near 70% (campaign-sims --chain). v0.137 (Q-333): with the Purse carried in from chapter 3, Corvin 0.7 and 0.7 (Silas stays 0.65) keep the assault won first try about 70% (eco 72, rush 61; 0.55 had drifted to 88%)."
+assault,hk-4,,,,c3 r1,c2 r1,0.45,0.45,,1.05,1.05,,,,,"Corvin 0.45 and Silas 0.55: about 66% first try played alone (eco). v0.131 (Q-328): with a company marched in, 0.55 and 0.65 kept it near 70% (campaign-sims --chain). v0.137 (Q-333): with the Purse carried in from chapter 3, Corvin 0.7 and 0.7 (Silas stays 0.65) keep the assault won first try about 70% (eco 72, rush 61; 0.55 had drifted to 88%). v0.154 (Q-343): the deserters take half the pay chest, so chapter 3 no longer sells the company off at its Upkeep and the assault drifted to 97% (eco); Corvin 1.05 and Silas 0.8 bring it back near 70% (120 chained runs)."
 ashes,hk-5,1,,1.4,,,,,,,,,,,,
 toll,hk-5,2,,1.7,,,,,,,,,,,,
 cultists,hk-5,3,,1.5,,,,,,,,,,,,
@@ -27,4 +27,4 @@ outposts,hk-8,,,,,,,,,,,,,,,
 paymasters,hk-8,,,,,,,,,,,,,,,
 door,hk-8,,,3.77,,,,,,,,,,,,
 chamber,hk-8,,siege,,c3 r1,c3 r3,0.89,0.89,,,,,,,,
-vorrakh,hk-8,,siege,4.5,,,,,,,,,,,,"v0.157 (Q-344 item 5): 4.22 to 4.5. Every chapter 8 first-try loss is this fight; with half the Purse surviving chapter 6 (and half the pay chest in chapter 3, v0.154) the chain sat over the ceiling. 120 chained runs with both: eco 68% first try (3 stalls), rush 71% (4 stalls); 4.4 and 4.45 stay over 80%."
+vorrakh,hk-8,,siege,4.5,,,,,,,,,,,,"v0.154 (Q-343): 4.22 to 4.32 keeps the chained first try inside the 40 to 80% band once chapter 3 stopped selling the company off (4.35 and up stall runs: a cliff). v0.157 (Q-344 item 5): 4.32 to 4.5. Every chapter 8 first-try loss is this fight; with half the Purse surviving chapter 6 and half the pay chest in chapter 3 the chain sat over the ceiling. 120 chained runs with both: eco 68% first try (3 stalls), rush 71% (4 stalls); 4.4 and 4.45 stay over 80%."
