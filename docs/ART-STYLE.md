@@ -525,3 +525,15 @@ From Jacob, Dec 16 2026 (thread "Make Wellsend a walkable town"; his look-check 
 _Merged Dec 16 2026, PR #279._
 
 From Jacob, Dec 16 2026 (thread "Make Wellsend a walkable town", answer 9 B: the Hermit's hut walked at the end of chapter 2, the Tabby Cat won with a saltfish). Tile scene `hermit-hut` in tiles.py, 13 x 11 tiles: a dune crest along the top, a mud hut with a flat palm-thatch roof, one door and one window on the west, a water jar by the door, a ring of black stones in the middle with a flat stone below it (where the saltfish is set), a red rock on the north-east with a ledge the cat sits on, three palms, scrub, and a dirt trail up from the south that bends away east (the new `dune`, `fire_ring`, `flat_stone`, `red_rock` and `jar` helpers). Placeholder look for Sarah: the red rock reads a little boot-shaped. Unit figure `tabby-cat` in sprites.py (the `cat()` body plan, `town=True`, 6 frames: 2 idle, 4 trot): a grey tabby in `stone` with dark `cloth` bars on the back and brow, a pale `bone` bib and green eyes, after the card's Tybalt look; the town's calico stays the town's cat.
+
+## Dec 16 2026, v0.155: Borguth's forward party figures
+
+_Merged Dec 17 2026, PR #283._
+
+From Jacob, Dec 16 2026 (prologue fight 2 becomes goblins and one beefy orc). Three 32x32 combat figures in tools/art-src/sprites.py, colours and props from their 64 px icons: Goblin Rabble (a ragged goblin with an iron cleaver and a pot-lid shield), Goblin Sneak (a sackcloth hood, gold eyes, a knife), Orc Warrior (a broad bare-headed orc with big tusks, mail, an iron cleaver-sword and a red-marked round shield). A new `head='goblin'` kind: the round head with a long hooked nose and a big swept-back ear. Placeholders until Sarah signs off.
+
+## Tile scenes redrawn roomier (Dec 17 2026)
+
+_Merged Dec 17 2026, PR #284._
+
+From Jacob, Dec 16 2026 (thread "Make Wellsend a walkable town": "up the scale again to make it feel right"; his pick, a roomier town first). `wellsend-street` 30 x 27 (was 20 x 18), `wellsend-inn` 21 x 15 (was 14 x 10), `hermit-hut` 20 x 16 (was 13 x 11), all from tools/art-src/tiles.py at the same 16 px tile: the buildings six to eight tiles tall for a figure two tiles tall, the square 12 x 9 round a three-tile well (`well(c, r, k=1.5)`), the lane and both gates three wide, the inn's counter nine tiles long and its door two wide. Nothing in the kit changed; the maps are laid out again with more ground round the people. Drive: Merchant Art/Tile Scenes (the three maps and tile-scenes-sheet.png replaced).

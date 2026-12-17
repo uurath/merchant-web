@@ -395,7 +395,7 @@
           const ca = num(x['Company Attack'], ow, 'Company Attack'), chp = num(x['Company Health'], ow, 'Company Health');
           coFoes.push(ca === undefined && chp === undefined ? null : Object.assign({}, o, ca !== undefined ? { atk: ca } : {}, chp !== undefined ? { hp: chp } : {}));
         });
-        if (!F.foes.length) bad(fw + ': no foes (chapter-foes.csv)');
+        if (!F.foes.length && !F.boss) bad(fw + ': no foes (chapter-foes.csv)'); // v0.155: a boss fight's foes are the boss seat's Leader and Retainer, so it needs no foe row
         // with a company marched in (V.campaignConfig): the round's numbers that stand in
         const co = {}, cba = num(f['Company Boss Attack'], fw, 'Company Boss Attack'), cbh = num(f['Company Boss Health'], fw, 'Company Boss Health');
         if (num(f['Company Scale'], fw, 'Company Scale') !== undefined) co.scale = num(f['Company Scale']);

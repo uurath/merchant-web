@@ -24,24 +24,24 @@ Hired Sellsword,Something in the rocks.,Dialogue,Prologue,hk-0.rocks.in10
 Hired Sellsword,Scorpions. Lovely. Tell me the Starmetal isn't under them.,Dialogue,Prologue,hk-0.rocks.out01
 Thibault,"If it were, I'd have charged them admission.",Dialogue,Prologue,hk-0.rocks.out02
 ,Your Chips heal between fights on the road.,Tutorial,Prologue,hk-0.rocks.out03
-,"Fight 2, Desert bandits: before the fight",Scene,Prologue,hk-0.bandits.in
-,Desert bandits,Fight name,Prologue,hk-0.bandits.name
-Highwayman,"Fine boots for the Badlands. Fine purse, too.",Dialogue,Prologue,hk-0.bandits.in01
-Thibault,Gentlemen. I'm a merchant. Let's discuss a price for the road.,Dialogue,Prologue,hk-0.bandits.in02
-Bandit Warrior,Price is everything you've got.,Dialogue,Prologue,hk-0.bandits.in03
-Thibault,Then I'm afraid we can't do business.,Dialogue,Prologue,hk-0.bandits.in04
-Hired Sellsword,Is this the part where I earn my pay?,Dialogue,Prologue,hk-0.bandits.in05
-Thibault,This is the part where you earn a raise.,Dialogue,Prologue,hk-0.bandits.in06
-,Before a fight you place your Chips on your half of the board. Drag them anywhere on your hexes.,Coach mark (placing Chips),Prologue,hk-0.bandits.coach1
-,"Tap a Chip to see its card: Attack, Health, Armor, Magic Resist, range and ability.",Coach mark (placing Chips),Prologue,hk-0.bandits.coach2
-,Armor cuts damage from attacks. Magic Resist cuts damage from spells. Each point is 1 percent.,Coach mark (placing Chips),Prologue,hk-0.bandits.coach3
-,The Crossbow hits from 4 hexes away. Melee Chips need to stand next to their target.,Coach mark (placing Chips),Prologue,hk-0.bandits.coach4
-,Press Ready when your Chips are where you want them.,Coach mark (placing Chips),Prologue,hk-0.bandits.coach5
-,Cheap Shot: your Sellsword's ability. Retainers fight beside their Leader and each has its own trick.,Fight tip (during the fight),Prologue,hk-0.bandits.tip1
-,Try putting the Sellsword in front so Thibault isn't the one taking hits.,Hint after a loss,Prologue,hk-0.bandits.hint
-,"Fight 2, Desert bandits: after the win",Scene,Prologue,hk-0.bandits.out
-Hired Sellsword,He had six coppers and a bad map.,Dialogue,Prologue,hk-0.bandits.out01
-Thibault,Keep the coppers. The map might be worth more than he knew.,Dialogue,Prologue,hk-0.bandits.out02
+,"Fight 2, Borguth's forward party: before the fight",Scene,Prologue,hk-0.forward.in
+,Borguth's forward party,Fight name,Prologue,hk-0.forward.name
+Goblin Sneak,"No more walking, soft one! We wants your gold pieces for our boss!",Dialogue,Prologue,hk-0.forward.in01
+Thibault,Gentlemen. I'm a merchant. Let's discuss a price for the road.,Dialogue,Prologue,hk-0.forward.in02
+Orc Warrior,Now empty your pockets!,Dialogue,Prologue,hk-0.forward.in03
+Thibault,Then I'm afraid we can't do business.,Dialogue,Prologue,hk-0.forward.in04
+Hired Sellsword,Is this the part where I earn my pay?,Dialogue,Prologue,hk-0.forward.in05
+Thibault,This is the part where you earn a raise.,Dialogue,Prologue,hk-0.forward.in06
+,Before a fight you place your Chips on your half of the board. Drag them anywhere on your hexes.,Coach mark (placing Chips),Prologue,hk-0.forward.coach1
+,"Tap a Chip to see its card: Attack, Health, Armor, Magic Resist, range and ability.",Coach mark (placing Chips),Prologue,hk-0.forward.coach2
+,Armor cuts damage from attacks. Magic Resist cuts damage from spells. Each point is 1 percent.,Coach mark (placing Chips),Prologue,hk-0.forward.coach3
+,The Orc Warrior hits hard and enrages!,Coach mark (placing Chips),Prologue,hk-0.forward.coach4
+,Press Ready when your Chips are where you want them.,Coach mark (placing Chips),Prologue,hk-0.forward.coach5
+,Cheap Shot: your Sellsword's ability. Retainers fight beside their Leader and each has its own trick.,Fight tip (during the fight),Prologue,hk-0.forward.tip1
+,Try putting the Sellsword in front so Thibault isn't the one taking hits.,Hint after a loss,Prologue,hk-0.forward.hint
+,"Fight 2, Borguth's forward party: after the win",Scene,Prologue,hk-0.forward.out
+Hired Sellsword,He had six coppers and a bad map.,Dialogue,Prologue,hk-0.forward.out01
+Thibault,Keep the coppers. The map might be worth more than he knew.,Dialogue,Prologue,hk-0.forward.out02
 ,"Fight 3, Borguth's camp: before the fight",Scene,Prologue,hk-0.camp.in
 ,Borguth's camp,Fight name,Prologue,hk-0.camp.name
 Hired Sellsword,"If you fall out here, Sire, I won't run. I'll get angry. Then I'll run.",Dialogue,Prologue,hk-0.camp.in01
@@ -52,12 +52,11 @@ Thibault,Camps have water. And people who know where things are buried.,Dialogue
 Borguth,Little man walks into Borguth's camp. Little man pays Borguth's toll.,Dialogue,Prologue,hk-0.camp.in06
 Thibault,Everyone out here wants a toll. Is no one simply selling anything?,Dialogue,Prologue,hk-0.camp.in07
 Snik the Lookout,"Boss, he's got a purse!",Dialogue,Prologue,hk-0.camp.in08
-Hargra Ashtusk,"I was paid to guard this camp, merchant. Not to like it.",Dialogue,Prologue,hk-0.camp.in09
-,"This is an enemy Leader. Like you, they fight with a Retainer, and this one has hired a Hero.",Tutorial,Prologue,hk-0.camp.in10
-,Tap the enemy Leader to see their card. Bosses always break one rule.,Tutorial,Prologue,hk-0.camp.in11
+Hired Sellsword,I've been paid to do plenty worse than bleed some gobbos on a cursed road such as this...,Dialogue,Prologue,hk-0.camp.in09
+,"This is the enemy Leader. Like you, they fight with a Retainer and cast a Special Ability.",Tutorial,Prologue,hk-0.camp.in10
+,Watch out for Borguth's Club Sweep! Tap his card for more details about the ability.,Tutorial,Prologue,hk-0.camp.in11
 ,Place your Chips. Remember the club.,Coach mark (placing Chips),Prologue,hk-0.camp.coach1
 ,"Borguth hits the hardest, so Bought Loyalty stops him first. Watch for his next swing.",Fight tip (during the fight),Prologue,hk-0.camp.tip1
-,Heroes are strong hired fighters. You'll hire your own soon.,Fight tip (during the fight),Prologue,hk-0.camp.tip2
 ,Keep your Chips apart so the club only finds one of them.,Hint after a loss,Prologue,hk-0.camp.hint
 ,"Fight 3, Borguth's camp: after the win",Scene,Prologue,hk-0.camp.out
 Borguth,Borguth knows things. Knowing costs coin.,Dialogue,Prologue,hk-0.camp.out02
@@ -148,8 +147,13 @@ Fish Seller,"My brother rides for the Guild. Here: a ration for the road, salt a
 ,Walk on,Choice button,Ch 1,hk-1.town.fish08
 Fish Seller,Salt keeps. Remember that.,Dialogue (after Walk on),Ch 1,hk-1.town.fish09
 Fish Seller,Mind the cat. She steals.,Dialogue (spoken to again),Ch 1,hk-1.town.fish10
-Fish Seller,"Here, one for the road, on the house. Salted, so it keeps. A desert cat would follow you to the sea for one.",Dialogue (first time spoken to),Ch 1,hk-1.town.fish11
-,A saltfish goes into your pack. It keeps.,Tutorial (first time spoken to),Ch 1,hk-1.town.fish12
+Fish Seller,"Saltfish, one Gold a strip. Salted, so it keeps. A desert cat would follow you to the sea for one.",Dialogue (first time spoken to),Ch 1,hk-1.town.fish11
+,A saltfish goes into your pack. It keeps.,Tutorial (after Buy one),Ch 1,hk-1.town.fish12
+,Buy a saltfish for 1 Gold?,Choice,Ch 1,hk-1.town.fish13
+,Buy one: 1 Gold,Choice button,Ch 1,hk-1.town.fish14
+,Saltfish: 1,Purse label,Ch 1,hk-1.town.fish15
+,Not today,Choice button,Ch 1,hk-1.town.fish16
+Fish Seller,It keeps. So do I.,Dialogue (after Not today),Ch 1,hk-1.town.fish17
 Yard Master,"Mules, carts, water skins. The desert takes the rest.",Dialogue,Ch 1,hk-1.town.yard01
 Yard Master,"Sixty, with the water and a week of dates. The wheel sings for free.",Dialogue,Ch 1,hk-1.town.yard02
 ,"The Caravan: 60 Gold, or show the Guild Crest.",Choice,Ch 1,hk-1.town.yard03
@@ -195,6 +199,7 @@ Hired Sellsword,They had the street. We had the Sellswords.,Dialogue,Ch 1,hk-1.b
 Thibault,And three Gold for the trouble. Mark that: wins pay.,Dialogue,Ch 1,hk-1.brutes.out02
 ,"Turn 3, Corvin Blackpurse: before the fight",Scene,Ch 1,hk-1.corvin.in
 ,Corvin Blackpurse,Fight name,Ch 1,hk-1.corvin.name
+Thibault,"I've slain worse than Borguth before, but why are Orcs so far south?",Dialogue,Ch 1,hk-1.corvin.in08
 Captain Odile Varrow,"Captain Odile Varrow. Free company, lately unpaid. You are hunting the Hermit. So am I.",Dialogue,Ch 1,hk-1.corvin.in01
 Thibault,"Then hunt with us, Captain. Five Upkeep a turn and a share of what we find.",Dialogue,Ch 1,hk-1.corvin.in02
 Captain Odile Varrow,Done. I take my wages in advance.,Dialogue,Ch 1,hk-1.corvin.in03
@@ -221,6 +226,7 @@ Thibault,Everyone in Wellsend watched us buy a Caravan. Make camp. We leave at f
 ,"Field Rations from the fish stall, for the Crest",Ledger line,Ch 1,hk-1.ledger08
 ,An offering at the well: Caravan Health +5,Ledger line,Ch 1,hk-1.ledger09
 ,The Free Company Pikeman stays at the desert gate,Ledger line,Ch 1,hk-1.ledger10
+,A saltfish from the fish stall,Ledger line,Ch 1,hk-1.ledger11
 ,Camp made at the desert's edge. Three days north-east: the Hermit.,Score card: won,Ch 1,hk-1.won
 ,Wellsend keeps the Caravan.,Score card: lost,Ch 1,hk-1.lost
 ,Campaigns screen: the chapter list and the briefing,Scene,Ch 2,hk-2.menu
@@ -296,7 +302,7 @@ Hired Sellsword,"Step back, Sire. That cat won't come while we stand over the fi
 Tabby Cat,Mrrrow.,Dialogue (once you step back),Ch 2,hk-2.hut.cat09
 Hired Sellsword,Gone in three bites. And now the cat's walking with us.,Dialogue (once you step back),Ch 2,hk-2.hut.cat10
 Thibault,Then the cat rides with the company. It eats before the Sellswords do.,Dialogue (once you step back),Ch 2,hk-2.hut.cat11
-,The Tabby Cat joins your deck from chapter 3 on: a Legendary Civilian that plays a Civilian from your deck for free and earns Gold for your Civilian Stacks.,Tutorial (once you step back),Ch 2,hk-2.hut.cat12
+,The Tabby Cat joins your Field of Play from chapter 3 on: a Legendary Civilian that earns Gold for your Civilian Stacks.,Tutorial (once you step back),Ch 2,hk-2.hut.cat12
 Hired Sellsword,"He's waiting on us, Sire. It would be rude to walk past his door.","Dialogue (at the trail, before you meet the Hermit)",Ch 2,hk-2.hut.x01
 Thibault,"Fill the skins. Deeper and further, then.",Dialogue (at the trail),Ch 2,hk-2.hut.x02
 ,"Chapter end, after the last win",Scene,Ch 2,hk-2.end
@@ -358,7 +364,7 @@ Hired Sellsword,Wraiths on the ridge. They followed us from the sand.,Dialogue,C
 ,Bandits at the gate,Fight name,Ch 4,hk-4.bandits.name
 Bandit Warrior,"Blackpurse wants the pit, prince, and he wants it quiet. Open the gate and he lets you walk.",Dialogue,Ch 4,hk-4.bandits.in01
 Thibault,"The gate stays shut, and so does my purse.",Dialogue,Ch 4,hk-4.bandits.in02
-Thibault,"The map off that bandit in the Badlands. Two pennies inked beside every well, and two beside this pit.",Dialogue,Ch 4,hk-4.bandits.in03
+Thibault,"The map off that goblin in the Badlands. Two pennies inked beside every well, and two beside this pit.",Dialogue,Ch 4,hk-4.bandits.in03
 Hired Sellsword,"Two-Penny's mark. Silas Graves sells water to bandits, and bandits to whoever pays. Blackpurse pays.",Dialogue,Ch 4,hk-4.bandits.in04
 Thibault,Then he knows the way in. Double the watch on the gate.,Dialogue,Ch 4,hk-4.bandits.in05
 ,"Fight 3, The Tomb Guard: before the fight",Scene,Ch 4,hk-4.tomb-guard.in
@@ -586,7 +592,7 @@ Thibault,Then it is very old in there.,Dialogue,Ch 8,hk-8.door.in02
 ,"The Siege board: the chamber door is the gate, and nothing crosses the wall but through it. Hold the door with your sturdiest Stack; Archers and Artillery stand behind the wall.",Tutorial,Ch 8,hk-8.chamber.in03
 Odile,"You came a long way for a stone, Sire.",Dialogue,Ch 8,hk-8.chamber.in04
 Thibault,"You took my pay since Wellsend, Odile.",Dialogue,Ch 8,hk-8.chamber.in05
-Odile,"And Blackpurse's for a month, and theirs for tonight. Loyalty is a contract. Mine ran out.",Dialogue,Ch 8,hk-8.chamber.in06
+Odile,"And Blackpurse's since Borguth's camp, and theirs for tonight. Loyalty is a contract. Mine ran out.",Dialogue,Ch 8,hk-8.chamber.in06
 Paymaster Hesk,"Double pay tonight, lads. Earn it.",Dialogue,Ch 8,hk-8.chamber.in07
 ,"Blood Money: Odile pays double tonight, so every Mercenary Stack on her side fights one copy larger. Paymaster Hesk keeps her wounded standing: reach him and the rest falls faster.",Tutorial,Ch 8,hk-8.chamber.in08
 ,"Fight 6, The Final Chamber: after the win",Scene,Ch 8,hk-8.chamber.out
@@ -622,7 +628,7 @@ Thibault,I swore it in a warm room. Write.,Dialogue,Shared,hk.debt.in04
 ,"New: Debt, a loan from the Royal Coffers. Tap cards to sell them for Gold and cover Upkeep, or owe the rest: every End Phase in Debt costs your {home} Health, more the deeper it goes.",Tutorial,Shared,hk.debt.in05
 ,The Ledger,Scene,Shared,hk.ledger
 ,Odile's pay,Ledger line,Shared,hk.odile-pay
-,"The Hermit's Tabby Cat, into the deck",Ledger line,Shared,hk.tabby-joins
+,"The Hermit's Tabby Cat, on the Field",Ledger line,Shared,hk.tabby-joins
 ,Locked until a later chapter (shown when you tap something not open yet),Scene,Shared,lock.head
 ,Chapter 1 opens with the hand Thibault hired in Wellsend; the Mulligan comes in chapter 2.,Lock reason: mulligan,Shared,lock.mulligan
 ,"Selling arrives in chapter 3, when the sands squeeze the purse.",Lock reason: sell,Shared,lock.sell

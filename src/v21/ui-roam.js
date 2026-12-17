@@ -87,7 +87,7 @@
       let dir = queue.length ? queue.shift() : held;
       if (!dir) { if (after) { const k = after; after = null; talkTo(k, true); } return; }
       const moved = go(dir);
-      if (!moved && queue.length) { queue = []; after = null; } // the way was blocked (someone stepped in): stop where he is
+      if (!moved && queue.length) { queue = []; after = null; } // the way was blocked (a wall): stop where he is
       if (roaming() && (queue.length || held || after)) timer = setTimeout(pump, STEP_MS());
     }
     const kick = () => { if (!timer) pump(); };
@@ -107,7 +107,7 @@
       const W = st(), T = townOf(W.town), m = maps()[W.map]; if (!T || !m) return;
       const who = R.personAt(T, W, maps(), t[0], t[1]); if (who) { talkTo(who.key, false); return; }
       if (!R.open(m, t[0], t[1])) return;
-      const block = new Set(R.people(T, W, maps()).map(x => x.c + ',' + x.r)), p = R.path(m, W.me, t, block); if (!p) return;
+      const p = R.path(m, W.me, t); if (!p) return; // v0.156: through people, who never block the Leader
       queue = dirsOf(W.me, p); after = null; kick();
     }
 
