@@ -24,7 +24,7 @@ Written by `node tests/continuity.js --write` from the chapter tables (data/v21/
 - Where: Leg 3 of the Redstone Trail: Wellsend
 - Leader: starts at level 1 or higher (he keeps the level he ended the chapter before at, v0.125)
 - Purse: 100 Gold at the start
-- Camp: Wellsend camp, struck at the end: its Structures sell for half into the Purse ("Camp struck at Wellsend")
+- Camp: Wellsend camp, struck at the end: its Structures sell for half into the Purse ("Camp struck at the desert's edge")
 - On the Field at the start: Sellsword x3, Free Company Pikeman
 - Company: starts fresh
 - With him by the story: nobody yet
@@ -59,7 +59,7 @@ Written by `node tests/continuity.js --write` from the chapter tables (data/v21/
 - Where: Leg 2 of the Sunscorch Trail: Desert
 - Leader: starts at level 1 or higher (he keeps the level he ended the chapter before at, v0.125)
 - Purse: 5 Gold at the start with nothing on record; otherwise the Purse carried from the chapter before (v0.137)
-- Camp: none, struck at the end: its Structures sell for half into the Purse ("Camp struck in the dunes")
+- Camp: none, struck at the end: its Structures sell for half into the Purse ("Structures sold at the Oasis Pit")
 - On the Field at the start: nobody but the Leader
 - Company: marches on from the chapter before: every Army and Hero Stack on its Field at the end stands on this Field from turn 1
 - With him by the story: wellsend-swords, wellsend-pikeman, odile
@@ -94,7 +94,7 @@ Written by `node tests/continuity.js --write` from the chapter tables (data/v21/
 - On the Field at the start: nobody but the Leader
 - Company: marches on from the chapter before: every Army and Hero Stack on its Field at the end stands on this Field from turn 1, less Trebuchet (left behind)
 - With him by the story: wellsend-swords, wellsend-pikeman, odile
-- Joins: battle-mages (Battle Mage x2): "Two riders in Crown blue, Highness. Battle-mages, hunting the dead along this road." Ledger row: "Two Crown battle-mages join you"
+- Joins: battle-mages (Battle Mage x2): "Two riders in Crown blue, Sire. Battle-mages, hunting the dead along this road." Ledger row: "Two Crown battle-mages join you"
 - Joins: temple-priests (Temple Priest x2): "Two priests of the Church of Light keep the statues. They ask to walk south with us." Ledger row: "Two priests of the Church of Light join you"
 - Leaves (story): trebuchets: "We leave the Trebuchets on the pit wall. Let them watch the Oasis for us."
 - Grant, turn 3: Battle Mage, Battle Mage to the Field, "Two Crown battle-mages join you"
@@ -109,15 +109,15 @@ Written by `node tests/continuity.js --write` from the chapter tables (data/v21/
 - Leader: starts at level 2 or higher (he keeps the level he ended the chapter before at, v0.125)
 - Purse: 5 Gold at the start with nothing on record; otherwise the Purse carried from the chapter before (v0.137)
 - Camp: none, lost
-- The Purse: taken by the story ("The strongbox, gone with Odile")
+- The Purse: half taken by the story ("Half the purse, gone with Odile")
 - On the Field at the start: nobody but the Leader
 - Company: marches on from the chapter before: every Army and Hero Stack on its Field at the end stands on this Field from turn 1, less the cut below
 - With him by the story: wellsend-swords, wellsend-pikeman, battle-mages, temple-priests
 - Joins: aldric (Aldric the Lightsworn): "The Light showed me an omen in the stars: a falling star, and a prince beneath it. I rode the same night."
 - Joins: lightwood-elves (Elven Warden x2, Glade Archer x2): "They are. My hawks will find your captain, and my wardens will ride with you."
-- Leaves (desert): wellsend-swords: "The Starmetal is gone with her. The strongbox too, and {cut}."
-- Leaves (desert): wellsend-pikeman: "The Starmetal is gone with her. The strongbox too, and {cut}."
-- Leaves (cut): odile: "Highness. Odile is gone."
+- Leaves (desert): wellsend-swords: "The Starmetal is gone with her. Half the purse too, and {cut}."
+- Leaves (desert): wellsend-pikeman: "The Starmetal is gone with her. Half the purse too, and {cut}."
+- Leaves (cut): odile: "Sire. Odile is gone."
 - Grant, turn 1: Tabby Cat to the Field, "The Hermit's Tabby Cat, on the Field" (only with tabby-joined)
 - Event, turn 1: the smallest Stack walks, "Taken by Odile"
 - Cut as it starts: Captain Odile Varrow
@@ -134,7 +134,7 @@ Written by `node tests/continuity.js --write` from the chapter tables (data/v21/
 - Company: musters: the board starts clean, a Hero stands on the Field, and every other copy that ended the chapter before on the Field is Sworn (0 Gold the first time it is played), "A muster: a new camp, and the board starts clean. The survivors of the Lakebog are still yours: their cards read Sworn in your hand and cost no Gold the first time you play them this chapter."
 - With nothing on record (an old save): the Leader starts with 115 XP and Sworn Sellsword, Battle Mage, Hired Lancer, Temple Priest, Free Company Pikeman
 - With him by the story: wellsend-swords, wellsend-pikeman, battle-mages, temple-priests, aldric, lightwood-elves
-- Joins: wrenna (Wrenna the Moonbow): "Wrenna. They call me the Moonbow. The Lightwood lends you its wardens for nothing, Highness. I am not the Lightwood."
+- Joins: wrenna (Wrenna the Moonbow): "Wrenna. They call me the Moonbow. The Lightwood lends you its wardens for nothing, Sire. I am not the Lightwood."
 - Grant, turn 1: Elven Warden, Elven Warden, Glade Archer, Glade Archer to the Field, "The Elves of the Lightwood follow the banner"
 - Grant, turn 1: Royal Relief to the hand, "The Royal Coffers send the King's coin" (only with debt)
 - Gold row, turn 1: +5, "Word of a prince who pays tolls" (only with toll-paid) (to the rival)

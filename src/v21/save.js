@@ -123,6 +123,7 @@
     if (Array.isArray(army)) L.army = army.map(x => ({ id: x.id, n: x.n }));
     if (more && Number.isFinite(more.gold)) L.gold = Math.max(0, Math.floor(more.gold));
     if (more && Array.isArray(more.camp)) L.camp = more.camp.map(x => ({ id: x.id, n: x.n }));
+    if (more && Array.isArray(more.cut) && more.cut.length) L.cut = more.cut.map(x => ({ id: x.id, n: x.n })); // v0.157 (Q-344): what the story took from the company that night, so a later chapter can name it
     c.flags = c.flags || {}; (flags || []).forEach(k => { c.flags[k] = levelId; });
     return c;
   };
