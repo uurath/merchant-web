@@ -41,20 +41,20 @@
             { "at": 8, "text": "hk-0.rocks.tip4" }
           ]
         },
-        "bandits": {
-          "hint": "hk-0.bandits.hint",
-          "tips": [{ "at": "cast:hired-sellsword", "text": "hk-0.bandits.tip1" }],
+        "forward": {
+          "hint": "hk-0.forward.hint",
+          "tips": [{ "at": "cast:hired-sellsword", "text": "hk-0.forward.tip1" }],
           "coach": [
-            { "k": "place", "at": "board", "text": "hk-0.bandits.coach1" },
-            { "k": "card", "at": "leader", "text": "hk-0.bandits.coach2" },
-            { "k": "armor", "at": "card", "when": "card", "text": "hk-0.bandits.coach3" },
-            { "k": "range", "at": "foe:2", "text": "hk-0.bandits.coach4" },
-            { "k": "ready", "at": "ready", "text": "hk-0.bandits.coach5" }
+            { "k": "place", "at": "board", "text": "hk-0.forward.coach1" },
+            { "k": "card", "at": "leader", "text": "hk-0.forward.coach2" },
+            { "k": "armor", "at": "card", "when": "card", "text": "hk-0.forward.coach3" },
+            { "k": "orc", "at": "foe:0", "text": "hk-0.forward.coach4" },
+            { "k": "ready", "at": "ready", "text": "hk-0.forward.coach5" }
           ]
         },
         "camp": {
           "hint": "hk-0.camp.hint",
-          "tips": [{ "at": "cast:prince-thibault", "text": "hk-0.camp.tip1" }, { "at": "die:hargra-ashtusk", "text": "hk-0.camp.tip2" }],
+          "tips": [{ "at": "cast:prince-thibault", "text": "hk-0.camp.tip1" }],
           "coach": [{ "k": "club", "at": "board", "text": "hk-0.camp.coach1" }]
         }
       },
@@ -97,24 +97,24 @@
             { "walk": { "me:leader": [[2, 6], [2, 5], [3, 4]] } },
             { "add": [["me:ret", [1, 7]]] },
             { "walk": { "me:ret": [[2, 6], [2, 5]] } },
+            { "add": [["foe:1", [2, 0]], ["foe:2", [4, 0]]] },
+            { "walk": { "foe:1": [[2, 1], [2, 2], [2, 3]], "foe:2": [[4, 1], [4, 2], [4, 3]] } },
+            { "add": [["foe:3", [5, 0]]] },
+            { "walk": { "foe:3": [[5, 1], [5, 2]] } },
+            { "say": ["foe:3", "hk-0.forward.in01"] },
             { "add": [["foe:0", [3, 0]]] },
-            { "walk": { "foe:0": [[3, 1], [3, 2], [3, 3]] } },
-            { "add": [["foe:1", [4, 0]]] },
-            { "walk": { "foe:1": [[4, 1], [4, 2], [4, 3]] } },
-            { "add": [["foe:2", [3, 0]]] },
-            { "walk": { "foe:2": [[3, 1]] } },
-            { "say": ["foe:1", "hk-0.bandits.in01"] },
-            { "say": ["me:leader", "hk-0.bandits.in02"] },
-            { "say": ["foe:0", "hk-0.bandits.in03"] },
-            { "say": ["me:leader", "hk-0.bandits.in04"] },
-            { "say": ["me:ret", "hk-0.bandits.in05"] },
-            { "say": ["me:leader", "hk-0.bandits.in06"] }
+            { "walk": { "foe:0": [[3, 1], [3, 2]] } },
+            { "say": ["me:leader", "hk-0.forward.in02"] },
+            { "say": ["foe:0", "hk-0.forward.in03"] },
+            { "say": ["me:leader", "hk-0.forward.in04"] },
+            { "say": ["me:ret", "hk-0.forward.in05"] },
+            { "say": ["me:leader", "hk-0.forward.in06"] }
           ],
           "outro": [
-            { "fade": ["foe:0", "foe:1", "foe:2"] },
+            { "fade": ["foe:0", "foe:1", "foe:2", "foe:3"] },
             { "sparkle": [4, 3] },
-            { "say": ["me:ret", "hk-0.bandits.out01"] },
-            { "say": ["me:leader", "hk-0.bandits.out02"] },
+            { "say": ["me:ret", "hk-0.forward.out01"] },
+            { "say": ["me:leader", "hk-0.forward.out02"] },
             { "fade": ["me:leader", "me:ret"] }
           ]
         },
@@ -130,21 +130,20 @@
             { "say": ["me:ret", "hk-0.camp.in04"] },
             { "say": ["me:leader", "hk-0.camp.in05"] },
             { "tint": "camp", "fire": null },
-            { "walk": { "me:leader": [[0, 5], [1, 4], [2, 4], "home"], "me:ret": [[2, 6], [2, 5], "home"] } },
-            { "add": [["boss", [3, 2], "big"], ["boss:ret", [2, 1]], ["foe:0", [6, 2]]] },
+            { "walk": { "me:leader": [[1, 5], [2, 5], "home"], "me:ret": [[1, 6], "home"] } },
+            { "add": [["boss", [3, 2], "big"], ["boss:ret", [2, 1]]] },
             { "say": ["boss", "hk-0.camp.in06"] },
             { "say": ["me:leader", "hk-0.camp.in07"] },
             { "say": ["boss:ret", "hk-0.camp.in08"] },
-            { "say": ["foe:0", "hk-0.camp.in09"] },
-            { "prompt": "hk-0.camp.in10", "at": "boss", "pulse": ["boss", "boss:ret", "foe:0"] },
+            { "say": ["me:ret", "hk-0.camp.in09"] },
+            { "prompt": "hk-0.camp.in10", "at": "boss", "pulse": ["boss", "boss:ret"] },
             { "prompt": "hk-0.camp.in11", "at": "boss" }
           ],
           "outro": [
+            { "walk": { "me:leader": ["beside:boss"], "me:ret": ["beside:me:leader"] } },
             { "kneel": "boss" },
             { "walk": { "boss:ret": [[2, 0]] } },
             { "fade": ["boss:ret"] },
-            { "walk": { "foe:0": [[6, 1], [5, 0]] } },
-            { "fade": ["foe:0"] },
             { "say": ["boss", "hk-0.camp.out02"] },
             { "say": ["me:leader", "hk-0.camp.out03"] },
             { "say": ["boss", "hk-0.camp.out04"] },
@@ -374,6 +373,7 @@
         "corvin": {
           "intro": [
             { "show": "mine" },
+            { "say": ["me:leader", "hk-1.corvin.in08"] },
             { "add": [["unit:captain-odile-varrow", [0, 7]]] },
             { "walk": { "unit:captain-odile-varrow": [[1, 6], "home"] } },
             { "say": ["unit:captain-odile-varrow", "hk-1.corvin.in01"] },
