@@ -25,7 +25,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from pixelkit import RAMPS, OUTLINE, palette
 
 T = 16
-VIEW = [10, 9]  # the game's window on a map, in tiles (the map's own size when smaller)
+VIEW = [15, 13]  # the least of a map the game's window shows, in tiles (the map's own size when smaller); a wide board shows more (ui-board.js tileRect)
 B4 = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0
 
 def canvas(cols, rows):

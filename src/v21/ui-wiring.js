@@ -7,7 +7,7 @@
       shortName, recordWords, secs, zoom, closeZoom, leaderLevelRows, popup, toast, vsAct, campaigns, menu, versus, startFFA, gallery, rules, lab,
       runSims, resName, ffaLeaders, screenTop, backBar, coll, trail, guide, roadUI, newGame, SAVE_KEY, autosave, saveCamp, flushAchievements,
       copyPlaytest, copyGame, playOut, act, opsInfo, graceDone, blocking, BD, previewUnits, mendHTML, campName, standingsInfo, rivalItems, rchip,
-      fitFar, rivalCard, rivalSheet, rivalPile, infoStrip, startCountdown, stepReplay, meterHTML, renderBoardOnly, shownTurn, roundKind, ROUND_PIP,
+      fitFar, rivalCard, rivalSheet, rivalPile, infoStrip, startCountdown, stepReplay, meterHTML, renderBoardOnly, fitTiles, shownTurn, roundKind, ROUND_PIP,
       trackSpan, shownGold, fopChip, fopItems, fitFop, stackOf, needsTurnCard, roadNow, game, saveCoach, coachDone, placeCoach, kwTip, marketNudge,
       placeKey, handZoom, playAsk, fieldZoom, perkText, perkLive, heraldryInfo, popInfo, resourceInfo, campResInfo, tcsInfo, exportLog, fastForward,
       togglePause } = K;
@@ -332,6 +332,7 @@
         trail.prime(); // a chapter's title card or loading screen is in the first paint (ui-trail.js)
         root.innerHTML = game();
         fitFop();
+        fitTiles(); // a town board drawn for the box it has (ui-board.js)
         fitNames(root); // a loading screen's map names (ui-loading.js)
         if (app.achQueue && app.achQueue.length && !app.scenes.length && !app.pendingReplay && !app.replay && !app.countdown && app.s.phase !== 'over' && !$('.ov21')) flushAchievements(); // v0.115
         railFit();

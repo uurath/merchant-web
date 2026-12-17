@@ -32,15 +32,26 @@
     // the board keeps its size and place. A map smaller than the board is centred on a dark ground with a gold edge (style21.css); on a map bigger
     // than its window the window follows the camera tile (m.cam, the Leader's: ui-trail.js tileMap) and stops at the map's edges (v0.144 town
     // scenes, the walled Wellsend). Percent of the board; x and y fall on whole device pixels.
+    // The town window fills the board area (the scale pass after v0.153's towns): with a tile map on the board the column takes its whole width and the
+    // board the row's height (style21.css .town21), so the map's box is read from the town board itself when one stands, and the hex board's aspect
+    // only before the first one is drawn (fitTiles draws that first frame again at the box it got).
+    const townCol = on => { const col = $('.g21 .fieldwrap .boardcol'); if (col && col.classList.contains('town21') !== on) col.classList.toggle('town21', on); return col; };
     function tileRect(m) {
       const box = $('.g21 .fieldwrap .boardbox'), g = $('.g21'), dpr = window.devicePixelRatio || 1, t = m.tile, mw = m.size[0] * t, mh = m.size[1] * t, v = m.view || m.size;
       const bar = (g && parseFloat(getComputedStyle(g).getPropertyValue('--bar'))) || 1.0417;
-      const bw = box && box.clientWidth ? box.clientWidth : Math.min(innerWidth - 80, 640), bh = bw / bar;
+      const tb = box && $('.board.tiles21', box); // the town board as it stands: the area's height, not the hex board's aspect
+      const bw = box && box.clientWidth ? box.clientWidth : Math.min(innerWidth - 80, 640), bh = tb && tb.clientHeight ? tb.clientHeight : bw / bar;
       const n = Math.max(1, Math.floor(Math.min(bw * dpr / ((v[0] - 1) * t), bh * dpr / ((v[1] - 1) * t)))), w = mw * n / dpr, h = mh * n / dpr;
       const cam = m.cam || [(m.size[0] - 1) / 2, (m.size[1] - 1) / 2];
       const along = (len, full, at, tiles) => Math.round((full <= len ? (len - full) / 2 : Math.max(len - full, Math.min(0, len / 2 - (at + 0.5) / tiles * full))) * dpr) / dpr;
       const x = along(bw, w, cam[0], m.size[0]), y = along(bh, h, cam[1], m.size[1]);
-      return { w, h, x: x / bw * 100, y: y / bh * 100, pw: w / bw * 100, ph: h / bh * 100, px: x, py: y };
+      return { w, h, x: x / bw * 100, y: y / bh * 100, pw: w / bw * 100, ph: h / bh * 100, px: x, py: y, box: Math.round(bw) + 'x' + Math.round(bh), n };
+    }
+    // After a paint pass: when the town board's box is not the one its map was drawn for (the first frame after a map swap, a reload, a resize), draw it once more.
+    function fitTiles(depth) {
+      const b = $('.g21 .fieldwrap .boardbox .board.tiles21'); if (!b || (depth || 0) > 1) return;
+      const have = b.parentElement.clientWidth + 'x' + b.clientHeight;
+      if (b.dataset.box && b.dataset.box !== have) renderBoardOnly((depth || 0) + 1);
     }
     function tileStyle(m) {
       const R = tileRect(m);
@@ -124,6 +135,7 @@
       }
       const TMap = trail.staging() && trail.tileMap(); // a town, inn or camp scene walks on a tile map, not the hexes
       if (TMap) hexes = '';
+      townCol(!!TMap); // the column's shape before anything measures the box (stageUnits, tileStyle)
       let units, veil = null, wild;
       // The engine has already rolled the next Monster round when the screen draws the countdown and the result card, so the board shows the fight on
       // screen: the countdown's or pending fight's opening positions, its end positions under the result card; the road ahead only in the Planning phase.
@@ -153,7 +165,7 @@
       const BIO = biome && !TMap && app.db.biomes[biome], tint = trail.tint(), place = !TMap && tint && (V.PLACE_SKINS || {})[tint]; // v0.116 (Q-316): the Biome skin, and its Combat chip (top left; a tap opens the line)
       const skin = place ? 'places/' + place : BIO && !tint ? biome : ''; // a story place's own skin wins over the Leg's Biome
       const bchip = BIO && BIO.combat ? `<button class="bfx21" data-card="${esc(biome)}" aria-label="${esc(BIO.name + '. ' + BIO.combat)}">${art(BIO, 32)}<span>${esc(BIO.name)}</span></button>` : '';
-      return `<div class="board${bg}${np ? ' np-on' : ''}${plan ? ' plan21' : ''}${fight ? ' fight21' : ''}${app.settings.shapes === false ? ' noshapes' : ''}${TMap ? ' tiles21' : ''}${TMap && trail.roaming() ? ' roam21' : ''}${skin ? ' skin21' : ''}${AR === 'walk' ? ' arrive21' : ''}" data-biome="${esc(biome || '')}" data-tint="${esc(tint)}"${place ? ` data-place="${esc(place)}"` : ''} style="--mv:${mv.toFixed(2)}s${TMap ? tileStyle(TMap) : skin ? skinStyle(skin) : ''}">${hexes}${R || CB || after ? arcanaRow(s) : ''}<div class="midline"></div>${bchip}
+      return `<div class="board${bg}${np ? ' np-on' : ''}${plan ? ' plan21' : ''}${fight ? ' fight21' : ''}${app.settings.shapes === false ? ' noshapes' : ''}${TMap ? ' tiles21' : ''}${TMap && trail.roaming() ? ' roam21' : ''}${skin ? ' skin21' : ''}${AR === 'walk' ? ' arrive21' : ''}" data-biome="${esc(biome || '')}" data-tint="${esc(tint)}"${place ? ` data-place="${esc(place)}"` : ''}${TMap ? ` data-box="${tileRect(TMap).box}"` : ''} style="--mv:${mv.toFixed(2)}s${TMap ? tileStyle(TMap) : skin ? skinStyle(skin) : ''}">${hexes}${R || CB || after ? arcanaRow(s) : ''}<div class="midline"></div>${bchip}
       ${veil ? `<div class="veil">${veil}</div>` : ''}${fog}
       ${units.map(u => unitHTML(u, { sel: app.sel, inspect: app.inspect, wild, R, crowd, trail: trail.live(), big: trail.live() ? trail.bigKeys() : null, fig: !!TMap })).join('')}${trail.stageHTML()}
       ${R && R.banner ? `<div class="banner21">${esc(R.banner)}</div>` : ''}
@@ -572,13 +584,14 @@
     }
     function endReplay() { if (app.replay) { app.lastFeed = app.replay.feed; app.lastMeter = app.replay.meter || {}; app.lastUnits = app.replay.units; } app.replay = null; render(); }
     // v0.24: patch the board in place instead of rebuilding it, so each Chip keeps its node, its picture never reloads, and CSS slides it from hex to hex.
-    function renderBoardOnly() {
+    function renderBoardOnly(depth) {
       const w = $('.g21 .fieldwrap .boardbox'); if (!w) return;
       const old = $('.board', w), tmp = document.createElement('div');
       tmp.innerHTML = boardHTML();
       const nb = tmp.firstElementChild;
-      if (!old) { w.innerHTML = ''; w.appendChild(nb); return; }
-      old.className = nb.className; old.dataset.biome = nb.dataset.biome; old.dataset.tint = nb.dataset.tint; if (nb.dataset.place) old.dataset.place = nb.dataset.place; else delete old.dataset.place; old.style.cssText = nb.style.cssText;
+      if (!old) { w.innerHTML = ''; w.appendChild(nb); fitTiles(depth); return; }
+      old.className = nb.className; old.dataset.biome = nb.dataset.biome; old.dataset.tint = nb.dataset.tint; if (nb.dataset.place) old.dataset.place = nb.dataset.place; else delete old.dataset.place;
+      if (nb.dataset.box) old.dataset.box = nb.dataset.box; else delete old.dataset.box; old.style.cssText = nb.style.cssText;
       const kids = el => [...el.children].filter(n => !n.matches('.float, .fx, .fx21, .skull21, .word21, .ttip21')); // .fx21: the combat animations (ui-fx.js)
       const oldHex = kids(old).filter(n => n.matches('.hex')), oldU = new Map(kids(old).filter(n => n.matches('.u')).map(n => [n.dataset.u, n]));
       const oldOther = kids(old).filter(n => !n.matches('.hex, .u'));
@@ -600,9 +613,10 @@
       oldU.forEach((n, k) => { if (!seen.has(k)) n.remove(); });
       newOther.forEach((n, i) => { const o = oldOther[i]; if (!o) old.appendChild(n); else if (o.outerHTML !== n.outerHTML) o.replaceWith(n); });
       oldOther.slice(newOther.length).forEach(n => n.remove());
+      fitTiles(depth);
     }
     return { BD, boardVars, pos, previewUnits, hpScaleNow, tileRect, fightOnScreen, rivalView, shownLife, mendHTML, campName, lifeBar, boardHTML,
       fireMap, standingsInfo, gaugeHTML, hiddenNow, rivalItems, rchip, rivalHTML, fitFar, growPct, rivalCard, rivalSheet, rivalPile, xpHTML,
-      infoStrip, startCountdown, stepReplay, meterHTML, LOGICON, fmtT, renderBoardOnly };
+      infoStrip, startCountdown, stepReplay, meterHTML, LOGICON, fmtT, renderBoardOnly, fitTiles };
   };
 })(globalThis.Merchant = globalThis.Merchant || {});
