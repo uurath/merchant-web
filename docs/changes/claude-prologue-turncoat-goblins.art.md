@@ -1,3 +1,0 @@
-## Dec 16 2026, v0.155: Borguth's forward party figures
-
-From Jacob, Dec 16 2026 (prologue fight 2 becomes goblins and one beefy orc). Three 32x32 combat figures in tools/art-src/sprites.py, colours and props from their 64 px icons: Goblin Rabble (a ragged goblin with an iron cleaver and a pot-lid shield), Goblin Sneak (a sackcloth hood, gold eyes, a knife), Orc Warrior (a broad bare-headed orc with big tusks, mail, an iron cleaver-sword and a red-marked round shield). A new `head='goblin'` kind: the round head with a long hooked nose and a big swept-back ear. Placeholders until Sarah signs off.
