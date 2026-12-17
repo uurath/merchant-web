@@ -576,7 +576,9 @@ Hired Sellsword,"A troll, and stone that walks. The pass does not want us either
 ,Odile's outposts,Fight name,Ch 8,hk-8.outposts.name
 Hired Sellsword,"Pikemen across the road, Sire. Free Company steel, and her coin behind it.",Dialogue,Ch 8,hk-8.outposts.in01
 Thibault,"Odile's outposts. She paid them to hold the pass, and they hold it.",Dialogue,Ch 8,hk-8.outposts.in02
-,"{cut} left with her in the night; these are the swords her stolen coin has hired since, holding the road for her now. They fight as hard for her coin as they did for yours.",Tutorial,Ch 8,hk-8.outposts.in03
+Hired Sellsword,"I know faces in that line, Sire. They walked out of the sands with half our chest.",Dialogue,Ch 8,hk-8.outposts.in04
+Thibault,"Then her coin was in the desert long before she took the second watch. Everything she bought, we take back.",Dialogue,Ch 8,hk-8.outposts.in05
+,"{cut} left with her in the night; the rest are swords her coin has bought, some as far back as the sands, holding the road for her now. They fight as hard for her coin as they did for yours.",Tutorial,Ch 8,hk-8.outposts.in03
 ,"Fight 4, Bought swords: before the fight",Scene,Ch 8,hk-8.paymasters.in
 ,Bought swords,Fight name,Ch 8,hk-8.paymasters.name
 Thibault,Knights and surgeons. She bought the whole company twice over.,Dialogue,Ch 8,hk-8.paymasters.in01

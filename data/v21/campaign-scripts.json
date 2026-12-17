@@ -796,6 +796,8 @@
             { "say": ["me:ret", "hk-8.outposts.in01"] },
             { "say": ["me:leader", "hk-8.outposts.in02"] },
             { "show": "foes" },
+            { "say": ["me:ret", "hk-8.outposts.in04"] },
+            { "say": ["me:leader", "hk-8.outposts.in05"] },
             { "prompt": "hk-8.outposts.in03", "at": "foe:0" }
           ]
         },
