@@ -245,7 +245,7 @@
   };
   const WIN_KEYS = ['ready', 'fight', 'turn', 'rounds'], SURVIVE_KEYS = ['secs', 'ally', 'slot', 'burst'], DESERT_KEYS = ['tag', 'largest', 'smallest', 'card', 'spare'], CAMP_ENDS = ['struck', 'left', 'lost'], COMPANY_MODES = ['march', 'muster', 'party'];
   // Moments a script may key besides its fights and turns: end (after the last fight), debt (the first short Upkeep with Debt open; ui-trail.js).
-  const SCRIPT_MOMENTS = ['end', 'debt'];
+  const SCRIPT_MOMENTS = ['end', 'debt', 'taken']; // v0.154 (Q-343): taken plays on the first screen after a story event took Gold (ui-trail.js)
   V.applyChapters = function (db, texts) {
     if (!texts || !texts.chapters) return db; // tools that load part of the data keep what they had
     const probs = db.chapterProblems = [], bad = m => { probs.push(m); (db.warnings = db.warnings || []).push(m); };
@@ -390,7 +390,7 @@
           const ca = num(x['Company Attack'], ow, 'Company Attack'), chp = num(x['Company Health'], ow, 'Company Health');
           coFoes.push(ca === undefined && chp === undefined ? null : Object.assign({}, o, ca !== undefined ? { atk: ca } : {}, chp !== undefined ? { hp: chp } : {}));
         });
-        if (!F.foes.length) bad(fw + ': no foes (chapter-foes.csv)');
+        if (!F.foes.length && !F.boss) bad(fw + ': no foes (chapter-foes.csv)'); // v0.155: a boss fight's foes are the boss seat's Leader and Retainer, so it needs no foe row
         // with a company marched in (V.campaignConfig): the round's numbers that stand in
         const co = {}, cba = num(f['Company Boss Attack'], fw, 'Company Boss Attack'), cbh = num(f['Company Boss Health'], fw, 'Company Boss Health');
         if (num(f['Company Scale'], fw, 'Company Scale') !== undefined) co.scale = num(f['Company Scale']);
@@ -420,11 +420,12 @@
         if (num(t.Gold, tw, 'Gold') !== undefined) g.gold = num(t.Gold);
         if (t.Cards) g.cards = cards(cellExpand(t.Cards), tw + ' Cards');
         if (t.To) { if (t.To !== 'hand' && t.To !== 'deck') bad(tw + ': To is hand, deck or blank'); g.to = t.To; } // v0.149 (Q-339): deck shuffles the cards in
-        ['From Deck', 'Take Gold'].forEach(k => yesNo(t[k], tw, k));
+        yesNo(t['From Deck'], tw, 'From Deck');
         if (cellYes(t['From Deck'])) g.fromDeck = true;
         if (num(t['Caravan Damage'], tw, 'Caravan Damage') !== undefined) g.caravanDamage = num(t['Caravan Damage']);
         if (t.Desert) { g.desert = cellPairs(t.Desert); keysOf(g.desert, DESERT_KEYS, tw + ' Desert'); if (g.desert.card) card(g.desert.card, tw + ' Desert'); if (g.desert.spare) card(g.desert.spare, tw + ' Desert'); } // v0.149 (Q-339): card names the one Stack that goes; v0.153 (Q-342 7 A): spare one that never does
-        if (cellYes(t['Take Gold'])) g.takeGold = true;
+        // v0.154 (Q-343): Take Gold is yes (all the Gold held) or a share of it, 0.5 for half (chapter 3's deserters), rounded down
+        if (String(t['Take Gold'] || '').trim()) { const share = cellYes(t['Take Gold']) ? 1 : Number(t['Take Gold']); if (!(share > 0 && share <= 1)) bad(tw + ': Take Gold is yes, a share above 0 and up to 1, or blank (' + t['Take Gold'] + ')'); else g.takeGold = share; }
         if (num(t.Toll, tw, 'Toll') !== undefined) g.toll = { gold: num(t.Toll) };
         if (t.Hire) g.hire = { card: card(t.Hire, tw + ' Hire') };
         // v0.153 (Q-342): "id xN" takes N copies (dropN), a bare id every copy (drop)

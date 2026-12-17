@@ -31,7 +31,7 @@
   }
   const personAt = (town, st, maps, c, r) => people(town, st, maps).find(x => x.c === c && x.r === r) || null;
   const blockedBy = (town, st, maps) => new Set(people(town, st, maps).map(x => x.c + ',' + x.r));
-  // The shortest way on foot from a to b, four ways round walls and people; the tiles after a, ending on b. null when there is none.
+  // The shortest way on foot from a to b, four ways round walls (and round the tiles in block, when given); the tiles after a, ending on b. null when there is none.
   function path(m, a, b, block) {
     if (same(a, b)) return [];
     const key = (c, r) => c + ',' + r, prev = { [key(a[0], a[1])]: null }, q = [a];
@@ -61,11 +61,12 @@
     const two = at(st.me[0] + 2 * dc, st.me[1] + 2 * dr); if (two && !open(m, st.me[0] + dc, st.me[1] + dr)) return two;
     return all.find(x => (x.p.from || []).some(h => same(tileOf(m, h), st.me))) || null;
   }
-  // The way to speak to someone: the tiles to walk and the facing at the end (null when they cannot be reached).
+  // The way to speak to someone: the tiles to walk and the facing at the end (null when they cannot be reached). v0.156: the way runs through
+  // people (they never block the Leader), but he stops on a tile nobody stands on.
   function approach(town, st, maps, key) {
     const m = maps[st.map], x = people(town, st, maps).find(y => y.key === key); if (!x) return null;
     const block = blockedBy(town, st, maps); let best = null;
-    talkTiles(m, x).forEach(t => { if (block.has(t[0] + ',' + t[1])) return; const p = path(m, st.me, t, block); if (p && (!best || p.length < best.steps.length)) best = { steps: p, to: t }; });
+    talkTiles(m, x).forEach(t => { if (block.has(t[0] + ',' + t[1])) return; const p = path(m, st.me, t); if (p && (!best || p.length < best.steps.length)) best = { steps: p, to: t }; });
     return best ? { steps: best.steps, face: faceTo(best.to, [x.c, x.r]), look: x.c < best.to[0] ? 'left' : x.c > best.to[0] ? 'right' : null, key } : null; // look: the side a figure turns to
   }
   // The talk a person gives now: the first whose if and unless pass. Fresh: never played this walk (the screen marks them).
@@ -91,13 +92,14 @@
     const x = (town.exits || []).find(e => e.map === st.map && same(tileOf(maps[e.map], e.at), st.me));
     return x ? { exit: x, ok: flagOn(st, x.need) } : null;
   }
-  // One step: turn to face the way, then move a tile when it is open and nobody stands there. The line behind takes the Leader's old tile.
+  // One step: turn to face the way, then move a tile when it is open. The line behind takes the Leader's old tile.
+  // v0.156: people never block the Leader; he walks through whoever stands in the way (the town's life still steps round him).
   // What happened: { moved, door: { to, arrive } when the tile is a door, exit: exitAt when it is an exit }.
   function step(town, st, maps, dir) {
     const d = DIRS[dir]; if (!d) return { moved: false };
     st.face = dir;
     const m = maps[st.map], to = [st.me[0] + d[0], st.me[1] + d[1]];
-    if (!open(m, to[0], to[1]) || blockedBy(town, st, maps).has(to[0] + ',' + to[1])) return { moved: false };
+    if (!open(m, to[0], to[1])) return { moved: false };
     st.trail.unshift(st.me.slice()); st.trail.length = Math.max(1, 1 + st.follow.length);
     st.me = to; st.steps++;
     const doorSpot = Object.keys(m.doors || {}).find(s => same(m.spots[s], to));

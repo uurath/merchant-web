@@ -322,7 +322,7 @@ const path = require('path'), fs = require('fs');
         if (R.map === 'hermit-hut' && !g2.hut) { g2.hut = 1; await page.waitForTimeout(150); await fits('hk2 hut walk'); await shot('hk2-hut');
           if (!R.roamcls || !R.figs || R.spr !== R.figs || R.marks < 1) problems.push(name + ': the Hermit\'s hut walk opens with ' + JSON.stringify(R)); }
         if (R.flags.includes('tabby-joined') && !g2.follow) { g2.follow = 1; await page.waitForTimeout(150); await shot('hk2-hut-cat'); if (!/tabby/.test(R.follow)) problems.push(name + ': the Tabby Cat does not follow Thibault once it has eaten (' + R.follow + ')'); }
-        if (R.flags.includes('fish-set') && !R.flags.includes('tabby-joined')) { const far = await page.evaluate(() => { const W = Merchant._app21.roam, at = Merchant.TILE_MAPS[W.map].spots.stone; return Math.abs(at[0] - W.me[0]) + Math.abs(at[1] - W.me[1]); }); if (far >= 5) problems.push(name + ': the cat has not come with Thibault ' + far + ' tiles off the saltfish'); }
+        if (R.flags.includes('fish-set') && !R.flags.includes('tabby-joined')) { const far = await page.evaluate(() => { const W = Merchant._app21.roam, at = Merchant.TILE_MAPS[W.map].spots.stone; return Math.abs(at[0] - W.me[0]) + Math.abs(at[1] - W.me[1]); }); if (far >= 4) problems.push(name + ': the cat has not come with Thibault ' + far + ' tiles off the saltfish'); } // v0.156 (Q-342 3 B): 3 tiles
         const did = await townStep(R, HUT, 'trail-out'); if (!did) { problems.push(name + ': the Hermit\'s hut walk is stuck ' + JSON.stringify(R)); break; }
         continue; }
       if (s.prompt && await page.$('.choose21 [data-a=trailchoose]')) { const labels = await page.$$eval('.choose21 [data-a=trailchoose]', els => els.map(e => e.textContent.trim()));
@@ -373,9 +373,9 @@ const path = require('path'), fs = require('fs');
           await page.screenshot({ path: `${out}/${name}-hk3-road-warn.jpg`, quality: 80 }); } }
     }
     await page.evaluate(c => { if (c) localStorage.setItem('merchant-campaign', c); else localStorage.removeItem('merchant-campaign'); }, keepCamp);
-    // v0.106 (pacing question 4 A): chapter 3's Royal Coffers moment plays the first time the Upkeep step opens short. v0.108 (Q-310 item 1): no forcing:
-    // the deserters' pay chest goes missing as turn 3's Upkeep comes due, so the step opens short on turn 3 by itself (a Ledger row, the scene names it).
-    // The walk buys nothing, so on turn 2 it stands Odile and three Hired Lancers in the Field for some Upkeep to pay (the purse is left alone).
+    // v0.106 (pacing question 4 A): chapter 3's Royal Coffers moment plays the first time the Upkeep step opens short. v0.154 (Q-343): the deserters take
+    // half the Gold held as turn 3's Upkeep comes due (a Ledger row), and the `taken` moment says so first. The walk buys nothing, so on turn 2 it stands
+    // Odile and three Hired Lancers in the Field (6 Upkeep) and on turn 3 leaves the purse at 2 Gold, so what the deserters leave cannot cover it.
     await page.evaluate(() => { localStorage.setItem('merchant-save', 'null'); location.hash = '#campaigns/human-kingdoms/hk-3'; }); await page.reload(); await page.waitForSelector('[data-a=setout]');
     await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); await passLoad(''); if (await page.$('.routesc')) await page.click('[data-a=sceneok]');
     const g3 = {}; let fielded = false;
@@ -383,7 +383,8 @@ const path = require('path'), fs = require('fs');
       const s3 = await TS();
       if (s3.over && !s3.busy) break;
       if (s3.card) { await page.click('.trailcard21').catch(() => {}); continue; }
-      if (s3.say) { if (s3.key === 'debt' && !g3.say) { g3.say = 1; await fits('hk3 Royal Coffers'); await shot('hk3-debt'); if (!/pay chest/.test(await page.textContent('.say21').catch(() => ''))) problems.push(name + ': chapter 3\'s Royal Coffers scene does not open on the pay chest'); } await page.click('.tapcatch21').catch(() => {}); continue; }
+      if (s3.say) { if (s3.key === 'taken' && !g3.taken) { g3.taken = 1; await fits('hk3 deserters'); await shot('hk3-taken'); if (!/Half the pay chest/.test(await page.textContent('.say21').catch(() => ''))) problems.push(name + ': chapter 3\'s deserters scene does not say half the pay chest went'); }
+        if (s3.key === 'debt' && !g3.say) { g3.say = 1; if (!g3.taken) problems.push(name + ': chapter 3\'s Royal Coffers scene played before the deserters scene'); await fits('hk3 Royal Coffers'); await shot('hk3-debt'); if (!/won't cover/.test(await page.textContent('.say21').catch(() => ''))) problems.push(name + ': chapter 3\'s Royal Coffers scene does not open on what the deserters left'); } await page.click('.tapcatch21').catch(() => {}); continue; }
       if (s3.prompt) { if (s3.key === 'debt' && !g3.prompt) { g3.prompt = 1; await shot('hk3-debt-prompt'); } await page.waitForSelector('[data-a=trailok]', { timeout: 4000 }).catch(() => null); await page.click('[data-a=trailok]').catch(() => {}); continue; }
       if (s3.replay) { if (await page.$('[data-a=skip]')) await page.click('[data-a=skip]').catch(() => {}); await page.waitForTimeout(80); continue; }
       if (s3.result && !s3.busy) { await page.click('[data-a=closeResult]').catch(() => {}); continue; }
@@ -392,14 +393,42 @@ const path = require('path'), fs = require('fs');
       if (await page.$('[data-a=turnok]')) { await page.click('[data-a=turnok]'); continue; }
       if (s3.phase === 'upkeep' && await page.$('[data-a=owe]')) { if (!g3.say) problems.push(name + ': the chapter 3 Upkeep step opened short before the Royal Coffers moment');
         const ch = await page.evaluate(() => { const a = Merchant._app21, pl = a.s.players[0]; return { turn: a.s.turn, gold: pl.gold, row: (pl.ledger.find(x => /pay chest/.test(x.label)) || {}).gold }; });
-        if (ch.turn !== 3 || ch.gold !== 0 || !(ch.row < 0)) problems.push(name + ': chapter 3\'s Upkeep did not open short on turn 3 from the pay chest ' + JSON.stringify(ch)); await shot('hk3-upkeep'); await page.click('[data-a=owe]'); g3.owed = 1; continue; }
+        if (ch.turn !== 3 || !(ch.row < 0) || ch.gold < 0 || -ch.row !== Math.floor((ch.gold - ch.row) / 2)) problems.push(name + ': chapter 3\'s Upkeep did not open short on turn 3 after the deserters took half the purse ' + JSON.stringify(ch)); await shot('hk3-upkeep'); await page.click('[data-a=owe]'); g3.owed = 1; continue; }
       if (s3.phase === 'market' && !s3.scenes && !s3.ready) {
         if (s3.turn === 2 && !fielded) { fielded = true; await page.evaluate(() => { const a = Merchant._app21, pl = a.s.players[0]; ['captain-odile-varrow', 'hired-lancer'].forEach((id, i) => { if (!pl.field.some(f => f.id === id)) pl.field.push({ uid: 'walk-' + i, id, n: id === 'hired-lancer' ? 3 : 1, turn: 0, slot: null, bench: false }); }); }); }
+        if (s3.turn === 3 && !g3.low) { g3.low = 1; await page.evaluate(() => { Merchant._app21.s.players[0].gold = 2; }); }
         const rb = await page.$('.ready21:not(:disabled)'); if (rb) { await rb.click().catch(() => {}); continue; }
       }
       await page.waitForTimeout(60);
     }
-    if (!g3.say || !g3.prompt) problems.push(name + ': chapter 3 never played the Royal Coffers moment ' + JSON.stringify(g3));
+    if (!g3.taken || !g3.say || !g3.prompt) problems.push(name + ': chapter 3 never played the deserters and Royal Coffers moments ' + JSON.stringify(g3));
+    // v0.154 (Q-343 2 B): with the purse still covering the Upkeep after the half goes, no Upkeep step opens, and the deserters moment teaches Debt
+    // itself: the Sellsword's line, then the tutorial at the Gold tile. The walk leaves 40 Gold in the purse on turn 3.
+    await page.evaluate(() => { localStorage.setItem('merchant-save', 'null'); location.hash = '#campaigns/human-kingdoms/hk-3'; }); await page.reload(); await page.waitForSelector('[data-a=setout]');
+    await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); await passLoad(''); if (await page.$('.routesc')) await page.click('[data-a=sceneok]');
+    const c3 = {};
+    for (let step = 0; step < 500 && !c3.tut; step++) {
+      const s3 = await TS();
+      if (s3.over && !s3.busy) break;
+      if (s3.card) { await page.click('.trailcard21').catch(() => {}); continue; }
+      if (s3.say) { if (s3.key === 'taken') c3.say = 1; await page.click('.tapcatch21').catch(() => {}); continue; }
+      if (s3.prompt) { if (s3.key === 'taken') { c3.tut = 1; await fits('hk3 Debt tutorial'); await shot('hk3-taken-tutorial');
+          const t = await page.evaluate(() => (Merchant._app21.stage.prompt || {}).text || document.querySelector('.g21').innerText);
+          if (!/New: Debt/.test(t)) problems.push(name + ': chapter 3\'s covered Upkeep tutorial does not teach Debt'); }
+        await page.waitForSelector('[data-a=trailok]', { timeout: 4000 }).catch(() => null); await page.click('[data-a=trailok]').catch(() => {}); continue; }
+      if (s3.replay) { if (await page.$('[data-a=skip]')) await page.click('[data-a=skip]').catch(() => {}); await page.waitForTimeout(80); continue; }
+      if (s3.result && !s3.busy) { await page.click('[data-a=closeResult]').catch(() => {}); continue; }
+      if (s3.busy) { await page.waitForTimeout(80); continue; }
+      if (await page.$('[data-a=keep]')) { await page.click('[data-a=keep]'); continue; }
+      if (await page.$('[data-a=turnok]')) { await page.click('[data-a=turnok]'); continue; }
+      if (s3.phase === 'upkeep' && await page.$('[data-a=owe]')) { c3.short = 1; await page.click('[data-a=owe]'); continue; }
+      if (s3.phase === 'market' && !s3.scenes && !s3.ready) {
+        if (s3.turn === 3 && !c3.rich) { c3.rich = 1; await page.evaluate(() => { Merchant._app21.s.players[0].gold = 40; }); }
+        const rb = await page.$('.ready21:not(:disabled)'); if (rb) { await rb.click().catch(() => {}); continue; }
+      }
+      await page.waitForTimeout(60);
+    }
+    if (!c3.say || !c3.tut || c3.short) problems.push(name + ': chapter 3 with the Upkeep covered did not say the take and teach Debt ' + JSON.stringify(c3));
     // v0.106 fix: an advancing chapter (chapter 4) opens on its first round's scene: the title card, then the scouts (it opened on round 2's before).
     await page.evaluate(() => { localStorage.setItem('merchant-save', 'null'); location.hash = '#campaigns/human-kingdoms/hk-4'; }); await page.reload(); await page.waitForSelector('[data-a=setout]');
     // Batch 4: the title card is the chapter's loading screen, ahead of the road card; the scouts' scene follows it.
@@ -641,7 +670,7 @@ const path = require('path'), fs = require('fs');
     const b7 = await page.evaluate(() => [...document.querySelectorAll('.brres21 .cres21chip b')].map(b => b.textContent).join());
     if (b6 !== 'Salt,Starmetal' || b7 !== 'Salt') problems.push(name + ': chapter 6 and 7 briefings bring ' + JSON.stringify([b6, b7]));
     // v0.149 (Q-339): Wellsend's other road: the Guild Crest at the yard, the fish stall and the inn, the 5 Gold offering at the well, and the Pikeman
-    // left at the desert gate. The town's flags deal chapter 1 again before its first fight shows: the Guild price and the offering in the Ledger and
+    // left at the desert gate; v0.156 (Q-342 2 B): the saltfish bought at the fish stall for 1 Gold. The town's flags deal chapter 1 again before its first fight shows: the Guild price and the offering in the Ledger and
     // no beds row, the Caravan 5 Health stronger, a third Field Rations in the deck, and no Pikeman on the Field.
     await page.evaluate(() => { localStorage.setItem('merchant-save', 'null'); localStorage.setItem('merchant-campaign', 'null'); location.hash = '#campaigns/human-kingdoms/hk-1'; });
     await page.reload(); await page.waitForSelector('[data-a=setout]'); await page.click('[data-a=setout]'); await page.waitForSelector('.g21'); await passLoad('', null);
@@ -654,7 +683,7 @@ const path = require('path'), fs = require('fs');
       if (s.over) break;
       if (s.roam) { const did = await townStep(await roamOf(), CREST); if (!did) { problems.push(name + ': the Crest walk of Wellsend is stuck ' + JSON.stringify(await roamOf())); break; } continue; }
       if (s.prompt && !s.pay && await page.$('.choose21 [data-a=trailchoose]')) { const labels = await page.$$eval('.choose21 [data-a=trailchoose]', els => els.map(e => e.textContent.trim()));
-        const i = labels.findIndex(l => /^(Hire them|Show the Crest|Offer 5 Gold|Sleep till dawn|Ride on without him)/.test(l)); gv.choices.push(labels[i] || labels.join('/'));
+        const i = labels.findIndex(l => /^(Hire them|Show the Crest|Offer 5 Gold|Buy one|Sleep till dawn|Ride on without him)/.test(l)); gv.choices.push(labels[i] || labels.join('/'));
         if (/Offer 5 Gold/.test(labels.join()) && !gv.well) { gv.well = 1; await page.mouse.move(1, 1); await page.waitForTimeout(350); await fits('hk1 offering'); await shot('hk1-offering'); }
         if (i < 0) { problems.push(name + ': a Wellsend choice offers ' + labels.join(' / ')); break; }
         await page.click(`.choose21 [data-a=trailchoose][data-i="${i}"]`).catch(() => {}); continue; }
@@ -669,9 +698,9 @@ const path = require('path'), fs = require('fs');
     const D = await page.evaluate(() => { const a = Merchant._app21, P = a.s.players[0];
       return { flags: Object.keys(a.flagsUsed || {}).filter(f => !/^was-/.test(f)).sort().join(), rows: P.ledger.map(x => x.label + ' ' + (x.gold || 0)), caravan: P.caravan.max, pike: P.field.some(f => f.id === 'free-company-pikeman'), swords: P.field.filter(f => f.id === 'sellsword').reduce((t, f) => t + f.n, 0),
         rations: P.deck.concat(P.hand, P.discard).filter(id => id === 'field-rations').length, gold: P.gold }; });
-    if (gv.choices.join('|') !== 'Hire them: 10 Gold|Show the Crest|Offer 5 Gold|Show the Crest|Show the Crest|Sleep till dawn|Ride on without him' || !gv.keep) problems.push(name + ': the Crest walk chose ' + JSON.stringify(gv.choices) + (gv.keep ? '' : ' and never reached the opening hand'));
-    ['crest-yard', 'crest-fish', 'crest-inn', 'blessed', 'pikeman-stayed'].forEach(f => { if (!D.flags.split(',').includes(f)) problems.push(name + ': the Crest walk did not keep ' + f + ' (' + D.flags + ')'); });
-    ['The Caravan at the Guild price, for the Crest -50', 'An offering at the well: Caravan Health +5 -5', 'Field Rations from the fish stall, for the Crest 0', 'The Free Company Pikeman stays at the desert gate 0'].forEach(r => { if (!D.rows.includes(r)) problems.push(name + ': the Crest walk\'s Ledger lacks "' + r + '" (' + D.rows.join('; ') + ')'); });
+    if (gv.choices.join('|') !== 'Hire them: 10 Gold|Show the Crest|Offer 5 Gold|Buy one: 1 Gold|Show the Crest|Show the Crest|Sleep till dawn|Ride on without him' || !gv.keep) problems.push(name + ': the Crest walk chose ' + JSON.stringify(gv.choices) + (gv.keep ? '' : ' and never reached the opening hand'));
+    ['crest-yard', 'crest-fish', 'crest-inn', 'blessed', 'pikeman-stayed', 'saltfish'].forEach(f => { if (!D.flags.split(',').includes(f)) problems.push(name + ': the Crest walk did not keep ' + f + ' (' + D.flags + ')'); });
+    ['The Caravan at the Guild price, for the Crest -50', 'An offering at the well: Caravan Health +5 -5', 'Field Rations from the fish stall, for the Crest 0', 'A saltfish from the fish stall -1', 'The Free Company Pikeman stays at the desert gate 0'].forEach(r => { if (!D.rows.includes(r)) problems.push(name + ': the Crest walk\'s Ledger lacks "' + r + '" (' + D.rows.join('; ') + ')'); });
     if (D.rows.some(r => /^The Caravan: two mules|^Beds at the inn/.test(r))) problems.push(name + ': the Crest walk still pays the full Caravan or the beds (' + D.rows.join('; ') + ')');
     if (D.caravan !== got.caravanMax + 5 || D.pike || D.swords !== 3 || D.rations !== 3) problems.push(name + ': after the Crest walk ' + JSON.stringify(D) + ' (the plain walk\'s Caravan had ' + got.caravanMax + ' Health)');
     await shot('hk1-crest-hand');

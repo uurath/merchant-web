@@ -102,6 +102,11 @@ rows shape the opening fight; a won chapter keeps them with its flags. Wellsend'
 the house), `crest-fish` (a third Field Rations into the deck), `blessed` (the 5 Gold offering: Caravan Health +5) and `pikeman-stayed` (the Free
 Company Pikeman turned down at the desert gate). `tools/campaign-sims.js --town crest-yard,blessed` plays a chapter as if the walk made them.
 
+Take Gold (v0.154, Q-343): `yes` takes all the Gold held; a share such as `0.5` takes that share of it, rounded down, so the odd coin stays
+(chapter 3's deserters take half the pay chest as turn 3's Upkeep comes due, from Jacob, Dec 16 2026). The seat remembers each take
+(`pl.taken`), and the level's `taken` script moment says so on the first screen after it: the Upkeep step when it opens short (ahead of the
+`debt` moment), otherwise the next Start of Turn.
+
 A town's `list: { name, items: [{ flag, text }] }` (Q-339 6 B) is what the player must do before its exit, shown in the Monster panel while the town
 is walked and ticked as each flag goes up (roam.js `list`; the texts are scenes.csv lines; every item's flag must be one a talk raises). Wellsend's
 desert gate needs the word, the Caravan, the swords and a night slept at the inn (`slept`, Q-339 5 B): the beds can be booked at any time after the
@@ -109,11 +114,11 @@ word, and the Innkeeper asks to turn in (a title card for the night, the Retaine
 shared beats `hk-1-beds` and `hk-1-sleep`.
 
 More town fields (v0.153, Q-342, the Hermit's hut at the end of chapter 2): `brings` names save flags the walk starts with (the hut brings
-`saltfish`, the fish stall's gift in Wellsend); `watch: [{ map, if, unless, far: [spot, tiles], set, beats }]` plays its beats once, as soon as a
-step leaves the Leader that many tiles from the spot with its flags up (the cat comes to the saltfish once Thibault steps 4 tiles off the flat
-stone); a walk after a chapter's last fight hands its kept flags to the save with a `{ "bank": "<town>" }` beat (src/v21/ui21.js `bankFlags`,
+`saltfish`, bought for 1 Gold at the fish stall in Wellsend, v0.156, Q-342 2 B); `watch: [{ map, if, unless, far: [spot, tiles], set, beats }]` plays its beats once, as soon as a
+step leaves the Leader that many tiles from the spot with its flags up (the cat comes to the saltfish once Thibault steps 3 tiles off the flat
+stone, v0.156, Q-342 3 B); a walk after a chapter's last fight hands its kept flags to the save with a `{ "bank": "<town>" }` beat (src/v21/ui21.js `bankFlags`,
 V.campaignFlag; never on a test page), since no deal is left to make. The hut keeps `hermit-fed` (chapter 3 deals one Field Rations fewer, and its
-`forewarn` shows) and `tabby-joined` (chapters 3 to 8 shuffle the Tabby Cat into the deck on turn 1).
+`forewarn` shows) and `tabby-joined` (chapters 3 to 8 put the Tabby Cat on the Field on turn 1, v0.156, Q-342 4 C; a grant does not fire its On Play).
 
 A level's `forewarn: { if, who, title, lines }` (v0.153, Q-342) is a box on the chapter's briefing and on the Road screen into it, shown only with
 its flag in the save (V.chapterForewarn): `who` is a Monster id for its picture, `title` and `lines` are scenes.csv lines. Chapter 3's is the
@@ -126,7 +131,7 @@ so it names the chapter's own rules).
       "levels": { "<level id>": { "npcs": [...], "fights": { "<fight>": { "tips", "coach", "hint" } }, "script": {...} } },
       "cast":   { "<campaign id>": [ { "id", "cards", "joins", "leaves" } ] } }
 
-- A script maps a fight id, a turn number, `end` (after the last fight) or `debt` (the first short Upkeep with Debt open) to `{ intro, outro }`
+- A script maps a fight id, a turn number, `end` (after the last fight), `debt` (the first short Upkeep with Debt open) or `taken` (the first screen after a Take Gold took some, v0.154) to `{ intro, outro }`
   beat lists. A trail chapter's script is a list, one `{ intro, outro }` per fight.
 - A beat is one object, played in order by the scene player (src/v21/ui-trail.js): `card`/`sub` (a title card), `say: [who, line]`,
   `prompt` (with `at` and `pulse`), `choose` (buttons, each with an engine `act` and `then` beats), `add: [[who, hex, 'big']]`, `walk`,

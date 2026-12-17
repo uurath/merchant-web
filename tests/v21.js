@@ -1965,16 +1965,28 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.104: Snik the Lookout is Borguth\'s Retainer and the Sellsword a Neutral Basic Mercenary Soldier for 2 Gold and 1 Upkeep (Jacob\'s scope ruling 29 A; numbers Claude\'s draft)', db.cards['snik-the-lookout'].leader === 'borguth' && db.cards['snik-the-lookout'].rarity === 'Retainer' && db.cards.sellsword.cost === 2 && db.cards.sellsword.upkeep === 1 && db.cards.sellsword.rarity === 'Basic' && db.cards.sellsword.subtype === 'Soldier' && (db.cards.sellsword.tags || []).includes('Mercenary'));
   // the prologue: Prince Thibault and his Retainer walk the Badlands Road, three scripted fights, no Caravan
   const L = V.campaignLevel('hk-0'), te = V.createEngine(db, V.campaignConfig(L));
-  check('v0.104: hk-0 is Prince Thibault against Borguth: three scripted fights, the Club Sweep twist, empty decks, Hargra Ashtusk a bystander at the camp fight', L.boss === 'borguth' && L.trail.fights.length === 3 && V.twistOf(L).id === 'club-sweep' && !!V.TWISTS['club-sweep'].cleave && !!L.trail.fights[2].boss && L.trail.fights[2].foes.some(f => f.card === 'hargra-ashtusk' && f.watch) && te.trail === L.trail && L.decks.every(d => d.length === 0));
+  check('v0.104: hk-0 is Prince Thibault against Borguth: three scripted fights, the Club Sweep twist, empty decks, no bystander at the camp fight (v0.155, from Jacob, Dec 16 2026: the turncoat watches from hiding, off the board; Hargra Ashtusk leaves the prologue)', L.boss === 'borguth' && L.trail.fights.length === 3 && V.twistOf(L).id === 'club-sweep' && !!V.TWISTS['club-sweep'].cleave && !!L.trail.fights[2].boss && !L.trail.fights[2].foes.some(f => f.watch) && te.trail === L.trail && L.decks.every(d => d.length === 0));
   let s = te.newGame({ seed: 5, leaders: ['prince-thibault', 'borguth'], decks: L.decks });
   check('v0.104: a trail game opens in the Planning phase on fight 1 with no hand and no deck; fight 1 places for you, fight 2 asks you to', s.phase === 'market' && s.trail.fight === 0 && s.trail.tries === 0 && s.players[0].hand.length === 0 && s.players[0].deck.length === 0 && !te.trailPlace(s) && te.trailFight(s).id === 'rocks' && L.trail.fights[1].place === true && te.boardId(s) === 'standard');
   const s0 = s, actions = []; let watchers = null, n = 0;
   while (s.phase !== 'over' && n < 15) { if (s.trail.fight === 2 && !watchers) watchers = te.trailWatchers(s); const a = { type: 'ready', p: 0 }; actions.push(a); s = te.apply(s, a); n++; }
   const tb = s.battles.filter(b => b.kind === 'trail'), last = tb[tb.length - 1];
   check('v0.104: Ready fights the next scripted fight; three wins end the chapter won (a lost fight is fought again) and the record keeps every try', s.phase === 'over' && s.winner === 0 && s.trail.fight === 3 && s.trail.done && s.players[0].record.filter(r => r === 'w').length === 3 && tb.length >= 1 && last.p === 0 && last.fight === 2 && last.enc && last.enc.ids.length > 0, [s.phase, s.players[0].record]);
-  check('v0.104: the camp fight is the boss fight: Borguth and Snik on the field, Hargra only stands by (trailWatchers) and never fights; the first fight is scorpions', last && last.enc.boss && last.enc.ids.includes('borguth') && last.enc.ids.includes('snik-the-lookout') && !last.enc.ids.includes('hargra-ashtusk') && !!watchers && watchers.length === 1 && watchers[0].id === 'hargra-ashtusk' && te.trailFoes(s0, te.trailFight(s0), false).map(u => u.id).join() === 'sand-scorpion,sand-scorpion' && te.trailWatchers(s0).length === 0, [last && last.enc.ids, watchers && watchers.map(w => w.id)]);
+  check('v0.104: the camp fight is the boss fight: Borguth and Snik on the field, nobody stands by (trailWatchers is empty, Odile watches from hiding); the first fight is scorpions', last && last.enc.boss && last.enc.ids.includes('borguth') && last.enc.ids.includes('snik-the-lookout') && !last.enc.ids.includes('captain-odile-varrow') && !!watchers && watchers.length === 0 && te.trailFoes(s0, te.trailFight(s0), false).map(u => u.id).join() === 'sand-scorpion,sand-scorpion' && te.trailWatchers(s0).length === 0, [last && last.enc.ids, watchers && watchers.map(w => w.id)]);
   const rec = V.gameRecord(s, actions, { level: 'hk-0' }), re = V.replayRecord(te, rec);
   check('v0.104: a trail game records and replays to the same end (seeded fights, no Caravan)', rec.level === 'hk-0' && re.phase === 'over' && JSON.stringify(re.players[0].record) === JSON.stringify(s.players[0].record) && re.battles.length === s.battles.length);
+  // v0.155 (from Jacob, Dec 16 2026): fight 2 is Borguth's forward party (goblins and one Orc) in place of the desert bandits, and the Borguth fight
+  // starts on the intro's OK: no placement on the first tries, the script's formation two hexes apart on the middle row so the club finds one of them.
+  const F2 = L.trail.fights[1], F3 = L.trail.fights[2];
+  check('v0.155: fight 2 is Borguth\'s forward party: two Goblin Rabble, a Goblin Sneak and an Orc Warrior, and the player places', F2.id === 'forward' && F2.place === true
+    && F2.foes.map(f => f.card).sort().join() === 'goblin-rabble,goblin-rabble,goblin-sneak,orc-warrior' && !L.trail.fights.some(f => f.foes.some(x => /^bandit|highwayman/.test(x.card || x.monster || ''))), F2.foes.map(f => f.card || f.monster));
+  const sB = te.newGame({ seed: 5, leaders: ['prince-thibault', 'borguth'], decks: L.decks }), s3 = te.apply(te.apply(sB, { type: 'ready', p: 0 }), { type: 'ready', p: 0 });
+  check('v0.155: the Borguth fight has no placement (the screen presses Ready after the intro) and sets Thibault at c3 r1 and the Sellsword at c1 r1, apart',
+    F3.place === false && s3.trail.fight === 2 && !te.trailPlace(s3) && s3.players[0].lead.slot.c === 3 && s3.players[0].lead.slot.r === 1 && s3.players[0].retSlots['hired-sellsword'].c === 1, [F3.place, s3.trail.fight, s3.players[0].lead.slot]);
+  const scripts = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'data', 'v21', 'campaign-scripts.json'), 'utf8')), camp0 = scripts.levels['hk-0'].script[2];
+  check('v0.155: after the Borguth fight Thibault first steps beside Borguth (beside:boss, never on him), then Borguth talks; no bystander stands at the camp or speaks (Odile is hidden), and no tip waits on one falling',
+    JSON.stringify(camp0.outro[0]).includes('beside:boss') && !JSON.stringify(camp0.outro).includes('hk-0.camp.out01') && !JSON.stringify(camp0.intro).includes('foe:') && JSON.stringify(camp0.intro).includes('hk-0.camp.in09')
+    && !JSON.stringify(scripts.levels['hk-0'].fights).includes('die:hargra') && /beside:/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'v21', 'ui-trail.js'), 'utf8')));
   const L2 = clone(L); L2.board = 'large'; L2.trail.fights[0].board = 'gauntlet';
   const bigE = V.createEngine(db, V.campaignConfig(L2)), bs = bigE.newGame({ seed: 1, leaders: ['prince-thibault', 'borguth'], decks: L.decks });
   const c1 = Object.assign(V.campaignConfig(V.campaignLevel('level-1')), { board: 'large' }), e1 = V.createEngine(db, c1);
@@ -2135,7 +2147,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
     check('v0.126: a party with none of its race left (the Elves sold) gets the chapter\'s own Elf grant', !(st8b.flags || {}).company && grants8(st8b.flags) === 1, st8b);
     const x7 = V.chapterStart(db, null, 'hk-7'), x8 = V.chapterStart(db, null, 'hk-8');
     check('v0.126 (Q-324 draft): with nothing on record (an old save, the sims), chapters 7 and 8 start from their expect: the usual XP (v0.131, Q-328: 115 and 165 under the level 10 cap; was 105), five Sworn copies, seven Elves riding', x7.leads[0].xp === 115 && x8.leads[0].xp === 165 && Object.values(x7.company[0].sworn).reduce((a, n) => a + n, 0) === 5 && x7.flags.company === 'expect' && x8.company[0].field.filter(c => db.cards[c.id].race === 'Elf' && db.cards[c.id].type !== 'Hero').reduce((a, c) => a + c.n, 0) === 7 && x8.company[0].field.some(c => c.id === 'wrenna-the-moonbow') && x8.flags['hired-wrenna-the-moonbow'] /* v0.131 (Q-328): Wrenna rides in, hired */ && grants8(x8.flags) === 0, [x7, x8]);
-    check('v0.126 (Q-324 draft), v0.131 (Q-328): chapter 7\'s Post has 70 Health (36 in v0.126, was 30) and chapter 8\'s foes are x1.85 stronger again (Vorrakh 4.22; 2.28 in v0.126, was 1.9)', lv('hk-7').overrides.fortHealth === 70 && JSON.stringify(V.campaignConfig(lv('hk-8')).rounds).includes('4.22'));
+    check('v0.126 (Q-324 draft), v0.131 (Q-328): chapter 7\'s Post has 70 Health (36 in v0.126, was 30) and chapter 8\'s foes are x1.85 stronger again (Vorrakh 4.32 since v0.154, Q-343; 4.22 in v0.131, 2.28 in v0.126, was 1.9)', lv('hk-7').overrides.fortHealth === 70 && JSON.stringify(V.campaignConfig(lv('hk-8')).rounds).includes('4.32'));
     check('v0.126 (Q-322 1 A): the screen starts a chapter from V.chapterStart, keeps the company in the record and on resume, banks the Field at a win, marks a Sworn card in the hand, and a Versus game never carries a company', /app\.startCompany = st \? st\.company : null/.test(UI21) && /company: app\.startCompany \|\| undefined/.test(UI21) && /company: app\.startCompany \|\| null/.test(UI21) && /app\.startCompany = rec\.company \|\| null/.test(UI21) && /V\.companyOf\(app\.db, s\.players\[ME\]\)/.test(UI21) && /sworn21/.test(UI21) && /'Sworn'/.test(UI21) && /app\.startLeads = null; app\.startCompany = null;/.test(UI21));
   }
   // v0.137 (Q-333; travel and camp decisions 1 A, 2 A, 3, 4 B and 9 A): the Purse between chapters, the camps, Odile's theft, the Civilians march
@@ -2180,9 +2192,16 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   // Jacob's answers, Dec 11 2026 (4:59 PM Vancouver): phase 2 tuning (Q-310) and the chapter 2 Resource line
   { const L3 = V.CAMPAIGN.find(l => l.id === 'hk-3'), e3 = eng('hk-3'), r3 = rnd(2), L4 = lv('hk-4'), L2 = lv('hk-2');
     let s = e3.newGame({ seed: 2, leaders: [L3.player, L3.boss], route: 'sunscorch-trail', decks: L3.decks });
-    s = toPhase(e3, s, r3, x => x.turn === 3 && x.phase === 'upkeep', 4000);
-    const chest = s.players[0].ledger.find(x => /pay chest/.test(x.label));
-    check('v0.108 (Q-310 item 1, Claude\'s draft A): chapter 3\'s pay chest goes with the deserters when Upkeep comes due on turn 3 (a Ledger row), so the Upkeep step opens short and selling or Debt is the answer', L3.events.some(ev => ev.turn === 3 && ev.at === 'end' && ev.takeGold) && s.turn === 3 && s.phase === 'upkeep' && !s.players[0].upkeepDone && s.players[0].gold === 0 && chest && chest.gold < 0, [s.turn, s.phase, s.players[0].gold, chest]);
+    s = toPhase(e3, s, r3, x => x.turn === 3 && x.phase === 'market', 4000);
+    const at3 = JSON.parse(JSON.stringify(s));
+    s = toPhase(e3, s, r3, x => x.turn === 4 || (x.turn === 3 && x.phase === 'upkeep'), 4000);
+    // v0.154 (Q-343): the deserters take half the Gold held as Upkeep comes due, rounded down (the Ledger before the row gives the Gold held then)
+    { const P = s.players[0], i = P.ledger.findIndex(x => /pay chest/.test(x.label)), chest = P.ledger[i], held = P.goldBefore + P.ledger.slice(0, i).reduce((a, x) => a + x.gold, 0);
+      check('v0.154 (Q-343, from Jacob): chapter 3\'s deserters take half the Gold held as turn 3\'s Upkeep comes due, rounded down (a Ledger row, and the seat remembers it for the scene)', L3.events.some(ev => ev.turn === 3 && ev.at === 'end' && ev.takeGold === 0.5) && chest && held > 1 && chest.gold === -Math.floor(held / 2) && (P.taken || []).length === 1 && P.taken[0].gold === Math.floor(held / 2) && P.taken[0].turn === 3, [held, chest, P.taken]); }
+    // a purse spent down before the End Phase still opens the Upkeep step short, and the Royal Coffers answer it
+    s = at3; s.players[0].gold = 0; s.players[0].hand = [];
+    s = toPhase(e3, s, r3, x => x.turn === 4 || (x.turn === 3 && x.phase === 'upkeep'), 4000);
+    check('v0.108 (Q-310 item 1): chapter 3\'s Upkeep step still opens short on turn 3 when the deserters leave too little, so selling or Debt is the answer', s.turn === 3 && s.phase === 'upkeep' && !s.players[0].upkeepDone && s.players[0].gold - s.players[0].upkeepDue < 0, [s.turn, s.phase, s.players[0].gold, s.players[0].upkeepDue]);
     const bt = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'bot.js'), 'utf8');
     check('v0.108: in a chapter with only a Caravan the bot sells before it owes (Versus untouched)', /engine\.chapter && p === 0 && !pl\.fort && style !== 'random' && short > 0/.test(bt) && V.botMove(e3, s, 0, 'eco', rnd(1)).type === 'sell');
     const A = L4.rounds.list.find(x => x.id === 'assault');
@@ -2288,9 +2307,16 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   // Jacob's answers, Dec 11 2026 (4:59 PM Vancouver): phase 2 tuning (Q-310) and the chapter 2 Resource line
   { const L3 = V.CAMPAIGN.find(l => l.id === 'hk-3'), e3 = eng('hk-3'), r3 = rnd(2), L4 = lv('hk-4'), L2 = lv('hk-2');
     let s = e3.newGame({ seed: 2, leaders: [L3.player, L3.boss], route: 'sunscorch-trail', decks: L3.decks });
-    s = toPhase(e3, s, r3, x => x.turn === 3 && x.phase === 'upkeep', 4000);
-    const chest = s.players[0].ledger.find(x => /pay chest/.test(x.label));
-    check('v0.108 (Q-310 item 1, Claude\'s draft A): chapter 3\'s pay chest goes with the deserters when Upkeep comes due on turn 3 (a Ledger row), so the Upkeep step opens short and selling or Debt is the answer', L3.events.some(ev => ev.turn === 3 && ev.at === 'end' && ev.takeGold) && s.turn === 3 && s.phase === 'upkeep' && !s.players[0].upkeepDone && s.players[0].gold === 0 && chest && chest.gold < 0, [s.turn, s.phase, s.players[0].gold, chest]);
+    s = toPhase(e3, s, r3, x => x.turn === 3 && x.phase === 'market', 4000);
+    const at3 = JSON.parse(JSON.stringify(s));
+    s = toPhase(e3, s, r3, x => x.turn === 4 || (x.turn === 3 && x.phase === 'upkeep'), 4000);
+    // v0.154 (Q-343): the deserters take half the Gold held as Upkeep comes due, rounded down (the Ledger before the row gives the Gold held then)
+    { const P = s.players[0], i = P.ledger.findIndex(x => /pay chest/.test(x.label)), chest = P.ledger[i], held = P.goldBefore + P.ledger.slice(0, i).reduce((a, x) => a + x.gold, 0);
+      check('v0.154 (Q-343, from Jacob): chapter 3\'s deserters take half the Gold held as turn 3\'s Upkeep comes due, rounded down (a Ledger row, and the seat remembers it for the scene)', L3.events.some(ev => ev.turn === 3 && ev.at === 'end' && ev.takeGold === 0.5) && chest && held > 1 && chest.gold === -Math.floor(held / 2) && (P.taken || []).length === 1 && P.taken[0].gold === Math.floor(held / 2) && P.taken[0].turn === 3, [held, chest, P.taken]); }
+    // a purse spent down before the End Phase still opens the Upkeep step short, and the Royal Coffers answer it
+    s = at3; s.players[0].gold = 0; s.players[0].hand = [];
+    s = toPhase(e3, s, r3, x => x.turn === 4 || (x.turn === 3 && x.phase === 'upkeep'), 4000);
+    check('v0.108 (Q-310 item 1): chapter 3\'s Upkeep step still opens short on turn 3 when the deserters leave too little, so selling or Debt is the answer', s.turn === 3 && s.phase === 'upkeep' && !s.players[0].upkeepDone && s.players[0].gold - s.players[0].upkeepDue < 0, [s.turn, s.phase, s.players[0].gold, s.players[0].upkeepDue]);
     const bt = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'bot.js'), 'utf8');
     check('v0.108: in a chapter with only a Caravan the bot sells before it owes (Versus untouched)', /engine\.chapter && p === 0 && !pl\.fort && style !== 'random' && short > 0/.test(bt) && V.botMove(e3, s, 0, 'eco', rnd(1)).type === 'sell');
     const A = L4.rounds.list.find(x => x.id === 'assault');
@@ -2303,7 +2329,9 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   // the pacing thread's phase 2 review of chapters 5 and 6 (Dec 11 2026)
   { const L3 = V.CAMPAIGN.find(l => l.id === 'hk-3'), beats = sc => Object.values(sc).flatMap(x => Array.isArray(x) ? x : (x.intro || []).concat(x.outro || []));
     check('v0.108 review: the Royal Coffers moment is shared (chapter 3 keeps it as its own key) and the screen plays it on the first short Upkeep of any Human Kingdoms chapter with Debt open, until a won chapter remembers the loan',
-      V.HK_DEBT_MOMENT && V.HK_DEBT_MOMENT.intro.some(b => b.prompt && /Royal Coffers/.test(b.prompt)) && L3.script.debt.intro.slice(2).every((b, i) => b === V.HK_DEBT_MOMENT.intro[i + 2]) && /pay chest/.test(JSON.stringify(L3.script.debt)) && /debtScene/.test(tr) && /flags \|\| \{\}\)\.debt/.test(tr) && /HK_DEBT_MOMENT/.test(tr));
+      V.HK_DEBT_MOMENT && V.HK_DEBT_MOMENT.intro.some(b => b.prompt && /Royal Coffers/.test(b.prompt)) && L3.script.debt.intro.slice(2).every((b, i) => b === V.HK_DEBT_MOMENT.intro[i + 2]) && /Half the pay chest/.test(JSON.stringify(L3.script.taken)) && /debtScene/.test(tr) && /flags \|\| \{\}\)\.debt/.test(tr) && /HK_DEBT_MOMENT/.test(tr));
+    check('v0.154 (Q-343): chapter 3 says the deserters took half the pay chest on the first screen after it goes (the taken moment, ahead of the Royal Coffers when the Upkeep step opens short)', /\(pl\.taken \|\| \[\]\)\.length > 0 && moment\('taken'\)\) \|\| \(app\.s\.phase === 'upkeep' && !pl\.upkeepDone && moment\('debt'\)\)/.test(tr) && L3.script.taken.intro.some(b => b.say && /deserters/.test(b.say[1])));
+    check('v0.154 (Q-343 2 B, from Jacob): when the purse still covers chapter 3\'s Upkeep, the deserters moment teaches Debt and the Royal Coffers itself (a tutorial at the Gold tile, skipped when the Upkeep step opens short, where the Royal Coffers scene teaches it)', (b => !!b && b.at === 'gold' && b.unless === 'upkeep-short' && /New: Debt/.test(JSON.stringify(b)))(L3.script.taken.intro.find(b => b.prompt)) && /f === 'upkeep-short' && app\.s\.phase === 'upkeep' && !pl\.upkeepDone/.test(tr));
     check('v0.108 review: chapter 5 says plainly that the Temple Priests heal half under Foul Water; chapter 6 names the cards that left with Odile ({cut}) and gives Illendhevar\'s court its own panel with no Monsters',
       beats(L5.script).some(b => b.prompt && /Temple Priests/.test(b.prompt) && /half/.test(b.prompt)) && beats(L6.script).some(b => b.prompt && /\{cut\}/.test(b.prompt)) && V.HK_DEBT_MOMENT.intro.some(b => b.prompt && /\{home\}/.test(b.prompt)) && beats(L6.script).some(b => b.panel && /Illendhevar/.test(b.panel.name))
       && /S\.panel = b\.panel/.test(tr) && /TH && TH\.hide \? \[\]/.test(ui) && !beats(L5.script).some(b => b.prompt && /not healers/.test(b.prompt)));
@@ -2360,7 +2388,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
 }
 
 // v0.111 (Q-312 item 4 changed, Jacob Dec 11 2026, 7:24 PM Vancouver): Vorrakh the Sealed is the campaign's hardest fight, scale 1.9 (was 1.6).
-check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4.22 since v0.131 (Q-328: 2.28 times 1.85; 2.28 in v0.126, Q-324: 1.9 times 1.2; 1.9 in v0.111, was 1.6) on the Siege board', (r => !!r && r.scale === 4.22 && r.board === 'siege')(V.campaignLevel('hk-8').rounds.list.find(r => r.id === 'vorrakh')));
+check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4.32 since v0.154 (Q-343: the half take, 4.22 in v0.131, Q-328: 2.28 times 1.85; 2.28 in v0.126, Q-324: 1.9 times 1.2; 1.9 in v0.111, was 1.6) on the Siege board', (r => !!r && r.scale === 4.32 && r.board === 'siege')(V.campaignLevel('hk-8').rounds.list.find(r => r.id === 'vorrakh')));
 
 // ---------- v0.109: every Guild perk on (Jacob's plan answers 3 A and 12 A, Dec 12 2026), the Merchant Guild's Strongbox (his pick B) and black flower emblem; numbers Claude's drafts, Q-311 ----------
 {
@@ -2683,7 +2711,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   check('v0.129 (review pick 1): the Upkeep card names the Caravan, and a lethal owe that is still allowed is not the gold button',
     /That Debt would destroy your \$\{pl\.fort \? 'Trading Post' : 'Caravan'\}, so you must sell\./.test(ui) && /class="btn\$\{lethal \? ' alt' : ''\}" data-a="owe"/.test(ui));
   // pick 3: chapter 5's joiners are granted to the Field (the Ledger row brings them; no hand cards to pay for again)
-  { const L5 = V.campaignLevel('hk-5'); check('v0.129 (review pick 3): chapter 5\'s battle-mages and priests are granted to the Field', L5.grants.filter(g => g.cards && !g.if).length === 2 && L5.grants.every(g => !g.to || g.if === 'tabby-joined')); } // v0.153: the Hermit's cat goes to the deck
+  { const L5 = V.campaignLevel('hk-5'); check('v0.129 (review pick 3): chapter 5\'s battle-mages and priests are granted to the Field', L5.grants.filter(g => g.cards && !g.if).length === 2 && L5.grants.every(g => !g.to)); } // v0.156 (Q-342 4 C): the Hermit's cat goes to the Field too
   // pick 4: the Start of Turn card's names wrap, and Gold now is a balance only
   check('v0.129 (review pick 4): the Start of Turn card\'s note names wrap on a phone and Gold now shows only its balance',
     /\.notes21 li b \{ white-space: normal; \}/.test(css) && /<li class="total"><span>Gold now<\/span><b><\/b>/.test(ui));
@@ -3134,7 +3162,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   // Kingdoms campaign (prologue to chapter 8, from the chapter decks, boards and sims), Leaders on 40x40 and Heroes on 36x36 (his idea the
   // same day: draw them slightly larger) with two cast frames and Sarah's base glow (S4), Cavalry, Artillery and big Monsters on 48x40.
   const HK = ['prince-thibault', 'corvin-blackpurse', 'odile-the-turncoat', 'borguth', 'aldric-the-lightsworn', 'captain-odile-varrow', 'silas-two-penny-graves',
-    'wrenna-the-moonbow', 'hargra-ashtusk', 'hired-sellsword', 'sellsword', 'free-company-pikeman', 'sellsword-crossbowman', 'camp-surgeon', 'pavise-guard',
+    'wrenna-the-moonbow', 'hargra-ashtusk', 'goblin-rabble', 'goblin-sneak', 'orc-warrior', 'hired-sellsword', 'sellsword', 'free-company-pikeman', 'sellsword-crossbowman', 'camp-surgeon', 'pavise-guard',
     'mercenary-knight', 'barracks-recruit', 'raider', 'blackpurse-knife', 'cutthroat', 'paymaster-hesk', 'snik-the-lookout', 'blightborne-mercenary',
     'skeleton-levy', 'elven-hawkmaster', 'glade-archer', 'grove-cleric', 'elven-spearman', 'elven-warden', 'moonmere-priestess', 'glade-bulwark', 'hawk',
     'battle-mage', 'temple-priest', 'ballista', 'trebuchet', 'hired-lancer', 'bandit-warrior', 'bandit-crossbow', 'highwayman', 'desert-nomad',
@@ -3148,8 +3176,8 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   const size = id => db.leaders[id] ? [40, 40, 8, 'leader'] : (db.cards[id] || {}).type === 'Hero' ? [36, 36, 8, 'hero']
     : ['Cavalry', 'Artillery'].includes((db.cards[id] || {}).subtype) || BIG.includes(id) ? [48, 40, 6, undefined] : [32, 32, 6, undefined];
   const wrong = HK.filter(id => { const sp = US[id], [w, h, n, g] = size(id); return !sp || sp.w !== w || sp.h !== h || sp.n !== n || sp.g !== g || !(db.leaders[id] || db.cards[id] || (db.monsters || {})[id]); });
-  check('unit sprites, campaign set: all 73 Human Kingdoms units have a strip; Leaders 40x40 and Heroes 36x36 with 8 frames (two cast frames) and their glow, Cavalry, Artillery and big Monsters 48x40, the rest 32x32; the glows are there',
-    HK.length === 73 && new Set(HK).size === 73 && !wrong.length && ['glow-hero', 'glow-leader'].every(k => US[k] && US[k].n === 1 && US[k].w === 40 && US[k].h === 14), wrong);
+  check('unit sprites, campaign set: all 76 Human Kingdoms units have a strip (v0.155: Borguth\'s forward party, Goblin Rabble, Goblin Sneak and Orc Warrior); Leaders 40x40 and Heroes 36x36 with 8 frames (two cast frames) and their glow, Cavalry, Artillery and big Monsters 48x40, the rest 32x32; the glows are there',
+    HK.length === 76 && new Set(HK).size === 76 && !wrong.length && ['glow-hero', 'glow-leader'].every(k => US[k] && US[k].n === 1 && US[k].w === 40 && US[k].h === 14), wrong);
   { // Monsters by Biome: each chapter opens on its own Leg and walks on to the Route's later Legs (legTurns), so any live Monster of those Biomes, or a
     // Route Monster with no Biome, can come up in a Monster round. Each of them needs a strip, or the campaign shows a portrait Chip among sprites.
     const live = id => db.monsters[id] && db.monsters[id].status !== 'Retired', biomeId = L => { const B = db.biomes[L] || Object.values(db.biomes).find(x => x.name === L); return B ? B.id : L; };
@@ -3379,10 +3407,10 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
 {
   const cfgOf = (id, flags) => V.campaignConfig(V.campaignLevel(id), undefined, flags), round = (cfg, id) => cfg.rounds.list.find(r => r.id === id);
   const a0 = round(cfgOf('hk-4'), 'assault'), a1 = round(cfgOf('hk-4', { company: 'hk-3' }), 'assault');
-  check('v0.131 (Q-328 item 4), v0.137 (Q-333): with a company marched in, chapter 4\'s assault is Corvin 0.7 and Silas 0.65 (0.45 and 0.55 with none on record; Corvin was 0.55 before the Purse)', a0.boss.atk === 0.45 && a0.foes[0].atk === 0.55 && a1.boss.atk === 0.7 && a1.boss.hp === 0.7 && a1.foes[0].card === 'silas-two-penny-graves' && a1.foes[0].hp === 0.65 && !a1.company);
+  check('v0.131 (Q-328 item 4), v0.137 (Q-333), v0.154 (Q-343): with a company marched in, chapter 4\'s assault is Corvin 1.05 and Silas 0.8 (0.45 and 0.55 with none on record; Corvin 0.7 and Silas 0.65 before the half take, Corvin 0.55 before the Purse)', a0.boss.atk === 0.45 && a0.foes[0].atk === 0.55 && a1.boss.atk === 1.05 && a1.boss.hp === 1.05 && a1.foes[0].card === 'silas-two-penny-graves' && a1.foes[0].hp === 0.8 && !a1.company);
   const h0 = round(cfgOf('hk-6'), 'hopeless'), h1 = round(cfgOf('hk-6', { company: 'hk-5' }), 'hopeless');
   check('v0.131 (Q-328 item 5), v0.137 (Q-333): with a company marched in, chapter 6\'s hold-out Monsters are at 3.8 (1.7 with none on record; 2.9 before the Sellswords stayed), the survive rule kept', h0.scale === 1.7 && h1.scale === 3.8 && h1.survive && h1.survive.ally === 'aldric-the-lightsworn');
-  check('v0.131 (Q-328 items 6 to 8): chapter 7\'s camp Post 70, chapter 8\'s rounds x1.85 (Vorrakh 4.22), the expect XP 115 and 165', V.campaignLevel('hk-7').overrides.fortHealth === 70 && round(cfgOf('hk-8'), 'vorrakh').scale === 4.22 && V.chapterStart(db, null, 'hk-7').leads[0].xp === 115 && V.chapterStart(db, null, 'hk-8').leads[0].xp === 165);
+  check('v0.131 (Q-328 items 6 to 8): chapter 7\'s camp Post 70, chapter 8\'s rounds x1.85 (Vorrakh 4.32 since v0.154), the expect XP 115 and 165', V.campaignLevel('hk-7').overrides.fortHealth === 70 && round(cfgOf('hk-8'), 'vorrakh').scale === 4.32 && V.chapterStart(db, null, 'hk-7').leads[0].xp === 115 && V.chapterStart(db, null, 'hk-8').leads[0].xp === 165);
   check('v0.131: a won chapter\'s flags come from one place (V.chapterFlags: Debt, the carry, the toll, the marks)', V.chapterFlags({ debtTurn: 3, toll: 'fought', marks: ['left-wrenna-the-moonbow'] }, { carry: { id: 'starmetal' } }).join() === 'debt,starmetal,toll-fought,left-wrenna-the-moonbow');
   const sims = require('../tools/campaign-sims.js'), run = sims.playChain(1, { style: 'eco' });
   check('v0.131: the chained sims play hk-1 to hk-8 as one save, carrying the Leader\'s XP from chapter to chapter', run.map(r => r.id).join() === 'hk-1,hk-2,hk-3,hk-4,hk-5,hk-6,hk-7,hk-8' && run.every((r, i) => !i || r.xp0 >= run[i - 1].xp0) && run[7].lvl0 >= 8, run.map(r => r.id + ':' + r.xp0));
@@ -3659,7 +3687,13 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   R.enter(st, maps, b.door);
   check('v0.144: through the door the Leader stands inside on the arrival tile and the line waits on the door behind him', st.map === 'wellsend-inn' && st.me.join() === '9,13' && st.trail[0].join() === '9,14');
   const wall = R.step(T, st, maps, 'right'), stuck = st.me.join(); R.step(T, st, maps, 'left');
-  check('v0.144: a wall or a person stops a step but turns the Leader to face it', (wall.moved ? true : stuck === '9,13') && st.face === 'left' && st.me.join() === '9,13');
+  check('v0.144: a wall stops a step but turns the Leader to face it', (wall.moved ? true : stuck === '9,13') && st.face === 'left' && st.me.join() === '9,13');
+  { // v0.156: people never block the Leader: a step into a person's tile goes through, and a click's way and a talk's way run through people
+    const P0 = R.people(T, st, maps)[0], ws = R.start(T, maps, { id: 'wellsend', map: st.map, at: [P0.c, P0.r + 1], behind: [P0.c, P0.r + 1] }), m0 = maps[st.map], into = R.step(T, ws, maps, 'up');
+    const open = (c, r) => r >= 0 && r < m0.size[1] && c >= 0 && c < m0.size[0] && m0.walk[r][c] !== '#';
+    check('v0.156: the Leader walks through a person standing in his way (people never block him)', !open(P0.c, P0.r + 1) || (into.moved && ws.me.join() === P0.c + ',' + P0.r), [P0.key, P0.c, P0.r, into]);
+    check('v0.156: roam.js steps and approaches without people as a block, and a click\'s walk (ui-roam.js) finds its way without them', !/blockedBy\(town, st, maps\)\.has\(to\[0\]/.test(src('roam.js')) && /const p = path\(m, st\.me, t\);/.test(src('roam.js')) && src('ui-roam.js').includes('const p = R.path(m, W.me, t); if (!p) return;'));
+  }
   const A = R.approach(T, st, maps, 'innkeeper');
   check('v0.144: walking up to the Innkeeper ends at the nearer of his two tiles at the counter, facing him across it and turned toward him, by a shortest path', !!A && A.face === 'up' && A.look === 'left' && A.steps[A.steps.length - 1].join() === '5,7' && A.steps.every(x => maps['wellsend-inn'].walk[x[1]][x[0]] !== '#'));
   A.steps.forEach(x => { const d = Object.keys(R.DIRS).find(k => st.me[0] + R.DIRS[k][0] === x[0] && st.me[1] + R.DIRS[k][1] === x[1]); R.step(T, st, maps, d); }); st.face = A.face;
@@ -3821,8 +3855,8 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   const none = R.start(H, maps, { id: 'hut' }), c0 = R.talk(H, none, 'tabby');
   check('v0.153 (Q-342): with no saltfish the cat only looks (no choice); with the saltfish brought from Wellsend the cat can be offered it on the flat stone',
     !c0.some(b => b.choose) && R.talkOf(H, st, 'tabby').i === 1 && R.talk(H, st, 'tabby').find(b => b.choose).choose.options[0].then.some(b => b.set && b.set.includes('fish-set')));
-  st.flags['fish-set'] = true; st.me = m.spots.rock.slice(); st.me[0] -= 1;
-  const near = R.watch(H, st, maps); st.me = m.spots['trail-out'].slice(); const far = R.watch(H, st, maps), again = R.watch(H, st, maps);
+  st.flags['fish-set'] = true; st.me = m.spots.stone.slice(); st.me[0] -= 2; // v0.156 (Q-342 3 B): 2 tiles off the stone is still too near; 3 is far enough
+  const near = R.watch(H, st, maps); st.me[0] -= 1; const far = R.watch(H, st, maps), again = R.watch(H, st, maps);
   check('v0.153 (Q-342): the cat comes down only once the Leader has stepped back from the stone, once, and then follows the company',
     near === null && Array.isArray(far) && far.some(b => b.walk && b.walk['npc:tabby']) && again === null && st.flags['tabby-joined'] && st.follow.includes('tabby'));
   const ex = R.exitAt(H, Object.assign({}, st, { me: m.spots['trail-out'].slice() }), maps), ex0 = R.exitAt(H, Object.assign({}, none, { me: m.spots['trail-out'].slice() }), maps);
@@ -3831,8 +3865,12 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   const deal = (id, flags) => { const L = V.campaignLevel(id), cs = V.chapterStart(db, null, id), e = V.createEngine(db, V.campaignConfig(L, undefined, Object.assign({}, cs.flags || {}, flags), cs.purse || undefined, cs.road || undefined));
     const P = e.newGame({ seed: 5, leaders: [L.player, L.boss], decks: V.levelDecks(db, L, []) || undefined, leads: cs.leads || undefined, company: cs.company || undefined }).players[0]; return P.deck.concat(P.hand, P.discard); };
   const n = (list, id) => list.filter(x => x === id).length, p3 = deal('hk-3', {}), f3 = deal('hk-3', { 'hermit-fed': 'hk-2', 'tabby-joined': 'hk-2' });
-  check('v0.153 (Q-342): chapter 3 deals one Field Rations fewer when the Hermit was fed, and the Tabby Cat once when it joined', n(f3, 'field-rations') === n(p3, 'field-rations') - 1 && n(p3, 'tabby-cat') === 0 && n(f3, 'tabby-cat') === 1, [n(p3, 'field-rations'), n(f3, 'field-rations')]);
-  check('v0.153 (Q-342): the Tabby Cat is in every later chapter\'s deck once it joined, and in none without', ['hk-4', 'hk-5', 'hk-6', 'hk-7', 'hk-8'].every(id => n(deal(id, { 'tabby-joined': 'hk-2' }), 'tabby-cat') === 1 && n(deal(id, {}), 'tabby-cat') === 0));
+  check('v0.153 (Q-342): chapter 3 deals one Field Rations fewer when the Hermit was fed, and no Tabby Cat into the deck', n(f3, 'field-rations') === n(p3, 'field-rations') - 1 && n(p3, 'tabby-cat') === 0 && n(f3, 'tabby-cat') === 0, [n(p3, 'field-rations'), n(f3, 'field-rations')]);
+  // v0.156 (Q-342 4 C): the Tabby Cat stands on the Field from turn 1 of chapters 3 to 8 once it joined (one copy, none in the deck or hand), and nowhere without
+  const seat = (id, flags) => { const L = V.campaignLevel(id), cs = V.chapterStart(db, null, id), e = V.createEngine(db, V.campaignConfig(L, undefined, Object.assign({}, cs.flags || {}, flags), cs.purse || undefined, cs.road || undefined));
+    return e.newGame({ seed: 5, leaders: [L.player, L.boss], decks: V.levelDecks(db, L, []) || undefined, leads: cs.leads || undefined, company: cs.company || undefined }).players[0]; };
+  const onField = P => P.field.filter(f => f.id === 'tabby-cat').reduce((a, f) => a + f.n, 0), inCards = P => n(P.deck.concat(P.hand, P.discard, P.exhaust), 'tabby-cat');
+  check('v0.156 (Q-342 4 C): the Tabby Cat stands on the Field from turn 1 of chapters 3 to 8 once it joined, never in the deck, and nowhere without', ['hk-3', 'hk-4', 'hk-5', 'hk-6', 'hk-7', 'hk-8'].every(id => { const a = seat(id, { 'tabby-joined': 'hk-2' }), b = seat(id, {}); return onField(a) === 1 && inCards(a) === 0 && onField(b) === 0 && inCards(b) === 0; }));
   // a cat that ended the chapter before on the Field marches in with the company and is not dealt again; Odile's theft in chapter 6 passes it over
   const marched = (id, prev, army) => { const c = V.emptyCampaign(); c.flags = { 'tabby-joined': 'hk-2' }; c.levels = { [prev]: { wins: 1, army, leadXp: 80, gold: 10, camp: [] } };
     const L = V.campaignLevel(id), cs = V.chapterStart(db, c, id), e = V.createEngine(db, V.campaignConfig(L, undefined, cs.flags || undefined, cs.purse || undefined, cs.road || undefined));
@@ -3845,7 +3883,10 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   check('v0.153 (Q-342): a walk\'s flags banked after the win go into the save (V.campaignFlag); the Hermit\'s warning shows for chapter 3 only with hermit-fed, naming the Sandstorm and Thirst',
     camp.flags['hermit-fed'] === 'hk-2' && !!FW && FW.who === 'desert-nomad' && /Sandstorm/.test(FW.lines[0]) && /Thirst/.test(FW.lines[1]) && V.chapterForewarn(V.emptyCampaign(), 'hk-3') === null && V.chapterForewarn(camp, 'hk-4') === null);
   const w1 = V.campaignLevel('hk-1').towns.wellsend, fish0 = w1.people.fish.talks[0].beats;
-  check('v0.153 (Q-342): the fish seller gives the saltfish on the first talk, free, and Wellsend keeps it for the chapters after', fish0.some(b => b.set && b.set.includes('saltfish')) && !fish0.some(b => b.spend) && w1.keeps.includes('saltfish'));
+  const buy = fish0.find(b => b.choose && b.choose.text === db.scenes['hk-1.town.fish13']), yes = buy && buy.choose.options[0].then, no = buy && buy.choose.options[1].then, h1 = V.campaignLevel('hk-1').grants.find(g => g.if === 'saltfish');
+  check('v0.156 (Q-342 2 B): the fish seller sells the saltfish for 1 Gold on a choice (a Pay card, then the flag), asks again until it is bought, and Wellsend keeps it; chapter 1\'s turn 1 takes the 1 Gold',
+    !fish0.some(b => b.set && b.set.includes('saltfish')) && yes.some(b => b.spend && b.spend[0] === -1 && b.spend[2] === db.scenes['hk-1.ledger11']) && yes.some(b => b.set && b.set.includes('saltfish')) && !no.some(b => b.set || b.spend)
+    && w1.people.fish.talks.findIndex(t => t.unless === 'saltfish') === 1 && w1.keeps.includes('saltfish') && !!h1 && h1.gold === -1 && (h1.turns || [h1.turn]).includes(1));
   const ui = src('ui21.js'), tr = src('ui-trail.js'), ro = src('ui-roam.js'), road = src('ui-road.js'), menus = src('ui-menus.js');
   check('v0.153 (Q-342): the screens: { bank } hands the walk\'s kept flags to the save (never on a test page), a step checks the watch, a walk starts with the save\'s brought flags, and the briefing and the Road screen show the warning',
     tr.includes('if (b.bank !== undefined)') && ui.includes("app.camp = V.campaignFlag(app.camp, app.level.id, app.banked); saveCamp();") && ui.includes("params.has('seed')")
