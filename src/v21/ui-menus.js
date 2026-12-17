@@ -331,9 +331,10 @@
     function gallery(tab) {
       // v0.101: the Decks tab (the player's own decks, New deck and Import) sits first; All cards stays the landing tab.
       // v0.115 (Q-315): Achievements, last.
-      const tabs = { decks: 'Decks', all: 'All cards', leaders: 'Leaders', routes: 'Trade Routes', monsters: 'Monsters', effects: 'Effects & Boons', biomes: 'Biomes', achievements: 'Achievements' };
+      // v0.158 (Q-345): Skins, after Achievements, which earn them.
+      const tabs = { decks: 'Decks', all: 'All cards', leaders: 'Leaders', routes: 'Trade Routes', monsters: 'Monsters', effects: 'Effects & Boons', biomes: 'Biomes', achievements: 'Achievements', skins: 'Skins' };
       // v0.35: the All cards tab starts with no filter, and retired rows (the old Night Raid encounter) stay out of every tab.
-      const all = tab === 'decks' || tab === 'achievements' ? [] : Object.values(app.db[tab === 'all' ? 'cards' : tab] || {}).filter(c => c.status !== 'Retired');
+      const all = tab === 'decks' || tab === 'achievements' || tab === 'skins' ? [] : Object.values(app.db[tab === 'all' ? 'cards' : tab] || {}).filter(c => c.status !== 'Retired');
       const f = app.gf, on = Object.values(f).filter(Boolean).length;
       let list = tab === 'all' ? all.filter(c => (!f.race || (c.races || [c.race]).includes(f.race)) && (!f.kind || isKind(c, f.kind)) && (!f.rarity || c.rarity === f.rarity)) : all.slice();
       list.sort(tab === 'all' && app.gsort === 'cost' ? byCost : byName);
@@ -343,9 +344,9 @@
         <span class="sort21" role="radiogroup" aria-label="Sort">${[['az', 'A to Z'], ['cost', 'Cost']].map(([k, l]) => `<button class="fchip${(app.gsort || 'az') === k ? ' on' : ''}" data-a="gsort" data-k="${k}" role="radio" aria-checked="${(app.gsort || 'az') === k}">${l}</button>`).join('')}</span></div>` : '';
       // v0.98: the gallery is the Collection and carries the counts that left the main menu. Back sits at the bottom.
       const counts = `<p class="counts gcounts21"><span><b>${ffaLeaders().length}</b> Leaders${liveCount('leaders') > ffaLeaders().length ? ` and <b>${liveCount('leaders') - ffaLeaders().length}</b> bosses` : ''}</span><span><b>${liveCount('cards')}</b> Cards</span><span><b>${liveCount('routes')}</b> Trade Routes</span><span><b>${liveCount('monsters')}</b> Monsters</span></p>`;
-      return `${screenTop('Collection')}<div class="wrap coll21${tab === 'achievements' ? ' achwrap21' : ''}">${counts}
+      return `${screenTop('Collection')}<div class="wrap coll21${tab === 'achievements' || tab === 'skins' ? ' achwrap21' : ''}">${counts}
         <div class="tabs21">${Object.entries(tabs).map(([k, l]) => `<button class="btn alt${k === tab ? ' on' : ''}" data-a="${k === 'all' ? 'gallery-all' : ''}" data-go="#gallery/${k}">${l}</button>`).join('')}</div>
-        ${tab === 'decks' && coll() ? coll().decksTab() : tab === 'achievements' && coll() ? coll().achievementsTab() : `${tools}${panel}<p class="gcount">${on ? list.length + ' of ' + all.length + ' cards match' : list.length + ' shown'}. Tap a card to see it large.</p>
+        ${tab === 'decks' && coll() ? coll().decksTab() : tab === 'achievements' && coll() ? coll().achievementsTab() : tab === 'skins' && coll() ? coll().skinsTab() : `${tools}${panel}<p class="gcount">${on ? list.length + ' of ' + all.length + ' cards match' : list.length + ' shown'}. Tap a card to see it large.</p>
         <div class="grid21">${list.map(x => cardHTML(x, { px: 64, tap: true })).join('')}</div>`}</div>${backBar('#')}`;
     }
     function rules() {

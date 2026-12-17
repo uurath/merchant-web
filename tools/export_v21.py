@@ -19,6 +19,7 @@ TABS = {'Leaders': 'leaders.csv', 'Cards': 'cards.csv', 'Trade Routes': 'trade-r
         'Themed Decks': 'themed-decks.csv',  # v0.85 (Q-274): Deck, Leader (name), Card (name), Copies, Notes
         'Regions': 'regions.csv',  # Dec 10 2026: the world map's geography sheet (regions, places, rivers); layout lives in data/v21/world-map.json
         'Achievements': 'achievements.csv',  # v0.115 (Q-315): the achievements list
+        'Skins': 'skins.csv',  # v0.158 (Q-345): Field of Play skins and the achievements that unlock them
         # Dec 14 2026 (HK review item 13): the campaigns and their chapters as rows (docs/CHAPTERS.md); staging stays in data/v21/campaign-scripts.json
         'Campaigns': 'campaigns.csv', 'Chapters': 'chapters.csv', 'Chapter Fights': 'chapter-fights.csv', 'Chapter Foes': 'chapter-foes.csv',
         'Chapter Turns': 'chapter-turns.csv'}

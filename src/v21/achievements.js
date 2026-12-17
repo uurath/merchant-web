@@ -104,6 +104,20 @@
     return st;
   };
   V.saveAchievements = function (storage, st) { try { storage.setItem(V.ACH_KEY, JSON.stringify(st)); return true; } catch (e) { return false; } };
+  // v0.158 (Q-345): Field of Play skins (the workbook's Skins tab, data/v21/skins.csv). Every Field of Play wears its Faction's colours (the
+  // Faction Colours row); a skin with an Unlock is earned with that achievement and picked in the Collection, one pick for every game, kept
+  // under merchant-fop-skin. Rivals always wear their Faction's colours. A skin's tiles are keyed by its ID and a Faction's by the Faction id
+  // (src/v21/fop-skins.js, tools/art-src/fop_skins.py).
+  V.SKIN_KEY = 'merchant-fop-skin';
+  V.SKIN_DEFAULT = 'faction-colours';
+  V.skinList = db => Object.values(db.skins || {}).filter(k => k.status !== 'Retired' && k.status !== 'Proposed');
+  V.skinUnlocked = (k, st) => !!k && (!k.unlock || !!(st && st.got && st.got[k.unlock]));
+  V.skinForAchievement = (db, achId) => V.skinList(db).find(k => k.unlock === achId) || null;
+  // The tile key a Field of Play wears: the picked skin when it is live and earned, else the Faction's own (none without a Faction).
+  V.fopDress = (db, factionId, pick, st) => { const k = pick && pick !== V.SKIN_DEFAULT && V.skinList(db).find(x => x.id === pick);
+    return k && V.skinUnlocked(k, st) ? k.id : factionId || ''; };
+  V.loadSkin = storage => { try { return storage.getItem(V.SKIN_KEY) || V.SKIN_DEFAULT; } catch (e) { return V.SKIN_DEFAULT; } };
+  V.saveSkin = (storage, id) => { try { storage.setItem(V.SKIN_KEY, id); return true; } catch (e) { return false; } };
   // Today as YYYY-MM-DD in the player's own time zone.
   V.achievementDate = d => { d = d || new Date(); const p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
 })(globalThis.Merchant = globalThis.Merchant || {});
