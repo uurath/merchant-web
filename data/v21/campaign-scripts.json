@@ -175,7 +175,7 @@
           "list": { "name": "hk-1.town.list00", "items": [{ "flag": "word", "text": "hk-1.town.list01" }, { "flag": "caravan", "text": "hk-1.town.list02" },
             { "flag": "swords", "text": "hk-1.town.list03" }, { "flag": "slept", "text": "hk-1.town.list04" }] },
           "people": {
-            "innkeeper": { "map": "wellsend-inn", "at": "keeper", "face": "down", "from": [[4, 5], "counter"],
+            "innkeeper": { "map": "wellsend-inn", "at": "keeper", "face": "down", "from": [[5, 7], "counter"],
               "talks": [
                 { "unless": "word", "set": ["word"], "beats": [
                   { "say": ["npc:innkeeper", "hk-1.goons.in03"] },
@@ -299,15 +299,15 @@
                 ] },
                 { "beats": [{ "say": ["npc:yard", "hk-1.town.yard05"] }] }
               ] },
-            "pikeman": { "map": "wellsend-street", "at": [16, 2], "face": "left",
+            "pikeman": { "map": "wellsend-street", "at": [24, 2], "face": "left",
               "talks": [
                 { "unless": "pike-met", "set": ["pike-met"], "beats": [{ "say": ["npc:pikeman", "hk-1.town.pike01"] }, { "say": ["me:leader", "hk-1.town.pike02"] }, { "say": ["npc:pikeman", "hk-1.town.pike03"] }] },
                 { "beats": [{ "say": ["npc:pikeman", "hk-1.town.pike03"] }] }
               ] },
-            "boy": { "map": "wellsend-street", "at": [6, 11], "wander": [[13, 11], [13, 6], [6, 6], [6, 11]], "rest": 2 },
-            "girl": { "map": "wellsend-street", "at": [6, 6], "wander": [[6, 11], [13, 11], [13, 6], [6, 6]], "rest": 4 },
-            "dog": { "map": "wellsend-street", "at": [4, 16], "wander": [[16, 16], [4, 16]], "rest": 6 },
-            "cat": { "map": "wellsend-street", "at": [5, 10], "wander": [[5, 7], [5, 10]], "pace": 2, "rest": 12 }
+            "boy": { "map": "wellsend-street", "at": [9, 18], "wander": [[20, 18], [20, 10], [9, 10], [9, 18]], "rest": 2 },
+            "girl": { "map": "wellsend-street", "at": [9, 10], "wander": [[9, 18], [20, 18], [20, 10], [9, 10]], "rest": 4 },
+            "dog": { "map": "wellsend-street", "at": [4, 25], "wander": [[25, 25], [4, 25]], "rest": 6 },
+            "cat": { "map": "wellsend-street", "at": [7, 15], "wander": [[7, 11], [7, 15]], "pace": 2, "rest": 12 }
           },
           "exits": [
             { "map": "wellsend-street", "at": "desert-gate", "need": ["word", "caravan", "swords", "slept"],
@@ -338,8 +338,8 @@
             { "spend": [100, ""] },
             { "map": "wellsend-street" },
             { "roam": "wellsend", "show": 1 },
-            { "add": [["me:leader", "road-in"], ["me:ret", [10, 16]]] },
-            { "walk": { "me:leader": ["square"], "me:ret": [[10, 10]] } },
+            { "add": [["me:leader", "road-in"], ["me:ret", [16, 24]]] },
+            { "walk": { "me:leader": ["square"], "me:ret": [[16, 18]] } },
             { "say": ["me:ret", "hk-1.goons.in02"] },
             { "roam": "wellsend" },
             { "deal": "wellsend" },
@@ -462,8 +462,8 @@
             { "map": "hermit-hut", "through": 1 },
             { "panel": { "name": "hk-2.hut.panel01", "sub": "hk-2.hut.panel02", "note": "hk-2.hut.panel03" } },
             { "roam": "hut", "show": 1 },
-            { "add": [["me:leader", "trail-in"], ["me:ret", [6, 9]]] },
-            { "walk": { "me:leader": ["yard"], "me:ret": [[5, 7]] } },
+            { "add": [["me:leader", "trail-in"], ["me:ret", [9, 14]]] },
+            { "walk": { "me:leader": ["yard"], "me:ret": [[8, 10]] } },
             { "say": ["npc:hermit", "hk-2.hut.in01"] },
             { "roam": "hut" },
             { "bank": "hut" },

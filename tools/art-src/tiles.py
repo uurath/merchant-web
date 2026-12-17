@@ -314,26 +314,29 @@ class Map:
         self.solid(c, r, 1, h)
 
     # ---------- props ----------
-    def well(self, c, r):
-        cx, cy = c * T + T, r * T + 18
-        ring = ((XX - cx) / 11.0) ** 2 + ((YY - cy) / 7.0) ** 2 <= 1
-        inner = ((XX - cx) / 7.5) ** 2 + ((YY - cy + 1) / 4.0) ** 2 <= 1
-        side = self.box(cx - 11, cy, cx + 11, cy + 8) & (((XX - cx) / 11.0) ** 2 + ((YY - cy - 8) / 7.0) ** 2 <= 1 | (YY <= cy + 8))
-        side = self.box(cx - 11, cy, cx + 11, cy + 8) & ~(((XX - cx) / 11.0) ** 2 + ((YY - cy - 8) / 7.0) ** 2 > 1) | (self.box(cx - 11, cy, cx + 11, cy + 2) & ring)
+    def well(self, c, r, k=1.0):
+        """The town well: a stone ring over dark water, two posts and a little roof, k times the size of the two-tile well (k 1.5 fills three
+        tiles each way). Blocks its tiles."""
+        n = int(round(2 * k)); s = lambda v: int(round(v * k))
+        cx, cy = c * T + s(T), r * T + s(18)
+        ring = ((XX - cx) / (11.0 * k)) ** 2 + ((YY - cy) / (7.0 * k)) ** 2 <= 1
+        inner = ((XX - cx) / (7.5 * k)) ** 2 + ((YY - cy + s(1)) / (4.0 * k)) ** 2 <= 1
+        side = self.box(cx - s(11), cy, cx + s(11), cy + s(8)) & ~(((XX - cx) / (11.0 * k)) ** 2 + ((YY - cy - s(8)) / (7.0 * k)) ** 2 > 1) | (self.box(cx - s(11), cy, cx + s(11), cy + s(2)) & ring)
         body = ring | side
-        self.fill(side, 0.55 - (XX - cx + 11) / 44.0, R['stone'][1:5], 0.9)
-        for k in range(2): self.put(side & (YY == cy + 3 + 3 * k), R['stone'][1])
-        self.fill(ring & ~inner, 0.75 - (XX - cx + 11) / 40.0, R['stone'][2:5], 0.8)
-        self.fill(inner, 0.3 + (YY - cy) / 12.0, R['blue'][0:3], 0.8)
+        self.fill(side, 0.55 - (XX - cx + s(11)) / (44.0 * k), R['stone'][1:5], 0.9)
+        for j in range(2): self.put(side & (YY == cy + s(3) + s(3) * j), R['stone'][1])
+        self.fill(ring & ~inner, 0.75 - (XX - cx + s(11)) / (40.0 * k), R['stone'][2:5], 0.8)
+        self.fill(inner, 0.3 + (YY - cy) / (12.0 * k), R['blue'][0:3], 0.8)
         self.outline(body)
         # posts and a little roof
-        for px in (cx - 9, cx + 8):
-            self.put(self.box(px, cy - 12, px + 1, cy - 1), R['darkwood'][2]); self.put(self.box(px, cy - 12, px, cy - 1), R['darkwood'][3])
-        roof = self.box(cx - 12, cy - 17, cx + 12, cy - 12) & (np.abs(XX - cx) <= 12 - (cy - 12 - YY))
-        self.fill(roof, 0.8 - (XX - cx + 12) / 50.0, R['wood'][1:5], 0.8)
-        self.put(self.box(cx - 9, cy - 8, cx + 9, cy - 8), R['darkwood'][1]); self.img[cy - 7:cy - 2, cx] = R['iron'][2]
+        pw = 1 if k < 1.5 else 2
+        for px in (cx - s(9), cx + s(8)):
+            self.put(self.box(px, cy - s(12), px + pw, cy - 1), R['darkwood'][2]); self.put(self.box(px, cy - s(12), px, cy - 1), R['darkwood'][3])
+        roof = self.box(cx - s(12), cy - s(17), cx + s(12), cy - s(12)) & (np.abs(XX - cx) <= s(12) - (cy - s(12) - YY))
+        self.fill(roof, 0.8 - (XX - cx + s(12)) / (50.0 * k), R['wood'][1:5], 0.8)
+        self.put(self.box(cx - s(9), cy - s(8), cx + s(9), cy - s(8)), R['darkwood'][1]); self.img[cy - s(7):cy - s(2), cx] = R['iron'][2]
         self.outline(roof)
-        self.solid(c, r, 2, 2)
+        self.solid(c, r, n, n)
 
     def barrel(self, c, r, dx=4, dy=2):
         x0, y0 = c * T + dx, r * T + dy
@@ -534,96 +537,100 @@ class Map:
 # ---------- the maps ----------
 # Grids: ground letters. s sand, d dirt road, c cobble, b boards (inside), w under the town wall (sand).
 def wellsend_street():
-    """Wellsend inside its wall, 20 x 18 (the town plan in the Wellsend design doc, Dec 16 2026): the inn on the north side with houses
-    either hand and the lane to the desert gate in the north-east, the fish stall west, the sandstone square round the well in the middle,
-    the Caravan yard east, houses and palms south, the road gate in the south wall where the Badlands road comes in."""
-    g = [['s'] * 20 for _ in range(18)]
-    for r in range(6, 12):
-        for c in range(6, 14): g[r][c] = 'c'  # the sandstone square
-    for r in range(12, 18): g[r][9] = g[r][10] = 'd'  # the road in from the south gate
-    for r in range(0, 7): g[r][15] = g[r][16] = 'd'  # the way out through the desert gate
-    for c in range(13, 17): g[6][c] = 'd'
-    for r in range(7, 11):
-        for c in range(15, 19): g[r][c] = 'd'  # the Caravan yard
-    for c in range(20): g[0][c] = g[17][c] = 'w' if g[0][c] == 's' else g[0][c]
+    """Wellsend inside its wall, 30 x 27 (the town plan in the Wellsend design doc, Dec 16 2026; the roomier redraw of Dec 17 2026, Jacob's
+    pick: about half again as much ground round the people, buildings six to eight tiles tall against a figure two tiles tall): the inn on
+    the north side with houses either hand and the lane to the desert gate in the north-east, the fish stall west, the sandstone square round
+    the well in the middle, the Caravan yard east, houses and palms south, the road gate in the south wall where the Badlands road comes in."""
+    g = [['s'] * 30 for _ in range(27)]
+    for r in range(10, 19):
+        for c in range(9, 21): g[r][c] = 'c'  # the sandstone square
+    for r in range(19, 27):
+        for c in range(14, 17): g[r][c] = 'd'  # the road in from the south gate
+    for r in range(0, 11):
+        for c in range(22, 25): g[r][c] = 'd'  # the way out through the desert gate
+    g[10][21] = 'd'
+    for r in range(12, 17):
+        for c in range(22, 28): g[r][c] = 'd'  # the Caravan yard
+    for c in range(30): g[0][c] = g[26][c] = 'w' if g[0][c] == 's' else g[0][c]
     m = Map('wellsend-street', 7, [''.join(r) for r in g])
     m.ground({'s': m.sand, 'd': m.dirt, 'c': m.cobble, 'w': m.sand})
-    # the town wall: north (the desert gate at columns 15 and 16), south (the road gate at 9 and 10), both sides
-    m.wall_run(0, 0, 15); m.wall_run(17, 0, 3); m.wall_run(0, 17, 9); m.wall_run(11, 17, 9)
-    m.wall_side(0, 1, 16); m.wall_side(19, 1, 16)
-    m.gate(15, 0, 2); m.gate(9, 17, 2, arch=False)
-    # the north side: a house, the inn (roof rows 1 and 2, its wall rows 3 to 5, the door on row 5), a house by the gate
-    m.building(1, 1, 4, 2, 3, roof='bone', wall='parch', door=2, windows=(4,), beams=False, flat=True)
-    m.building(6, 1, 7, 2, 3, roof='red', wall='bone', door=9, windows=(7, 11), sign=(10, 3), chimney=11)
-    m.building(17, 1, 2, 1, 3, roof='bone', wall='parch', door=17, windows=(18,), beams=False, flat=True)
-    m.palm(14, 4, 1); m.barrel(13, 5, 4, 0); m.barrel(5, 5, 4, 0); m.crate(5, 4, 3, 4)
+    # the town wall: north (the desert gate at columns 22 to 24), south (the road gate at 14 to 16), both sides
+    m.wall_run(0, 0, 22); m.wall_run(25, 0, 5); m.wall_run(0, 26, 14); m.wall_run(17, 26, 13)
+    m.wall_side(0, 1, 25); m.wall_side(29, 1, 25)
+    m.gate(22, 0, 3); m.gate(14, 26, 3, arch=False)
+    # the north side: a house, the inn (roof rows 1 to 3, its wall rows 4 to 8, the door on row 8), a house by the gate
+    m.building(1, 1, 6, 2, 4, roof='bone', wall='parch', door=3, windows=(5,), beams=False, flat=True)
+    m.building(8, 1, 11, 3, 5, roof='red', wall='bone', door=13, windows=(10, 16), sign=(14, 3), chimney=17)
+    m.building(26, 1, 3, 2, 4, roof='bone', wall='parch', door=27, windows=(28,), beams=False, flat=True)
+    m.palm(20, 4, 1); m.barrel(19, 8, 4, 0); m.barrel(7, 8, 4, 0); m.crate(7, 7, 3, 4); m.crate(20, 8, 3, 2)
     # the middle: the fish stall, the square and its well, the Caravan yard
-    m.stall(2, 7, 3)
-    m.well(9, 8)
-    m.lamp(7, 7); m.lamp(12, 7)
-    m.fence(15, 7, 4); m.fence(15, 8, 1, vertical=True); m.fence(15, 10, 1, vertical=True)
-    m.cart(17, 8); m.trough(16, 10); m.crate(18, 10, 3, 2)
+    m.stall(2, 11, 4)
+    m.well(14, 13, 1.5)
+    m.lamp(10, 11); m.lamp(19, 11); m.lamp(10, 17); m.lamp(19, 17)
+    m.fence(22, 11, 6); m.fence(22, 12, 1, vertical=True); m.fence(22, 14, 3, vertical=True)
+    m.cart(25, 12); m.trough(24, 15); m.crate(27, 15, 3, 2); m.crate(27, 12, 3, 4); m.barrel(27, 13, 4, 2)
     # the south side: houses either side of the road, palms
-    m.building(1, 12, 3, 1, 3, roof='bone', wall='parch', door=2, beams=False, flat=True)
-    m.building(4, 12, 4, 1, 3, roof='wood', wall='bone', door=6, windows=(4,))
-    m.building(12, 12, 3, 1, 3, roof='bone', wall='parch', door=13, windows=(14,), beams=False, flat=True)
-    m.palm(16, 13, 1); m.palm(18, 15, -1); m.barrel(1, 10, 4, 2)
-    m.barrel(8, 15, 4, 0); m.crate(11, 15, 3, 4)
-    for (c, r, k) in [(5, 9, 0), (14, 4, 1), (17, 12, 2), (3, 16, 1), (15, 16, 0), (13, 10, 2), (1, 6, 1), (18, 6, 0)]: m.scrub(c, r, k)
-    m.spot('road-in', 9, 16); m.spot('square', 9, 10); m.spot('inn-door', 9, 5); m.spot('inn-step', 9, 6)
-    m.spot('well', 8, 9); m.spot('priest', 8, 8); m.spot('tithe', 11, 9)
-    m.spot('stall', 3, 10); m.spot('stall-keeper', 3, 8)
-    m.spot('yard', 15, 9); m.spot('yard-master', 16, 9)
-    m.spot('desert-gate', 15, 1)
+    m.building(1, 19, 4, 2, 4, roof='bone', wall='parch', door=2, beams=False, flat=True)
+    m.building(6, 19, 6, 2, 4, roof='wood', wall='bone', door=8, windows=(6, 10))
+    m.building(18, 19, 5, 2, 4, roof='bone', wall='parch', door=19, windows=(21,), beams=False, flat=True)
+    m.palm(25, 20, 1); m.palm(27, 23, -1); m.palm(24, 23, 1); m.barrel(1, 15, 4, 2); m.barrel(2, 16, 4, 2)
+    m.barrel(12, 23, 4, 0); m.crate(17, 23, 3, 4); m.crate(12, 24, 3, 4)
+    for (c, r, k) in [(7, 14, 0), (20, 6, 1), (26, 18, 2), (4, 24, 1), (22, 24, 0), (19, 15, 2), (1, 9, 1), (27, 9, 0), (3, 17, 2), (24, 18, 1), (8, 25, 0), (21, 22, 2)]: m.scrub(c, r, k)
+    m.spot('road-in', 15, 24); m.spot('square', 15, 18); m.spot('inn-door', 13, 8); m.spot('inn-step', 13, 9)
+    m.spot('well', 13, 14); m.spot('priest', 13, 13); m.spot('tithe', 17, 14)
+    m.spot('stall', 3, 14); m.spot('stall-keeper', 3, 12)
+    m.spot('yard', 22, 13); m.spot('yard-master', 23, 13)
+    m.spot('desert-gate', 23, 1)
     return m.save({'id': 'wellsend-street', 'name': 'Wellsend', 'doors': {'inn-door': 'wellsend-inn'}})
 
 
 def wellsend_inn():
-    """The inn at Wellsend, 14 x 10: a back wall three tiles tall with the shelves, the hearth and the stair to the beds, the counter with the
-    Innkeeper's floor behind it, the Sellswords' table, a corner table by the door, the door out in the front wall."""
-    g = ['b' * 14] * 10
+    """The inn at Wellsend, 21 x 15 (roomier since Dec 17 2026): a back wall four tiles tall with the shelves, the hearth and the stair to the
+    beds, the long counter with the Innkeeper's floor behind it, the Sellswords' table by the west wall, two more tables east, the corner
+    by the far table, the door out in the front wall."""
+    g = ['b' * 21] * 15
     m = Map('wellsend-inn', 11, g)
     m.ground({'b': m.boards})
-    m.back_wall(3)
-    m.shelf(1, 1, 6)
-    m.hearth(9, 1)
-    m.stairs(11, 0, 2, 3)
-    m.side_wall(0, 3, 6); m.side_wall(13, 3, 6)
-    m.rug(5, 6, 4, 2)
-    m.counter(1, 4, 6)
-    m.table(1, 6, 2); m.stool(1, 5, 5, 8); m.stool(2, 5, 5, 8); m.stool(1, 7, 5, 2); m.stool(2, 7, 5, 2)
-    m.table(9, 4, 2); m.stool(9, 5, 5, 2); m.stool(10, 5, 5, 2)
-    m.table(10, 7, 2); m.stool(10, 8, 5, 2); m.stool(11, 8, 5, 2)
-    m.barrel(12, 3, 3, 1); m.barrel(12, 4, 3, 1)
-    m.mat(6, 8, 2)
-    # the front wall along the bottom row, the door at columns 6 and 7
-    fw = m.box(0, 9 * T + 5, W - 1, H - 1) & ~m.box(6 * T + 1, 9 * T, 8 * T - 2, H - 1)
-    m.fill(fw, 0.4 - (YY - 9 * T) / 30.0, R['darkwood'][1:4], 0.5); m.put(fw & (YY == 9 * T + 5), R['darkwood'][4])
-    for x in (6 * T - 1, 8 * T - 2): m.put(m.box(x, 9 * T + 1, x + 2, H - 1), R['darkwood'][0])  # the door's posts
-    m.block[9, :] = True; m.block[9, 6:8] = False
-    m.spot('door', 6, 9); m.spot('in', 6, 8); m.spot('counter', 3, 5); m.spot('keeper', 3, 3)
-    m.spot('sellswords', 3, 6); m.spot('hearth', 8, 3); m.spot('corner', 12, 7)
+    m.back_wall(4)
+    m.shelf(1, 2, 9)
+    m.hearth(13, 2)
+    m.stairs(17, 0, 3, 4)
+    m.side_wall(0, 4, 10); m.side_wall(20, 4, 10)
+    m.rug(8, 8, 5, 3)
+    m.counter(1, 6, 9)
+    m.table(2, 9, 3); m.stool(2, 8, 5, 8); m.stool(3, 8, 5, 8); m.stool(4, 8, 5, 8); m.stool(2, 10, 5, 2); m.stool(3, 10, 5, 2); m.stool(4, 10, 5, 2)
+    m.table(14, 6, 3); m.stool(14, 7, 5, 2); m.stool(15, 7, 5, 2); m.stool(16, 7, 5, 2)
+    m.table(15, 10, 3); m.stool(15, 11, 5, 2); m.stool(16, 11, 5, 2); m.stool(17, 11, 5, 2)
+    m.barrel(19, 4, 3, 1); m.barrel(19, 5, 3, 1); m.crate(19, 12, 3, 4)
+    m.mat(9, 13, 2)
+    # the front wall along the bottom row, the door at columns 9 and 10
+    fw = m.box(0, 14 * T + 5, W - 1, H - 1) & ~m.box(9 * T + 1, 14 * T, 11 * T - 2, H - 1)
+    m.fill(fw, 0.4 - (YY - 14 * T) / 30.0, R['darkwood'][1:4], 0.5); m.put(fw & (YY == 14 * T + 5), R['darkwood'][4])
+    for x in (9 * T - 1, 11 * T - 2): m.put(m.box(x, 14 * T + 1, x + 2, H - 1), R['darkwood'][0])  # the door's posts
+    m.block[14, :] = True; m.block[14, 9:11] = False
+    m.spot('door', 9, 14); m.spot('in', 9, 13); m.spot('counter', 4, 7); m.spot('keeper', 4, 5)
+    m.spot('sellswords', 5, 9); m.spot('hearth', 12, 4); m.spot('corner', 18, 10)
     return m.save({'id': 'wellsend-inn', 'name': 'The inn at Wellsend', 'doors': {'door': 'wellsend-street'}})
 
 
 def hermit_hut():
-    """The Hermit's hut above the Sunscorch Trail, 13 x 11 (v0.153, Q-342; from Jacob's Wellsend answer 9 B, Dec 16 2026): a dune crest
-    along the top, the hut of mud and palm thatch on the west with its water jar, the fire ring in the middle with the flat stone below it,
-    the red rock beside them where the cat sits (in view from the yard), the trail up from the south and away to the east."""
-    g = [['s'] * 13 for _ in range(11)]
-    for r in range(6, 11): g[r][5] = 'd'  # the trail up from the dunes
-    for c in range(5, 13): g[6][c] = 'd'  # and away east, deeper into the sands
+    """The Hermit's hut above the Sunscorch Trail, 20 x 16 (v0.153, Q-342; from Jacob's Wellsend answer 9 B, Dec 16 2026; roomier since
+    Dec 17 2026): a dune crest along the top, the hut of mud and palm thatch on the west with its water jar, the fire ring in the middle,
+    the red rock where the cat sits (in view from the yard) with the flat stone two tiles below it, the trail up from the south and away east."""
+    g = [['s'] * 20 for _ in range(16)]
+    for r in range(9, 16): g[r][8] = 'd'  # the trail up from the dunes
+    for c in range(8, 20): g[9][c] = 'd'  # and away east, deeper into the sands
     m = Map('hermit-hut', 13, [''.join(r) for r in g])
     m.ground({'s': m.sand, 'd': m.dirt})
-    m.dune(0, 0, 13)
-    m.building(1, 1, 4, 1, 3, roof='wood', wall='parch', door=2, windows=(4,), beams=False, flat=True)
-    m.jar(1, 5)
-    m.fire_ring(7, 3); m.flat_stone(8, 4)
-    m.red_rock(8, 1)
-    m.palm(6, 2, 1); m.palm(11, 9, -1); m.palm(1, 8, 1)
-    for (c, r, k) in [(9, 8, 0), (3, 9, 1), (11, 4, 2), (3, 7, 0), (8, 9, 2), (12, 7, 1), (2, 6, 2)]: m.scrub(c, r, k)
-    m.spot('trail-in', 5, 9); m.spot('yard', 5, 6); m.spot('hermit', 3, 5); m.spot('rock', 8, 2); m.spot('stone', 8, 4)
-    m.spot('trail-out', 11, 6)
+    m.dune(0, 0, 20)
+    m.building(1, 1, 6, 2, 4, roof='wood', wall='parch', door=3, windows=(5,), beams=False, flat=True)
+    m.jar(1, 7)
+    m.fire_ring(10, 6); m.flat_stone(12, 4)
+    m.red_rock(12, 1)
+    m.palm(9, 2, 1); m.palm(17, 13, -1); m.palm(2, 11, 1); m.palm(16, 3, 1)
+    for (c, r, k) in [(14, 12, 0), (5, 13, 1), (17, 6, 2), (5, 10, 0), (12, 13, 2), (18, 11, 1), (3, 9, 2), (10, 11, 1), (15, 8, 0)]: m.scrub(c, r, k)
+    m.spot('trail-in', 8, 14); m.spot('yard', 8, 9); m.spot('hermit', 4, 7); m.spot('rock', 12, 2); m.spot('stone', 12, 4)
+    m.spot('trail-out', 18, 9)
     return m.save({'id': 'hermit-hut', 'name': "The Hermit's hut", 'doors': {}})
 
 

@@ -3680,14 +3680,14 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     && !T.people.innkeeper.talks[1].if && JSON.stringify(T.people.innkeeper.talks[1].beats).includes(db.scenes['hk-1.ledger04']) /* Q-339 5 B: the beds at any time */
     && T.people.innkeeper.talks[4].beats[0].say[1] === db.scenes['hk-1.goons.in06'] && T.exits[0].beats[T.exits[0].beats.length - 1].prompt === db.scenes['hk-1.goons.in13']);
   // A walk played by the rules: up the street into the inn, round to the counter, a talk, out by the door and down to the road.
-  const st = R.start(T, maps, { id: 'wellsend', map: 'wellsend-street', at: [9, 7], behind: [8, 7] });
+  const st = R.start(T, maps, { id: 'wellsend', map: 'wellsend-street', at: [13, 10], behind: [12, 10] });
   const go = d => R.step(T, st, maps, d);
   const a = go('up'), behind = st.trail[0].join(), b = go('up');
-  check('v0.144: a step moves a tile and the Retainer takes the old one; the inn door opens onto the inn', a.moved && !a.door && behind === '9,7' && b.door && b.door.to === 'wellsend-inn' && b.door.arrive.join() === '6,8');
+  check('v0.144: a step moves a tile and the Retainer takes the old one; the inn door opens onto the inn', a.moved && !a.door && behind === '13,10' && b.door && b.door.to === 'wellsend-inn' && b.door.arrive.join() === '9,13');
   R.enter(st, maps, b.door);
-  check('v0.144: through the door the Leader stands inside on the arrival tile and the line waits on the door behind him', st.map === 'wellsend-inn' && st.me.join() === '6,8' && st.trail[0].join() === '6,9');
+  check('v0.144: through the door the Leader stands inside on the arrival tile and the line waits on the door behind him', st.map === 'wellsend-inn' && st.me.join() === '9,13' && st.trail[0].join() === '9,14');
   const wall = R.step(T, st, maps, 'right'), stuck = st.me.join(); R.step(T, st, maps, 'left');
-  check('v0.144: a wall stops a step but turns the Leader to face it', (wall.moved ? true : stuck === '6,8') && st.face === 'left' && st.me.join() === '6,8');
+  check('v0.144: a wall stops a step but turns the Leader to face it', (wall.moved ? true : stuck === '9,13') && st.face === 'left' && st.me.join() === '9,13');
   { // v0.156: people never block the Leader: a step into a person's tile goes through, and a click's way and a talk's way run through people
     const P0 = R.people(T, st, maps)[0], ws = R.start(T, maps, { id: 'wellsend', map: st.map, at: [P0.c, P0.r + 1], behind: [P0.c, P0.r + 1] }), m0 = maps[st.map], into = R.step(T, ws, maps, 'up');
     const open = (c, r) => r >= 0 && r < m0.size[1] && c >= 0 && c < m0.size[0] && m0.walk[r][c] !== '#';
@@ -3695,27 +3695,27 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     check('v0.156: roam.js steps and approaches without people as a block, and a click\'s walk (ui-roam.js) finds its way without them', !/blockedBy\(town, st, maps\)\.has\(to\[0\]/.test(src('roam.js')) && /const p = path\(m, st\.me, t\);/.test(src('roam.js')) && src('ui-roam.js').includes('const p = R.path(m, W.me, t); if (!p) return;'));
   }
   const A = R.approach(T, st, maps, 'innkeeper');
-  check('v0.144: walking up to the Innkeeper ends at the nearer of his two tiles at the counter, facing him across it and turned toward him, by a shortest path', !!A && A.face === 'up' && A.look === 'left' && A.steps[A.steps.length - 1].join() === '4,5' && A.steps.every(x => maps['wellsend-inn'].walk[x[1]][x[0]] !== '#'));
+  check('v0.144: walking up to the Innkeeper ends at the nearer of his two tiles at the counter, facing him across it and turned toward him, by a shortest path', !!A && A.face === 'up' && A.look === 'left' && A.steps[A.steps.length - 1].join() === '5,7' && A.steps.every(x => maps['wellsend-inn'].walk[x[1]][x[0]] !== '#'));
   A.steps.forEach(x => { const d = Object.keys(R.DIRS).find(k => st.me[0] + R.DIRS[k][0] === x[0] && st.me[1] + R.DIRS[k][1] === x[1]); R.step(T, st, maps, d); }); st.face = A.face;
   const f = R.facing(T, st, maps), first = R.talkOf(T, st, 'innkeeper');
   check('v0.144: at the counter the Innkeeper is the one he faces, with something new to say', f && f.key === 'innkeeper' && first.fresh && first.i === 0);
-  const ex0 = R.exitAt(T, Object.assign({}, st, { map: 'wellsend-street', me: [15, 1] }), maps);
+  const ex0 = R.exitAt(T, Object.assign({}, st, { map: 'wellsend-street', me: [23, 1] }), maps);
   check('v0.144: before the talk the desert gate is closed (its need is down) and the Sellswords stay at their table', ex0 && !ex0.ok && st.follow.length === 0 && R.people(T, st, maps).some(x => x.key === 'swords'));
   const beats = R.talk(T, st, 'innkeeper');
   const before = st.follow.length, sw = R.talk(T, st, 'swords'), hire = sw.find(b => b.choose).choose.options[0].then; // v0.149: the Sellswords are hired at their table
   hire.filter(b => b.set).forEach(b => b.set.forEach(k => { st.flags[k] = true; })); R.join(T, st);
   check('v0.144: the talk raises its flag and the next talk is another; v0.149 (Q-339): the Sellswords fall in behind the Leader once hired at their table, not before', beats === talk && st.flags.word && before === 0 && st.follow.join() === 'swords' && !R.people(T, st, maps).some(x => x.key === 'swords') && R.talkOf(T, st, 'innkeeper').i === 1);
   st.flags.caravan = true; st.flags.beds = true; st.flags.slept = true; // the yard, the beds and the night, on the way (Q-339 5 B)
-  ['down', 'down', 'down', 'right', 'right'].forEach(go); const out = go('down');
-  check('v0.144: out through the inn door to the step outside, the line (Retainer, then the Sellswords) behind him', out.door && out.door.to === 'wellsend-street' && out.door.arrive.join() === '9,6');
-  R.enter(st, maps, out.door); let last = null; const way = ['right', 'right', 'right', 'right', 'right', 'right', 'up', 'up', 'up', 'up', 'up'];
+  ['down', 'down', 'down', 'down', 'down', 'down', 'right', 'right', 'right', 'right'].forEach(go); const out = go('down');
+  check('v0.144: out through the inn door to the step outside, the line (Retainer, then the Sellswords) behind him', out.door && out.door.to === 'wellsend-street' && out.door.arrive.join() === '13,9');
+  R.enter(st, maps, out.door); let last = null; const way = ['right', 'right', 'right', 'right', 'right', 'right', 'right', 'right', 'right', 'right', 'up', 'up', 'up', 'up', 'up', 'up', 'up', 'up'];
   for (let i = 0; i < way.length && !(last && last.exit); i++) last = go(way[i]);
   const line = R.line(st);
-  check('v0.144: across the square to the desert gate, open now, which ends the walk; the Retainer and the Sellswords walk the tiles he left', last && last.exit && last.exit.ok && st.me.join() === '15,1' && line.ret.join() === '15,2' && line.follow[0].at.join() === '15,3');
+  check('v0.144: across the square to the desert gate, open now, which ends the walk; the Retainer and the Sellswords walk the tiles he left', last && last.exit && last.exit.ok && st.me.join() === '23,1' && line.ret.join() === '23,2' && line.follow[0].at.join() === '23,3');
   check('v0.144: a walk saves as plain JSON and reads back the same', JSON.stringify(JSON.parse(JSON.stringify(st))) === JSON.stringify(st));
   // Q-339 (5 B, 6 B): the beds at any time once the Innkeeper has spoken, the night slept before the desert gate opens, and the town's list on screen.
   {
-    const qs = R.start(T, maps, { id: 'wellsend', map: 'wellsend-inn', at: [4, 5], behind: [4, 6] }), I = T.people.innkeeper.talks, gate = T.exits[0];
+    const qs = R.start(T, maps, { id: 'wellsend', map: 'wellsend-inn', at: [4, 7], behind: [4, 8] }), I = T.people.innkeeper.talks, gate = T.exits[0];
     const pick = (beats, label) => { const c = beats.find(b => b.choose && (b.choose.options || []).some(o => o.label === label)); return c ? c.choose.options.find(o => o.label === label).then : null; };
     const L0 = R.list(T, qs); R.talk(T, qs, 'innkeeper'); const L1 = R.list(T, qs), beds = R.talk(T, qs, 'innkeeper');
     check('Q-339 (5 B): once the Innkeeper has given his word the beds are his next talk, before the Caravan or the swords, with Pay 5 Gold, Show the Crest and Not yet',
@@ -3730,8 +3730,8 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
       sl[0].set.join() === 'slept' && sl[1].card === db.scenes['hk-1.town.night01'] && sl[1].sub === db.scenes['hk-1.town.night02'] && sl[2].say[0] === 'me:ret' && sl[2].say[1] === db.scenes['hk-1.town.inn09']
       && wait.length === 1 && wait[0].say[0] === 'npc:innkeeper' && I[3].unless === 'slept' && JSON.stringify(I[3].beats) === JSON.stringify([sleep]));
     Object.assign(qs.flags, { caravan: true, swords: true, beds: true });
-    const at = Object.assign({}, qs, { map: 'wellsend-street', me: [15, 1] }), shut = R.exitAt(T, at, maps), why = gate.blocked.filter(b => R.passes(at, b));
-    qs.flags.slept = true; const open = R.exitAt(T, Object.assign({}, qs, { map: 'wellsend-street', me: [15, 1] }), maps);
+    const at = Object.assign({}, qs, { map: 'wellsend-street', me: [23, 1] }), shut = R.exitAt(T, at, maps), why = gate.blocked.filter(b => R.passes(at, b));
+    qs.flags.slept = true; const open = R.exitAt(T, Object.assign({}, qs, { map: 'wellsend-street', me: [23, 1] }), maps);
     check('Q-339 (5 B): with the beds paid but the night not slept the desert gate stays shut and the Retainer says Jacob\'s line; slept, it opens',
       shut && !shut.ok && why.length === 1 && why[0].say[0] === 'me:ret' && why[0].say[1] === 'Sire! Night falls soon, we should rest at the inn.' && open && open.ok, why);
     const L2 = R.list(T, qs);
@@ -3744,13 +3744,13 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
       && /\.g21 \.tlist21 \.done i::after/.test(css) && /@container \(min-height: 130px\) \{ \.g21 \.tlist21 \{ flex-direction: column/.test(css));
   }
   // The walled Wellsend's life: the children, the dog and the cat walk their loops on the screen's clock (R.drift), round everyone else.
-  const lw = R.start(T, maps, { id: 'wellsend', map: 'wellsend-street', at: [7, 11], behind: [8, 11] });
+  const lw = R.start(T, maps, { id: 'wellsend', map: 'wellsend-street', at: [10, 18], behind: [11, 18] });
   const spotOf = k => { const x = R.people(T, lw, maps).find(y => y.key === k); return x.c + ',' + x.r; };
   const tick1 = R.drift(T, lw, maps), boyAt = spotOf('boy');
-  let clash = 0, catSteps = 0;
-  for (let i = 0; i < 60; i++) { const moved = R.drift(T, lw, maps); if (moved.some(x => x.key === 'cat')) catSteps++; const all = R.people(T, lw, maps).map(x => x.c + ',' + x.r).concat(['7,11', '8,11']); if (new Set(all).size !== all.length) clash++; }
-  check('walled Wellsend: a tick steps each wanderer a tile toward the next place of its loop, round the Leader and his line; in 60 ticks no two people share a tile, the boy has gone on round his loop, and the cat steps on every other tick at most',
-    tick1.some(x => x.key === 'boy') && boyAt !== '7,11' && boyAt !== '6,11' && clash === 0 && lw.wander.boy.i > 0 && catSteps > 0 && catSteps <= 30 && JSON.stringify(JSON.parse(JSON.stringify(lw))) === JSON.stringify(lw)
+  let clash = 0, catSteps = 0, boyOn = false;
+  for (let i = 0; i < 60; i++) { const moved = R.drift(T, lw, maps); if (moved.some(x => x.key === 'cat')) catSteps++; if (lw.wander.boy.i > 0) boyOn = true; const all = R.people(T, lw, maps).map(x => x.c + ',' + x.r).concat(['10,18', '11,18']); if (new Set(all).size !== all.length) clash++; }
+  check('walled Wellsend: a tick steps each wanderer a tile toward the next place of its loop, round the Leader and his line; in 60 ticks no two people share a tile, the boy has gone on round his loop (the roomier square lets him finish it, so the index may wrap), and the cat steps on every other tick at most',
+    tick1.some(x => x.key === 'boy') && boyAt !== '10,18' && boyAt !== '9,18' && clash === 0 && boyOn && catSteps > 0 && catSteps <= 30 && JSON.stringify(JSON.parse(JSON.stringify(lw))) === JSON.stringify(lw)
     && ['priest', 'tithe', 'fish', 'yard'].every(k => spotOf(k) === R.tileOf(maps['wellsend-street'], T.people[k].at).join()));
   {
     const bd = src('ui-board.js'), ro2 = src('ui-roam.js'), css2 = src('style21.css'), tr = src('ui-trail.js'), tm = maps['wellsend-street'];
