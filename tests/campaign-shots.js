@@ -133,9 +133,9 @@ const path = require('path'), fs = require('fs');
         if (R.map === 'wellsend-street' && R.flags.includes('swords') && !got.out) { got.out = 1; await page.waitForTimeout(150); await shot('hk1-town-out'); if (!/swords/.test(R.follow)) problems.push(name + ': the Sellswords do not follow Thibault out of the inn (' + R.follow + ')');
           // a click on the ground walks there; the window follows him across the square (the walled Wellsend's camera)
           const cam0 = await page.evaluate(() => getComputedStyle(document.querySelector('.g21 .board')).backgroundPosition);
-          await clickTile(12, 6); await page.waitForTimeout(700);
+          await clickTile(11, 13); await page.waitForTimeout(700); // the roomier square: a cobble tile west of the well, down and across from the inn step
           const after = await page.evaluate(() => ({ me: Merchant._app21.roam.me.join(), bg: getComputedStyle(document.querySelector('.g21 .board')).backgroundPosition }));
-          if (after.me !== '12,6') problems.push(name + ': a click on the street did not walk Thibault there (he is at ' + after.me + ')');
+          if (after.me !== '11,13') problems.push(name + ': a click on the street did not walk Thibault there (he is at ' + after.me + ')');
           if (after.bg === cam0) problems.push(name + ': the window did not follow Thibault across the square (' + cam0 + ')');
           continue; }
         const did = await townStep(R, TOWN); if (!did) { problems.push(name + ': the Wellsend walk is stuck ' + JSON.stringify(R)); break; }
