@@ -235,7 +235,8 @@ const path = require('path'), fs = require('fs');
       // v0.115 (Q-315): the chapter-complete card lists what the chapter earned (a test page earns nothing, so the line is handed one here).
       await page.evaluate(() => { const a = Merchant._app21; a.achNew = ['the-badlands-road', 'put-down-roots']; a.rerender(); });
       const al = await page.evaluate(() => { const l = document.querySelector('.over21 .achline21'); return l ? [...l.children].map(x => x.textContent.trim()).join(' | ') + ' | ' + l.querySelectorAll('.seal21.on').length : ''; });
-      if (al !== 'Achievements earned | The Badlands Road | Put Down Roots | 2') problems.push(name + ': the chapter-complete card does not list the achievements earned (' + al + ')');
+      // v0.158 (Q-345): and the Field of Play skin The Badlands Road unlocks.
+      if (al !== 'Achievements earned | The Badlands Road | Put Down Roots | New Field of Play skin: Caravan Canvas. Pick it in the Collection. | 2') problems.push(name + ': the chapter-complete card does not list the achievements earned and the skin they unlock (' + al + ')');
       await fits('prologue over with achievements'); await shot('prologue-over'); }
     if (!got.card || !got.say || !got.prompt || !got.place || !got.result) problems.push(name + ': the prologue skipped a beat ' + JSON.stringify(got));
     await page.evaluate(() => { localStorage.setItem('merchant-campaign', 'null'); localStorage.setItem('merchant-save', 'null'); location.hash = '#campaigns'; }); await page.reload(); await page.waitForSelector('.camp21'); // a reload drops the finished prologue and its level from memory, so #play below starts Level 1 fresh
@@ -319,6 +320,21 @@ const path = require('path'), fs = require('fs');
       problems.push(name + ': the Achievements tab ' + JSON.stringify(ach));
     await hscroll('achievements tab'); await shot('achievements');
     if (name !== 'small-phone') { await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await shot('achievements-end'); }
+    // ---------- v0.158 (Q-345): the Collection's Skins tab and the Field of Play it dresses ----------
+    // The same store: the prologue (from the campaign save) unlocks Caravan Canvas, the rest stay locked and dimmed (brightness only, Sarah's call)
+    // with a counter's progress; Faction Colours is in use until Use is tapped, and the pick is kept for every game.
+    const skinRow = () => page.evaluate(() => ({ rows: document.querySelectorAll('.skrow21').length, use: (document.querySelector('.skrow21.use .achtx21 b') || {}).textContent,
+      btns: [...document.querySelectorAll('.skbtn21[data-id]')].map(b => b.dataset.id).join(' '), pr: [...document.querySelectorAll('.skrow21 .achwhen21.pr')].map(x => x.textContent).join('|'),
+      dim: [...document.querySelectorAll('.skrow21:not(.got):not(:first-child) .skswatch21')].map(e => getComputedStyle(e).filter), lit: getComputedStyle(document.querySelector('.skrow21.use .skswatch21, .skrow21.use .skfac21')).filter,
+      art: [...document.querySelectorAll('.skswatch21:not(.skfac21), .skfac21 > i')].every(e => /^url\(/.test(getComputedStyle(e).backgroundImage)), on: (document.querySelector('.tabs21 .on') || {}).textContent, pick: localStorage.getItem('merchant-fop-skin') }));
+    await page.evaluate(() => { location.hash = '#gallery/skins'; }); await page.waitForSelector('.skins21');
+    const sk0 = await skinRow();
+    if (sk0.rows !== 9 || sk0.use !== 'Faction Colours' || sk0.btns !== 'caravan-canvas' || sk0.pr !== '412 of 1,000|1 of 5' || sk0.dim.length !== 7 || !sk0.dim.every(f => /^brightness\(/.test(f)) || sk0.lit !== 'none' || !sk0.art || sk0.on !== 'Skins')
+      problems.push(name + ': the Skins tab ' + JSON.stringify(sk0));
+    await hscroll('skins tab'); await shot('skins');
+    await page.click('.skbtn21[data-id="caravan-canvas"]'); await page.waitForSelector('.skrow21.use .skswatch21.fsk-caravan-canvas');
+    const sk1 = await skinRow();
+    if (sk1.use !== 'Caravan Canvas' || sk1.btns !== 'faction-colours' || sk1.pick !== 'caravan-canvas') problems.push(name + ': Use on the Skins tab ' + JSON.stringify(sk1));
     await page.goto(url + '?seed=42&fast&nocoach&noscenes&ach#play'); await page.waitForSelector('.g21');
     for (let i = 0; i < 80; i++) { // to a quiet Planning phase: the opening hand kept, the opening fight played or skipped, its result card closed
       const q = await page.evaluate(() => { const a = Merchant._app21; return a.s.phase === 'market' && !a.replay && !a.pendingReplay && !a.countdown && !a.result && !document.querySelector('.ov21'); });
@@ -334,7 +350,13 @@ const path = require('path'), fs = require('fs');
     const toastTxt = await page.evaluate(() => { const t = document.querySelector('.toast21.ach'); return t ? t.textContent : ''; });
     if (toastTxt !== 'Achievements earned: Full Stack, Money at Work') problems.push(name + ': no achievement toast on a quiet board (' + toastTxt + ')');
     if (name === 'phone') await shot('achievement-toast');
-    await page.evaluate(() => { localStorage.removeItem('merchant-achievements'); localStorage.setItem('merchant-campaign', 'null'); localStorage.setItem('merchant-save', 'null'); });
+    // v0.158 (Q-345): your Field of Play wears the picked skin, a rival's its Faction's colours with the red foot, a Monster round's panel nothing.
+    const dress = await page.evaluate(() => { const f = document.querySelector('.g21 .fop'), r = document.querySelector('.g21 .rival21 .rchips'), wild = !!document.querySelector('.g21 .rival21.wild'), a = Merchant._app21;
+      const fac = (a.db.leaders[a.s.players[1].leader] || {}).faction;
+      return { fop: f && f.className, bg: f && getComputedStyle(f).backgroundImage.split('url(').length - 1, rival: r && r.className, wild, fac }; });
+    if (!/\bdress21 fsk-caravan-canvas\b/.test(dress.fop || '') || dress.bg !== 3 || (dress.wild ? /dress21/.test(dress.rival || '') : !new RegExp('\\bdress21 fsk-' + dress.fac + '\\b').test(dress.rival || '')))
+      problems.push(name + ': the Field of Play skins in game ' + JSON.stringify(dress));
+    await page.evaluate(() => { localStorage.removeItem('merchant-achievements'); localStorage.removeItem('merchant-fop-skin'); localStorage.setItem('merchant-campaign', 'null'); localStorage.setItem('merchant-save', 'null'); });
     await page.goto(url + '?seed=42&fast&nocoach' + LQ + RQ); await page.waitForSelector('.menucol21');
     // ---------- v0.101: the Collection's Decks tab and the deck builder (Jacob's six collection rulings, Dec 8 and 9 2026) ----------
     await page.evaluate(() => { location.hash = '#gallery/decks'; }); await page.waitForSelector('.dkhome21');

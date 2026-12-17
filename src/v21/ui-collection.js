@@ -3,6 +3,18 @@
 // grid of 64 px art, Sort and Filter with the cost chips along the bottom, the deck as a drawer whose count (41 of 55) is always visible, tap adds a
 // copy, long press opens the card. ui21.js builds it with M.ui21Collection(K) and sends every data-a="dk" tap to action(k, el).
 (function (M) {
+  // v0.158 (Q-345): the Field of Play skins, worn on the game screen and picked on the Skins tab below. tools/art-src/fop_skins.py writes their
+  // tiles into src/v21/fop-skins.js; they reach the style sheet as one class a skin, fsk-<key>, carrying its three tiles and their sizes in sprite pixels. --dzp and --dzd are one sprite pixel in CSS px, whole device pixels on
+  // a phone (two) and on a desktop (one), so a tile never smears on a fractional screen scale.
+  if (typeof document !== 'undefined') {
+    const st = document.createElement('style'); st.id = 'fopskins21';
+    st.textContent = Object.entries(M.FOP_SKINS || {}).map(([k, v]) => `.fsk-${k}{--fk-c:url("${v.cloth.src}");--fk-t:url("${v.top.src}");--fk-b:url("${v.bot.src}");`
+      + `--fk-cw:${v.cloth.w};--fk-ch:${v.cloth.h};--fk-tw:${v.top.w};--fk-th:${v.top.h};--fk-bw:${v.bot.w};--fk-bh:${v.bot.h}}`).join('\n');
+    document.head.appendChild(st);
+    const dz = () => { const r = window.devicePixelRatio || 1, at = n => Math.max(1, Math.round(n * r)) / r + 'px';
+      document.documentElement.style.setProperty('--dzp', at(2)); document.documentElement.style.setProperty('--dzd', at(1)); };
+    dz(); addEventListener('resize', dz);
+  }
   M.ui21Collection = function (K) {
     const { $, V, app, art, esc, render, zoom, closeZoom, popup, toast, sfx, screenTop, backBar, ffaLeaders, raceBg } = K;
     const ME = 0;
@@ -207,6 +219,7 @@
       if (k === 'newclose') { S.newPick = null; render(); return; }
       if (k === 'newfrom') { const nm = $('#dknewname'); if (nm) S.newName = nm.value; S.newFrom = el.dataset.v; render(); return; }
       if (k === 'newmake') { const nm = $('#dknewname'), nd = V.newDeck(app.db, eng(), id, nm ? nm.value : '', S.newFrom === undefined ? 'standard' : S.newFrom); decks().push(nd); save(); S.newPick = null; S.id = null; location.hash = '#deck/' + nd.id; return; }
+      if (k === 'skin') { if (V.skinUnlocked((app.db.skins || {})[id], app.ach)) { app.skin = id; V.saveSkin(localStorage, id); render(); } return; } // v0.158 (Q-345)
       if (!d) return;
       if (k === 'tile') { if (S.held) { S.held = false; return; } if (addOne(d, id)) redraw(); return; }
       if (k === 'sheet') { openSheet(d, id); return; }
@@ -268,11 +281,34 @@
       const st = app.ach || V.emptyAchievements(), n = V.achievementCount(app.db, st);
       const row = a => { const got = st.got[a.id], hide = a.hidden && !got, pr = !got && V.achievementProgress(a, st);
         const right = got ? `<span class="achwhen21">${esc(dateWords(got.at))}</span>` : pr ? `<span class="achwhen21 pr"><b>${pr[0].toLocaleString('en-US')}</b> of ${pr[1].toLocaleString('en-US')}</span>` : '';
-        return `<li class="achrow21${got ? ' got' : ''}">${sealHTML(a, !!got)}<span class="achtx21"><b>${esc(hide ? 'Hidden' : a.name)}</b><small>${esc(hide ? 'Keep playing to find this one.' : V.achievementText(a))}</small></span>${right}</li>`; };
+        const sk = !hide && V.skinForAchievement(app.db, a.id); // v0.158 (Q-345): the Field of Play skin it unlocks
+        return `<li class="achrow21${got ? ' got' : ''}">${sealHTML(a, !!got)}<span class="achtx21"><b>${esc(hide ? 'Hidden' : a.name)}</b><small>${esc(hide ? 'Keep playing to find this one.' : V.achievementText(a))}</small>`
+          + `${sk ? `<small class="achsk21"><span class="skdot21 dress21 fsk-${esc(sk.id)}"></span>Unlocks the ${esc(sk.name)} skin</small>` : ''}</span>${right}</li>`; };
       const groups = V.achievementGroups(app.db).map(([h, rows]) => `<section class="achgrp21"><h3>${esc(h)}</h3><ol class="achlist21">${rows.map(row).join('')}</ol></section>`).join('');
       return `<div class="ach21">${groups}<p class="achtotal21"><span>Earned</span><b>${n.done} of ${n.total}</b></p></div>`;
     }
 
-    return { decksTab, deckNew, builder, action, importDeck, pickValid, deckListFor, myDeckButtons, myDecksFor, ready, achievementsTab, sealHTML };
+    // ---------- the Skins tab (v0.158, Q-345) ----------
+    // Each Field of Play skin as a charter line like the Achievements tab: a seal once earned, its name and the achievement that earns it, Use or
+    // In use on the right (a counter's progress while locked), and a strip of the cloth under it at the table's scale. A locked strip is dimmed,
+    // never greyed, so its colours still show what it will look like. Faction Colours shows all six Factions' cloths side by side.
+    const FACTION_ORDER = ['human-kingdoms', 'elven-forest-kingdoms', 'dwarven-mountain-guilds', 'orc-goblin-warclans', 'drowned-kingdoms', 'blightborne-bandits'];
+    function skinsTab() {
+      const st = app.ach || V.emptyAchievements(), inUse = V.fopDress(app.db, '', app.skin, st) || V.SKIN_DEFAULT, SK = M.FOP_SKINS || {};
+      const row = k => {
+        const a = k.unlock && app.db.achievements[k.unlock], got = V.skinUnlocked(k, st), hide = a && a.hidden && !got, pr = a && !got && V.achievementProgress(a, st);
+        const words = !k.unlock ? 'Your Leader\'s Faction: its colours, its border and its arms woven in. Every Leader has it.' : hide ? 'Keep playing to find this one.' : a ? a.text : '';
+        const right = k.id === inUse ? '<button class="skbtn21 inuse" aria-pressed="true" disabled>In use</button>'
+          : got ? `<button class="skbtn21" data-a="dk" data-k="skin" data-id="${esc(k.id)}" aria-pressed="false">Use</button>`
+          : pr ? `<span class="achwhen21 pr"><b>${pr[0].toLocaleString('en-US')}</b> of ${pr[1].toLocaleString('en-US')}</span>` : '';
+        const sw = k.id === V.SKIN_DEFAULT ? `<span class="skswatch21 skfac21">${FACTION_ORDER.filter(f => SK[f]).map(f => `<i class="dress21 fsk-${f}"></i>`).join('')}</span>`
+          : `<span class="skswatch21 dress21 fsk-${esc(k.id)}"></span>`;
+        return `<li class="skrow21${got ? ' got' : ''}${k.id === inUse ? ' use' : ''}">${got ? sealHTML(a || {}, true) : sealHTML(a || {}, false)}<span class="achtx21"><b>${esc(k.name)}</b><small>${esc(words)}</small></span>${right}${sw}</li>`; };
+      const list = V.skinList(app.db).filter(k => k.skinKind === 'Field of Play' && (k.id === V.SKIN_DEFAULT || SK[k.id]));
+      return `<div class="ach21 skins21"><section class="achgrp21"><h3>Field of Play</h3><p class="sklede21">The cloth under your cards on the table. Pick one and it shows in every game; rivals always wear their own Faction's colours.</p>
+        <ol class="achlist21">${list.map(row).join('')}</ol></section></div>`;
+    }
+
+    return { decksTab, deckNew, builder, action, importDeck, pickValid, deckListFor, myDeckButtons, myDecksFor, ready, achievementsTab, skinsTab, sealHTML };
   };
 })(globalThis.Merchant = globalThis.Merchant || {});
