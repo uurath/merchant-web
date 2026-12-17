@@ -131,6 +131,9 @@
       // v0.137 (Q-333): the Stack the night took (a turn 1 desertion, the seat's deserted list) names itself: Odile's theft in chapter 6
       const went = app.s ? (app.s.players[ME].deserted || []).filter(d => d.turn === 1) : [];
       if (went.length) return went.map(d => (entry(d.id).name || d.id) + ' x' + d.n).join(', ');
+      // v0.157 (Q-344): a later chapter names what an earlier night took (the won chapter's record, save.js cut): chapter 8's outposts name chapter 6's
+      const at = V.chapterOfLevel && V.chapterOfLevel(L.id), recs = (app.camp && app.camp.levels) || {};
+      if (at) for (let i = at.index - 1; i >= 0; i--) { const r = recs[at.campaign.chapters[i].level]; if (r && r.cut && r.cut.length) return r.cut.map(d => (entry(d.id).name || d.id) + ' x' + d.n).join(', '); }
       if (!L.cut || !L.cut.tag || !L.decks) return 'part of your company';
       const picks = (V.campaignPicks ? V.campaignPicks(app.camp || {}, L.id) : []).filter(id => app.db && app.db.cards[id]), full = L.decks[0].concat(picks), c = {};
       full.forEach(id => { c[id] = (c[id] || 0) + 1; }); V.deckCut(app.db, full, L.cut).forEach(id => { c[id]--; }); (L.cut.drop || []).forEach(id => { delete c[id]; }); // the dropped ones are the prompt's subject

@@ -319,7 +319,7 @@
     if (app.debug || s.forfeit === ME || app.mode === 'ffa') return; // v0.52: a Versus game leaves the campaign alone
     // v0.106 (Q-308): a won chapter remembers its choices for later chapters: the Royal Coffers loan (Debt taken) and what it carries.
     const flags = V.chapterFlags(s.players[ME], app.level).concat(townFlags()); // v0.149 (Q-339): and the town's choices
-    app.camp = s.winner === ME ? V.campaignWon(app.camp, app.level.id, flags, s.players[ME].lead.xp, V.companyOf(app.db, s.players[ME]), { gold: s.players[ME].gold, camp: V.campStacks(app.db, s.players[ME]) }) : V.campaignLost(app.camp, app.level.id); // v0.137 (Q-333): and the Purse and the camp // v0.125 (Q-322 3 B): with the Leader's XP; v0.126 (1 A): and the company on the Field
+    app.camp = s.winner === ME ? V.campaignWon(app.camp, app.level.id, flags, s.players[ME].lead.xp, V.companyOf(app.db, s.players[ME]), { gold: s.players[ME].gold, camp: V.campStacks(app.db, s.players[ME]), cut: (s.players[ME].deserted || []).filter(d => d.turn === 1) }) : V.campaignLost(app.camp, app.level.id); // v0.137 (Q-333): and the Purse and the camp // v0.125 (Q-322 3 B): with the Leader's XP; v0.126 (1 A): and the company on the Field
     if (s.winner === ME) app.camp = V.campaignBank(app.camp, app.level.id, s.players[ME].resources, app.heldStart || V.chapterResources(app.camp, app.level.id)); // v0.108: what this chapter found is kept for the rest of the campaign
     saveCamp();
   }

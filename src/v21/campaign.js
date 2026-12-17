@@ -109,7 +109,7 @@
     const flags = Object.assign({}, (camp && camp.flags) || {}); if (!co && (ex.field || ex.sworn)) (ex.flags || []).forEach(k => { if (!flags[k]) flags[k] = 'expect'; }); if (company && !(co && co.mode === 'party' && !co.raced)) flags.company = co ? co.from : 'expect'; // a party with none of its race left (sold) still gets the chapter's own grant
     const xp = lead ? lead.xp : ex.xp;
     if (purse && purse.left) flags['purse-left'] = levelId;
-    return { leads: xp > 0 ? [{ xp }] : null, company: company ? [company] : null, flags: Object.keys(flags).length ? flags : null, lead, co, purse, road: R ? { id: R.id, post: R.post || 0 } : null };
+    return { leads: xp > 0 ? [{ xp }] : null, company: company ? [company] : null, flags: Object.keys(flags).length ? flags : null, lead, co, purse, road: R ? { id: R.id, post: R.post || 0, caravan: R.caravan || 0 } : null };
   };
   // v0.137 (Q-333): the Purse between chapters. A won chapter keeps the Gold it ended with (levels[id].gold) and the Structures standing on its Field
   // (levels[id].camp); the next chapter opens its Ledger at that Gold. A camp the story strikes (the chapter before's Camp End) sells each Structure
@@ -128,7 +128,7 @@
       if (out.strike) { rows.push({ label: P.camp.ledger || 'Camp struck', gold: out.strike }); gold += out.strike; }
     }
     (add || []).forEach(r => { if (!r || !Number.isFinite(r.gold) || !r.gold) return; rows.push({ label: r.label, gold: r.gold }); gold = Math.max(0, gold + r.gold); out.added = (out.added || 0) + r.gold; });
-    if (!before && (L.takes || []).includes('purse') && gold > 0) { rows.push({ label: (L.purse && L.purse.ledger) || 'The purse, taken', gold: -gold }); out.taken = gold; gold = 0; }
+    if (!before && (L.takes || []).includes('purse') && gold > 0) { const t = Math.floor(gold * (L.purseShare || 1)); if (t) { rows.push({ label: (L.purse && L.purse.ledger) || 'The purse, taken', gold: -t }); out.taken = t; gold -= t; } } // v0.157: or the share the level names
     if (L.purse && L.purse.cap !== undefined && gold > L.purse.cap) { out.left = gold - L.purse.cap; rows.push({ label: L.purse.ledger || 'Left behind', gold: -out.left }); gold = L.purse.cap; }
     // v0.140 (Q-334): Take Nothing on the chapter before pays after any take or cap, so the story never takes it back
     const light = camp.picks && camp.picks[prev.level] === V.NO_PICK ? V.defaultConfig().takeNothingGold || 0 : 0;
@@ -151,7 +151,11 @@
     const cfg = V.defaultConfig(), co = V.chapterCompany(db, camp, levelId), offered = [];
     (L.road || []).forEach(id => {
       const R = V.ROAD_CHOICES[id], n = R ? cfg[R.key] || 0 : 0; if (!R || !(n > 0)) return;
-      if (id === 'rest') { if (L.trail) return; offered.push({ id, name: R.name, short: 'Post +' + n + ' Health', text: 'The company arrives rested: your Trading Post stands with ' + n + ' more Health.', post: n }); }
+      if (id === 'rest') { if (L.trail) return;
+        // v0.157 (Q-344): a chapter the Caravan crosses whole (Caravan Turns past its end) raises no Post, so Rest heals the Caravan instead
+        const cv = L.config && L.config.caravanTurns >= 99 ? cfg.roadRestCaravan || 0 : 0;
+        if (cv) offered.push({ id, name: R.name, short: 'Caravan +' + cv + ' Health', text: 'The company arrives rested: the Caravan sets out with ' + cv + ' more Health.', caravan: cv });
+        else offered.push({ id, name: R.name, short: 'Post +' + n + ' Health', text: 'The company arrives rested: your Trading Post stands with ' + n + ' more Health.', post: n }); }
       else if (id === 'recruit') {
         const stacks = !co ? [] : co.mode === 'muster' ? Object.entries(co.sworn || {}).map(([cid, k]) => ({ id: cid, n: k })) : co.field || [];
         const army = stacks.filter(x => cardOf(db, x.id).type === 'Army' && x.n > 0).sort((a, b) => b.n - a.n || (cardOf(db, b.id).cost || 0) - (cardOf(db, a.id).cost || 0))[0]; if (!army) return;
@@ -350,7 +354,8 @@
       yesNo(r['Caravan Boon'], where, 'Caravan Boon'); if (cellNo(r['Caravan Boon'])) cfg.caravanBoon = false;
       if (Object.keys(cfg).length) L.config = cfg;
       if (r.Carry) { if (!(db.resources || {})[r.Carry] && !V.STORY_RESOURCES[r.Carry]) bad(where + ' carries unknown Resource ' + r.Carry); L.carry = { id: r.Carry }; if (r['Carry From']) L.carry.from = r['Carry From']; }
-      if (r.Takes) L.takes = cellList(r.Takes);
+      // v0.157 (Q-344): Takes "purse 0.5" takes that share of the Purse, rounded down (chapter 6: Odile takes half); "purse" alone takes it all
+      if (r.Takes) L.takes = cellList(r.Takes).map(t => { const m = /^purse\s+([\d.]+)$/.exec(t); if (!m) return t; const share = Number(m[1]); if (!(share > 0 && share < 1)) bad(where + ': a Takes purse share is above 0 and below 1 (' + t + ')'); else L.purseShare = share; return 'purse'; });
       // v0.137 (Q-333): the chapter's camp (its name on the board and what its end does to it) and the Purse's cap
       if (r.Camp || r['Camp End'] || r['Camp Ledger']) { L.camp = { name: r.Camp || '', end: r['Camp End'] || '' }; if (r['Camp Ledger']) L.camp.ledger = r['Camp Ledger'];
         if (r['Camp End'] && !CAMP_ENDS.includes(r['Camp End'])) bad(where + ': Camp End is ' + CAMP_ENDS.join(', ') + ' or blank');
@@ -519,6 +524,7 @@
     // v0.144 (Q-336): Rest on the road in (V.chapterStart road): the player's Trading Post stands with road.post more Health, from turn 1 or when it is
     // raised (engine.js reads the seat's postHealth or fortHealth)
     if (road && road.post > 0) { const seat = cfg.players[0]; if (cfg.startWithPost) seat.postHealth = (seat.postHealth || cfg.postHealth || cfg.fortHealth) + road.post; else seat.fortHealth = (seat.fortHealth || cfg.fortHealth) + road.post; }
+    if (road && road.caravan > 0) cfg.players[0].caravanHealth = (cfg.players[0].caravanHealth || cfg.caravanHealth) + road.caravan; // v0.157 (Q-344): Rest into a Caravan chapter (engine.js reads the seat's caravanHealth)
     ['grants', 'events'].forEach(k => { if (Array.isArray(cfg[k])) cfg[k] = cfg[k].filter(keep); });
     if (level.rounds || level.win || level.roadOnly || level.startWithPost || level.grants || level.events || level.quietTurns || level.noIncome) cfg.chapter = level.id;
     const at = V.chapterOfLevel(level.id); if (at && at.chapter.where && at.chapter.where.leg > 1) cfg.startLeg = at.chapter.where.leg;

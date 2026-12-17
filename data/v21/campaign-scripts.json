@@ -185,7 +185,8 @@
                   { "say": ["npc:innkeeper", "hk-1.goons.in06"] },
                   { "say": ["npc:innkeeper", "hk-1.town.inn01"] },
                   { "say": ["npc:innkeeper", "hk-1.town.inn02"] },
-                  { "say": ["npc:innkeeper", "hk-1.town.inn03"] }
+                  { "say": ["npc:innkeeper", "hk-1.town.inn03"] },
+                  { "say": ["npc:innkeeper", "hk-1.town.inn17"] }
                 ] },
                 { "unless": ["beds", "beds-met"], "set": ["beds-met"], "beats": [
                   { "say": ["me:leader", "hk-1.goons.in11"] },
@@ -371,7 +372,6 @@
             { "walk": { "boss": [[3, 1], "home"], "boss:ret": [[2, 1], "home"] } },
             { "show": "foes" },
             { "say": ["boss", "hk-1.corvin.in05"] },
-            { "say": ["me:leader", "hk-1.corvin.in06"] },
             { "prompt": "hk-1.corvin.in07", "at": "boss" }
           ],
           "outro": [
@@ -396,6 +396,11 @@
             "hermit": { "map": "hermit-hut", "at": "hermit", "face": "down",
               "talks": [
                 { "unless": "hermit-met", "set": ["hermit-met"], "beats": [
+                  { "say": ["me:leader", "hk-2.hut.her13"] },
+                  { "say": ["npc:hermit", "hk-2.t6.out01"] },
+                  { "say": ["npc:hermit", "hk-2.t6.out02"] },
+                  { "say": ["me:ret", "hk-2.t6.out03"] },
+                  { "say": ["me:leader", "hk-2.t6.out04"] },
                   { "say": ["npc:hermit", "hk-2.hut.her01"] },
                   { "say": ["me:ret", "hk-2.hut.her02"] },
                   { "use": "hk-2-ration" }
@@ -437,13 +442,6 @@
           "intro": [{ "show": "all" }, { "say": ["me:ret", "hk-2.t6.in01"] }, { "prompt": "hk-2.t6.in02", "at": "board" }],
           "outro": [
             { "fade": "foes" },
-            { "add": [["npc:hermit", [4, 0]]] },
-            { "walk": { "npc:hermit": [[4, 1], [4, 2], [4, 3]] } },
-            { "say": ["npc:hermit", "hk-2.t6.out01"] },
-            { "sparkle": [4, 3] },
-            { "say": ["npc:hermit", "hk-2.t6.out02"] },
-            { "say": ["me:ret", "hk-2.t6.out03"] },
-            { "say": ["me:leader", "hk-2.t6.out04"] },
             { "card": "hk-2.hut.card01", "sub": "hk-2.hut.card02" },
             { "tint": "camp", "fire": null },
             { "map": "hermit-hut", "through": 1 },
@@ -529,7 +527,7 @@
             { "say": ["me:leader", "hk-4.bandits.in05"] }
           ]
         },
-        "blightborne": { "intro": [{ "show": "all" }, { "say": ["me:ret", "hk-4.blightborne.in01"] }, { "say": ["me:leader", "hk-4.blightborne.in02"] }] },
+        "tomb-guard": { "intro": [{ "show": "all" }, { "say": ["me:ret", "hk-4.tomb-guard.in01"] }, { "say": ["me:leader", "hk-4.tomb-guard.in02"] }] },
         "assault": {
           "intro": [
             { "show": "mine" },
@@ -754,7 +752,7 @@
       }
     },
     "hk-8": {
-      "npcs": { "aldric": { "id": "aldric-the-lightsworn", "name": "Aldric", "side": 0 } },
+      "npcs": { "aldric": { "id": "aldric-the-lightsworn", "name": "Aldric", "side": 0 }, "swords": { "id": "sellsword", "name": "Sellswords" } },
       "script": {
         "harpies": {
           "intro": [
@@ -766,7 +764,9 @@
             { "say": ["me:leader", "hk-8.harpies.in04"] },
             { "if": "was-company", "say": ["me:leader", "hk-8.harpies.in08"] },
             { "say": ["me:leader", "hk-8.harpies.in10"] },
-            { "say": ["me:ret", "hk-8.harpies.in11"] },
+            { "add": [["npc:swords", [1, 7]]] },
+            { "say": ["npc:swords", "hk-8.harpies.in11"] },
+            { "fade": ["npc:swords"] },
             { "if": "was-company", "prompt": "hk-8.harpies.in09", "at": "board" },
             { "unless": "was-company", "prompt": "hk-8.harpies.in05", "at": "board" },
             { "prompt": "hk-8.harpies.in06", "at": "board" },

@@ -60,12 +60,12 @@ One row per chapter, grouped by campaign, in play order. The first playable row 
   `turn N`), Rounds Advance (`yes`: the next fight comes only once this one is won; a loss repeats it), Road Only, Start With Post, Quiet Turns and No Income (turn lists), Lose On Caravan, Forced Effect (a Roguelike
   effect id), Timers (`off`), Caravan Turns, Caravan Boon (`no`).
 - What carries on: Carry (a Resource found, with Carry From, the beat that finds it, `fight:outro`), Takes (what the story takes away:
-  a Resource id, or `purse` for the whole Purse), Camp (line id: the camp's name on the board, shown on the Trading Post's life bar; blank
+  a Resource id, `purse` for the whole Purse, or `purse 0.5` for a share of it, rounded down: v0.157, chapter 6 takes half), Camp (line id: the camp's name on the board, shown on the Trading Post's life bar; blank
   where no Post can stand), Camp End (`struck`: every Structure standing at the end sells for half into the Purse, a Ledger row; `left`:
   it stands behind you; `lost`), Camp Ledger (the line id of the struck camp's row), Purse Cap (at most this much Gold rides in; the rest
   stays behind with a row and the flag `purse-left`), Purse Ledger (the row's line id for a purse taken or capped), Road (Q-336, v0.144: the camp
   choice the Road screen offers on the way into this chapter, `rest`, `recruit` and `trade` in any order, blank where the story has no stop; the
-  numbers are rules.js roadRestHealth, roadRecruitCopies and roadTradeGold), Won Line and Lost Line (the score card's lines). The Purse (Q-333, v0.137): a won chapter keeps the Gold it ends with and the next chapter opens its Ledger at it;
+  numbers are rules.js roadRestHealth, roadRecruitCopies and roadTradeGold; into a chapter the Caravan crosses whole, Caravan Turns 99, where no Trading Post ever stands, Rest is Caravan Health instead, rules.js roadRestCaravan, v0.157), Won Line and Lost Line (the score card's lines). The Purse (Q-333, v0.137): a won chapter keeps the Gold it ends with and the next chapter opens its Ledger at it;
   Start Gold stands only when the chapter before has nothing on record (an old save, a chapter played on its own).
 - What the screen tells: Show Count (`no`: the Monster panel never counts the chapter's fights, no "Fight 2 of 3" or "Attack 2 of 4"; the
   prologue, where the player only knows they are on a road). Whatever this says, a fight's name and its foes stay off the panel and the bar

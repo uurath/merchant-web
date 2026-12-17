@@ -68,7 +68,7 @@ function playChain(seed, o) {
     out.push({ id: L.id, tries: n, won: g.won, first: g.won && n === 1, turn: g.turn, life: g.life, lvl0: g.lvl0, xp0: g.xp0, xpEnd: g.s.players[0].lead.xp, lost: g.lost });
     if (!g.won) break;
     const pl = g.s.players[0];
-    camp = V.campaignWon(camp, L.id, V.chapterFlags(pl, L).concat(townFlags(L)), pl.lead.xp, V.companyOf(db, pl), { gold: pl.gold, camp: V.campStacks(db, pl) }); // v0.137: the Purse and the camp
+    camp = V.campaignWon(camp, L.id, V.chapterFlags(pl, L).concat(townFlags(L)), pl.lead.xp, V.companyOf(db, pl), { gold: pl.gold, camp: V.campStacks(db, pl), cut: (pl.deserted || []).filter(d => d.turn === 1) }); // v0.137: the Purse and the camp; v0.157: the night's cut
     camp = V.campaignBank(camp, L.id, pl.resources, g.held);
     if (g.s.camp && g.s.camp.prizeOffer) camp = V.campaignResPick(camp, L.id, V.botResourcePick(g.s.camp.prizeOffer)); // v0.135 (Q-330): a completed route's pick
     if (L.rewards && L.rewards.length) camp = V.campaignPick(camp, L.id, pick === 'none' ? V.NO_PICK : L.rewards[pick === 'rand' ? Math.floor(rp() * L.rewards.length) : Math.min(+pick || 0, L.rewards.length - 1)]); // v0.140: --pick none takes nothing (Q-334)

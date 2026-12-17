@@ -29,6 +29,7 @@
     ['caravanHealth', 15, 'Caravan Health, turns 1 to 3', J],
     ['fortHealth', 40, 'Trading Post Health, built at the end of turn 3, minus Caravan losses', J],
     ['roadRestHealth', 10, 'Rest on the road between chapters (the Road screen\'s camp choice): the Trading Post ahead stands with this much more Health', 'v0.144 (Q-336, Claude\'s draft; travel answer 3: a stop on the road only where the story fits)'],
+    ['roadRestCaravan', 3, 'Rest on the road into a chapter the Caravan crosses whole (no Trading Post ever stands there): the Caravan sets out with this much more Health', 'v0.157 (campaign audit answer 8, from Jacob, Dec 16 2026; Q-344, the number Claude\'s draft)'],
     ['roadRecruitCopies', 1, 'Recruit on the road: this many more copies of the company\'s largest Army Stack march on (Sworn in a muster)', 'v0.144 (Q-336, Claude\'s draft)'],
     ['roadTradeGold', 8, 'Trade on the road: spare goods sold at a waystation, this much Gold into the Purse (a Ledger row)', 'v0.144 (Q-336, Claude\'s draft)'],
     ['caravanTurns', 3, 'Caravan rounds before the Trading Post', J],
