@@ -102,6 +102,11 @@ rows shape the opening fight; a won chapter keeps them with its flags. Wellsend'
 the house), `crest-fish` (a third Field Rations into the deck), `blessed` (the 5 Gold offering: Caravan Health +5) and `pikeman-stayed` (the Free
 Company Pikeman turned down at the desert gate). `tools/campaign-sims.js --town crest-yard,blessed` plays a chapter as if the walk made them.
 
+Take Gold (v0.154, Q-343): `yes` takes all the Gold held; a share such as `0.5` takes that share of it, rounded down, so the odd coin stays
+(chapter 3's deserters take half the pay chest as turn 3's Upkeep comes due, from Jacob, Dec 16 2026). The seat remembers each take
+(`pl.taken`), and the level's `taken` script moment says so on the first screen after it: the Upkeep step when it opens short (ahead of the
+`debt` moment), otherwise the next Start of Turn.
+
 A town's `list: { name, items: [{ flag, text }] }` (Q-339 6 B) is what the player must do before its exit, shown in the Monster panel while the town
 is walked and ticked as each flag goes up (roam.js `list`; the texts are scenes.csv lines; every item's flag must be one a talk raises). Wellsend's
 desert gate needs the word, the Caravan, the swords and a night slept at the inn (`slept`, Q-339 5 B): the beds can be booked at any time after the
@@ -126,7 +131,7 @@ so it names the chapter's own rules).
       "levels": { "<level id>": { "npcs": [...], "fights": { "<fight>": { "tips", "coach", "hint" } }, "script": {...} } },
       "cast":   { "<campaign id>": [ { "id", "cards", "joins", "leaves" } ] } }
 
-- A script maps a fight id, a turn number, `end` (after the last fight) or `debt` (the first short Upkeep with Debt open) to `{ intro, outro }`
+- A script maps a fight id, a turn number, `end` (after the last fight), `debt` (the first short Upkeep with Debt open) or `taken` (the first screen after a Take Gold took some, v0.154) to `{ intro, outro }`
   beat lists. A trail chapter's script is a list, one `{ intro, outro }` per fight.
 - A beat is one object, played in order by the scene player (src/v21/ui-trail.js): `card`/`sub` (a title card), `say: [who, line]`,
   `prompt` (with `at` and `pulse`), `choose` (buttons, each with an engine `act` and `then` beats), `add: [[who, hex, 'big']]`, `walk`,
