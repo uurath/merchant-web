@@ -5,7 +5,7 @@ in Aseprite; (3) the Heraldry chip gets a drawn pixel frame. Jacob's ruling 13 B
 look as they are, piece by piece (style21.css fr-<piece>). Every one stays a placeholder in Sarah's lane: a PNG she saves under the
 same name replaces it.
 
-Run from the repo root: python3 tools/art-src/ui_frames.py
+Run from the repo root: python3 tools/art-src/ui_frames.py (--check compares art/ui/frames with the drawing, as CI does)
 Writes art/ui/frames/<name>.png, docs/ui-frames-sheet.png (3x, each piece plus a stretched sample) and src/v21/ui-frames.js
 (data URIs and slice sizes, so the single-file build needs no extra files).
 
@@ -20,7 +20,7 @@ import os, sys, io, json, base64
 import numpy as np
 from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(__file__))
-from pixelkit import RAMPS, OUTLINE, palette
+from pixelkit import RAMPS, BACKS, OUTLINE, palette
 
 R = RAMPS
 CLEAR = None  # transparent
@@ -104,6 +104,38 @@ piece('btn-secondary-selected', bevel_frame(24, R['parch'][3], R['gold'][3], R['
 # Icon button (menu, pause, Highlights): a small dark square; on = gold rim.
 piece('btn-icon', bevel_frame(16, R['cloth'][1], R['cloth'][2], R['cloth'][3], R['cloth'][0], inner=R['cloth'][0], cut=1), corner=5)
 piece('btn-icon-on', bevel_frame(16, R['cloth'][1], R['gold'][2], R['gold'][4], R['gold'][1], inner=R['cloth'][0], cut=1), corner=5)
+
+
+# ---------------- Main menu rows (New Game, Continue, Versus, Collection, Settings) ----------------
+def button_tile(body, frame, hi, lo, lip=None, n=24, cut=2):
+    """A menu row's nine-slice tile, 8 px a corner. Rings from the outside in: outline, frame, an inner bevel (hi on the top and
+    left, lo on the bottom and right), then a flat body that stretches. lip = a tone for the two rows above the bottom outline
+    (the row's thickness)."""
+    g = canvas(n, n)
+    for y in range(n):
+        for x in range(n):
+            cx, cy = min(x, n - 1 - x), min(y, n - 1 - y)
+            if cx + cy < cut: continue
+            if cx + cy == cut: put(g, x, y, OUTLINE); continue
+            d = min(cx, cy)
+            if d == 0: c = OUTLINE
+            elif d == 1: c = frame
+            elif d == 2: c = hi if (y <= x and y < n - 1 - x) or (x < y and x < n - 1 - y) else lo
+            else: c = body
+            if lip is not None and n - 3 <= y <= n - 2 and d >= 1: c = lip
+            put(g, x, y, c)
+    return g
+# Primary (New Game or Continue): gold with a gold-dark frame and a dark underside; hover lighter; pressed sinks (bevel swapped, no underside).
+# Secondary (the other rows): dark leather, a gold-dark frame that turns gold on hover; pressed swaps the bevel.
+# Drafts for Sarah's hand-finished buttons (tools/art-src/hand/menu/); style21.css keys them on html.fr-menu.
+G, W, DK = R['gold'], R['wood'], R['darkwood']
+piece('menu-primary', button_tile(G[2], W[2], G[3], R['holy'][1], lip=DK[2]))
+piece('menu-primary-hover', button_tile(G[3], W[2], G[4], G[2], lip=DK[2]))
+piece('menu-primary-pressed', button_tile(G[2], W[2], R['holy'][1], G[3]))
+piece('menu-secondary', button_tile(BACKS['Dwarf'][1], W[2], DK[2], OUTLINE))
+piece('menu-secondary-hover', button_tile(BACKS['Dwarf'][1], G[2], DK[3], OUTLINE))
+piece('menu-secondary-pressed', button_tile(BACKS['Dwarf'][1], W[2], OUTLINE, DK[2]))
+MENU = [k for k in PIECES if k.startswith('menu-')]
 
 # ---------------- Tiles, panels, boxes ----------------
 # HUD tile (Trade Route, Gold, Income, Stacks, Heroes, Pop): dark leather, dark-gold rim; empty = dashed rim.
@@ -209,14 +241,36 @@ def nine_slice(im, corner, w, h):
     return out
 
 
+def render(name):
+    """A piece as the game gets it: Sarah's hand-finished PNG when there is one (menu rows), else the code drawing."""
+    if name in MENU:
+        import hand
+        im = hand.load('menu', name)
+        if im is not None: return im
+    return to_image(PIECES[name][0])
+
+
+def check(root):
+    bad = []
+    for name in PIECES:
+        p = os.path.join(root, 'art', 'ui', 'frames', name + '.png')
+        if not os.path.exists(p) or not np.array_equal(np.array(Image.open(p).convert('RGBA')), np.array(render(name).convert('RGBA'))): bad.append(name)
+    js = open(os.path.join(root, 'src', 'v21', 'ui-frames.js')).read()
+    bad += [name + ' (missing from ui-frames.js)' for name in PIECES if '"%s"' % name not in js]
+    for b in bad: print('FAIL', b, 'differs: run python3 tools/art-src/ui_frames.py')
+    print('%d frame pieces checked%s' % (len(PIECES), ', art/ui/frames matches ui_frames.py' if not bad else ''))
+    return not bad
+
+
 if __name__ == '__main__':
     here = os.path.dirname(os.path.abspath(__file__)); root = os.path.join(here, '..', '..')
+    if sys.argv[1:] == ['--check']: sys.exit(0 if check(root) else 1)
     pal = palette()
     out = os.path.join(root, 'art', 'ui', 'frames'); os.makedirs(out, exist_ok=True)
     uris, slices = {}, {}
     images = {}
     for name, (g, corner) in PIECES.items():
-        im = to_image(g); images[name] = im
+        im = render(name); images[name] = im
         assert all(px[:3] in pal for px in im.convert('RGBA').getdata() if px[3]), name
         im.save(os.path.join(out, name + '.png'), optimize=True)
         b = io.BytesIO(); im.save(b, 'PNG', optimize=True)

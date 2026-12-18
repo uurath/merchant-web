@@ -2,7 +2,7 @@
 
 Sarah (SPG) leads art direction. Since Dec 18 2026 a picture she finishes by hand in Aseprite replaces the code drawing for
 that one id; every id she has not touched stays code-drawn. Her PNGs live in tools/art-src/hand/<lane>/<id>.png, and the
-lane's script (ui_icons.py for 'ui') uses one whenever it is there, so the game files, the data URIs and the checks all
+lane's script (ui_icons.py for 'ui', ui_frames.py for the 'menu' rows) uses one whenever it is there, so the game files, the data URIs and the checks all
 follow it.
 
 The round trip for a lane:
@@ -25,18 +25,25 @@ sys.path.insert(0, HERE)
 from pixelkit import palette
 
 # lane: cell size, sheet columns, the order file of the sheet the artist holds
-LANES = {'ui': {'size': 16, 'cols': 8, 'order': os.path.join(HERE, 'hand', 'ui-sheet.txt')}}
+LANES = {'ui': {'size': 16, 'cols': 8, 'order': os.path.join(HERE, 'hand', 'ui-sheet.txt')},
+         'menu': {'size': 24, 'cols': 3, 'order': os.path.join(HERE, 'hand', 'menu-sheet.txt')}}  # main menu rows, nine-slice, 8 px corners
 
 def lane_ids(lane):
     if lane == 'ui':
         import ui_icons
         return list(ui_icons.ICONS)
+    if lane == 'menu':
+        import ui_frames
+        return list(ui_frames.MENU)
     raise SystemExit('unknown lane ' + lane)
 
 def code_drawing(lane, i):
     if lane == 'ui':
         import ui_icons
         return ui_icons.rgba(ui_icons.ICONS[i])
+    if lane == 'menu':
+        import ui_frames
+        return ui_frames.to_image(ui_frames.PIECES[i][0])
     raise SystemExit('unknown lane ' + lane)
 
 def path(lane, i): return os.path.join(HERE, 'hand', lane, i + '.png')

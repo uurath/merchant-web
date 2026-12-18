@@ -74,6 +74,7 @@ jobs:
           python3 tools/art-src/sprites.py --check
           python3 tools/art-src/fop_skins.py --check
           python3 tools/art-src/ui_icons.py --check
+          python3 tools/art-src/ui_frames.py --check
           python3 tools/art-src/hand.py check
       - name: Build the single-file game
         run: python3 build.py

@@ -1010,7 +1010,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('v0.44: every magic school, Physical, True and Heal have a colour with a plain word', V.SCHOOLS.every(k => V.SCHOOL_COLOURS[k]) && ['Physical', 'True', 'Heal'].every(k => V.SCHOOL_COLOURS[k]) && Object.values(V.SCHOOL_COLOURS).every(([hex, word]) => /^#[0-9a-f]{6}$/.test(hex) && word));
   const cssVar = k => (css.match(new RegExp('--' + k.toLowerCase() + ':\\s*(#[0-9a-f]{6})')) || [])[1];
   check('v0.44: the stylesheet carries the same school colours as V.SCHOOL_COLOURS', V.SCHOOLS.every(k => cssVar(k) === V.SCHOOL_COLOURS[k][0]), V.SCHOOLS.map(k => [k, cssVar(k), V.SCHOOL_COLOURS[k][0]]));
-  check('v0.44: the stylesheet colours Physical, True, heals and crits as the table says', css.includes('.sc-physical { color: var(--parch); }') && css.includes('.sc-true { color: #fff; }') && css.includes('.float.heal { color: ' + V.SCHOOL_COLOURS.Heal[0] + '; }') && css.includes('.float.crit') && css.includes('-webkit-text-stroke: 3px ' + V.CRIT_COLOUR[0]) && css.includes('@keyframes critpop'));
+  check('v0.44: the stylesheet colours Physical, True, heals and crits as the table says', css.includes('.sc-physical { color: var(--parch); }') && css.includes('.sc-true { color: ' + V.SCHOOL_COLOURS.True[0] + '; }') && css.includes('.float.heal { color: ' + V.SCHOOL_COLOURS.Heal[0] + '; }') && css.includes('.float.crit') && css.includes('-webkit-text-stroke: 3px ' + V.CRIT_COLOUR[0]) && css.includes('@keyframes critpop'));
   check('v0.44: Critical Strike and Magic schools are keywords the glossary shows', ['Critical Strike', 'Magic schools'].every(k => (V.KEYWORDS || []).some(x => x[0] === k)));
   check('v0.44: the screen pops crits (crit class, ! on the number), logs them and plays hit-crit', ui.includes("(ev.crit ? ' crit' : '')") && ui.includes("(ev.crit ? '!' : '')") && ui.includes("feed(R, 'crit'") && ui.includes("sfx('hit-crit'") && ui.includes('crit: ICON.atk'));
   // Batch 3 (from Jacob's v0.69 patch notes, Dec 6 2026): Plays & Dice is the pane's only log, so the hit-by-hit fight log (and its
@@ -2938,7 +2938,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
   const ui = src('ui21.js'), css = src('style21.css'), frames = src('ui-frames.js');
   const pieces = (ui.match(/const FRAME_PIECES = \[([^\]]*)\]/) || [])[1] || '', names = pieces.split(',').map(x => x.trim().replace(/'/g, '')).filter(Boolean);
-  check('frames: ten pieces, each with its own class in the style sheet', names.length === 10 && names.every(n => css.includes('html.fr-' + n + ' ')), names);
+  check('frames: eleven pieces, each with its own class in the style sheet', names.length === 11 && names.every(n => css.includes('html.fr-' + n + ' ')), names);
   check('frames: the veto list and the ?frames= switch are there, and nothing keys on the old html.frames21 guard',
     /const FRAMES_VETOED = \[/.test(ui) && /classList\.toggle\('fr-' \+ k, on\.includes\(k\)\)/.test(ui) && !/html\.frames21/.test(css));
   const used = [...css.matchAll(/var\(--fr-([a-z-]+)\)/g)].map(m => m[1]), have = [...frames.matchAll(/^"([a-z-]+)":/gm)].map(m => m[1]);
@@ -2946,6 +2946,9 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   check('frames: a gold .go icon button (Skip, Results, Pay) keeps a gold frame with dark ink, and the 30 px icon buttons take the frame at 1x (Dec 13 2026: Skip read dark on navy)',
     /html\.fr-icon-buttons \.g21 \.sbtn\.go \{ border-image-source: var\(--fr-btn-primary\); color: var\(--ink\); \}/.test(css) && !/\.sbtn\.go, html\.fr-icon-buttons \.g21 \.sbtn\.on/.test(css)
     && /html\.fr-icon-buttons \.g21 :is\(\.replaybar, \.strip21, \.log21 \.lh\) \.sbtn \{ border-width: 4px; border-image-width: 4px;/.test(css));
+  // Dec 18 2026 (Sarah's menu buttons): the menu rows are a piece of their own, drawn as nine-slices with a hand-finished lane, vetoed until her art lands.
+  check('frames: the menu row piece draws six states and stays vetoed until its hand-finished art lands', names.includes('menu') && /const FRAMES_VETOED = \['menu'\]/.test(ui)
+    && ['menu-primary', 'menu-primary-hover', 'menu-primary-pressed', 'menu-secondary', 'menu-secondary-hover', 'menu-secondary-pressed'].every(n => have.includes(n) && css.includes('var(--fr-' + n + ')')));
   check('frames: the main menu rows and the Back bar keep their own look', /\.btn:not\(\.alt\):not\(\.mrow21\):not\(\.back21\)/.test(css) && /\.btn\.alt:not\(\.back21\)/.test(css));
 }
 

@@ -294,7 +294,7 @@ const path = require('path'), fs = require('fs');
           const bands = v => (v.match(/rgb\(/g) || []).length, upk = [...document.querySelectorAll('.grid21 .card .stat.upk')].map(e => e.textContent.trim());
           const stk = [...document.querySelectorAll('.grid21 .card .chip.stk')].map(e => e.textContent.trim());
           return [bands(bar('lens-crafter')) < 3 ? 'Lens Crafter (Elf; Human; Dwarf) shows ' + bands(bar('lens-crafter')) + ' race bands' : '',
-            !/#1c181c/i.test(bar('cutthroat')) ? 'Cutthroat (Bandit) shows no Black band' : '', /#1c181c/i.test(bar('peasant')) ? 'the Peasant wears the Bandit black' : '',
+            !/#201f2e/i.test(bar('cutthroat')) ? 'Cutthroat (Bandit) shows no Black band' : '', /#201f2e/i.test(bar('peasant')) ? 'the Peasant wears the Bandit black' : '',
             upk.some(t => /\/Stack/.test(t)) ? 'an Upkeep pill still reads "/Stack"' : '', !upk.some(t => / a Stack$/.test(t)) || !upk.some(t => / each$/.test(t)) ? 'no "a Stack" or no "each" Upkeep pill' : '',
             upk.some(t => !/^\d+( each| a Stack)?$/.test(t)) ? 'odd Upkeep pill: ' + upk.find(t => !/^\d+( each| a Stack)?$/.test(t)) : '',
             !stk.length || stk.some(t => !/^Max Stack \d+$/.test(t)) ? 'Max Stack chips: ' + stk.slice(0, 3).join('; ') : '',

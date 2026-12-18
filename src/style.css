@@ -10,7 +10,7 @@
   /* accents */
   --parch: #fff9e8; --parch-2: #e2d8bc; --parch-edge: #c09a30; --cream-muted: #d9c79a;
   --ink: #2c1a0c; --ink-soft: #78512e;
-  --hp: #a8283a; --hp-light: #d9574a;
+  --hp: #a8283a; --hp-light: #d45250;
   --r: 10px; --tap: 48px;
 }
 * { box-sizing: border-box; }
@@ -58,7 +58,7 @@ img.px { image-rendering: crisp-edges; image-rendering: pixelated; display: bloc
 .card .head { display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: var(--race, #76716b); color: #fff9e8; min-height: 40px; }
 .card .name { flex: 1; min-width: 0; font-family: 'Cinzel', serif; font-weight: 700; font-size: 13px; line-height: 1.15; }
 .coin { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px;
-  background: radial-gradient(circle at 35% 30%, #fff3b0, var(--gold) 45%, var(--gold-dark)); color: var(--ink); border: 1px solid #5a3820; }
+  background: radial-gradient(circle at 35% 30%, #fbedb0, var(--gold) 45%, var(--gold-dark)); color: var(--ink); border: 1px solid #5a3820; }
 .coin.tbd { background: radial-gradient(circle at 35% 30%, #f0f2e4, #9da7ac 50%, #76716b); }
 .card .art { display: grid; place-items: center; padding: 8px 0; background: repeating-linear-gradient(45deg, #110c0e00 0 6px, #110c0e0a 6px 12px); }
 .card .art img { outline: 2px solid #110c0e55; } /* outline, not border: a border would shrink the sprite off its whole-number scale */

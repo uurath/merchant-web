@@ -154,18 +154,18 @@
   // Pixel sprites for the shots and the blade, drawn at 1 CSS pixel a pixel on a phone board and 2 on a big one (whole numbers only).
   // A palette entry that starts with '.' is a class, so a spell orb takes its school's colour from CSS.
   const SPRITES = {
-    arrow: [['f........s..', 'fbbbbbbbbsss', 'f........s..'], { f: '#e8dcc0', b: '#8a5a2b', s: '#d9dde0' }],
-    shot: [['.ddd.', 'dlddd', 'ddddd', 'ddddd', '.ddd.'], { d: '#2a2622', l: '#9a948c' }],
-    rocket: [['yr.......', 'orggggggt', 'yr.......'], { y: '#ffd76a', o: '#ff7a3d', r: '#c0392b', g: '#9aa0a6', t: '#e8e8e8' }],
-    orb: [['.ccc.', 'ccwcc', 'cwwwc', 'ccwcc', '.ccc.'], { c: '.c', w: '#ffffff' }],
-    sword: [['..g..........', 'bbgsssssssssw', '..g..........'], { b: '#6b4423', g: '#e8c04a', s: '#d9dde0', w: '#ffffff' }],
+    arrow: [['f........s..', 'fbbbbbbbbsss', 'f........s..'], { f: '#e2d8bc', b: '#8b5a2b', s: '#aabdc4' }],
+    shot: [['.ddd.', 'dlddd', 'ddddd', 'ddddd', '.ddd.'], { d: '#292a36', l: '#a39c92' }],
+    rocket: [['yr.......', 'orggggggt', 'yr.......'], { y: '#f3d469', o: '#e8701c', r: '#a8283a', g: '#9da7ac', t: '#f0f2e4' }],
+    orb: [['.ccc.', 'ccwcc', 'cwwwc', 'ccwcc', '.ccc.'], { c: '.c', w: '#f0f2e4' }],
+    sword: [['..g..........', 'bbgsssssssssw', '..g..........'], { b: '#78512e', g: '#d4af37', s: '#aabdc4', w: '#f0f2e4' }],
     // The Leaders' signatures: Illendhevar's elven blade, King Dom's crown, Goldraham's rune, Thibault's purse, a root, Symbrollic's tower shield.
-    elf: [['..g..........', 'bbgsssssssssw', '..g..........'], { b: '#2f5a32', g: '#9fd18b', s: '#e6f2e6', w: '#ffffff' }],
-    crown: [['y...y...y', 'yy.yyy.yy', 'yyyyyyyyy', 'yryybyyry', 'ddddddddd'], { y: '#f2c94c', r: '#c0392b', b: '#5a9bf5', d: '#a87a1f' }],
-    rune: [['..ggg..', '.g...g.', 'g..g..g', 'g.ggg.g', 'g..g..g', '.g.g.g.', '..ggg..'], { g: '#ffd76a' }],
-    purse: [['..t.t..', '...t...', '.bbbbb.', 'bbbbbbb', 'bbybbbb', 'bbbbbbb', '.bbbbb.'], { t: '#e8c04a', b: '#8a5a2b', y: '#ffd76a' }],
-    vines: [['..g....g.', '.g.l..g.l', '.g....g..', '..g....g.', '...g....g', 'l..g.l..g', '..g....g.', '.g....g..', '.gg...gg.', 'ggggggggg'], { g: '#4f9a3c', l: '#9fd18b' }],
-    tower: [['sssssss', 'sbbbbbs', 'sbbybbs', 'sbyyybs', 'sbbybbs', 'sbbbbbs', '.sbbbs.', '..sbs..', '...s...'], { s: '#c8ccd0', b: '#5b6b7a', y: '#e8c04a' }]
+    elf: [['..g..........', 'bbgsssssssssw', '..g..........'], { b: '#37583a', g: '#a9c494', s: '#f0f2e4', w: '#fff9e8' }],
+    crown: [['y...y...y', 'yy.yyy.yy', 'yyyyyyyyy', 'yryybyyry', 'ddddddddd'], { y: '#f3d469', r: '#a8283a', b: '#6aacd0', d: '#b07e42' }],
+    rune: [['..ggg..', '.g...g.', 'g..g..g', 'g.ggg.g', 'g..g..g', '.g.g.g.', '..ggg..'], { g: '#f3d469' }],
+    purse: [['..t.t..', '...t...', '.bbbbb.', 'bbbbbbb', 'bbybbbb', 'bbbbbbb', '.bbbbb.'], { t: '#d4af37', b: '#8b5a2b', y: '#f3d469' }],
+    vines: [['..g....g.', '.g.l..g.l', '.g....g..', '..g....g.', '...g....g', 'l..g.l..g', '..g....g.', '.g....g..', '.gg...gg.', 'ggggggggg'], { g: '#3cb062', l: '#a9c494' }],
+    tower: [['sssssss', 'sbbbbbs', 'sbbybbs', 'sbyyybs', 'sbbybbs', 'sbbbbbs', '.sbbbs.', '..sbs..', '...s...'], { s: '#aabdc4', b: '#717f92', y: '#d4af37' }]
   };
   const spriteCache = {};
   function sprite(name, s) {
@@ -208,7 +208,7 @@
     kf.push({ transform: kf[kf.length - 1].transform, offset: 1 });
     img.animate(kf, { duration: dur });
   }
-  const COL = { fire: 'var(--fire)', frost: 'var(--frost)', umbral: 'var(--umbral)', light: 'var(--light)', nature: 'var(--nature)', arcane: 'var(--arcane)', lightflame: '#ffb347', true: '#ffffff', phys: '#f4ead2', gold: '#ffd76a' };
+  const COL = { fire: 'var(--fire)', frost: 'var(--frost)', umbral: 'var(--umbral)', light: 'var(--light)', nature: 'var(--nature)', arcane: 'var(--arcane)', lightflame: '#f8b838', true: '#f0f2e4', phys: '#fff9e8', gold: '#f3d469' };
   const MAX_FX = 48; // effects on the board at once; past this a new one is dropped (a crowded 4x fight)
   const lastJolt = {};
 
