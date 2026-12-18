@@ -40,7 +40,7 @@
     // it the night sky colour fills the rest.
     const DUSK = { id: 'home-dusk', w: 448, h: 200 };
     // v0.104: the campaign panoramas (tools/art-src/scenes.py) share the backdrop's size; sky is each picture's top row colour.
-    const SCENES = { 'home-dusk': '#0a0614', 'human-kingdoms': '#060a30', 'blightborne-bandits': '#0a0614' };
+    const SCENES = { 'home-dusk': '#110c0e', 'human-kingdoms': '#131435', 'blightborne-bandits': '#110c0e' };
     // The scene's box: n device px a picture px, its width, height and left edge in CSS px. The menu's passers-by (ui-ambience.js) share it.
     function duskGeom() {
       const dpr = window.devicePixelRatio || 1, vw = window.innerWidth;

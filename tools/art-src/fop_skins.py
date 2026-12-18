@@ -114,8 +114,9 @@ for (x, y) in [(12, 9), (26, 13), (19, 27), (2, 15)]: t[y][x] = R['bone'][2]
 stitch = lambda x: R['bone'][3] if x % 4 < 2 else None
 SKINS['wellsend-calico'] = (t, band(R['darkwood'], True, R['wood'][0], deco=stitch), band(R['darkwood'], False, deco=stitch))
 
-# Starmetal Inlay: black iron, an inlaid lattice, blue star flecks, a riveted hem
-t = grid(32, 32, R['iron'][0])
+# Starmetal Inlay: night-navy iron, an inlaid lattice, blue star flecks, a riveted hem (the ground is the Human back's navy,
+# Sarah's pick 3 B, so it stays blue on her palette)
+t = grid(32, 32, B['Human'][0])
 for y in range(32):
     for x in range(32):
         if x % 16 == 8 or y % 16 == 8: t[y][x] = R['iron'][1]
@@ -130,7 +131,7 @@ SKINS['starmetal-inlay'] = (t, band(R['iron'], True, R['iron'][0], deco=rivet), 
 t = grid(32, 32, B['Human'][0])
 for y in range(32):
     for x in range(32):
-        if (x + 2 * y) % 32 == 0 and x % 3 != 2: t[y][x] = B['Human'][1]
+        if (x + 2 * y) % 32 == 0 and x % 3 != 2: t[y][x] = B['Human'][2]  # the vine one step above the navy ground
 for (x, y) in [(9, 8), (25, 23)]:
     stamp(t, 'bloom', x, y, R['bone'][2], R['bone'][4]); t[y][x] = R['violet'][3]
 for (x, y) in [(20, 4), (3, 20), (15, 26), (29, 11)]: t[y][x] = R['steel'][3]

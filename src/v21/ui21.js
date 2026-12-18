@@ -135,7 +135,7 @@
     if (all.length < 2) return all[0];
     const sh = BAND_SHARES[all.length] || all.map(() => 100 / all.length);
     let at = 0;
-    return 'linear-gradient(135deg, ' + all.map((c, i) => { const a = at; at = i === all.length - 1 ? 100 : a + sh[i]; return i >= rc.length ? `#e6d3a8 ${a}% calc(${a}% + 2px), ${c} calc(${a}% + 2px) ${at}%` : `${c} ${a}% ${at}%`; }).join(', ') + ')';
+    return 'linear-gradient(135deg, ' + all.map((c, i) => { const a = at; at = i === all.length - 1 ? 100 : a + sh[i]; return i >= rc.length ? `#e2d8bc ${a}% calc(${a}% + 2px), ${c} calc(${a}% + 2px) ${at}%` : `${c} ${a}% ${at}%`; }).join(', ') + ')';
   };
   // a road's Biomes as 32 px art with their names
   const biomeStrip = names => `<div class="bio21">${(names || []).map(nm => { const B = Object.values(app.db.biomes || {}).find(b => b.name === nm || b.id === nm);

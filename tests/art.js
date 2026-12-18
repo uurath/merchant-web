@@ -38,7 +38,7 @@ for (const id of ['home-dusk', 'human-kingdoms', 'blightborne-bandits']) {
   const f = path.join(root, 'art', 'title', id + '.png'), sz = fs.existsSync(f) && png.size(fs.readFileSync(f));
   check(`art/title/${id}.png is a 448x200 scene`, !!sz && sz.width === 448 && sz.height === 200, sz);
 }
-check('ui-menus.js knows the three scenes', /'human-kingdoms': '#060a30'/.test(fs.readFileSync(path.join(root, 'src', 'v21', 'ui-menus.js'), 'utf8')));
+check('ui-menus.js knows the three scenes', /'human-kingdoms': '#131435'/.test(fs.readFileSync(path.join(root, 'src', 'v21', 'ui-menus.js'), 'utf8')));
 const starters = ['town-militia', 'man-at-arms', 'royal-scout', 'barracks', 'wall', 'fire-tome', 'bank-loan', 'caravan-master', 'skeleton-levy', 'blightborne-mercenary', 'ghoul-stalker', 'night-raid', 'king-dom', 'bandit-king-theratrix'];
 check('start deck cards the build loads today all have real art', starters.every(id => (db.cards[id] || db.leaders[id]) && real.includes(id + '.png')), starters.filter(id => !(db.cards[id] || db.leaders[id]) || !real.includes(id + '.png')));
 done();
