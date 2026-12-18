@@ -194,7 +194,8 @@ def wanted():
     return {r['ID'] for r in rd('factions.csv')} | {r['ID'] for r in rd('skins.csv') if r['ID'] != 'faction-colours' and r['Status'] != 'Retired'}
 
 def sheet(images, path):
-    """Each skin as a Field of Play strip 160 x 40 sprite px, shown at 2x (a phone's scale), its key on the left."""
+    """Each skin as a Field of Play strip 160 x 40 sprite px, shown at 2x (a phone's scale), its key on the left. Tiled as the game does it
+    (style21.css): the cloth and both hems centred on the strip, so a whole row of the pattern sits on its middle line."""
     S, G, w, h = 2, 10, 160, 40
     im = Image.new('RGB', (190 + w * S + G, G + len(images) * (h * S + G)), (28, 20, 12)); d = ImageDraw.Draw(im)
     try: font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 14)
@@ -202,9 +203,11 @@ def sheet(images, path):
     y = G
     for k, (cloth, top, bot) in images.items():
         strip = Image.new('RGB', (w, h))
-        for yy in range(0, h, cloth.height):
-            for xx in range(0, w, cloth.width): strip.paste(cloth, (xx, yy))
-        for xx in range(0, w, top.width): strip.paste(top, (xx, 0)); strip.paste(bot, (xx, h - bot.height))
+        start = lambda size, tile: (size - tile) // 2 % tile - tile  # first tile's edge when one tile is centred, as CSS "center" places it
+        for yy in range(start(h, cloth.height), h, cloth.height):
+            for xx in range(start(w, cloth.width), w, cloth.width): strip.paste(cloth, (xx, yy))
+        for xx in range(start(w, top.width), w, top.width): strip.paste(top, (xx, 0))
+        for xx in range(start(w, bot.width), w, bot.width): strip.paste(bot, (xx, h - bot.height))
         d.text((G, y + h * S // 2 - 8), k, fill=(232, 214, 170), font=font)
         im.paste(strip.resize((w * S, h * S), Image.NEAREST), (190, y)); y += h * S + G
     im.save(path)
