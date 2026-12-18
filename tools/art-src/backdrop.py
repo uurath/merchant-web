@@ -25,8 +25,8 @@ def ramp_fill(mask, value, cols, amp=1.0):
     idx = np.round(v).astype(int)
     for i, c in enumerate(cols): img[mask & (idx == i)] = c
 
-# ---- sky: night above, a warm band at the horizon, brightest over the sunken sun
-SKY = [BACKS['Blightborne'][0], BACKS['Blightborne'][1], BACKS['Blightborne'][2], RAMPS['violet'][1], RAMPS['red'][1], RAMPS['red'][2], RAMPS['fire'][1], RAMPS['fire'][2]]
+# ---- sky: navy night above (Sarah's pick), a warm band at the horizon, brightest over the sunken sun
+SKY = [RAMPS['blue'][0], BACKS['Blightborne'][1], BACKS['Blightborne'][2], RAMPS['violet'][1], RAMPS['red'][1], RAMPS['red'][2], RAMPS['fire'][1], RAMPS['fire'][2]]
 d_sun = np.sqrt(((XX - SUN[0]) / 2.4) ** 2 + (YY - SUN[1]) ** 2)
 v = np.clip((YY / HORIZON) ** 2.4 * 0.78 + np.clip(1 - d_sun / 110, 0, 1) ** 1.5 * 0.45, 0, 1)
 ramp_fill(np.ones((H, W), bool), v, SKY, 0.9)

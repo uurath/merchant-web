@@ -6,84 +6,73 @@ Every icon is built from flat shapes. The kit gives them the same look:
   - a soft drop shadow down and to the right
   - each shape shaded from the top left (light rim, base, shadow rim) with one ramp of 5 colours
   - a dark edge where a shape sits on top of another, and a 1px warm-black outline round the subject
-Only colours from PALETTE are used, so every icon shares one palette.
+Only colours from merchant-palette.hex (Sarah's palette) are used, so every icon shares one palette.
 Needs Python 3 with numpy and Pillow (only for making art; the game never runs this).
 """
 import numpy as np
 from PIL import Image, ImageDraw
 
 N = 64
-OUTLINE = (18, 10, 12)
 
 def hx(s):
     s = s.lstrip('#')
     return tuple(int(s[i:i + 2], 16) for i in (0, 2, 4))
 
-# Ramps: 0 deep edge, 1 shadow, 2 base, 3 light, 4 highlight.
+# Sarah's palette (Dec 18 2026): merchant-palette.hex beside this file is her Aseprite palette, one hex a line, and the
+# only colours any art script may use. Edit it in Aseprite and every ramp below must still name colours from it.
+import os as _os
+PALETTE_FILE = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'merchant-palette.hex')
+SARAH = [hx(l.strip()) for l in open(PALETTE_FILE) if l.strip()]
+
+OUTLINE = hx('#110c0e')  # the warm near-black outline (Sarah: outlines stay in the darkest grey)
+
+# Ramps: 0 deep edge, 1 shadow, 2 base, 3 light, 4 highlight. Each step is one of Sarah's colours, the nearest to the
+# hue-shifted ramp it replaced (shadows cool, lights warm), so the hue shift lives in the hexes. A step may repeat a
+# colour another ramp uses; that is fine, the ramp index still drives the shading.
 RAMPS = {
-    'steel':   ['#1d2230', '#414c60', '#717f92', '#aab6c4', '#eef3f6'],
-    'iron':    ['#16161c', '#2c2d36', '#474956', '#686b7a', '#9a9dac'],
-    'gold':    ['#3a2208', '#8a5a12', '#d4af37', '#f0d26a', '#fff6c8'],
-    'wood':    ['#2a170c', '#5e3a1c', '#8b5a2b', '#b07a42', '#d6a86a'],
-    'darkwood':['#1a0e08', '#3a2212', '#5a3820', '#7a5030', '#9c6c44'],
-    'blue':    ['#0e1530', '#22356e', '#3a5fa8', '#6a8fd0', '#bcd0f2'],
-    'green':   ['#0f1f12', '#22402a', '#355e3b', '#5a8a5a', '#9cc48c'],
-    'red':     ['#2a0a0e', '#6b1520', '#a8283a', '#d4505a', '#f2a0a0'],
-    'parch':   ['#3a2a14', '#9c8458', '#d9c79a', '#efe2bc', '#fff8e4'],
-    'bone':    ['#2a2418', '#7a6e58', '#bfb394', '#e2d8bc', '#fbf6e6'],
-    'stone':   ['#1e1c1c', '#4a4644', '#77716a', '#a39c92', '#cfc9bd'],
-    'fire':    ['#3a0e04', '#a8320c', '#e8701c', '#f8b838', '#fff2a0'],
-    'necro':   ['#0a2014', '#1e6a3a', '#3cb062', '#8ae89a', '#e4ffe4'],
-    'violet':  ['#160c24', '#3a2260', '#6b4a8c', '#9a78c0', '#dccaf2'],
-    'skin':    ['#3a1e12', '#8a5232', '#c88a5e', '#e8b48a', '#fde2c4'],
-    'ghoul':   ['#1a2018', '#46553e', '#7a8a62', '#a8b48a', '#d8dcc0'],
-    'cloth':   ['#0c0c12', '#22222e', '#3a3a4a', '#585868', '#8a8a9c'],
-    'holy':    ['#4a3a10', '#c09a30', '#f4d468', '#fff0b0', '#ffffff'],
-    'horse':   ['#1e120a', '#4a2c18', '#6e4426', '#946038', '#b8845a'],
+    'steel':   ['#201f2e', '#3b4560', '#717f92', '#aabdc4', '#f0f2e4'],
+    'iron':    ['#110c0e', '#292a36', '#3b4560', '#76716b', '#9da7ac'],
+    'gold':    ['#300e0e', '#8a2302', '#d4af37', '#f3d469', '#fff9e8'],
+    'wood':    ['#300e0e', '#5e1b13', '#8b5a2b', '#b07e42', '#d6b37a'],
+    'darkwood':['#110c0e', '#300e0e', '#5a3820', '#78512e', '#b07e42'],
+    'blue':    ['#131435', '#1b2e64', '#3a5fa8', '#6aacd0', '#c4ecf2'],
+    'green':   ['#142312', '#15472e', '#37583a', '#608a5a', '#a9c494'],
+    'red':     ['#300e0e', '#6b092e', '#a8283a', '#d45250', '#f2b7ac'],
+    'parch':   ['#300e0e', '#9c634d', '#d9c79a', '#e2d8bc', '#fff9e8'],
+    'bone':    ['#300e0e', '#7a5c51', '#bdb393', '#e2d8bc', '#fff9e8'],
+    'stone':   ['#201f2e', '#4a4244', '#76716b', '#a39c92', '#d9c79a'],
+    'fire':    ['#300e0e', '#a8320c', '#e8701c', '#f8b838', '#fbedb0'],
+    'necro':   ['#142312', '#1e6a3a', '#3cb062', '#8ae89a', '#f0f2e4'],
+    'violet':  ['#131435', '#321960', '#6b4a8c', '#ab78c0', '#eed0f2'],
+    'skin':    ['#300e0e', '#8a2925', '#c88a5e', '#e8b88a', '#f0f2e4'],
+    'ghoul':   ['#142312', '#37583a', '#7a8a62', '#bdb393', '#e2d8bc'],
+    'cloth':   ['#110c0e', '#201f2e', '#3a3a4a', '#5d5868', '#a39c92'],
+    'holy':    ['#5a3820', '#c09a30', '#f3d469', '#fbedb0', '#fff9e8'],
+    'horse':   ['#110c0e', '#5e1b13', '#78512e', '#9c634d', '#c88a5e'],
 }
 RAMPS = {k: [hx(c) for c in v] for k, v in RAMPS.items()}
-
-def _hue_shift(ramp, name):
-    """Pixel-art colour ramps: shadows lean cool (toward blue-violet), lights lean warm (toward yellow).
-    Emissive ramps (fire, holy, necro glow) keep their own hues."""
-    import colorsys
-    if name in ('fire', 'holy', 'necro'): return ramp
-    out = []
-    for i, c in enumerate(ramp):
-        h, sat, v = colorsys.rgb_to_hsv(*[x / 255 for x in c])
-        def toward(h, target, amt):
-            d = ((target - h + 0.5) % 1.0) - 0.5
-            return (h + d * amt) % 1.0
-        if i == 0: h, sat = toward(h, 0.70, 0.30), min(1, sat * 1.15 + 0.05)
-        if i == 1: h, sat = toward(h, 0.70, 0.15), min(1, sat * 1.10 + 0.03)
-        if i == 3: h = toward(h, 0.14, 0.10)
-        if i == 4: h, sat = toward(h, 0.14, 0.18), sat * 0.85
-        out.append(tuple(int(round(x * 255)) for x in colorsys.hsv_to_rgb(h, sat, v)))
-    return out
-RAMPS = {k: _hue_shift(v, k) for k, v in RAMPS.items()}
-# Background ramps (dark to light), one per race. Neutral uses the UI's hunter green.
+# Background ramps (dark to light), one per race. Neutral uses the UI's hunter green. Human keeps navy at its darkest
+# step and the Dwarves a dark leather brown (Sarah's picks 3 B and 4 B).
 BACKS = {
-    'Human':   ['#070b1c', '#0f1a3c', '#1c2f62', '#2c4888'],
-    'Blightborne':  ['#0a0614', '#1a1030', '#2c1c4c', '#42306a'],
-    'Neutral': ['#060e08', '#0f2014', '#1c3a22', '#2e5434'],
-    # v0.24 (Trade Route icons): the other race colours from src/pixelart.js RACE_COLOURS, dark to light.
-    'Elf':     ['#04100c', '#0a2a1c', '#14482e', '#226a42'],
-    'Dwarf':   ['#140a04', '#2c1808', '#4a2c12', '#6e4420'],
-    'Orcs & Goblins': ['#0c0e04', '#1c220a', '#323c14', '#4c5a20'],
-    # Batch 7 (Dec 7 2026): the Blightborne Bandits' Heraldry (The Bandit Kings until v0.100), near-black like their chip colour #1c181c (doc 5c Q-246 A).
-    'Bandit':  ['#040404', '#0e0c0e', '#1c181c', '#2c262c'],
-    # v0.96 (from Jacob, Dec 8 and 9 2026, Tabby Cat Q-296): a soft dim blue behind grey fur, where the Neutral green went muddy. Built only
-    # from colours already in the palette (Human back 0 and 1, steel 0 and 1), so the palette check still passes. A non-race back is a
+    'Human':   ['#131435', '#131435', '#1b2e64', '#2c4888'],
+    'Blightborne':  ['#110c0e', '#131435', '#2c1c4c', '#42306a'],
+    'Neutral': ['#110c0e', '#142312', '#1c3a22', '#37583a'],
+    'Elf':     ['#110c0e', '#142312', '#15472e', '#1e6a3a'],
+    'Dwarf':   ['#110c0e', '#2c1a0c', '#4a2d12', '#78512e'],
+    'Orcs & Goblins': ['#110c0e', '#142312', '#323c14', '#4c5a20'],
+    # The Blightborne Bandits' Heraldry, near-black like their chip (doc 5c Q-246 A).
+    'Bandit':  ['#110c0e', '#110c0e', '#201f2e', '#292a36'],
+    # The Tabby Cat's soft dim blue behind grey fur, where the Neutral green went muddy (Q-296). A non-race back is a
     # house-rule exception: Jacob picked it; Sarah signs off on the look.
-    'Slate':   ['#070b1c', '#0f1a3c', '#1d2230', '#414c60'],
+    'Slate':   ['#131435', '#131435', '#201f2e', '#3b4560'],
 }
 BACKS = {k: [hx(c) for c in v] for k, v in BACKS.items()}
 
 def palette():
-    cols = {OUTLINE}
-    for r in RAMPS.values(): cols.update(r)
-    for r in BACKS.values(): cols.update(r)
-    return cols
+    return set(SARAH)
+
+_off = sorted({c for r in list(RAMPS.values()) + list(BACKS.values()) + [[OUTLINE]] for c in r} - set(SARAH))
+assert not _off, 'pixelkit ramps name colours missing from merchant-palette.hex: ' + ', '.join('#%02x%02x%02x' % c for c in _off)
 
 BG_RADIUS = 0.75  # background glow radius as a share of the canvas (Sarah picked the wider of two previews, Dec 6 2026)
 

@@ -244,7 +244,7 @@ def human_kingdoms():
 def blightborne_bandits():
     sc = Scene('blightborne-bandits', 1210); img = sc.img; put = sc.put
     MOON = (292, 58); HOR = 112
-    SKY = [K['Undead'][0], K['Undead'][1], R['violet'][0], R['violet'][1], R['necro'][0], R['necro'][1]]
+    SKY = [K['Blightborne'][0], K['Blightborne'][1], R['violet'][0], R['violet'][1], R['necro'][0], R['necro'][1]]
     d_m = np.sqrt((XX - MOON[0]) ** 2 + (YY - MOON[1]) ** 2)
     v = np.clip((YY / HOR) ** 2.2 * 0.75 + np.clip(1 - d_m / 70, 0, 1) ** 2 * 0.45, 0, 1)
     sc.ramp_fill(ALL, v, SKY, 0.9)
@@ -280,7 +280,7 @@ def blightborne_bandits():
     # the dead lake: flat black water from the ridge foot to the near shore, the moon laid along it
     lake_top = HOR + 2; shore = sc.skyline(150, [(4, 0.03), (2, 0.09)], 33)
     lake = (YY >= lake_top) & (YY < shore[None, :])
-    sc.ramp_fill(lake, np.clip((YY - lake_top) / 40, 0, 1) * 0.5, [R['blue'][0], K['Undead'][1], R['necro'][0]], 0.7)
+    sc.ramp_fill(lake, np.clip((YY - lake_top) / 40, 0, 1) * 0.5, [R['blue'][0], K['Blightborne'][1], R['necro'][0]], 0.7)
     refl = lake & (np.abs(XX - MOON[0]) < 15 - (YY - lake_top) // 4) & (YY % 2 == 0) & (BAY > 0.45) & ((XX // 3 + YY) % 2 == 0)
     put(refl, R['violet'][1]); put(refl & (BAY > 0.8), R['bone'][1])
     put(lake & (YY == lake_top), R['violet'][1])
@@ -292,8 +292,8 @@ def blightborne_bandits():
         put(((XX - wx) ** 2 + (YY - wy) ** 2 <= 4) & ((XX + YY) % 2 == 0), R['necro'][2]); img[wy, wx] = R['necro'][4]
         put(((XX - wx) ** 2 + (YY - wy) ** 2 <= 12) & ((XX + YY) % 2 == 1) & ~((XX - wx) ** 2 + (YY - wy) ** 2 <= 4), R['necro'][1])
     # near shore: black peat and grey marsh grass
-    body = sc.ridge(shore, [K['Undead'][1], R['violet'][1]])
-    sc.ramp_fill(body, np.clip((YY - shore[None, :]) / 50, 0, 1) * 0.6, [K['Undead'][1], R['cloth'][1], K['Undead'][0], R['cloth'][0]], 0.7)
+    body = sc.ridge(shore, [K['Blightborne'][1], R['violet'][1]])
+    sc.ramp_fill(body, np.clip((YY - shore[None, :]) / 50, 0, 1) * 0.6, [K['Blightborne'][1], R['cloth'][1], K['Blightborne'][0], R['cloth'][0]], 0.7)
     put(body & (BAY > 0.88) & ((XX * 7 + YY * 5) % 11 == 0) & (YY > shore[None, :] + 2), R['stone'][1])
     # the causeway: bone-pale stones from the bottom up to the water's edge and on across to the barrow door
     cw = np.zeros((H, W), bool)

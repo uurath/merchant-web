@@ -190,10 +190,10 @@
   V.schoolOf = (id, subtype) => V.SCHOOL_BY_ID[id] || V.SCHOOL_BY_SUBTYPE[subtype] || 'Arcane';
   // v0.44 combat text colours (v0.32, Q-174). One colour per damage kind, used by the floating numbers, the fight log and the
   // damage meter; style21.css carries the same values (a test keeps them in step). Crits keep their colour and add a red edge.
-  V.SCHOOL_COLOURS = { Fire: ['#ff7a3d', 'orange'], Frost: ['#7fd3ff', 'ice blue'], Umbral: ['#b48cff', 'violet'], Light: ['#ffe88a', 'pale gold'],
-    'Light Flame': ['#ffb347', 'flame gold'], // v0.114 (Q-299 4 A): the Order of the Gilded Flame's art, Fire and Light as one
-    Nature: ['#8ee07a', 'leaf green'], Arcane: ['#e58cff', 'pink'], Physical: ['#f1e6c8', 'parchment'], True: ['#ffffff', 'white'], Heal: ['#9be39b', 'mint green'] };
-  V.CRIT_COLOUR = ['#d9302a', 'red edge'];
+  V.SCHOOL_COLOURS = { Fire: ['#e8701c', 'orange'], Frost: ['#c4ecf2', 'ice blue'], Umbral: ['#ab78c0', 'violet'], Light: ['#f3d469', 'pale gold'],
+    'Light Flame': ['#f8b838', 'flame gold'], // v0.114 (Q-299 4 A): the Order of the Gilded Flame's art, Fire and Light as one
+    Nature: ['#a9c494', 'leaf green'], Arcane: ['#eed0f2', 'pale lilac'], Physical: ['#fff9e8', 'parchment'], True: ['#f0f2e4', 'white'], Heal: ['#8ae89a', 'mint green'] };
+  V.CRIT_COLOUR = ['#d45250', 'red edge'];
   V.UPKEEP_FREE_TYPES = ['Civilian', 'Token'];
 
   // Active abilities (Focus). Leaders use their workbook Focus Bar; units their Focus column.

@@ -1,5 +1,5 @@
 """Merchant UI icons, 16x16 pixel art in the house palette (from Jacob, Dec 2 2026: Tier 3, replace the emoji).
-Run: python3 tools/art-src/ui_icons.py [--sheet FILE]
+Run: python3 tools/art-src/ui_icons.py [--sheet FILE | --check]
 Writes art/ui/<name>.png and src/v21/ui-icons.js (data URIs, so the single-file build needs no extra files); --sheet FILE also
 writes the 8x review sheet there. docs/ui-icons-sheet.png is redrawn on main after each merge (the Latest build workflow runs
 --sheet-only docs/ui-icons-sheet.png, which writes nothing else), so a PR never commits it (Dec 13 2026). Every icon is drawn pixel by pixel below; '.' is transparent.
@@ -757,13 +757,23 @@ if __name__ == '__main__':
     S, G, cols = 8, 8, 7
     rows_n = (len(names) + cols - 1) // cols
     sheet = Image.new('RGBA', (cols * (16 * S + G) + G, rows_n * (16 * S + G) + G), (43, 26, 14, 255))
+    import hand  # Sarah's hand-finished pictures (tools/art-src/hand/ui/<name>.png) win over the drawing below for their name
+    check_only, stale = '--check' in args, []
     for k, n in enumerate(names):
-        im = rgba(ICONS[n])
+        im = hand.load('ui', n) or rgba(ICONS[n])
         assert all(px[:3] in pal for px in list(im.getdata()) if px[3]), n
+        if check_only:
+            f = os.path.join(out, n + '.png')
+            if not os.path.exists(f) or Image.open(f).convert('RGBA').tobytes() != im.tobytes(): stale.append(n)
+            continue
         if not sheet_only: im.save(os.path.join(out, n + '.png'), optimize=True)
         b = io.BytesIO(); im.save(b, 'PNG', optimize=True)
         uris[n] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
         sheet.alpha_composite(im.resize((16 * S, 16 * S), Image.NEAREST), (G + (k % cols) * (16 * S + G), G + (k // cols) * (16 * S + G)))
+    if check_only:
+        for n in stale: print('FAIL art/ui/%s.png does not match ui_icons.py (or its hand-finished picture)' % n)
+        print('%d UI icons checked%s' % (len(names), ', art/ui matches ui_icons.py' if not stale else ''))
+        sys.exit(1 if stale else 0)
     if sheet_to:  # same pixels as the file already there: leave it, so a different Pillow never makes a change git would see
         old = Image.open(sheet_to).convert('RGBA') if os.path.exists(sheet_to) else None
         same = old is not None and old.size == sheet.size and old.tobytes() == sheet.tobytes()

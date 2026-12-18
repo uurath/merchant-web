@@ -40,7 +40,7 @@
     // it the night sky colour fills the rest.
     const DUSK = { id: 'home-dusk', w: 448, h: 200 };
     // v0.104: the campaign panoramas (tools/art-src/scenes.py) share the backdrop's size; sky is each picture's top row colour.
-    const SCENES = { 'home-dusk': '#0a0614', 'human-kingdoms': '#060a30', 'blightborne-bandits': '#0a0614' };
+    const SCENES = { 'home-dusk': '#131435', 'human-kingdoms': '#131435', 'blightborne-bandits': '#110c0e' };
     // The scene's box: n device px a picture px, its width, height and left edge in CSS px. The menu's passers-by (ui-ambience.js) share it.
     function duskGeom() {
       const dpr = window.devicePixelRatio || 1, vw = window.innerWidth;
@@ -355,7 +355,7 @@
         <p class="tiny">The numbers and keywords the game plays by. Design notes (where each number came from and the open questions) are folded at the bottom.</p>
         <h3>Numbers</h3>${V.NUMBERS.map(([k, v, l]) => `<p><b>${esc(val(v))}</b> ${esc(l)}</p>`).join('')}
         ${(V.keywordsByGroup ? V.keywordsByGroup() : [['Keywords', '', V.KEYWORDS || []]]).map(([g, about, list]) => `<h3>${esc(g)}</h3>${about ? `<p class="tiny">${esc(about)}</p>` : ''}${list.map(([k, t]) => `<p><b>${esc(k)}</b> ${esc(t)}</p>`).join('')}`).join('')}
-        <h3>Combat text colours</h3><p class="swatches">${Object.entries(V.SCHOOL_COLOURS || {}).map(([k, [hex, word]]) => `<span class="swatch" style="--sw:${hex}"><i></i>${esc(k)} <small>${esc(word)}</small></span>`).join('')}<span class="swatch crit" style="--sw:${(V.CRIT_COLOUR || [])[0] || '#d9302a'}"><i></i>Critical Strike <small>larger, red edge</small></span></p>
+        <h3>Combat text colours</h3><p class="swatches">${Object.entries(V.SCHOOL_COLOURS || {}).map(([k, [hex, word]]) => `<span class="swatch" style="--sw:${hex}"><i></i>${esc(k)} <small>${esc(word)}</small></span>`).join('')}<span class="swatch crit" style="--sw:${(V.CRIT_COLOUR || [])[0] || '#d45250'}"><i></i>Critical Strike <small>larger, red edge</small></span></p>
         <details class="tiny"><summary>Design notes: sources and open items</summary>
         <h3>Where each number came from</h3>${V.NUMBERS.map(([k, v, l, src]) => `<p><b>${esc(val(v))}</b> ${esc(l)}<br><small>${esc(src)}</small></p>`).join('')}
         <h3>Where each keyword came from</h3>${(V.KEYWORDS || []).map(([k, t, src]) => `<p><b>${esc(k)}</b> <small>${esc(V.keywordGroupOf ? V.keywordGroupOf(k) : '')}</small><br><small>${esc(src)}</small></p>`).join('')}

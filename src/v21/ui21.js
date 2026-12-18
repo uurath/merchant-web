@@ -44,8 +44,8 @@
   // The Heraldry frame and the pixel nine-slice frames (tools/art-src/ui_frames.py) reach the style sheet as --fr-<name>. Each piece is a class on <html>
   // (fr-<piece>) that style21.css keys its border-image on; a piece in FRAMES_VETOED keeps its CSS look. ?frames=0 shows the old look, ?frames=1 every
   // piece, ?frames=cards,deck only those; remembered on this device until the next ?frames=.
-  const FRAME_PIECES = ['buttons', 'buttons-alt', 'icon-buttons', 'boxes', 'ledger', 'hud', 'toast', 'cards', 'deck', 'panels'];
-  const FRAMES_VETOED = []; // vetoed pieces by name, e.g. 'cards'
+  const FRAME_PIECES = ['buttons', 'buttons-alt', 'icon-buttons', 'boxes', 'ledger', 'hud', 'toast', 'cards', 'deck', 'panels', 'menu'];
+  const FRAMES_VETOED = ['menu']; // vetoed pieces by name; the main menu rows keep their CSS look until their hand-finished art lands (?frames=1 previews the drafts)
   if (typeof document !== 'undefined') {
     Object.entries(M.UI_FRAMES || {}).forEach(([k, v]) => document.documentElement.style.setProperty('--fr-' + k, `url("${v}")`));
     let pick = null;
@@ -135,7 +135,7 @@
     if (all.length < 2) return all[0];
     const sh = BAND_SHARES[all.length] || all.map(() => 100 / all.length);
     let at = 0;
-    return 'linear-gradient(135deg, ' + all.map((c, i) => { const a = at; at = i === all.length - 1 ? 100 : a + sh[i]; return i >= rc.length ? `#e6d3a8 ${a}% calc(${a}% + 2px), ${c} calc(${a}% + 2px) ${at}%` : `${c} ${a}% ${at}%`; }).join(', ') + ')';
+    return 'linear-gradient(135deg, ' + all.map((c, i) => { const a = at; at = i === all.length - 1 ? 100 : a + sh[i]; return i >= rc.length ? `#e2d8bc ${a}% calc(${a}% + 2px), ${c} calc(${a}% + 2px) ${at}%` : `${c} ${a}% ${at}%`; }).join(', ') + ')';
   };
   // a road's Biomes as 32 px art with their names
   const biomeStrip = names => `<div class="bio21">${(names || []).map(nm => { const B = Object.values(app.db.biomes || {}).find(b => b.name === nm || b.id === nm);
@@ -145,7 +145,7 @@
   const leaderName = p => (app.db.leaders[app.s.players[p].leader] || {}).name || 'Player ' + (p + 1);
   const shortName = p => (app.db.leaders[app.s.players[p].leader] || {}).short || leaderName(p).replace(/^Bandit King /, ''); // Q-282 A: the workbook's Short name
   // v0.69: your Chips wear your colour and enemies are ALWAYS red; your TCS gauge follows it.
-  const SIDE_COLOURS = { Human: '#5a9bf5', Elf: '#4fc46a', Dwarf: '#f0b429', 'Orcs & Goblins': '#a3cf3e', Blightborne: '#b08cff', Neutral: '#d9c08f' };
+  const SIDE_COLOURS = { Human: '#6aacd0', Elf: '#3cb062', Dwarf: '#f8b838', 'Orcs & Goblins': '#8ae89a', Blightborne: '#ab78c0', Neutral: '#d9c79a' };
   // v0.77 (Q-246 A): your Chips take your Faction's colour (a Dwarf card in a Human Kingdoms deck shows Human Kingdoms blue); a Leader
   // with no Faction falls back to the race colour. The Blightborne Bandits' black gets a parchment trim (darkme21) so it still reads
   // on the dark board.

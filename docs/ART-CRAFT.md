@@ -114,10 +114,12 @@ read first; a scene's one light (a dawn sun, a low moon) is its accent.
 
 ## Ramps and the palette
 
-A ramp shifts hue as it changes value, about 20 degrees a step (as `_hue_shift` does): shadows lean cool, lights lean
-warm. Saturation peaks in the middle tones and falls toward both ends, the steps shrink toward white, and no ramp touches
-pure black or pure white (the warm black outline is #120a0c). Sarah's 64-colour palette (not built) replaces the
-120-colour one by re-rendering a dozen icons of each kind and reading them at 32 px before the swap, not after.
+A ramp shifts hue as it changes value, about 20 degrees a step: shadows lean cool, lights lean warm. Saturation peaks
+in the middle tones and falls toward both ends, the steps shrink toward white, and no ramp touches pure black or pure
+white (the warm black outline is #110c0e). Since Dec 18 2026 the colours are Sarah's palette
+(tools/art-src/merchant-palette.hex, 67 colours): each ramp step is the colour of hers nearest the old hue-shifted step,
+so the shift lives in the hexes. A palette change is tried the same way it was adopted: map every ramp onto the new
+colours, read before and after sheets of each kind at 32 px, and only then re-render.
 
 ## Moving art
 
