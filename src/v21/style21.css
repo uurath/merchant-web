@@ -2775,18 +2775,19 @@ p.biome.art21 small.bfx, .legs21 small.bfx { display: block; margin-top: 2px; co
 /* v0.158 (Q-345): a dressed Field of Play (yours, and a rival's across the board) wears its skin: the cloth tile repeated both ways, the top hem
    along the strip's top edge and the bottom hem along its foot (src/v21/fop-skins.js, the fsk-<key> classes ui21.js writes). One sprite pixel
    is --dz CSS px at whole device pixels: two on a phone, one on desktop. The skin replaces the strip's panel frame and its rule, the box keeps
-   its size so the board does not move, and a rival's cloth keeps a red foot so the side still reads. */
+   its size so the board does not move, and a rival's cloth keeps a red foot so the side still reads. The cloth and the hems are centred on the
+   strip: a whole row of the pattern sits on its middle line, and whatever a strip's height or width leaves over is cut evenly at both edges. */
 html .g21 .fop.dress21, html .g21 .rchips.dress21 { --dz: var(--dzp, 2px); border-image: none; border-color: transparent; image-rendering: pixelated;
-  background: var(--fk-t) left top / calc(var(--fk-tw) * var(--dz)) calc(var(--fk-th) * var(--dz)) repeat-x border-box,
-    var(--fk-b) left bottom / calc(var(--fk-bw) * var(--dz)) calc(var(--fk-bh) * var(--dz)) repeat-x border-box,
-    var(--fk-c) left top / calc(var(--fk-cw) * var(--dz)) calc(var(--fk-ch) * var(--dz)) repeat border-box; }
+  background: var(--fk-t) center top / calc(var(--fk-tw) * var(--dz)) calc(var(--fk-th) * var(--dz)) repeat-x border-box,
+    var(--fk-b) center bottom / calc(var(--fk-bw) * var(--dz)) calc(var(--fk-bh) * var(--dz)) repeat-x border-box,
+    var(--fk-c) center / calc(var(--fk-cw) * var(--dz)) calc(var(--fk-ch) * var(--dz)) repeat border-box; }
 @media (min-width: 900px) { html .g21 .fop.dress21, html .g21 .rchips.dress21 { --dz: var(--dzd, 1px); } }
 html .g21 .rival21 .rchips.dress21 { box-shadow: inset 0 -2px 0 var(--side-foe); }
 /* a tall phone's rival panel has room under its row, so the chips sit between the two hems (4 sprite pixels each, which still fits the row of seats in Versus) */
 @media (max-width: 899px) and (min-height: 781px) { html .g21 .rival21 .rchips.dress21 { padding-block: calc(4 * var(--dz)); } }
 /* the score card's line and the Collection name a skin with a dot of its cloth */
 html .skdot21.dress21 { --dz: 1px; display: inline-block; width: 14px; height: 14px; margin: 0 4px -2px 0; border: 1px solid var(--gold-dark); border-radius: 3px; image-rendering: pixelated;
-  background: var(--fk-c) left top / calc(var(--fk-cw) * var(--dz)) calc(var(--fk-ch) * var(--dz)) repeat; }
+  background: var(--fk-c) center / calc(var(--fk-cw) * var(--dz)) calc(var(--fk-ch) * var(--dz)) repeat; }
 .over21 .achline21 small.achsk21 { margin-top: 2px; }
 /* v0.158 (Q-345): the Collection's Skins tab, a charter like the Achievements tab: a line a skin, Use or In use on the right, its cloth as a strip
    under the line at the table's scale. A locked strip is dimmed, never greyed (Sarah's call), so its colours still show. */
@@ -2803,11 +2804,11 @@ html .skdot21.dress21 { --dz: 1px; display: inline-block; width: 14px; height: 1
   background: linear-gradient(var(--gold-light), var(--gold)); color: var(--ink); box-shadow: 0 2px 0 var(--gold-dark); cursor: pointer; }
 .skbtn21.inuse { background: var(--hunter); color: var(--parch); border-color: var(--hunter-dark); box-shadow: none; cursor: default; opacity: 1; }
 .skswatch21 { grid-area: sw; --dz: var(--dzp, 2px); display: block; height: calc(22 * var(--dz)); border-radius: 2px; image-rendering: pixelated; box-shadow: 0 0 0 1px #4a2d12, 0 3px 6px #110c0e55;
-  background: var(--fk-t) left top / calc(var(--fk-tw) * var(--dz)) calc(var(--fk-th) * var(--dz)) repeat-x, var(--fk-b) left bottom / calc(var(--fk-bw) * var(--dz)) calc(var(--fk-bh) * var(--dz)) repeat-x,
-    var(--fk-c) left top / calc(var(--fk-cw) * var(--dz)) calc(var(--fk-ch) * var(--dz)) repeat; }
+  background: var(--fk-t) center top / calc(var(--fk-tw) * var(--dz)) calc(var(--fk-th) * var(--dz)) repeat-x, var(--fk-b) center bottom / calc(var(--fk-bw) * var(--dz)) calc(var(--fk-bh) * var(--dz)) repeat-x,
+    var(--fk-c) center / calc(var(--fk-cw) * var(--dz)) calc(var(--fk-ch) * var(--dz)) repeat; }
 .skfac21 { display: grid; grid-template-columns: repeat(6, 1fr); background: none; }
 .skfac21 > i { --dz: var(--dzp, 2px); display: block; image-rendering: pixelated;
-  background: var(--fk-t) left top / calc(var(--fk-tw) * var(--dz)) calc(var(--fk-th) * var(--dz)) repeat-x, var(--fk-b) left bottom / calc(var(--fk-bw) * var(--dz)) calc(var(--fk-bh) * var(--dz)) repeat-x,
+  background: var(--fk-t) center top / calc(var(--fk-tw) * var(--dz)) calc(var(--fk-th) * var(--dz)) repeat-x, var(--fk-b) center bottom / calc(var(--fk-bw) * var(--dz)) calc(var(--fk-bh) * var(--dz)) repeat-x,
     var(--fk-c) center / calc(var(--fk-cw) * var(--dz)) calc(var(--fk-ch) * var(--dz)) repeat; }
 .skrow21:not(.got):not(:first-child) .skswatch21 { filter: brightness(.62); }
 .skrow21.use .skswatch21 { box-shadow: 0 0 0 2px var(--hunter), 0 0 0 4px var(--gold), 0 3px 6px #110c0e55; }
