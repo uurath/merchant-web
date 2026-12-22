@@ -65,7 +65,9 @@ tryBad('the version went down', 'src/v21/rules.js', t => t.replace("'0.100'", "'
 tryBad('the version is not a version', 'src/v21/rules.js', t => t.replace("'0.100'", "'0.1x'"), /not a version like/);
 tryBad('an old changelog entry is gone', 'docs/CHANGELOG.md', t => t.replace('Older text.\n', ''), /lost or changed an entry/);
 tryBad('the changelog lost its opening paragraph', 'docs/CHANGELOG.md', t => t.replace('The opening paragraph.', ''), /opening paragraph/);
-tryBad('a Version line was folded in', 'docs/CHANGELOG.md', t => t.replace('Second text.', 'Version: 0.100'), /"Version:" line/);
+tryBad('a Version line was folded in', 'docs/CHANGELOG.md', t => t.replace('\n\n## v0.100 The first change', '\n\nVersion: 0.100\n\n## v0.100 The first change'), /"Version:" line/);
+{ const keep = get('docs/CHANGELOG.md'); put('docs/CHANGELOG.md', keep.replace('Second text.', 'Second text.\n\nVersion: none is what a pull request with no bump writes.'));
+  check('folded: an entry that only talks about a Version line still passes', folded('0.100').code === 0, folded('0.100')); put('docs/CHANGELOG.md', keep); }
 tryBad('the art log lost old text', 'docs/ART-STYLE.md', t => t.replace('The guide.', ''), /ART-STYLE\.md lost or changed/);
 put('docs/changes/claude-left.md', 'Version: none\n\n## Left behind\n\nText.\n');
 check('folded: fails when a note is still there', folded('0.100').code === 1 && /claude-left\.md is still there/.test(folded('0.100').out));

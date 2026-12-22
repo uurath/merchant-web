@@ -131,7 +131,7 @@ const foldedCheck = want => {
     if (!logNow.endsWith(tail)) problems.push('docs/CHANGELOG.md lost or changed an entry that was already there');
     const added = logNow.slice(head.length, logNow.length - tail.length).trim();
     if (added && !/^## \S/.test(added)) problems.push('docs/CHANGELOG.md: the folded text does not start with a "## " heading');
-    if (/^Version:/im.test(added)) problems.push('docs/CHANGELOG.md: a note\'s "Version:" line was folded into the changelog');
+    if (/^Version:\s*\S+\s*\n+## /im.test(added)) problems.push('docs/CHANGELOG.md: a note\'s "Version:" line was folded into the changelog');
   }
   // The art log only grows at its end.
   const artWas = show(rel(ARTLOG));
