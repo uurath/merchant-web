@@ -1560,6 +1560,24 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   for (let i = 0; i < 3000 && r.phase !== 'over' && r.turn < 8; i++) { const p = F.actor(r), a = V.botMove(F, r, p, 'boss', rnd); acts.push(a); r = F.apply(r, a); }
   const rec = V.gameRecord(r, acts, { level: 'ffa', mode: 'ffa' }), back = V.replayRecord(V.recordEngine(db, rec), rec);
   check('v0.52: a free-for-all record replays to the same state', rec.mode === 'ffa' && rec.leaders.length === 5 && JSON.stringify(back) === JSON.stringify(r));
+  // v0.161 (Q-347 item 5 B): two saved games, one for the campaign and one for Versus, each under its own key, and the key that names the one on the table.
+  {
+    const box = o => ({ m: Object.assign({}, o), getItem(k) { return k in this.m ? this.m[k] : null; }, setItem(k, v) { this.m[k] = String(v); }, removeItem(k) { delete this.m[k]; } });
+    const K = V.SAVE_KEYS || {}, T = V.SAVE_TABLE_KEY, vs = JSON.stringify(rec), ch = JSON.stringify(V.gameRecord(e.newGame({ seed: 7 }), [], { level: 'hk-0' }));
+    check('v0.161 (Q-347 item 5 B): a saved game has a slot by its mode: a Versus record the Versus slot, a chapter or Level 1 record the campaign slot, under two keys',
+      verAtLeast('0.161') && !!V.saveSlotOf && V.saveSlotOf(JSON.parse(vs)) === 'versus' && V.saveSlotOf(JSON.parse(ch)) === 'campaign' && V.saveSlotOf({ level: 'level-1', actions: [] }) === 'campaign' && K.campaign === 'merchant-save' && K.versus && K.versus !== K.campaign && V.SAVE_SLOTS.join() === 'campaign,versus');
+    const oldV = box({ 'merchant-save': vs }), movedV = !!V.migrateSaves && V.migrateSaves(oldV);
+    check('v0.161 (Q-347 item 5 B): an old single save of a Versus game moves to the Versus slot on the first load, whole, and is the game on the table; a second load moves nothing',
+      movedV === true && oldV.getItem(K.versus) === vs && oldV.getItem(K.campaign) === null && V.saveOnTable(oldV) === 'versus' && JSON.stringify(V.readSave(oldV, 'versus')) === vs && V.readSave(oldV, 'campaign') === null && V.migrateSaves(oldV) === false, movedV + ' ' + Object.keys(oldV.m));
+    const oldC = box({ 'merchant-save': ch }), movedC = !!V.migrateSaves && V.migrateSaves(oldC);
+    check('v0.161 (Q-347 item 5 B): an old single save of a chapter stays where it is, in the campaign slot, and is the game on the table',
+      movedC === false && oldC.getItem(K.campaign) === ch && oldC.getItem(K.versus) === null && V.saveOnTable(oldC) === 'campaign' && JSON.stringify(V.readSave(oldC, 'campaign')) === ch);
+    const both = box({ [K.campaign]: ch, [K.versus]: vs, [T]: 'versus' }), kept = box({ [K.campaign]: ch, [K.versus]: vs, [T]: '' }), stale = box({ [K.versus]: vs, [T]: 'campaign' });
+    check('v0.161 (Q-347 item 5 B): with both saved, the load puts back the game the table key names, and neither when it names none; a key that names an empty slot puts back nothing; an old Versus save never replaces a newer one',
+      !!V.saveOnTable && V.saveOnTable(both) === 'versus' && V.saveOnTable(box(Object.assign({}, both.m, { [T]: 'campaign' }))) === 'campaign' && V.saveOnTable(kept) === null && V.saveOnTable(stale) === null
+      && V.readSave(kept, 'campaign') !== null && V.readSave(kept, 'versus') !== null && V.readSave(box({ [K.versus]: ch }), 'versus') === null && V.readSave(box({ [K.campaign]: 'null' }), 'campaign') === null && V.readSave(box({ [K.campaign]: '{broken' }), 'campaign') === null
+      && (() => { const newer = JSON.stringify(Object.assign(JSON.parse(vs), { seed: 99 })), two = box({ [K.campaign]: vs, [K.versus]: newer }); return V.migrateSaves(two) === false && two.getItem(K.versus) === newer; })());
+  }
 }
 // ---------- v0.50: the Blightborne buff and One per deck (from Jacob's Q-181 and Q-182 answers, Dec 4 2026) ----------
 {
@@ -2679,7 +2697,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   check('v0.127: ?unlock in the address or the console\'s unlock opens every campaign for the visit, saving nothing',
     /app\.unlockAll = params\.has\('unlock'\)/.test(ui) && /const opened = C => shown\(C\) && \(!!app\.unlockAll \|\| V\.campaignUnlocked/.test(menus) && /unlockAll\(\) \{ app\.unlockAll = true; render\(\); \}/.test(ui) && /name: 'unlock'/.test(src('console.js')));
   check('v0.127: Start on a campaign with a run under way, or a game of it on the table, asks first (Start over or Keep my run); Start over clears the run, that game\'s autosave, and opens the first chapter\'s briefing',
-    /if \(!sure && \(V\.campaignRun\(app\.camp, C\)\.started \|\| onTable\)\) \{ app\.freshAsk = cid;/.test(ui) && /app\.camp = V\.campaignFresh\(app\.camp, cid\);/.test(ui) && /if \(onTable\) \{ app\.s = null; try \{ localStorage\.removeItem\(SAVE_KEY\);/.test(ui)
+    /if \(!sure && \(V\.campaignRun\(app\.camp, C\)\.started \|\| onTable\)\) \{ app\.freshAsk = cid;/.test(ui) && /app\.camp = V\.campaignFresh\(app\.camp, cid\);/.test(ui) && /if \(onTable\) dropSaved\('campaign'\);/.test(ui)
     && /location\.hash = '#campaigns\/' \+ cid \+ '\/' \+ C\.chapters\[0\]\.id;/.test(ui) && /data-a="freshgo"/.test(menus) && /data-a="freshno">Keep my run</.test(menus) && /Your achievements stay/.test(menus));
   check('v0.127: a locked campaign shows Locked, says what unlocks it, keeps its chapters locked and offers no Set out; the last chapter won names what it unlocked',
     /bandOf = C => C\.status !== 'live' \? 'Coming soon' : opened\(C\) \? '' : 'Locked'/.test(menus) && /ch\.level && opened\(C\) \? `<div class="chplay21">/.test(menus) && /Unlocks when you earn/.test(menus)

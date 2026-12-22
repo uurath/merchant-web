@@ -139,11 +139,26 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     await page.click('[data-a=sceneok]');
     await page.waitForSelector('.encounter21');
     await page.click('.encounter21 [data-a=sceneok]');
-    let shotTable = false, shotGhost = false, shotStand = false, shotScout = false, shotResult = false, shotOut = false, shotThink = false, lastTurn = 0;
+    let shotTable = false, shotGhost = false, shotStand = false, shotScout = false, shotResult = false, shotOut = false, shotThink = false, shotHold = false, shotFight = false, lastTurn = 0;
     for (let step = 0; step < 600; step++) {
       const st = await S();
       if (st.turn > turns || st.phase === 'over' || st.out) break;
       if (st.busy && !st.replay) { await page.waitForTimeout(100); continue; }
+      // v0.161 (Q-347 item 2 A): a card open over the board holds a running fight: its clock stands still and no sound plays under the card, and the
+      // fight goes on from there when the card closes. (A fight that ended before the card opened is tried again on the next one.)
+      if (st.replay && !shotFight) { shotFight = true;
+        await page.evaluate(() => { const snd = Merchant.sound; window.__heldSounds = 0; if (snd && snd.play && !snd.__counted) { const f = snd.play; snd.play = function () { window.__heldSounds++; return f.apply(this, arguments); }; snd.__counted = true; } });
+        await page.click('[data-a=options]'); await page.waitForSelector('.ov21 .paused21');
+        const f0 = await page.evaluate(() => { window.__heldSounds = 0; const R = Merchant._app21.replay; return R ? R.t : null; });
+        await page.waitForTimeout(700);
+        const f1 = await page.evaluate(() => { const R = Merchant._app21.replay; return [R ? R.t : null, window.__heldSounds]; });
+        await page.click('[data-a=closeopts]'); await page.waitForTimeout(400);
+        const f2 = await page.evaluate(() => { const R = Merchant._app21.replay; return R ? R.t : 'ended'; });
+        if (f0 === null) shotFight = false;
+        else if (f1[0] !== f0 || f1[1] > 0) problems.push(`${name}: the Paused card does not hold a running fight (its clock went from ${f0.toFixed(2)} to ${f1[0] === null ? 'the end' : f1[0].toFixed(2)} s under the card, ${f1[1]} sounds played)`);
+        else if (f2 !== 'ended' && !(f2 > f0)) problems.push(`${name}: the fight did not go on after the Paused card closed (clock ${f0.toFixed(2)} then ${f2.toFixed(2)})`);
+        continue;
+      }
       if (st.replay) { await page.click('[data-a=skip]'); await page.waitForFunction(() => !Merchant._app21.replay, null, { timeout: 5000 }).catch(() => problems.push(name + ': replay did not end after Skip')); continue; }
       if (await page.$('[data-a=sceneok]')) { await page.click('[data-a=sceneok]').catch(() => {}); continue; }
       if (await page.$('[data-a=turnok]')) { await page.click('[data-a=turnok]'); continue; }
@@ -174,6 +189,32 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
             if (!rh || !rh.includes(who)) problems.push(name + ': tapping a seat did not scout it ' + JSON.stringify({ who, rh }));
             else { await shot('scout'); await page.click('.rival21 [data-a=scout][aria-label="Stop scouting"]'); await page.waitForTimeout(150); if (await page.$('.rival21.scouting')) problems.push(name + ': Stop scouting did not return to this turn\'s rival'); } } }
         if (st.turn >= 4 && !shotStand) { shotStand = true; await page.click('.table21 .tseat.me'); await page.waitForSelector('.standings21'); await shot('standings'); await page.keyboard.press('Escape'); const z = await page.$('.pop21'); if (z) await page.click('.pop21 [data-a=closepop], .pop21 .close, .popbg').catch(() => page.mouse.click(5, 5)); }
+        // v0.161 (Q-347 item 2 A): every card over the board, and the main menu, hold the Planning timer. The turn's timer is cut to 1.2 s, each one
+        // stays open past it, and closing it finds the time left where it was: no Ready fired under it or after it, and no second was added.
+        if (st.turn >= 3 && !shotHold && await page.evaluate(() => !!Merchant._app21.deadline && !Merchant._app21.paused)) { shotHold = true;
+          const left = () => page.evaluate(() => { const a = Merchant._app21; return !a.deadline ? null : Math.round(typeof a.heldMs === 'number' ? a.heldMs : a.deadline - Date.now()); });
+          const menuCard = async () => { await page.click('[data-a=options]'); await page.waitForSelector('.ov21 .paused21'); };
+          const HOLDS = [
+            ['Paused', menuCard, () => page.click('[data-a=closeopts]')],
+            ['Settings', async () => { await menuCard(); await page.click('.ov21 [data-a=settings]'); await page.waitForSelector('.ov21 .settings21'); }, () => page.keyboard.press('Escape')],
+            ['How Versus works', async () => { await menuCard(); await page.click('.ov21 [data-a=guideopen]'); await page.waitForFunction(() => Merchant._app21.overlayOpen === 'guide'); }, async () => { for (let k = 0; k < 3 && await page.evaluate(() => !!Merchant._app21.overlayOpen); k++) await page.keyboard.press('Escape'); }],
+            ['the Ledger', async () => { await page.click('.r21.gold'); await page.waitForSelector('.ledger21'); }, () => page.click('[data-a=closeledger]')],
+            ['the main menu', async () => { await menuCard(); await page.click('[data-a=tomenu]'); await page.waitForSelector('.menucol21'); }, async () => { await page.click('.menucol21 .btn'); await page.waitForSelector('.g21'); }],
+          ];
+          for (const [card, open, close] of HOLDS) {
+            await page.evaluate(() => { const a = Merchant._app21; a.deadline = Date.now() + 1200; a.heldMs = null; });
+            await open(); const l0 = await left(); if (card === 'Paused') await shot('paused-held');
+            await page.waitForTimeout(1700);
+            const mid = await S(), l1 = await left();
+            await close(); const l2 = await left(); await page.waitForTimeout(250); const end = await S(), bad = [];
+            if (mid.acts !== st.acts || mid.ready || end.acts !== st.acts || end.ready || end.turn !== st.turn) bad.push('Ready fired with no tap');
+            if (l1 !== l0) bad.push(`the time left moved under it (${l0} to ${l1} ms)`);
+            if (l2 === null || l2 > l0 || l2 < l0 - 400) bad.push(`the time left after it is ${l2} ms, it was ${l0} ms`);
+            if (bad.length) { problems.push(`${name}: ${card} does not hold the Planning timer: ${bad.join('; ')}`); break; }
+          }
+          await page.evaluate(() => { const a = Merchant._app21; if (a.s.phase === 'market' && !a.s.players[0].ready && a.deadline) { a.deadline = Date.now() + 30000; a.heldMs = null; a.rerender(); } });
+          continue;
+        }
         if (st.turn >= 3 && !shotThink) { shotThink = true;
           // The thinking beat (ui21.js think): posed for the shot and the label check, since a real one is over in a blink on a fast test page;
           // then a real Ready tap must start one (app.beats counts them) and end it with the move landed.

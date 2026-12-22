@@ -817,7 +817,7 @@ const path = require('path'), fs = require('fs');
           if (await page.$eval('.dcin', el => el.value) !== 'gold ') problems.push(name + ': Tab did not complete gol to gold');
           const gBefore = (await S()).gold;
           await page.fill('.dcin', 'gold 10'); await page.press('.dcin', 'Enter');
-          const cheat = await page.evaluate(g0 => { const a = Merchant._app21, last = a.actions[a.actions.length - 1]; return [a.s.players[0].gold === g0 + 10 ? '' : 'Gold did not move', a.debug && document.querySelector('.g21 .devmark21') ? '' : 'no DEV mark after a cheat', last && last.type === 'debug' && last.gold === 10 ? '' : 'the cheat is not a logged action', JSON.parse(localStorage.getItem('merchant-save') || '{}').debug ? '' : 'the autosave does not say debug'].filter(Boolean).join('; '); }, gBefore);
+          const cheat = await page.evaluate(g0 => { const a = Merchant._app21, last = a.actions[a.actions.length - 1]; return [a.s.players[0].gold === g0 + 10 ? '' : 'Gold did not move', a.debug && document.querySelector('.g21 .devmark21') ? '' : 'no DEV mark after a cheat', last && last.type === 'debug' && last.gold === 10 ? '' : 'the cheat is not a logged action'].filter(Boolean).join('; '); }, gBefore); // v0.161: the autosave's debug flag is walked on a page without ?seed, with the saved games below
           if (cheat) problems.push(name + ' console cheat: ' + cheat);
           await page.press('.dcin', 'Escape'); if (await page.$('#devcon21:not([hidden])')) problems.push(name + ': Esc does not close the console');
           if (name === 'desktop') { await page.keyboard.press('Backquote'); if (!await page.$('#devcon21:not([hidden])')) problems.push(name + ': the ~ key does not open the console'); else await page.keyboard.press('Backquote'); if (await page.$('#devcon21:not([hidden])')) problems.push(name + ': the ~ key does not close the console'); }
@@ -887,15 +887,10 @@ const path = require('path'), fs = require('fs');
       await page.evaluate(() => { const a = Merchant._app21, s = a.s; a.s = Object.assign({}, s, { phase: 'over', winner: 0 }); a.overDetails = true; a.rerender(); a.s = s; a.overDetails = false; }); if (name !== 'small-phone') await shot('over-details');
       await page.evaluate(() => Merchant._app21.rerender());
     }
-    // Autosave (audit pick 4): a reload without ?seed resumes the same game on the same move.
-    if (end.phase !== 'over') {
-      const look = () => page.evaluate(() => { const a = Merchant._app21; return { turn: a.s.turn, moves: a.actions.length, gold: a.s.players[0].gold, hand: a.s.players[0].hand.length }; });
-      const before = await look();
-      await page.goto(url + '?fast&nocoach#play'); await page.waitForSelector('.g21');
-      const after = await look();
-      if (JSON.stringify(before) !== JSON.stringify(after)) problems.push(`${name}: reload did not resume the game (${JSON.stringify(before)} -> ${JSON.stringify(after)})`);
-      for (let k = 0; k < 3 && await page.$('[data-a=turnok]'); k++) await page.click('[data-a=turnok]').catch(() => {});
-    }
+    // v0.161 (Q-347, audit F7): a ?seed page neither writes nor removes a saved game: after this whole walk the keys are as they were set before it
+    // (the autosave and its resume on a reload are walked on a page without ?seed, with the saved games below).
+    { const keys = await page.evaluate(() => Object.keys(localStorage).filter(k => /^merchant-save/.test(k)).sort().map(k => k + '=' + String(localStorage.getItem(k)).slice(0, 40)).join(' '));
+      if (keys !== 'merchant-save=null') problems.push(`${name}: a ?seed page wrote or removed a saved game (${keys})`); }
     // A run that stops on a boon pick: take it and let the fight play out first (v0.39: no scouting pick any more).
     for (let k = 0; k < 3 && !await page.$('.over21'); k++) {
       if (await page.$('[data-a=routeres]')) await page.click('[data-a=routeres]');
@@ -997,6 +992,92 @@ const path = require('path'), fs = require('fs');
         if (!/Human Kingdoms/.test(r[0]) || r[1] || r[2] !== r[4] || r[3]) problems.push(name + ': the retired Bandit King still shows, or its link opens it ' + JSON.stringify(r)); }
       if (name !== 'small-phone') await shot('campaigns-retired');
       await page.evaluate(() => { localStorage.setItem('merchant-campaign', 'null'); localStorage.setItem('merchant-save', 'null'); localStorage.setItem('merchant-achievements', 'null'); });
+    }
+    // v0.161 (Q-347 items 4 A and 5 B; audit F3 and F7): the saved games, on pages without ?seed (the real flow). The game screen with nothing saved
+    // is the main menu and deals nothing. A chapter's game and a Versus game are saved side by side: neither replaces the other, a reload resumes the
+    // one on the table on the same move, and the menu leads with one Continue for each. A chapter with a game in play leads its briefing and its
+    // Road screen with Continue, and Start the chapter over asks first. A save from before the two slots moves to its own slot, whole.
+    {
+      const wipe = () => page.evaluate(() => { Object.keys(localStorage).filter(k => /^merchant-save/.test(k)).forEach(k => localStorage.removeItem(k)); localStorage.setItem('merchant-campaign', 'null'); localStorage.setItem('merchant-achievements', 'null'); localStorage.setItem('merchant-vs-guide', 'seen'); });
+      const saved = () => page.evaluate(() => { const o = {}; Object.keys(localStorage).filter(k => /^merchant-save/.test(k)).sort().forEach(k => { const v = localStorage.getItem(k); let r = null; try { r = JSON.parse(v); } catch (e) { r = null; } o[k] = r && r.actions ? [r.mode, r.level, r.seed, r.actions.length].join(':') + (r.debug ? ':debug' : '') : v; }); return o; });
+      const look = () => page.evaluate(() => { const a = Merchant._app21, s = a.s; return s ? [a.mode, a.level.id, s.seed, 'turn ' + s.turn, s.phase, a.actions.length + ' moves', s.players[0].gold + ' Gold', s.players[0].hand.length + ' in hand'].join(' ') : 'no game'; });
+      const rows = () => page.evaluate(() => [...document.querySelectorAll('.menucol21 .btn')].map(b => b.textContent.replace(/\s+/g, ' ').trim() + (b.classList.contains('primary') ? ' [first]' : '')));
+      const say = (what, got) => problems.push(`${name} saved games: ${what} ${JSON.stringify(got)}`);
+      // every card on the way is answered until the board is open in a Planning phase
+      const toPlanning = async () => { for (let i = 0; i < 400; i++) {
+          const st = await page.evaluate(() => { const a = Merchant._app21, s = a.s; return !s ? 'none' : a.replay ? 'replay' : a.thinking || a.countdown ? 'wait' : s.phase === 'market' && s.turn >= 2 && !s.players[0].ready && !a.scenes.length && !a.pendingReplay && !a.result && !a.overlayOpen && !document.querySelector('[data-a=turnok], [data-a=trailok], [data-a=trailskip], .trailcard21, .load21, .tapcatch21, .ov21') ? 'planning' : s.phase; });
+          if (st === 'planning') return true; if (st === 'none' || st === 'over') return false;
+          if (st === 'replay') { await page.click('[data-a=skip]').catch(() => {}); await page.waitForTimeout(80); continue; }
+          let hit = false;
+          for (const q of ['[data-a=trailskip]', '[data-a=sceneok]', '[data-a=trailok]', '[data-a=closeResult]', '[data-a=turnok]', '[data-a=windfall]', '[data-a=keep]', '[data-a=routeres]', '[data-a=boon]', '[data-a=rewardpick]', '[data-a=respick]', '.trailcard21', '.load21', '.tapcatch21', '[data-a=owe]', '[data-a=sell]']) { const el = st !== 'wait' && await page.$(q + ':not([disabled])'); if (el) { await el.click().catch(() => {}); hit = true; break; } }
+          await page.waitForTimeout(hit ? 50 : 90); }
+        return false; };
+      // audit F3: the game screen with nothing saved
+      await wipe(); await page.goto(url + '?fast&nocoach#play'); await page.reload(); await page.waitForSelector('.menucol21, .g21');
+      { const r = await page.evaluate(() => ({ game: !!document.querySelector('.g21'), menu: !!document.querySelector('.menucol21'), hash: location.hash, dealt: !!Merchant._app21.s })), k = await saved();
+        if (r.game || !r.menu || r.hash === '#play' || r.dealt || Object.keys(k).length) say('the game screen with nothing saved is not the main menu, or it dealt and saved a game', [r, k]); }
+      // chapter 2 from its Road screen, to a Planning phase: its game is in the campaign slot
+      await page.evaluate(() => { const V = Merchant.V21; let c = V.emptyCampaign(); ['hk-0', 'hk-1'].forEach(id => { c = V.campaignWon(c, id, [], 30); }); c.current = 'human-kingdoms'; localStorage.setItem('merchant-campaign', JSON.stringify(c)); });
+      await page.goto(url + '?fast&nocoach#road/human-kingdoms/hk-2'); await page.reload(); await page.waitForSelector('.rd21 [data-a=setout]');
+      { const o = await page.$('.rd21 .rdopt21:not([disabled])'); if (o) await o.click(); }
+      await page.click('.rd21 [data-a=setout]'); await page.waitForSelector('.g21');
+      if (!await toPlanning()) say('chapter 2 did not reach a Planning phase', await look());
+      const chapter = await look(), k1 = await saved();
+      if (!/^campaign:hk-2:/.test(k1['merchant-save'] || '') || k1['merchant-save-table'] !== 'campaign' || Object.keys(k1).length !== 2) say('a chapter in play is not saved in the campaign slot', k1);
+      await page.reload(); await page.waitForSelector('.g21, .menucol21');
+      if (await look() !== chapter) say('a reload did not resume the chapter on the same move', [chapter, await look()]);
+      // item 4 A: the chapter's Road screen and briefing lead with Continue; Start the chapter over asks first, and Keep my game keeps everything
+      await page.evaluate(() => { location.hash = '#road/human-kingdoms/hk-2'; }); await page.waitForSelector('.rd21 [data-a=resume], .rd21 [data-a=setout]'); await page.waitForTimeout(400);
+      { const r = await page.evaluate(() => { const c = document.querySelector('.rd21 [data-a=resume]'), o = document.querySelector('.rd21 [data-a=chapterover]'), box = e => e ? e.getBoundingClientRect() : { bottom: 0, height: 0 };
+          return { main: c ? c.textContent.replace(/\s+/g, ' ').trim() : '', gold: !!c && c.classList.contains('primary'), setout: !!document.querySelector('.rd21 [data-a=setout]'), over: o ? o.textContent.trim() : '', smaller: box(o).height < box(c).height, below: Math.round(box(o).bottom - innerHeight) }; });
+        if (!/^Continue ?Turn \d+, against /.test(r.main) || !r.gold || r.setout || r.over !== 'Start the chapter over' || !r.smaller) say('the Road screen of a chapter in play does not lead with Continue over a smaller Start the chapter over', r);
+        if (name !== 'small-phone' && r.below > 1) say('Start the chapter over is under the fold on the Road screen', r); }
+      await hscroll('road screen, game in play'); await shot('road-in-play');
+      await page.click('.rd21 [data-a=chapterover]'); await page.waitForSelector('.rd21 .ngask21 [data-a=chapterovergo]');
+      { const t = (await page.textContent('.rd21 .ngask21')).replace(/\s+/g, ' ').trim(), k = await saved();
+        if (!/^Start over clears the game in play, on turn \d+\. Your campaign run stays\. ?Start over ?Keep my game$/.test(t) || JSON.stringify(k) !== JSON.stringify(k1) || await look() !== chapter) say('Start the chapter over does not ask first, or the game went before the answer', [t, k]); }
+      await shot('road-start-over');
+      await page.click('.rd21 [data-a=chapterkeep]'); await page.waitForSelector('.rd21 [data-a=resume]');
+      if (JSON.stringify(await saved()) !== JSON.stringify(k1) || await look() !== chapter) say('Keep my game did not keep the game', await saved());
+      await page.evaluate(() => { location.hash = '#campaigns/human-kingdoms/hk-2'; }); await page.waitForSelector('.brief21');
+      { const r = await page.evaluate(() => { const c = document.querySelector('.brief21 [data-a=resume]'), o = document.querySelector('.brief21 [data-a=chapterover]'); return { main: c ? c.textContent.replace(/\s+/g, ' ').trim() : '', over: o ? o.textContent.trim() : '', other: [...document.querySelectorAll('.brief21 [data-a=setout], .brief21 .chplay21 [data-go^="#road/"]')].length }; });
+        if (!/^Continue ?Turn \d+, against /.test(r.main) || r.over !== 'Start the chapter over' || r.other) say('the briefing of a chapter in play does not lead with Continue over Start the chapter over', r); }
+      await hscroll('briefing, game in play'); await shot('briefing-in-play');
+      await page.click('.brief21 [data-a=resume]'); await page.waitForSelector('.g21');
+      if (await look() !== chapter) say('Continue on the briefing did not resume the chapter', [chapter, await look()]);
+      // item 5 B: a Versus game beside it
+      await page.evaluate(() => { location.hash = '#versus'; }); await page.waitForSelector('[data-a=vspick]');
+      await page.click('[data-a=vspick][data-id=king-dom]'); await page.waitForSelector('[data-a=ffastart]'); await page.click('[data-a=ffastart]'); await page.waitForSelector('.g21');
+      if (!await toPlanning()) say('the Versus game did not reach a Planning phase', await look());
+      const versus = await look(), k2 = await saved();
+      if (k2['merchant-save'] !== k1['merchant-save'] || !/^ffa:ffa:/.test(k2['merchant-save-versus'] || '') || k2['merchant-save-table'] !== 'versus') say('a Versus game replaced the chapter\'s saved game, or is not in its own slot', k2);
+      await page.evaluate(() => { location.hash = '#'; }); await page.waitForSelector('.menucol21');
+      { const r = await rows(), fit = await page.evaluate(() => { const bs = [...document.querySelectorAll('.menucol21 .btn')]; return [document.documentElement.scrollHeight - innerHeight, Math.round(bs[bs.length - 1].getBoundingClientRect().bottom - innerHeight)]; });
+        if (!/^Continue ?Turn \d+, Versus, \d standing \[first\]$/.test(r[0]) || !/^Continue ?Turn \d+, against [^[]+$/.test(r[1]) || !/^New Game/.test(r[2])) say('the menu does not lead with one Continue for each saved game, the one on the table first', r.slice(0, 3));
+        if (fit[0] > 1 || fit[1] > 0) say('the menu with two Continue rows does not fit the window', fit); }
+      await hscroll('menu, two saved games'); await shot('menu-two-saves');
+      await page.click('.menucol21 [data-a=resume][data-slot=campaign]'); await page.waitForSelector('.g21');
+      { const k = await saved(); if (await look() !== chapter || k['merchant-save-versus'] !== k2['merchant-save-versus'] || k['merchant-save-table'] !== 'campaign') say('Continue on the chapter did not bring it back as it was, or the Versus save changed', [await look(), k]); }
+      // Start the chapter over, answered: a new game of the chapter; the Versus save is untouched
+      await page.evaluate(() => { location.hash = '#road/human-kingdoms/hk-2'; }); await page.waitForSelector('.rd21 [data-a=chapterover]'); await page.waitForTimeout(400);
+      await page.click('.rd21 [data-a=chapterover]'); await page.waitForSelector('.rd21 [data-a=chapterovergo]'); await page.click('.rd21 [data-a=chapterovergo]');
+      await page.waitForSelector('.g21, .rd21 [data-a=setout]'); if (await page.$('.rd21 [data-a=setout]')) { const o = await page.$('.rd21 .rdopt21:not([disabled])'); if (o) await o.click(); await page.click('.rd21 [data-a=setout]'); await page.waitForSelector('.g21'); }
+      { const now = await look(), k = await saved();
+        if (!/^campaign hk-2 /.test(now) || now.split(' ')[2] === chapter.split(' ')[2] || !/ turn 1 /.test(now) || k['merchant-save-versus'] !== k2['merchant-save-versus']) say('Start over did not deal the chapter afresh, or it touched the Versus save', [now, k]); }
+      // a reload on the game screen brings back the game on the table, not the other one
+      await page.evaluate(() => { location.hash = '#'; }); await page.waitForSelector('.menucol21'); await page.click('.menucol21 [data-a=resume][data-slot=versus]'); await page.waitForSelector('.g21');
+      await page.reload(); await page.waitForSelector('.g21, .menucol21');
+      if (await look() !== versus) say('a reload did not resume the Versus game on the same move', [versus, await look()]);
+      // the developer console's cheat marks that game's save as a dev game
+      await page.evaluate(() => Merchant._app21.dev.open()); await page.fill('.dcin', 'gold 10'); await page.press('.dcin', 'Enter'); await page.press('.dcin', 'Escape');
+      { const k = await saved(); if (!/:debug$/.test(k['merchant-save-versus'] || '') || /:debug$/.test(k['merchant-save'] || '')) say('a console cheat did not mark the save of the game on the table (and only that one) as a dev game', k); }
+      // a save from before the two slots: a Versus game under the one old key moves to the Versus slot and is offered
+      const oldSave = await page.evaluate(() => localStorage.getItem('merchant-save-versus'));
+      await wipe(); await page.evaluate(v => localStorage.setItem('merchant-save', v), oldSave);
+      await page.goto(url + '?fast&nocoach#'); await page.reload(); await page.waitForSelector('.menucol21');
+      { const k = await saved(), raw = await page.evaluate(() => localStorage.getItem('merchant-save-versus')), r = await rows();
+        if (raw !== oldSave || 'merchant-save' in k || !/^Continue ?Turn \d+, Versus/.test(r[0])) say('an old single save of a Versus game did not move to the Versus slot whole', [k, r[0]]); }
+      await wipe(); await page.evaluate(() => { localStorage.setItem('merchant-save', 'null'); });
     }
     // Coach marks (Dec 5 2026, from Jacob: the hint arrows did not point at what they explained). A fresh first game without
     // nocoach: the first Planning phase opens paused behind a coach mark on the pause button (flagged item 14), and every
