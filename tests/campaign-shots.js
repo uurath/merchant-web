@@ -361,6 +361,124 @@ const path = require('path'), fs = require('fs');
     if (!g2.card || !g2.hut || !g2.follow || !g2.eat) problems.push(name + ': chapter 2 never walked the Hermit\'s hut ' + JSON.stringify(g2));
     if ((g2.choices || []).join('|') !== 'Set it down|Leave a Field Ration') problems.push(name + ': the Hermit\'s hut chose ' + JSON.stringify(g2.choices));
     if (B2 !== 'hermit-fed,tabby-joined') problems.push(name + ': the Hermit\'s hut kept ' + JSON.stringify(B2) + ' for chapter 3, not the ration and the cat');
+    // v0.160 (audit campaign#9, audit F2, Q-347 item 1 B): the real save path, once (the phone pass). Every walk above runs on a ?seed page, which
+    // never writes a win, so this second page has NO ?seed: chapters 1 and 2 are won through the page (the bot's moves through the page's own act,
+    // the walks with real keys and taps) and the campaign save is read back from localStorage. Chapter 1: the saltfish bought at the stall, the win
+    // on record, and the reward pick standing at Take Nothing from the win while the card still offers it. The card is left by a reload with
+    // nothing tapped: chapter 2's Road screen and turn 1 Ledger pay one Take Nothing row of 3 Gold. Chapter 2: the Hermit's hut choices reach the
+    // save with the win, a reward tapped replaces Take Nothing, and chapter 3 sees the choices (the warning, the cat on the Field, one Field Ration
+    // fewer). Then a muster from a written record (Q-347 item 7 B): set out through the page, every Sworn copy has its card in chapter 7's deck.
+    if (name === 'phone') {
+      const realRun = async attempt => {
+        const rp = await browser.newPage(opts), bad = m => problems.push('real save path: ' + m), t0 = Date.now();
+        rp.on('pageerror', e => bad(e.message));
+        const save = () => rp.evaluate(() => JSON.parse(localStorage.getItem('merchant-campaign') || 'null'));
+        const RS = () => rp.evaluate(() => { const a = Merchant._app21, s = a.s, sc = a.scenes[0], S = a.stage || {}; if (!s) return { none: true };
+          return { level: a.level && a.level.id, phase: s.phase, turn: s.turn, over: s.phase === 'over', winner: s.winner === undefined ? null : s.winner, scenes: a.scenes.length, kind: sc && sc.kind, part: sc && sc.part,
+            roam: !!(S.roam && a.roam), result: !!a.result, replay: !!a.replay, busy: !!(a.countdown || a.pendingReplay || a.thinking), card: S.card && S.card.title, legal: a.engine.legalActions(s, 0).length }; });
+        const walkOf = () => rp.evaluate(() => { const W = Merchant._app21.roam; return W ? { map: W.map, flags: Object.keys(W.flags).filter(f => W.flags[f]), follow: W.follow.join() } : null; });
+        const stepTo = async spot => { const k = await rp.evaluate(spot => { const a = Merchant._app21, W = a.roam, m = Merchant.TILE_MAPS[W.map], R = Merchant.ROAM, T = a.level.towns[W.town], to = m.spots[spot];
+            const block = new Set(R.people(T, W, Merchant.TILE_MAPS).map(x => x.c + ',' + x.r)), p = R.path(m, W.me, to, block) || [];
+            return p.length ? (p[0][0] > W.me[0] ? 'ArrowRight' : p[0][0] < W.me[0] ? 'ArrowLeft' : p[0][1] > W.me[1] ? 'ArrowDown' : 'ArrowUp') : null; }, spot);
+          if (k) { await rp.keyboard.press(k); await rp.waitForTimeout(90); } else await rp.waitForTimeout(60); };
+        const talk = async k => { const p = await rp.evaluate(k => { const e = document.querySelector(`.g21 .board .u[data-u="npc:${k}"]`), b = document.querySelector('.g21 .board'); if (!e || !b) return null;
+            const r = e.getBoundingClientRect(), B = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+            if (x > B.left + 4 && x < B.right - 4 && y > B.top + 4 && y < B.bottom - 4) return { x, y };
+            e.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); return { far: 1 }; }, k);
+          if (p && !p.far) await rp.mouse.click(p.x, p.y);
+          await rp.waitForFunction(() => { const a = Merchant._app21; return !((a.stage || {}).roam && a.roam); }, null, { timeout: 6000 }).catch(() => {}); };
+        // One chapter played to its end card. plan: [flag a talk raises, person, map] in order, then the gate; want: the choice labels to take; walkIn: the
+        // scenes whose walk is played (the others are skipped, as a ?fast page allows). Returns what the walk saw, or null when the game did not end.
+        const play = async (plan, gate, want, walkIn) => { const seen = { steps: 0, choices: [], flags: [] }; let idle = 0, last = '';
+          for (let step = 0; step < 4000; step++) { const st = await RS(); if (st.none) return null;
+            if (st.over && !st.scenes && !st.result && !st.busy && !st.replay) return seen;
+            const sig = JSON.stringify(st); if (sig === last) { if (++idle > 120) return null; } else { idle = 0; last = sig; }
+            if (await rp.$('.load21')) { await rp.click('.load21').catch(() => {}); await rp.waitForTimeout(40); continue; }
+            if (st.kind === 'trail') {
+              if (st.roam) { const R = await walkOf(); if (!R || ++seen.steps > 700) { if (R) return null; await rp.waitForTimeout(60); continue; }
+                seen.flags = R.flags; seen.follow = R.follow; const next = plan.find(([f]) => !R.flags.includes(f)), to = next ? next[2] : plan[0][2];
+                if (R.map !== to) await stepTo(R.map === 'wellsend-street' ? 'inn-door' : 'door'); else if (next) { await talk(next[1]); await rp.waitForTimeout(60); } else await stepTo(gate);
+                continue; }
+              const ch = await rp.$$eval('.choose21 [data-a=trailchoose]', els => els.map(e => e.textContent.trim()));
+              if (ch.length) { const i = Math.max(0, ch.findIndex(l => want.test(l))); seen.choices.push(ch[i]); await rp.click(`.choose21 [data-a=trailchoose][data-i="${i}"]`).catch(() => {}); await rp.waitForTimeout(40); continue; }
+              if (st.card) { await rp.click('.trailcard21').catch(() => {}); await rp.waitForTimeout(40); continue; }
+              if (!walkIn(st) && await rp.$('[data-a=trailskip]')) { await rp.click('[data-a=trailskip]').catch(() => {}); await rp.waitForTimeout(40); continue; }
+              if (await rp.$('[data-a=trailok]')) { await rp.click('[data-a=trailok]').catch(() => {}); await rp.waitForTimeout(40); continue; }
+              if (await rp.$('.tapcatch21')) { await rp.click('.tapcatch21').catch(() => {}); await rp.waitForTimeout(40); continue; }
+              await rp.waitForTimeout(60); continue; }
+            if (st.scenes) { if (await rp.$('[data-a=sceneok]')) await rp.click('[data-a=sceneok]').catch(() => {}); else await rp.waitForTimeout(60); continue; }
+            if (st.replay) { if (await rp.$('[data-a=skip]')) await rp.click('[data-a=skip]').catch(() => {}); await rp.waitForTimeout(60); continue; }
+            if (st.result && !st.busy) { await rp.click('[data-a=closeResult]').catch(() => {}); await rp.waitForTimeout(40); continue; }
+            if (st.busy) { await rp.waitForTimeout(60); continue; }
+            if (await rp.$('[data-a=turnok]')) { await rp.click('[data-a=turnok]').catch(() => {}); await rp.waitForTimeout(30); continue; }
+            if (st.legal) { const did = await rp.evaluate(() => { const a = Merchant._app21, mv = Merchant.V21.botMove(a.engine, a.s, 0, 'eco', a.rnd); if (!mv) return null; a.act(mv); return mv.type; }); if (!did) return null; await rp.waitForTimeout(15); continue; }
+            await rp.waitForTimeout(60); }
+          return null; };
+        // The Road screen into a chapter: its Purse rows and the Hermit's warning, then the first open camp choice and Set out
+        const takeRoad = async ch => { await rp.evaluate(h => { location.hash = '#campaigns/human-kingdoms/' + h; }, ch); await rp.waitForSelector('.chplay21 [data-go^="#road/"]', { timeout: 6000 }); await rp.click('.chplay21 [data-go^="#road/"]');
+          await rp.waitForSelector('.rd21'); await rp.waitForSelector('.rd21.open', { timeout: 8000 }).catch(() => null);
+          const R = await rp.evaluate(() => ({ rows: [...document.querySelectorAll('.rd21 .rdledger21 li')].map(x => x.textContent.replace(/\s+/g, ' ').trim()), warn: (document.querySelector('.rd21 .brwarn21') || {}).textContent || '',
+            chips: [...document.querySelectorAll('.rd21 .rdchip21')].map(x => x.textContent.replace(/\s+/g, ' ').trim()) }));
+          if (await rp.$('.rd21 [data-a=setout]:disabled')) { await rp.click('.rd21 .rdopt21:not(.shut)'); await rp.waitForTimeout(60); }
+          await rp.click('.rd21 [data-a=setout]'); await rp.waitForSelector('.g21', { timeout: 8000 }); await rp.waitForTimeout(80);
+          return R; };
+        await rp.goto(url + '?fast=1&nobeat&nocoach'); await rp.waitForSelector('.menucol21');
+        await rp.evaluate(() => { localStorage.setItem('merchant-coach', '[]'); localStorage.setItem('merchant-save', 'null'); localStorage.setItem('merchant-campaign', 'null'); });
+        await rp.reload(); await rp.waitForSelector('.menucol21');
+        await rp.evaluate(() => { location.hash = '#campaigns/human-kingdoms/hk-1'; }); await rp.waitForSelector('[data-a=setout]'); await rp.click('[data-a=setout]'); await rp.waitForSelector('.g21');
+        // Chapter 1, with the saltfish from the fish stall
+        const TOWN1 = [['saltfish', 'fish', 'wellsend-street'], ['word', 'innkeeper', 'wellsend-inn'], ['swords', 'swords', 'wellsend-inn'], ['caravan', 'yard', 'wellsend-street'], ['slept', 'innkeeper', 'wellsend-inn']];
+        const w1 = await play(TOWN1, 'desert-gate', /^(Buy one|Walk on|Hire them|Pay 60 Gold|Sleep till dawn|Take him on)/, st => st.turn <= 1);
+        if (!w1 || (await RS()).winner !== 0) { await rp.close(); return 'chapter 1 did not end in a win (attempt ' + attempt + ')'; }
+        const cardOf = () => rp.evaluate(() => ({ offers: [...document.querySelectorAll('.over21 [data-a=rewardpick]')].map(e => e.dataset.id), next: !!document.querySelector('.over21 [data-go*="/hk-"]'), took: [...document.querySelectorAll('.over21 .picked21')].map(e => e.textContent.replace(/\s+/g, ' ').trim()) }));
+        let c = await save(), card = await cardOf();
+        if (!c || !c.levels || !c.levels['hk-1'] || c.levels['hk-1'].wins !== 1 || c.wins !== 1) bad('chapter 1\'s win is not in the save (' + JSON.stringify(c && c.levels) + ')');
+        if (!c || (c.flags || {}).saltfish !== 'hk-1') bad('the saltfish bought at Wellsend is not in the save (' + JSON.stringify(c && c.flags) + ', the walk had ' + w1.flags.join() + ')');
+        if (!c || (c.picks || {})['hk-1'] !== 'take-nothing') bad('the reward pick does not stand at Take Nothing from the win (' + JSON.stringify(c && c.picks) + ')');
+        if (card.offers.join() !== 'sellsword-crossbowman,pavise-guard,camp-surgeon,take-nothing' || card.next || card.took.length) bad('chapter 1\'s card does not still offer the pick (' + JSON.stringify(card) + ')');
+        // Left with nothing tapped, by a reload on the card: it counts as Take Nothing, paid once where chapter 2 starts
+        await rp.reload(); await rp.waitForSelector('#app > *'); c = await save();
+        if (!c || (c.picks || {})['hk-1'] !== 'take-nothing' || c.levels['hk-1'].wins !== 1) bad('after a reload on the card the save reads ' + JSON.stringify(c && [c.picks, c.levels['hk-1']]));
+        const road2 = await takeRoad('hk-2'), g2r = await rp.evaluate(() => { const a = Merchant._app21, pl = a.s.players[0]; return { level: a.level.id, rows: pl.ledger.filter(r => r.label === 'Take Nothing').map(r => r.gold), light: (a.startPurse || {}).light || 0, picks: Merchant.V21.campaignPicks(a.camp, 'hk-2').length }; });
+        if (road2.rows.filter(r => /^Take Nothing ?\+3/.test(r)).length !== 1) bad('chapter 2\'s Road screen does not show one Take Nothing +3 row (' + road2.rows.join('; ') + ')');
+        if (g2r.level !== 'hk-2' || g2r.rows.join() !== '3' || g2r.light !== 3 || g2r.picks) bad('chapter 2 is not dealt one Take Nothing row of 3 Gold and no reward card (' + JSON.stringify(g2r) + ')');
+        // Chapter 2, to the Hermit's hut: the saltfish set down, the cat following, a Field Ration left
+        const HUT2 = [['fish-set', 'tabby', 'hermit-hut'], ['tabby-joined', 'hermit', 'hermit-hut'], ['hermit-fed', 'hermit', 'hermit-hut']];
+        const w2 = await play(HUT2, 'trail-out', /^(Set it down|Leave a Field Ration)/, st => st.turn >= 6 && st.part === 'outro');
+        if (!w2 || (await RS()).winner !== 0) { await rp.close(); return 'chapter 2 did not end in a win (attempt ' + attempt + ')'; }
+        c = await save(); card = await cardOf();
+        if (w2.choices.join('|') !== 'Set it down|Leave a Field Ration' || !/tabby/.test(w2.follow || '')) bad('the hut walk chose ' + JSON.stringify(w2.choices) + ' and was followed by "' + w2.follow + '"');
+        if (!c.levels['hk-2'] || c.levels['hk-2'].wins !== 1 || c.wins !== 2) bad('chapter 2\'s win is not in the save (' + JSON.stringify(c.levels['hk-2']) + ')');
+        if (c.flags['hermit-fed'] !== 'hk-2' || c.flags['tabby-joined'] !== 'hk-2' || c.flags.saltfish !== 'hk-1') bad('the Hermit\'s hut choices are not in the save with the win (' + JSON.stringify(c.flags) + ')');
+        if (c.picks['hk-2'] !== 'take-nothing' || card.offers.length !== 4 || card.next) bad('chapter 2\'s card: the save reads ' + JSON.stringify(c.picks) + ' and the card ' + JSON.stringify(card));
+        await rp.click(`.over21 [data-a=rewardpick][data-id="${card.offers[0]}"]`); await rp.waitForTimeout(100); c = await save(); const card2 = await cardOf();
+        if (c.picks['hk-2'] !== card.offers[0] || c.picks['hk-1'] !== 'take-nothing' || card2.offers.length || card2.took.length !== 1 || !card2.next) bad('a reward tapped did not replace Take Nothing (' + JSON.stringify([c.picks, card2]) + ')');
+        // Chapter 3 sees the choices: the warning on the Road screen, the cat on the Field and not in the deck, one Field Ration fewer, no Take Nothing row
+        await rp.click('.over21 [data-go*="/hk-3"]'); await rp.waitForSelector('.rd21'); await rp.waitForSelector('.rd21.open', { timeout: 8000 }).catch(() => null);
+        const road3 = await rp.evaluate(() => ({ warn: (document.querySelector('.rd21 .brwarn21') || {}).textContent || '', rows: [...document.querySelectorAll('.rd21 .rdledger21 li')].map(x => x.textContent.replace(/\s+/g, ' ').trim()) }));
+        if (!/The Hermit's warning/.test(road3.warn) || road3.rows.some(r => /Take Nothing/.test(r))) bad('chapter 3\'s Road screen: warning "' + road3.warn.slice(0, 40) + '", rows ' + road3.rows.join('; '));
+        if (await rp.$('.rd21 [data-a=setout]:disabled')) { await rp.click('.rd21 .rdopt21:not(.shut)'); await rp.waitForTimeout(60); }
+        await rp.click('.rd21 [data-a=setout]'); await rp.waitForSelector('.g21', { timeout: 8000 }); await rp.waitForTimeout(80);
+        const g3 = await rp.evaluate(() => { const a = Merchant._app21, V = Merchant.V21, pl = a.s.players[0], n = (q, id) => q.players[0].deck.concat(q.players[0].hand).filter(x => x === id).length;
+          const plain = Object.assign({}, a.flagsUsed); delete plain['hermit-fed']; delete plain['tabby-joined'];
+          const q = V.createEngine(a.db, V.campaignConfig(a.level, undefined, plain, a.startPurse, a.startRoad)).newGame(a.dealArgs); // the same deal without the hut's two flags
+          return { level: a.level.id, cat: pl.field.filter(f => f.id === 'tabby-cat').length, catCards: n(a.s, 'tabby-cat'), rations: n(a.s, 'field-rations'), plainRations: n(q, 'field-rations'), plainCat: q.players[0].field.filter(f => f.id === 'tabby-cat').length, pick: n(a.s, a.camp.picks['hk-2']) + pl.field.filter(f => f.id === a.camp.picks['hk-2']).length }; });
+        if (g3.level !== 'hk-3' || g3.cat !== 1 || g3.catCards !== 0 || g3.plainCat !== 0 || g3.rations !== g3.plainRations - 1 || g3.pick < 1) bad('chapter 3 is not dealt the hut\'s choices and the reward (' + JSON.stringify(g3) + ')');
+        // v0.160 (Q-347 item 7 B): a muster through the page. A record whose survivors outnumber what the 55 keep: every Sworn copy has its card in the
+        // deck or the hand, the deck is larger than 55, and the Road screen lists what the deck holds.
+        await rp.evaluate(() => { const V = Merchant.V21; let k = V.emptyCampaign(); ['hk-1', 'hk-2', 'hk-3', 'hk-4', 'hk-5'].forEach(id => { k = V.campaignWon(k, id, [], 60, [{ id: 'sellsword', n: 3 }], { gold: 10, camp: [] }); });
+          k = V.campaignWon(k, 'hk-6', [], 120, [{ id: 'sellsword', n: 5 }, { id: 'sellsword', n: 3 }, { id: 'free-company-pikeman', n: 5 }, { id: 'sellsword-crossbowman', n: 4 }, { id: 'mercenary-knight', n: 1 }, { id: 'captain-odile-varrow', n: 1 }], { gold: 20, camp: [] });
+          localStorage.setItem('merchant-campaign', JSON.stringify(k)); localStorage.setItem('merchant-save', 'null'); location.hash = '#'; });
+        await rp.reload(); await rp.waitForSelector('.menucol21');
+        const road7 = await takeRoad('hk-7'), g7 = await rp.evaluate(() => { const a = Merchant._app21, pl = a.s.players[0], all = pl.deck.concat(pl.hand), sw = Object.entries(pl.sworn || {});
+          return { level: a.level.id, promised: sw.reduce((n, [, v]) => n + v, 0), short: sw.reduce((n, [id, v]) => n + Math.max(0, v - all.filter(x => x === id).length), 0), deck: all.length, list: a.deckLists.decks[0].length, field: pl.field.filter(f => f.carried).map(f => f.id).join() }; });
+        if (g7.level !== 'hk-7' || g7.promised !== 18 || g7.short !== 0 || g7.list <= 55 || g7.deck <= 55 || g7.field !== 'captain-odile-varrow') bad('chapter 7\'s muster does not deal every Sworn copy on top of the 55 (' + JSON.stringify(g7) + ')');
+        if (!road7.chips.some(x => /Sellsword/.test(x) && /8/.test(x))) bad('chapter 7\'s Road screen does not list the eight Sworn Sellswords (' + road7.chips.join('; ') + ')');
+        console.log('   the real save path: chapters 1 and 2 won on a page with no ?seed in ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s (attempt ' + attempt + '); chapter 7 deck ' + g7.list + ' cards for ' + g7.promised + ' Sworn copies');
+        await rp.close(); return null; };
+      // a chapter the bot does not finish is played once more from a clean save; what the save holds is checked either way
+      let why = await realRun(1); if (why) why = await realRun(2); if (why) problems.push('real save path: ' + why);
+    }
     // v0.153 (Q-342): with the Hermit fed, chapter 3's briefing and the Road screen into it carry his warning (the Sandstorm and the Thirst) under the
     // route; a save without the flag shows none. The save is put back after.
     const keepCamp = await page.evaluate(() => localStorage.getItem('merchant-campaign'));
