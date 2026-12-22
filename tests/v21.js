@@ -2154,9 +2154,11 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
         promised === 22 && Object.entries(PM.sworn).every(([id, n]) => cnt(allM, id) >= n) && allM.length === dS.length - cnt(dS, 'aldric-the-lightsworn') && fieldOf(gM, 'aldric-the-lightsworn') === 1 && eM.costOf(gM, 0, 'mercenary-knight') === 0,
         [promised, Object.entries(PM.sworn).map(([id, n]) => id + ' ' + cnt(allM, id) + '/' + n), allM.length, dS.length]);
       const x7m = V.chapterStart(db, null, 'hk-7'), c7m = won(V.emptyCampaign(), 'hk-7', [{ id: 'elven-warden', n: 3 }, { id: 'sellsword', n: 5 }, { id: 'aldric-the-lightsworn', n: 1 }]), st8m = V.chapterStart(db, c7m, 'hk-8');
-      check('v0.160 (Q-347 item 7 B): only missing Sworn copies are added: the stand-in muster (five Sworn copies the 55 already hold) and chapter 8\'s party (no Sworn) still deal 55, and a normal deck is still exactly 55',
+      check('v0.160 (Q-347 item 7 B): only missing Sworn copies are added: the stand-in muster (five Sworn copies the 55 already hold) and chapter 8\'s party (no Sworn) still deal 55, a normal deck is still exactly 55, and a card the level\'s cut drops never comes back',
         V.levelDecks(db, L7m, [], x7m.company[0].sworn)[0].length === 55 && !st8m.company[0].sworn && V.levelDecks(db, lv('hk-8'), picks7, st8m.company[0].sworn)[0].length === 55 && V.levelDecks(db, L7m, picks7, {})[0].length === 55
-        && V.defaultConfig().deckSize === 55 && V.createEngine(db, {}).deckProblems(dS).some(x => /exactly 55/.test(x)), [V.levelDecks(db, L7m, [], x7m.company[0].sworn)[0].length]);
+        && V.defaultConfig().deckSize === 55 && V.createEngine(db, {}).deckProblems(dS).some(x => /exactly 55/.test(x))
+        && V.deckSworn(['sellsword'], { 'free-company-pikeman': 2, sellsword: 1, peasant: 1 }, { drop: ['free-company-pikeman'] }).join() === 'sellsword,peasant' && V.deckSworn(['sellsword'], { 'free-company-pikeman': 2 }).length === 3,
+        [V.levelDecks(db, L7m, [], x7m.company[0].sworn)[0].length, V.deckSworn(['sellsword'], { 'free-company-pikeman': 2, sellsword: 1, peasant: 1 }, { drop: ['free-company-pikeman'] })]);
       // the Tabby Cat rides on the Field through the chapter's own grant: it is that one copy, never a Sworn card in the deck
       const cCat = Object.assign(won(V.emptyCampaign(), 'hk-6', army6.concat([{ id: 'tabby-cat', n: 1 }])), { flags: { 'tabby-joined': 'hk-2' } }), stCat = V.chapterStart(db, cCat, 'hk-7'), swC = stCat.company[0].sworn;
       const gCat = V.createEngine(db, V.campaignConfig(L7m, undefined, stCat.flags, stCat.purse)).newGame({ seed: 9, leaders: [L7m.player, L7m.boss], decks: V.levelDecks(db, L7m, picks7, swC), leads: stCat.leads, company: stCat.company }).players[0];
