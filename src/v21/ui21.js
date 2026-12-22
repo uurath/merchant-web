@@ -254,7 +254,7 @@
     const choices = L.players || [L.player], want = opts.leader || V.newId(params.get('leader')) || app.leaderPick; // v0.51 (Q-184): the Leader picked on the menu, or ?leader= on a test page
     const me = choices.includes(want) ? want : L.player;
     // v0.106 (Q-308): the reward picks of the chapters before this one join the player's deck (the record carries the decks).
-    const picks = L.decks ? V.campaignPicks(app.camp, L.id).filter(id => app.db.cards[id]) : [], decks = V.levelDecks(app.db, L, picks); // v0.108: a level's cut (chapter 6) applies after the picks
+    const picks = L.decks ? V.campaignPicks(app.camp, L.id).filter(id => app.db.cards[id]) : [], decks = V.levelDecks(app.db, L, picks, st && st.company && st.company[0] ? st.company[0].sworn : null); // v0.108: a level's cut (chapter 6) applies after the picks; v0.160 (Q-347 item 7): a muster's Sworn copies are all in the deck
     if (decks) app.deckLists = { decks, deckNames: [] }; // v0.104: a level's fixed decks ride in the record (the prologue's are empty)
     // v0.108: the Resources the campaign found in earlier chapters come along; the record keeps them. v0.141 (Q-327 item 4 B): the carried Starmetal works too.
     const held = app.mode === 'campaign' ? V.chapterResources(app.camp, L.id) : {}, feed = V.chapterFeed(held);

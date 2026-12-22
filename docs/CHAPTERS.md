@@ -51,10 +51,11 @@ One row per chapter, grouped by campaign, in play order. The first playable row 
   Free Upkeep (`card-id reason`: pays no Upkeep), Pay Labels (`card-id line-id`: the Ledger row a seat's own pay shows).
 - The deck: Deck (`campaign` = the campaign deck as it stands at this chapter, `empty`, or blank for the Leader's own deck), Deck Adds (cards
   that join the campaign deck from this chapter on, `id xN`), Boss Deck (the boss seat's list, `id xN`), Deck Size (cut to this many with
-  Trim, the cards dropped first, last copy first), Cut Drop / Cut Tag / Cut Keep (a story cut: drop these cards and keep this share of the
+  Trim, the cards dropped first, last copy first; a muster's Sworn copies the trim took go back on top of it, v0.160), Cut Drop / Cut Tag / Cut Keep (a story cut: drop these cards and keep this share of the
   tagged ones).
 - The company (Q-322 item 1 A): Company (`march`, `muster`, `party`), Company Leaves (cards that stay behind), Company Race (who rides on in a
-  party), Company Line (the line that says so). Expect XP, Expect Field, Expect Sworn, Expect Flags: what a player usually brings, used when
+  party), Company Line (the line that says so). The Stacks that join split at Max Stack, and every Sworn copy of a muster has its card in the
+  deck (v0.160, Q-347 items 6 and 7). Expect XP, Expect Field, Expect Sworn, Expect Flags: what a player usually brings, used when
   the chapter before has no record (an old save).
 - Rules it bends: Locks (systems closed this chapter: `V.LOCK_WHY` keys), Rewards (the three reward picks), Win (`rounds`, `ready N`, `fight N`,
   `turn N`), Rounds Advance (`yes`: the next fight comes only once this one is won; a loss repeats it), Road Only, Start With Post, Quiet Turns and No Income (turn lists), Lose On Caravan, Forced Effect (a Roguelike

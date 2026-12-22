@@ -72,13 +72,14 @@
   // v0.126 (Q-322 1 A, Q-324): the company between chapters. A won chapter keeps the Army and Hero Stacks on its Field (levels[id].army, V.companyOf);
   // the next level's company says what happens to them:
   //   march (chapters 2 to 6): every Stack stands on the Field from turn 1, less leave and less the level's cut
-  //   muster (chapter 7): a clean board, a Hero on the Field, every other copy Sworn (costs 0 Gold the first time it is played)
+  //   muster (chapter 7): a clean board, a Hero on the Field, every other copy Sworn (costs 0 Gold the first time it is played; v0.160, Q-347 item 7:
+  //   and every Sworn copy is in the chapter's deck, on top of its Deck Size where the trim took it)
   //   party (chapter 8): the Heroes and the named race's Stacks ride on; the rest stay behind, with a line
   // A carried copy leaves the deck and sells for half. Null with no army on record: the chapter deals its own grants.
   const cardOf = (db, id) => (db && db.cards && db.cards[id]) || {};
-  // v0.137 (Q-333): the Civilians march too (a Peasant is company; a Structure is the camp, V.campStacks).
   // An Army card's Max Stack, as the engine counts it (engine.js stackMaxOf): a Legendary holds 1
   const stackMax = (db, id) => { const d = cardOf(db, id); return d.rarity === 'Legendary' ? 1 : d.stackMax || 1; };
+  // v0.137 (Q-333): the Civilians march too (a Peasant is company; a Structure is the camp, V.campStacks).
   V.companyOf = (db, pl) => (pl && pl.field || []).filter(f => { const d = cardOf(db, f.id); return (d.type === 'Army' || d.type === 'Hero' || d.type === 'Civilian') && d.rarity !== 'Token' && !f.raid; })
     .map(f => ({ id: f.id, n: f.n - (f.captive || 0) })).filter(x => x.n > 0);
   V.campStacks = (db, pl) => (pl && pl.field || []).filter(f => cardOf(db, f.id).type === 'Structure' && !f.raid).map(f => ({ id: f.id, n: f.n }));
@@ -92,7 +93,11 @@
       army = army.filter(x => !drop.has(x.id)).map(x => L.cut.tag && V.hasTag(cardOf(db, x.id), L.cut.tag) && !hero(x.id) ? { id: x.id, n: Math.floor(x.n * (L.cut.keep || 0)) } : x).filter(x => x.n > 0); }
     const out = { from: prev.level, mode: C.mode, field: [], sworn: null, left: [] };
     if (C.mode === 'march') out.field = army;
-    else if (C.mode === 'muster') { out.field = army.filter(x => hero(x.id)); out.sworn = {}; army.filter(x => !hero(x.id)).forEach(x => { out.sworn[x.id] = (out.sworn[x.id] || 0) + x.n; }); }
+    else if (C.mode === 'muster') {
+      // v0.160 (Q-347 item 7): every Sworn copy is a card in the deck (V.deckSworn), so a Legendary this chapter's own turn 1 grant stands on the Field
+      // (the Tabby Cat, where the save holds its flag) is not Sworn too: the grant's copy is the one copy
+      const F = V.campaignFlagsFor(camp, levelId), stands = id => cardOf(db, id).rarity === 'Legendary' && (L.grants || []).some(g => !g.seat && !g.to && (g.turns || [g.turn]).includes(1) && (g.cards || []).includes(id) && (!g.if || !!F[g.if]) && (!g.unless || !F[g.unless]));
+      out.field = army.filter(x => hero(x.id)); out.sworn = {}; army.filter(x => !hero(x.id) && !stands(x.id)).forEach(x => { out.sworn[x.id] = (out.sworn[x.id] || 0) + x.n; }); }
     else if (C.mode === 'party') { const rides = x => hero(x.id) || (C.race && (cardOf(db, x.id).races || [cardOf(db, x.id).race]).includes(C.race)); out.field = army.filter(rides); out.left = army.filter(x => !rides(x)); out.raced = out.field.some(x => !hero(x.id)); }
     return out;
   };
@@ -227,13 +232,21 @@
     });
   };
   // v0.110: a seat's deck may be a spec { leader, theme, swap } built from themed-decks.csv with cards swapped out. A level's deckSize trims the player's
-  // deck, one copy of each id in its trim list in order (chapters 7 and 8 play exactly 55).
+  // deck, one copy of each id in its trim list in order (chapters 7 and 8 play 55, and chapter 7's muster its Sworn copies on top, V.deckSworn).
   V.deckTrim = function (list, size, order) {
     const out = list.slice(); if (!size) return out;
     (order || []).forEach(id => { if (out.length > size) { const k = out.lastIndexOf(id); if (k >= 0) out.splice(k, 1); } });
     return out;
   };
-  V.levelDecks = (db, L, picks) => L.decks ? L.decks.map((d, i) => i === 0 ? V.deckTrim(V.deckCut(db, d.concat(picks || []), L.cut), L.deckSize, L.trim) : d) : null;
+  // v0.160 (Q-347 item 7): sworn ({ id: copies }, a muster's survivors, V.chapterStart): every Sworn copy has its card in the deck. The copies the
+  // trim took, or the chapter's deck never held, go back on top of the Deck Size, so a muster's deck may be larger than it. A card the level's cut
+  // drops never comes back.
+  V.deckSworn = function (list, sworn, cut) {
+    const out = list.slice(), have = {}, drop = new Set((cut && cut.drop) || []); out.forEach(id => { have[id] = (have[id] || 0) + 1; });
+    Object.entries(sworn || {}).forEach(([id, n]) => { if (!drop.has(id)) for (let k = have[id] || 0; k < n; k++) out.push(id); });
+    return out;
+  };
+  V.levelDecks = (db, L, picks, sworn) => L.decks ? L.decks.map((d, i) => i === 0 ? V.deckSworn(V.deckTrim(V.deckCut(db, d.concat(picks || []), L.cut), L.deckSize, L.trim), sworn, L.cut) : d) : null;
   // The chapters are data (docs/CHAPTERS.md): the workbook's Campaigns, Chapters, Chapter Fights, Chapter Foes and Chapter Turns tabs (data/v21/*.csv)
   // say what each chapter is, and data/v21/campaign-scripts.json holds the staging of its scenes (beats, people on stage, tutorial tips) and each
   // campaign's cast. V.loadData calls V.applyChapters before the words go in (V.applyScenes), and the arrays below are filled in place, so a reader
