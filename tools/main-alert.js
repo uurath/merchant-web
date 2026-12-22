@@ -18,7 +18,7 @@ const KINDS = {
     red: (sha, url) => [
       `The Tests run on main did not pass at commit ${sha} (it failed or was cut off).`,
       `Run: ${url}`,
-      'What it means: the play link already serves this commit, and every open pull request fails the same check until main is fixed.',
+      'What it means: the play link already serves this commit. If a check failed, open pull requests fail the same check until main is fixed. If the run was only cut off or cancelled, nothing is known to be broken: start it again from the run page.',
       'What to do: open the run and read the first failing step. Fix main with a small pull request, or revert the merge that broke it.',
       'This issue closes by itself when a Tests run on main passes again.',
     ],
@@ -29,7 +29,7 @@ const KINDS = {
     about: 'The after-merge job failed on main',
     title: 'Main is red: the after-merge job failed',
     red: (sha, url) => [
-      `The after-merge job (fold the change notes, quick checks, push) failed at commit ${sha}, so its commit was not pushed.`,
+      `The after-merge job (fold the change notes, quick checks, push) failed in the run that commit ${sha} started, so its commit was not pushed.`,
       `Run: ${url}`,
       'What it means: main holds the merged pull request, but its change note is not in docs/CHANGELOG.md yet and V.RULES_VERSION was not raised. The game shows the old version number until this is fixed.',
       'What to do: open the run and read the failing step. If the quick checks failed, main itself is broken: fix it with a small pull request. The next merge folds every waiting note, so nothing is lost.',

@@ -53,9 +53,10 @@ jobs:
           python3 tools/art-src/icons.py --sheet-only docs/art-sheet.png
           python3 tools/art-src/ui_icons.py --sheet-only docs/ui-icons-sheet.png
       - name: Quick checks on the folded tree
-        # Before the push: the fold lost nothing and changed only the version number in rules.js (tools/changes.js folded), and the
-        # fast suites pass on the tree as it will sit on main. A failure stops the job here, so nothing is pushed; the notes stay
-        # in docs/changes and the next run folds them.
+        # Before the push: every note's entry arrived, nothing old was lost and rules.js changed only its version number, to the one
+        # the notes claim (tools/changes.js folded), and the fast suites pass on the folded tree. A failure stops the job here, so
+        # nothing is pushed; the notes stay in docs/changes and the next run folds them. When main moves under the job, the push
+        # loop below rebases and runs the fast suites again before it tries once more.
         env:
           FOLDED: ${{ steps.fold.outputs.version }}
         run: |
@@ -78,6 +79,12 @@ jobs:
           for i in 1 2 3; do
             if git push -q origin HEAD:main; then echo "pushed=1" >> "$GITHUB_OUTPUT"; git log -1 --format='%h %s'; exit 0; fi
             git pull -q --rebase origin main
+            # main moved under the job: the tree is now the newer merge plus this fold, so the fast suites run on it before the next try
+            node tests/data.js > /dev/null
+            node tests/continuity.js > /dev/null
+            node tests/cards.js > /dev/null
+            node tests/art.js > /dev/null
+            node tools/changes.js check
           done
           echo "::error::Could not push the after-merge commit to main"; exit 1
       - name: Ask GitHub Pages to rebuild

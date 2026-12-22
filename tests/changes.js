@@ -79,6 +79,14 @@ tryBad('a Version line was folded in', 'docs/CHANGELOG.md', t => t.replace('\n\n
 { const keep = get('docs/CHANGELOG.md'); put('docs/CHANGELOG.md', keep.replace('Second text.', 'Second text.\n\nVersion: none is what a pull request with no bump writes.'));
   check('folded: an entry that only talks about a Version line still passes', folded('0.100').code === 0, folded('0.100')); put('docs/CHANGELOG.md', keep); }
 tryBad('the art log lost old text', 'docs/ART-STYLE.md', t => t.replace('The guide.', ''), /ART-STYLE\.md lost or changed/);
+tryBad('a note\'s entry never reached the changelog', 'docs/CHANGELOG.md', t => t.replace('## v0.100 The first change\n\n_Merged Dec 1 2026, PR #7._\n\nFirst text.\n\n', ''), /the entry of claude-a\.md did not arrive/);
+tryBad('an art note\'s entry never reached the art log', 'docs/ART-STYLE.md', () => ART, /ART-STYLE\.md: the entry of claude-b\.art\.md did not arrive/);
+{ const keep = get('src/v21/rules.js');
+  put('src/v21/rules.js', RULES); let r = folded('0.99');
+  check('folded: fails when the version was not raised though a note claimed it, even when the fold says the same', r.code === 1 && /main held 0\.99 and the folded notes claim up to 0\.100/.test(r.out), r);
+  put('src/v21/rules.js', RULES.replace("'0.99'", "'0.200'")); r = folded('0.200');
+  check('folded: fails when the version was raised past what the notes claim', r.code === 1 && /is 0\.200 but main held 0\.99 and the folded notes claim up to 0\.100/.test(r.out), r);
+  put('src/v21/rules.js', keep); }
 put('docs/changes/claude-left.md', 'Version: none\n\n## Left behind\n\nText.\n');
 check('folded: fails when a note is still there', folded('0.100').code === 1 && /claude-left\.md is still there/.test(folded('0.100').out));
 fs.unlinkSync(path.join(tmp, 'docs', 'changes', 'claude-left.md'));

@@ -35,9 +35,9 @@ const maxVersion = list => list.filter(Boolean).reduce((m, v) => (m === null || 
 // docs/changes/<name>.art.md is a "## " heading and its text for the art log. README.md is the guide, never a note.
 const noteFiles = (dir = DIR) => (fs.existsSync(dir) ? fs.readdirSync(dir) : [])
   .filter(f => f.endsWith('.md') && f !== 'README.md').sort().map(f => path.join(dir, f));
-const parse = file => {
+const parse = (file, given) => {
   const name = path.basename(file), art = name.endsWith('.art.md');
-  const text = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+  const text = (typeof given === 'string' ? given : fs.readFileSync(file, 'utf8')).replace(/\r\n/g, '\n'); // given: the note's text when it is not on disk (a map index is not one)
   const lines = text.split('\n'), errors = [];
   let version = null, i = 0;
   while (i < lines.length && !lines[i].trim()) i++;
@@ -108,22 +108,28 @@ const fold = () => {
 // the folded tree is held against HEAD (main as merged). The fold may only add entries to the changelog and the art log, change the
 // one version number in rules.js and delete the notes. Anything else means the fold wrote a bad line, and the push is called off.
 const show = f => { try { return git(['show', 'HEAD:' + f], { quiet: true }); } catch (e) { return null; } };
-// The text of every changelog note HEAD holds (the fold has deleted the files by now); null when git cannot list them.
+// Every note HEAD holds, read by the same rules as a note on disk (the fold has deleted the files by now); null when git cannot list them.
 const headNotes = () => {
   try {
     return git(['ls-tree', '-z', '--name-only', 'HEAD', rel(DIR) + '/'], { quiet: true }).split('\0')
-      .filter(f => f.endsWith('.md') && !f.endsWith('.art.md') && path.posix.basename(f) !== 'README.md').map(f => show(f) || '');
+      .filter(f => f.endsWith('.md') && path.posix.basename(f) !== 'README.md').map(f => parse(f, show(f) || ''));
   } catch (e) { return null; }
 };
+const text = n => n.body === undefined ? '' : n.body;
+const headingOf = n => text(n).split('\n')[0];
 const versionLines = text => text.replace(/\r\n/g, '\n').split('\n').filter(l => NOTE_VERSION.test(l)).length;
 const foldedCheck = want => {
   const problems = [];
   noteFiles().forEach(f => problems.push(`${rel(f)} is still there: the fold deletes every note it folds`));
+  const held = headNotes();
   const was = show(rel(RULES)), now = fs.readFileSync(RULES, 'utf8'), v = rulesVersion(now), old = was === null ? null : rulesVersion(was);
   if (!/^\d+\.\d+$/.test(v || '')) problems.push(`src/v21/rules.js: V.RULES_VERSION reads "${v}", not a version like 0.117`);
   else {
     if (want && v !== want) problems.push(`src/v21/rules.js: V.RULES_VERSION is ${v} but the fold said ${want}`);
     if (old && cmp(v, old) < 0) problems.push(`src/v21/rules.js: V.RULES_VERSION went down, from ${old} to ${v}`);
+    // The version is the highest of main's number and every number a folded note claimed: no more, no less.
+    const due = held && old ? maxVersion([old, ...held.map(n => n.version)]) : null;
+    if (due && v !== due && cmp(v, old) >= 0) problems.push(`src/v21/rules.js: V.RULES_VERSION is ${v} but main held ${old} and the folded notes claim up to ${due}`);
   }
   try { new (require('vm').Script)(now, { filename: rel(RULES) }); } catch (e) { problems.push('src/v21/rules.js no longer parses: ' + e.message); }
   if (was !== null) {
@@ -142,12 +148,19 @@ const foldedCheck = want => {
     if (added && !/^## \S/.test(added)) problems.push('docs/CHANGELOG.md: the folded text does not start with a "## " heading');
     // A note gives up its first line and nothing else, so the folded text holds one "Version:" line fewer than each note did. An
     // entry may show such a line in its own text (a note about notes), and that never stops the fold.
-    const held = headNotes();
-    if (held && versionLines(added) > held.reduce((n, t) => n + Math.max(0, versionLines(t) - 1), 0)) problems.push('docs/CHANGELOG.md: a note\'s "Version:" line was folded into the changelog');
+    const logs = held ? held.filter(n => !n.art) : null;
+    if (logs && versionLines(added) > logs.reduce((n, t) => n + versionLines(text(t)), 0)) problems.push('docs/CHANGELOG.md: a note\'s "Version:" line was folded into the changelog');
+    // Every folded note's entry arrived: its heading is a line of the new text.
+    const lines = added.split('\n');
+    (logs || []).filter(n => !lines.includes(headingOf(n))).forEach(n => problems.push(`docs/CHANGELOG.md: the entry of ${n.name} did not arrive ("${headingOf(n)}")`));
   }
-  // The art log only grows at its end.
-  const artWas = show(rel(ARTLOG));
-  if (artWas !== null && !fs.readFileSync(ARTLOG, 'utf8').startsWith(artWas.trimEnd())) problems.push('docs/ART-STYLE.md lost or changed text that was already there');
+  // The art log only grows at its end, and every folded art note's entry is in what was added.
+  const artWas = show(rel(ARTLOG)), artNow = fs.readFileSync(ARTLOG, 'utf8');
+  if (artWas !== null) {
+    if (!artNow.startsWith(artWas.trimEnd())) problems.push('docs/ART-STYLE.md lost or changed text that was already there');
+    else { const lines = artNow.slice(artWas.trimEnd().length).split('\n');
+      (held || []).filter(n => n.art && !lines.includes(headingOf(n))).forEach(n => problems.push(`docs/ART-STYLE.md: the entry of ${n.name} did not arrive ("${headingOf(n)}")`)); }
+  }
   return problems;
 };
 
