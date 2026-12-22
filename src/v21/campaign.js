@@ -189,7 +189,9 @@
     const start = Object.assign({}, startRes || {}), end = Object.assign({}, endRes || {});
     if (L && L.carry && L.carry.id) end[L.carry.id] = Math.max(end[L.carry.id] || 0, 1);
     const bank = bankOf(c, cid).filter(e => e.from !== levelId || e.pick); // a chosen route Resource (V.campaignResPick) stays when the chapter is won again
-    Object.entries(end).forEach(([id, n]) => { for (let k = 0; k < n - (start[id] || 0); k++) bank.push({ id, from: levelId }); });
+    // v0.160 (audit F49): what a later chapter's story took stays taken when this chapter is won again: the rebuilt copy keeps the lost mark
+    const taken = bankOf(c, cid).filter(e => e.from === levelId && !e.pick && e.lost);
+    Object.entries(end).forEach(([id, n]) => { for (let k = 0; k < n - (start[id] || 0); k++) { const was = taken.findIndex(e => e.id === id), e = { id, from: levelId }; if (was >= 0) e.lost = taken.splice(was, 1)[0].lost; bank.push(e); } });
     ((L && L.takes) || []).forEach(id => bank.forEach(e => { if (e.id === id && !e.lost && chapterIx(at.campaign, e.from) < at.index) e.lost = levelId; }));
     c.resources[cid] = bank;
     return c;
