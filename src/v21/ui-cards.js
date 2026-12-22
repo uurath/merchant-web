@@ -599,7 +599,7 @@
       app.debug = true; app.overlayOpen = null; app.scenes = []; app.replay = null; app.countdown = null; // a fight on screen belongs to the old turn
       for (let i = 0; i < 5000 && app.s.phase !== 'over' && app.s.turn < to; i++) {
         const p = e.actor(app.s); if (p === null) break;
-        const a = p === ME ? V.botMove(e, app.s, ME, 'eco', app.rnd) : V.CONTROLLERS[aiBrain()].move(e, app.s, p, app.rnd);
+        const a = (app.watch = app.watch || V.botWatch())(e, app.s, p === ME ? V.botMove(e, app.s, ME, 'eco', app.rnd) : V.CONTROLLERS[aiBrain()].move(e, app.s, p, app.rnd)); // Q-347 (F1): under the safety net
         app.s = e.apply(app.s, a); app.actions.push(a);
       }
       app.shownBattle = app.s.battleTurn; app.result = null; app.pendingReplay = null; app.hold = null; app.turnShown = app.s.turn; app.timerTurn = null;

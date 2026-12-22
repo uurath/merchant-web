@@ -264,7 +264,7 @@
     app.s = app.engine.newGame(app.dealArgs);
     }
     app.actions = []; app.debug = false;
-    app.rnd = V.countingRandom(seed * 7 + 1);
+    app.rnd = V.countingRandom(seed * 7 + 1); app.watch = V.botWatch(); // Q-347 (F1): this game's safety net under the rivals' moves (bossActs)
     // The first game of a campaign is the tutorial, so its coach marks start over even if an earlier campaign or build marked them seen.
     if (app.mode !== 'ffa' && !(app.camp.games > 0) && !params.has('seed') && !params.has('nocoach') && app.coachSeen.length) { app.coachSeen = []; saveCoach(); }
     resetView();
@@ -381,7 +381,7 @@
       app.startCompany = rec.company || null; // v0.126: the company it started
       app.startPurse = rec.purse || null; // v0.137: the Purse it started
       app.startRoad = rec.road || null; // v0.144: the road's camp choice it started with
-      app.rnd = V.countingRandom(rec.seed * 7 + 1, rec.rndCalls || 0);
+      app.rnd = V.countingRandom(rec.seed * 7 + 1, rec.rndCalls || 0); app.watch = V.botWatch();
       resetView();
       app.shownBattle = app.s.battleTurn; app.turnShown = app.s.turn;
       if (app.s.phase === 'over') { app.s = null; autosave(); }
@@ -426,20 +426,33 @@
   }
   // v0.123 (Q-323): the AI merchants' brain: in Versus the difficulty's (V.DIFFICULTIES), in a campaign chapter the level's controller.
   const aiBrain = () => app.mode === 'ffa' && app.engine ? V.difficultyOf(app.engine.cfg).brain : app.level.controller;
+  // Q-347 (F1): the most rival moves one call of bossActs makes. A full table (7 rivals) plans a whole Planning phase in about 50 moves, so the
+  // cap only ever ends a call that is going nowhere: a rival that never presses Ready cannot hold the screen for minutes or fill the save.
+  const RIVAL_MOVES = 600;
   function bossActs() {
-    const e = app.engine, ctl = V.CONTROLLERS[aiBrain()];
+    const e = app.engine, ctl = V.CONTROLLERS[aiBrain()], watch = app.watch = app.watch || V.botWatch();
     // v0.52: every AI seat moves until it is your turn again. Once you are knocked out of a free-for-all the table waits for
     // you to close the result card, then plays itself out (playOut) so the standings can be settled.
-    for (let i = 0; i < 20000 && app.s.phase !== 'over' && (!app.s.players[ME].out || app.playingOut); i++) {
+    // Q-347 (F1): each move goes through the game's safety net first (V.botWatch, the same one the sims play under): a rival that keeps benching
+    // and fielding one Stack has Ready pressed for it, so the rivals behind it get to plan and the fight starts.
+    let i = 0;
+    for (; i < RIVAL_MOVES && app.s.phase !== 'over' && (!app.s.players[ME].out || app.playingOut); i++) {
       const pl = app.s.players.find(x => x.index !== ME && e.legalActions(app.s, x.index).length);
       if (!pl) break;
-      const a = ctl.move(e, app.s, pl.index, app.rnd), prev = app.s;
+      const net = watch.fired, a = watch(e, app.s, ctl.move(e, app.s, pl.index, app.rnd)), prev = app.s;
+      if (watch.fired > net) console.warn('Merchant: a rival kept benching and fielding one Stack, so Ready was pressed for it', watch.last);
       app.s = e.apply(app.s, a); app.actions.push(a);
       if (app.s.battleTurn !== prev.battleTurn) { app.view = app.s; app.preFight = prev; } // the table as the fight began and as it ended (rivalView)
     }
+    if (i >= RIVAL_MOVES && !app.playingOut) console.warn('Merchant: the rivals stopped after ' + RIVAL_MOVES + ' moves in one step, turn ' + app.s.turn);
   }
   function playOut() {
-    app.playingOut = true; bossActs(); app.playingOut = false;
+    // Q-347 (F1): the table plays itself out a call at a time (a whole game can take more moves than one call makes), for as long as each call
+    // reaches a later turn; a table that stops moving on is left where it stands.
+    app.playingOut = true;
+    for (let turn = -1; app.s.phase !== 'over' && app.s.turn !== turn;) { turn = app.s.turn; bossActs(); }
+    app.playingOut = false;
+    if (app.s.phase !== 'over') console.warn('Merchant: the table stopped playing itself out on turn ' + app.s.turn);
     app.shownBattle = app.s.battleTurn; app.pendingReplay = null; app.result = null; app.countdown = null; app.hold = null;
     autosave();
   }
