@@ -712,6 +712,13 @@ module.exports = function (T) {
     const share = holy.length / phys.length, spellHeals = ev(r, 'heal', x => x.u === u.key && x.to === u.key && x.amt === 5);
     return all(is(!u.ability && !u.focusMax, true), is(share > 0.1 && share < 0.45, true, [holy.length, phys.length]), is(holy.every(h => phys.some(p => p.t === h.t)), true), is(spellHeals.length > 0, true, spellHeals.length), is(spellHeals.every((h, i) => !i || h.t - spellHeals[i - 1].t >= 0.5 - 1e-9), true, spellHeals.map(h => h.t).slice(0, 6)), is(spellHeals.length < ev(r, 'hit', x => x.u === 'w' && x.to === u.key).length, true));
   });
+  // v0.163 (Q-347 item 16): a real engine fight on turn 5, so an amount is read at the fight's own pacing scale (the fight record's hpScale).
+  const paced = (leaders, mine, theirs, gold) => { let s = field(field(game({ leaders, gold: gold || 0 }), 0, mine), 1, theirs); pl(s, 0).deck = Array(20).fill('wall'); pl(s, 1).deck = Array(20).fill('wall'); s = endTurn(s); return s.battles[0]; };
+  spec('aldric-the-lightsworn', 'Passive', 'at the fight\'s pacing scale his spell heal grows like every heal: in a turn 5 fight (scale 4.62) against Goblin Pyromancers each one gives back 23 Health, not 5', () => {
+    const b = paced(['prince-thibault', 'skreellem-de-booma'], [['aldric-the-lightsworn', 1]], [['goblin-pyromancer', 3]]), S = b.hpScale, al = b.result.start.find(u => u.id === 'aldric-the-lightsworn');
+    const heals = ev(b.result, 'heal', x => x.to === al.key && x.u === al.key).map(x => x.amt), open = ev(b.result, 'heal', x => x.to === al.key && x.u === al.key && x.hp < al.max).map(x => x.amt);
+    return all(is(S, 4.62), is(heals.length > 2, true, heals), is(open.length > 0, true), is(open.every(h => h === Math.round(5 * S)), true, heals), is(Math.round(5 * S), 23), is(al.max, Math.round(db.cards['aldric-the-lightsworn'].health * S)));
+  });
   const whirlSpec = (id, amt, atkOverride) => spec(id, 'Ability', amt + ' damage to every adjacent enemy, none 2 hexes away', () => {
     const u = Object.assign(real(id, 1), front, atkOverride ? { atk: atkOverride } : {}), r = fight([u], [D('n', front), D('m', front2), D('far', { slot: { c: 3, r: 2 } })], QUICK), tc = cast(r, u.key)[0].t;
     return is(ev(r, 'hit', x => x.u === u.key && x.t === tc && x.dmg === amt).map(x => x.to).sort().join(), 'm,n');
@@ -1567,6 +1574,13 @@ module.exports = function (T) {
     const q = fight([Object.assign({}, p), D('un', Object.assign({ race: 'Blightborne' }, front2)), Object.assign({}, h)], [D('x', { atk: 1 })], Object.assign({ opening: [[], [{ amount: 300, target: 'mostHealth' }]] }, QUICK));
     return all(is(heals[0], 'hu:30'), is(ev(q, 'heal', x => x.u === h.key)[0].amt, 25), is(p.fx.oathmark.bonus, 5));
   });
+  // v0.163 (Q-347 item 16): Oathmark's 5 grows with the fight's pacing scale. Two real engine fights on turn 5, with and without a Paladin.
+  spec('Oathmark', 'Keyword', 'at the fight\'s pacing scale the 5 more grows like every heal: on turn 5 (scale 4.62) a Temple Priest\'s Mending Prayer of 25 lands 116 on a Man-at-Arms Stack, and 139 (23 more) with a Gilded Flame Paladin in the fight', () => {
+    const run = pal => { const b = paced(['priestess-kari', 'king-dom'], [['temple-priest', 1], ['man-at-arms', 5]].concat(pal ? [['gilded-flame-paladin', 1]] : []), [['man-at-arms', 5], ['longbowman', 3]]), st = b.result.start, pr = st.find(u => u.id === 'temple-priest' && u.side === 0);
+      return [b.hpScale, ev(b.result, 'heal', x => x.u === pr.key && x.hp < (st.find(u => u.key === x.to) || {}).max).map(x => x.amt)]; };
+    const [S, alone] = run(false), [, sealed] = run(true), base = Math.ceil(25 * S), more = Math.round(5 * S);
+    return all(is(S, 4.62), is(alone.length > 0 && alone.every(h => h === base), true, alone), is(sealed.length > 0 && sealed.every(h => h === base + more), true, sealed), is(base, 116), is(more, 23));
+  });
   // v0.68 Merchants (Q-223, approved by Jacob Dec 5 2026 on the Peasant frame): a Civilian Merchant per race, Max Stack 5, every Stack pays on its own.
   spec('crown-factor', 'Passive', 'whenever you earn Interest, 1 more per 2 Factors in the Stack (12 Gold, a Stack of 4 and one of 1: 3; 70 Gold: 5; 5 Gold: nothing)', () => {
     const run = (gold, list) => e.incomeOf(field(game({ gold }), 0, list), 0).interest;
@@ -1935,6 +1949,15 @@ module.exports = function (T) {
     const u = Object.assign(real('orla-kindlevow', 1, Object.assign({ atk: 1 }, front)), { gilded: 2 }), r = fight([u], [D('tg', Object.assign({ atk: 1 }, front))], QUICK), c = cast(r, u.key)[0];
     const h = c ? ev(r, 'hit', x => x.u === u.key && x.t === c.t && x.to === 'tg') : [];
     return all(is(z(25), 2), is(z(90), 3), is(z(-5), 0), is(h[0] && h[0].dmg, 18, h), is(u.fx.oathmark && u.fx.oathmark.bonus, 5), is(/Gilded Zeal/.test(db.cards['orla-kindlevow'].effects.Passive), true));
+  }, { keywords: ['Oathmark'] });
+  // v0.163 (Q-347 item 16): Gilded Zeal joins the printed amount before the pacing scale, and Orla's own Oathmark is scaled too. Real engine fights.
+  spec('orla-kindlevow', 'Passive', 'at the fight\'s pacing scale Gilded Zeal grows like the amount it adds to: on turn 5 (scale 4.62) with 30 Gold Light Flame is 19 and 11 scaled (88 and 51 before Ward, not 74 + 3 and 37 + 3) and heals 51, plus 23 from her own Oathmark', () => {
+    const run = gold => { const b = paced(['goldraham', 'king-dom'], [['orla-kindlevow', 1], ['ironbreaker', 5]], [['man-at-arms', 5], ['man-at-arms', 5]], gold), st = b.result.start, o = st.find(u => u.id === 'orla-kindlevow'), c = cast(b.result, o.key)[0];
+      const hits = c ? ev(b.result, 'hit', x => x.u === o.key && x.t === c.t && !x.b) : [], heals = c ? ev(b.result, 'heal', x => x.u === o.key && x.t === c.t && x.hp < (st.find(u => u.key === x.to) || {}).max).map(x => x.amt) : [];
+      return { S: b.hpScale, hits: hits.map(x => x.dmg), ward: hits.map(x => (st.find(u => u.key === x.to) || {}).ward || 0), heals }; };
+    const a = run(0), g = run(30), S = g.S, cut = (n, w) => Math.round(n * (1 - w / 100)), seal = Math.round(5 * S);
+    return all(is(S, 4.62), is(a.hits.length > 1, true, a), is(a.hits[0], cut(Math.ceil(16 * S), a.ward[0])), is(g.hits[0], cut(Math.ceil(19 * S), g.ward[0]), g), is(g.hits[1], cut(Math.ceil(11 * S), g.ward[1]), g), is(Math.ceil(19 * S), 88), is(Math.ceil(11 * S), 51),
+      is(a.heals.length > 0 && a.heals.every(h => h === Math.ceil(8 * S) + seal), true, a.heals), is(g.heals.length > 0 && g.heals.every(h => h === Math.ceil(11 * S) + seal), true, g.heals));
   }, { keywords: ['Oathmark'] });
   spec('hodric-palebane', 'Ability', 'Stake Shot: 20 to the lowest-Health enemy, 40 if it is below half Health', () => {
     // an opening shot on the dummies' own side (self) wounds the one with the most Health, 'big', from 2000 to 400, below half
