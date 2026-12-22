@@ -5,7 +5,7 @@
   M.ui21Wiring = function (K) {
     const { V, app, $, esc, ME, FOE, isFFA, params, FAST, ICON, saveSettings, calmNow, SND, sfx, vol, applySound, entry, art, uniq, leaderName,
       shortName, recordWords, secs, zoom, closeZoom, leaderLevelRows, popup, toast, vsAct, campaigns, menu, versus, startFFA, gallery, rules, lab,
-      runSims, resName, ffaLeaders, screenTop, backBar, coll, trail, guide, roadUI, newGame, SAVE_KEY, autosave, saveCamp, flushAchievements,
+      runSims, resName, ffaLeaders, screenTop, backBar, coll, trail, guide, roadUI, newGame, savedGame, resumeSaved, dropSaved, autosave, saveCamp, flushAchievements,
       copyPlaytest, copyGame, playOut, act, opsInfo, graceDone, blocking, BD, previewUnits, mendHTML, campName, standingsInfo, rivalItems, rchip,
       fitFar, rivalCard, rivalSheet, rivalPile, infoStrip, startCountdown, stepReplay, meterHTML, renderBoardOnly, fitTiles, shownTurn, roundKind, ROUND_PIP,
       trackSpan, shownGold, fopChip, fopItems, fitFop, stackOf, needsTurnCard, roadNow, game, saveCoach, coachDone, placeCoach, kwTip, marketNudge,
@@ -183,8 +183,16 @@
       else if (a === 'forfeit') { app.overlayOpen = null; act({ type: 'forfeit' }); }
       else if (a === 'tomenu') { if (s.phase === 'over') app.s = null; app.overlayOpen = null; location.hash = '#'; }
       else if (a === 'newgame') { app.s = null; app.mode = 'campaign'; if (location.hash === '#play') render(); else location.hash = '#play'; }
-      // v0.98: Set out on a chapter briefing starts that level, so the game opens on the road.
-      else if (a === 'setout') { if (el.dataset.walked && roadUI.waits(V.chapterRoad(app.db, app.camp, el.dataset.level))) return; // v0.159 (Q-336 3): the road's choice comes first
+      // v0.161 (Q-347 item 5): Continue on a saved game: the one on the table as it stands, the other mode's from its slot (resumeSaved in ui21.js)
+      else if (a === 'resume') { const g = savedGame(el.dataset.slot);
+        if (!g || (!g.live && !resumeSaved(g.slot))) { render(); return; }
+        app.overAsk = null; if (location.hash === '#play') render(); else location.hash = '#play'; }
+      // v0.161 (Q-347 item 4): Start the chapter over asks first, in place; Keep my game puts Continue back; Start over discards the chapter's game
+      // in play (startOver) and takes the screen's own way in: the briefing's road, or Set out just below
+      else if (a === 'chapterover') { app.overAsk = el.dataset.level; app.overAskAt = location.hash; render(); const b = $('[data-a=chapterovergo]'); if (b) b.focus(); }
+      else if (a === 'chapterkeep') { app.overAsk = null; render(); const b = $('[data-a=resume]'); if (b) b.focus(); }
+      else if (a === 'chapterovergo' && startOver(el)) { /* the briefing's road goes on from here */ }
+      else if (a === 'setout' || a === 'chapterovergo') { if (el.dataset.walked && roadUI.waits(V.chapterRoad(app.db, app.camp, el.dataset.level))) return; // v0.159 (Q-336 3): the road's choice comes first
         const at = V.chapterOfLevel(el.dataset.level); if (at && app.camp.current !== at.campaign.id) { app.camp.current = at.campaign.id; if (!params.has('seed')) saveCamp(); } // v0.127: the run Continue picks up
         app.roadWalked = el.dataset.walked ? el.dataset.level : null; // v0.144 (Q-336): from the Road screen the chapter's road is walked, so its title card plays no second walk
         app.s = null; app.mode = 'campaign'; newGame({ level: el.dataset.level, scenes: [{ kind: 'route' }, { kind: 'encounter' }] }); if (location.hash === '#play') render(); else location.hash = '#play'; }
@@ -229,15 +237,24 @@
       else if (a === 'dk') { if (coll) coll.action(el.dataset.k, el); } // v0.101: every Collection deck tap (src/v21/ui-collection.js)
       else if (a === 'runsim') runSims();
     }
+    // v0.161 (Q-347 item 4): Start over, answered: the chapter's game in play goes (from the table or from its slot) and the question closes. True
+    // when the button names a screen to open (the briefing's Take the road); false when Set out follows, on the Road screen or a roadless briefing.
+    function startOver(el) {
+      const g = savedGame('campaign'); app.overAsk = null;
+      if (g && g.level === el.dataset.level) dropSaved('campaign');
+      if (el.dataset.to) { location.hash = el.dataset.to; return true; }
+      render(); return false;
+    }
     // v0.127 New Game (Q-325): Start on an unlocked campaign clears its run (V.campaignFresh: wins, picks, flags and Resources; achievements and other
-    // campaigns stay) and opens its first chapter's briefing. A run under way, or a game of it on the table, asks first; Start over clears its autosave too.
+    // campaigns stay) and opens its first chapter's briefing. A run under way, or a game of it in play, asks first; Start over clears that saved game
+    // too. v0.161 (Q-347 item 5): the game in play is the campaign's saved game, on the table or waiting in its slot behind a Versus game.
     function freshStart(cid, sure) {
       const C = V.campaignById(cid); if (!C || C.status !== 'live' || !C.chapters.length || !V.campaignShown(C, app.unlockAll) || !(app.unlockAll || V.campaignUnlocked(app.db, C, app.ach, app.camp))) return;
-      const onTable = !!(app.s && app.s.phase !== 'over' && app.mode === 'campaign' && app.level && (V.chapterOfLevel(app.level.id) || {}).campaign === C);
+      const G = savedGame('campaign'), onTable = !!(G && (V.chapterOfLevel(G.level) || {}).campaign === C);
       if (!sure && (V.campaignRun(app.camp, C).started || onTable)) { app.freshAsk = cid; render(); const b = $('[data-a=freshgo]'); if (b) b.focus(); return; }
       app.freshAsk = null; app.camp = V.campaignFresh(app.camp, cid);
       if (!params.has('seed')) saveCamp();
-      if (onTable) { app.s = null; try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* private mode */ } }
+      if (onTable) dropSaved('campaign');
       location.hash = '#campaigns/' + cid + '/' + C.chapters[0].id;
     }
     // v0.98: Back goes up one screen: a chapter briefing to its chapter list, any other sub-screen to the main menu.
@@ -324,11 +341,15 @@
       document.documentElement.classList.toggle('calm21', calmNow()); // Calm motion for every screen's CSS, menus and overlays too
       const tip = $('.tip21'); if (tip) tip.remove();
       if (!h.startsWith('#newgame')) app.freshAsk = null; // v0.127: New Game's Start over question closes when you leave the screen
+      if (app.overAsk && app.overAskAt !== h) app.overAsk = null; // v0.161 (Q-347 item 4): and so does a chapter's
       { // v0.127 (Q-325 item 5): Continue on a finished run lands here, the New Game panel already asking "Are you sure you want to replay this campaign?"
         const m = /^#newgame\/([^/]+)\/replay$/.exec(h), C = m && V.campaignById(m[1]);
         if (C && C.status === 'live' && V.campaignShown(C, app.unlockAll) && (app.unlockAll || V.campaignUnlocked(app.db, C, app.ach, app.camp)) && V.campaignRun(app.camp, C).complete) app.freshAsk = C.id; }
       if (h === '#play') {
-        if (!app.s) newGame();
+        // v0.161 (Q-347, audit F3): the game screen deals nothing by itself. With no game on the table it shows the main menu, whose Continue leads on
+        // (a saved game, or the run's next chapter). Only a test page (?seed) still deals its seeded game here.
+        if (!app.s && params.has('seed')) newGame();
+        if (!app.s) { history.replaceState(null, '', location.pathname + location.search + '#'); return render(); }
         if (isFFA() && app.s.players[ME].out && app.s.phase !== 'over' && !app.result && !app.pendingReplay && !app.replay && !app.countdown) playOut();
         trail.prime(); // a chapter's title card or loading screen is in the first paint (ui-trail.js)
         root.innerHTML = game();

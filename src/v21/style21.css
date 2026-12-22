@@ -1676,6 +1676,11 @@ button.chrow21:hover { border-color: var(--gold); background: #110c0e66; }
 .ngask21 p b { display: block; margin-bottom: 2px; color: var(--gold); font-family: 'Cinzel', serif; font-size: 16px; line-height: 1.25; }
 .ngask21 .btnrow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
 .ngask21 .btn { min-height: var(--tap); font-family: 'Cinzel', serif; font-weight: 700; font-size: 15px; padding-left: 6px; padding-right: 6px; white-space: nowrap; }
+/* v0.161 (Q-347 item 4): a chapter with a game in progress: Continue leads, the smaller Start the chapter over sits under it */
+.chover21 { justify-self: center; align-self: center; min-height: 32px; padding: 4px 10px; font-family: 'Alegreya Sans', system-ui, sans-serif; font-size: 14px; color: var(--parch-2); }
+.chover21:focus-visible { outline: 3px solid var(--gold-light); outline-offset: 2px; }
+.chcont21 { row-gap: 2px; }
+.rd21 .chover21 { margin: -4px auto 0; }
 .over21 .unlock21 { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin: 6px auto; max-width: 420px; color: var(--parch); }
 .over21 .unlock21 span { display: inline-flex; align-items: center; gap: 6px; }
 .over21 .unlock21 img { image-rendering: pixelated; }

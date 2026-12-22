@@ -99,6 +99,31 @@
     return f;
   };
 
+  // v0.161 (Q-347 item 5): two saved games, one for the campaign and one for Versus, each under its own key, so a game of one mode never replaces
+  // the other's. The campaign keeps the key every save had before, so a chapter saved by an earlier build is already in its place; a Versus game
+  // found under that key moves to the Versus key the first time it loads (V.migrateSaves), copied before the old one is removed so it is never lost.
+  // SAVE_TABLE_KEY names the slot of the game last on the table, or '' once that game ended: a reload on the game screen resumes that one only.
+  V.SAVE_KEYS = { campaign: 'merchant-save', versus: 'merchant-save-versus' };
+  V.SAVE_SLOTS = Object.keys(V.SAVE_KEYS);
+  V.SAVE_TABLE_KEY = 'merchant-save-table';
+  V.saveSlotOf = rec => rec && (rec.mode === 'ffa' || rec.level === 'ffa') ? 'versus' : 'campaign';
+  const storedRecord = (storage, key) => { let rec = null; try { rec = JSON.parse(storage.getItem(key) || 'null'); } catch (e) { rec = null; } return rec && Array.isArray(rec.actions) ? rec : null; };
+  // A slot's stored game, or null: a record of the other mode under the key is not this slot's game.
+  V.readSave = function (storage, slot) { const rec = V.SAVE_KEYS[slot] ? storedRecord(storage, V.SAVE_KEYS[slot]) : null; return rec && V.saveSlotOf(rec) === slot ? rec : null; };
+  V.migrateSaves = function (storage) {
+    const old = storedRecord(storage, V.SAVE_KEYS.campaign);
+    if (!old || V.saveSlotOf(old) !== 'versus' || V.readSave(storage, 'versus')) return false; // a game already in the Versus slot is the newer one: it stays
+    try { storage.setItem(V.SAVE_KEYS.versus, storage.getItem(V.SAVE_KEYS.campaign)); storage.removeItem(V.SAVE_KEYS.campaign); } catch (e) { return false; }
+    return true;
+  };
+  // The slot whose game was last on the table and is still stored. A browser that never wrote the pointer (a save from before the two slots) answers
+  // with the slot its one saved game is in.
+  V.saveOnTable = function (storage) {
+    let t = null; try { t = storage.getItem(V.SAVE_TABLE_KEY); } catch (e) { t = ''; }
+    if (t === null) return V.SAVE_SLOTS.find(k => V.readSave(storage, k)) || null;
+    return V.readSave(storage, t) ? t : null;
+  };
+
   // The campaign save: wins, games and per-level tallies, kept in the browser next to the autosave. routes and resources stay in the shape so an older
   // save still loads; nothing reads them.
   V.CAMPAIGN_KEY = 'merchant-campaign';
