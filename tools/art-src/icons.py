@@ -61,77 +61,31 @@ def hammer(ic, grip, center, length, thick, handle='darkwood', hw=4, band=None, 
         ic.shape(poly([t - n * 2, t + n * 2, t + u * 6 + n * 1, t + u * 6 - n * 1]), cap, 'round', k=1)
     return hd
 
-# Sarah's hand (her UI icon edits, Dec 18 2026): a part reads as flat planes, not a dome. One mid tone, a 1 px lit rim on the
-# top-left edge, one shadow shape on the bottom-right, and a seam in a dark colour (not the outline black) where the part
-# crosses a part drawn before it. Warm shadows go deeper into umber and wine, highlights paler and warmer.
-UMBER = hx('#5e1b13'); WINE = hx('#6b092e'); DEEP = hx('#300e0e'); INK = hx('#292a36')
-CREAM = hx('#fbedb0'); ICE = hx('#c4ecf2'); OLD_GOLD = hx('#c09a30')
-
-def _drawn(ic):
-    m = np.zeros((N, N), bool)
-    for op in ic.ops:
-        if (op[0] == 'shape' and op[6]) or (op[0] == 'paint' and op[3]): m |= op[1]
-    return m
-
-def tl_edge(m):
-    """The pixels of m on its top-left edge (no m pixel to the left or above)."""
-    return m & (~at(m, -1, 0) | ~at(m, 0, -1))
-
-def br_edge(m):
-    """The pixels of m on its bottom-right edge (no m pixel to the right or below)."""
-    return m & (~at(m, 1, 0) | ~at(m, 0, 1))
-
-def plane(ic, m, ramp, shade=None, dark=1, mid=2, lit=3, rim=True, seam=None, solid=True):
-    """A part in Sarah's hand: flat `mid`, a lit rim on its top-left edge, one shadow shape (the mask `shade`, clipped to the
-    part) in `dark` (a ramp index or an RGB colour), and a seam where it crosses parts drawn before it, in `seam` (default the
-    ramp's deepest tone, or the next one where that is the outline black). Returns the part."""
-    before = _drawn(ic)
-    ic.shape(m, ramp, 'flat', k=1, tex=0, hi=False, line=False, solid=solid)
-    ic.paint(m, (ramp, mid))
-    sh = (m & shade) if shade is not None else np.zeros((N, N), bool)
-    if sh.any(): ic.paint(sh, (ramp, dark) if isinstance(dark, int) else dark)
-    r = tl_edge(m) & ~sh if rim else np.zeros((N, N), bool)
-    if r.any(): ic.paint(r, (ramp, lit))
-    sm = m & grow(before & ~m, 1) & ~r
-    if sm.any():
-        if seam is None: seam = (ramp, 0) if tuple(RAMPS[ramp][0]) != tuple(OUTLINE) else (ramp, 1)
-        ic.paint(sm, seam)
-    return m
-
 def coin_stack(ic, cx, base_y, n, rx=7, ry=3):
-    """A stack of coins in Sarah's hand: each coin a pixel off the one below, its bottom edge a curve, the side lit down the
-    left with one shadow shape down the right, the top coin's face flat inside a lit rim with one glint."""
-    shift = (0, 1, 0, -1, 1, 0, -1, 0)
+    """Hand-shaded coin stack: flat colours per pixel band, the way a pixel artist would do it."""
     stack = np.zeros((N, N), bool)
     for i in range(n):
-        y = base_y - i * 3; x = cx + shift[i % len(shift)]
-        side = ell(x, y + 1, rx, ry) | rect(x - rx, y - 1, x + rx, y + 1)
-        ic.paint(side, ('gold', 2), solid=True)
-        ic.paint(side & (XX <= x - rx + 1), ('gold', 3))
-        dark = side & (XX >= x + rx * 0.45)
-        ic.paint(dark, ('gold', 1))
-        if i:
-            lip = side & ~at(side, 0, 1)
-            ic.paint(lip & ~dark, ('gold', 1)); ic.paint(lip & dark, UMBER)
-        stack |= side
-    tx = cx + shift[(n - 1) % len(shift)]; ty = base_y - (n - 1) * 3 - 1
-    top = ell(tx, ty, rx, ry)
-    face = ell(tx - 0.5, ty - 0.3, rx - 1.5, max(ry - 1, 1)) & top
-    ic.paint(top, ('gold', 3), solid=True)
-    ic.paint(top & ~face & (XX > tx), ('gold', 2))
-    ic.paint(face, ('gold', 2))
-    ic.paint(rect(int(tx - rx * .5), int(ty - ry * .5), int(tx - rx * .5) + 1, int(ty - ry * .5)) & face, ('gold', 4))
+        y = base_y - i * 3
+        stack |= ell(cx, y + 1, rx, ry) | rect(cx - rx, y - 1, cx + rx, y + 1) | ell(cx, y - 1, rx, ry)
+    ic.paint(stack, ('gold', 2), solid=True)
+    ic.paint(stack & (XX < cx - rx + 3), ('gold', 3))
+    ic.paint(stack & (XX > cx + rx - 3), ('gold', 1))
+    for i in range(n):
+        y = base_y - i * 3
+        ic.paint(rect(cx - rx + 1, y + 1, cx + rx - 1, y + 1) & stack, ('gold', 1))
+    ty = base_y - (n - 1) * 3 - 1
+    top = ell(cx, ty, rx, ry)
+    ic.paint(top, ('gold', 3))
+    ic.paint(top & ~at(top, 0, 1), ('gold', 2))
+    ic.paint(ell(cx - 2, ty - 1, rx * .45, 1) & top, ('gold', 4))
 
 def coin(ic, cx, cy, r=4):
-    """A gold coin in Sarah's hand: a flat face set up-left in its rim, the rim lit on the top left and showing its thick edge
-    on the bottom right, one glint."""
     c = circ(cx, cy, r)
-    face = circ(cx - 0.6, cy - 0.6, r - 1.4) & c
-    ic.paint(c, ('gold', 1), solid=True)
-    ic.paint(c & ~face & (XX + YY < cx + cy), ('gold', 3))
-    ic.paint(face, ('gold', 2))
-    g = int(round(cx - r * 0.45)), int(round(cy - r * 0.45))
-    ic.paint(rect(g[0], g[1], g[0] + (1 if r >= 5 else 0), g[1]) & face, ('gold', 4))
+    ic.paint(c, ('gold', 2), solid=True)
+    ic.paint(c & ~at(c, -1, -1), ('gold', 4))
+    ic.paint(c & ~at(c, 1, 1), ('gold', 1))
+    ic.paint(circ(cx, cy, r - 2) & ~circ(cx - 1, cy - 1, r - 2), ('gold', 1))
+    ic.paint(circ(cx, cy, r - 2) & ~circ(cx + 1, cy + 1, r - 2), ('gold', 3))
 
 def arc(cx, cy, rx, ry, a0, a1, steps=24):
     t = np.radians(np.linspace(a0, a1, steps))
@@ -194,31 +148,15 @@ def town_militia(ic):
 
 @icon('man-at-arms', 'Human')
 def man_at_arms(ic):
-    # Soldier: a blue heater shield with a gold cross, bent down its middle into a lit half and a shadow half, a sword behind it
-    # on the diagonal.
-    # Art audit (Dec 18 2026, Sarah's hand): was a domed shield face-on; now two flat planes and a two-tone blade.
-    hilt, tip = np.array([9.0, 56.0]), np.array([58.0, 6.0]); u, n, L = unit(hilt, tip)
-    blade = blade_shape(tuple(hilt), tuple(tip), 6)
-    side = (XX - hilt[0]) * n[0] + (YY - hilt[1]) * n[1] > 0
-    plane(ic, blade, 'steel', shade=side, dark=2, mid=3, lit=4)
-    ic.paint(line([tuple(hilt + u * 5), tuple(hilt + u * (L - 7))], 1) & blade & ~side & ~tl_edge(blade), ICE)
-    plane(ic, line([tuple(hilt + u * 2 + n * 8), tuple(hilt + u * 2 - n * 8)], 3), 'gold', shade=(XX + YY > hilt[0] + hilt[1] + 6), dark=1)
-    plane(ic, line([tuple(hilt + u * 1), tuple(hilt - u * 6)], 3), 'wood', shade=(XX + YY > 64), dark=UMBER)
-    pm = hilt - u * 8
-    plane(ic, circ(pm[0], pm[1], 2.6), 'gold', shade=~circ(pm[0] - 1, pm[1] - 1, 2.6), dark=1)
-    pts = [(14, 9), (50, 6), (52, 28), (47, 43), (34, 57), (19, 45), (13, 30)]
-    sh = poly(pts)
-    mid = lambda x0, y0, x1, y1: (XX - x0) * (y1 - y0) - (YY - y0) * (x1 - x0) < 0
-    right = ~mid(32, 7, 34, 57)
-    plane(ic, sh, 'gold', shade=right, dark=OLD_GOLD)
+    sword(ic, (11, 54), (58, 5), w=6, gw=8)
+    sh = poly([(13, 8), (51, 8), (51, 30), (46, 44), (32, 58), (18, 44), (13, 30)])
+    ic.shape(sh, 'gold', 'round')
     inner = shrink(sh, 2)
-    plane(ic, inner, 'blue', shade=right, dark=2, mid=3, lit=4)
-    ic.paint(br_edge(inner) & right, ('blue', 1))
-    cross = (poly([(30, 9), (36, 8), (37, 56), (32, 56)]) | poly([(15, 23), (50, 21), (50, 27), (15, 29)])) & inner
+    ic.shape(inner, 'blue', 'round', k=3)
+    cross = (rect(29, 10, 34, 55) | rect(15, 24, 49, 29)) & inner
     ic.paint(cross, ('gold', 2))
-    ic.paint(cross & right, OLD_GOLD)
-    ic.paint(tl_edge(cross) & ~right, ('gold', 3))
-    ic.paint(rect(16, 11, 17, 11), ('blue', 4))
+    ic.paint(cross & ~at(cross, -1, -1), ('gold', 3))
+    ic.paint(cross & ~at(cross, 1, 1), ('gold', 1))
 
 @icon('royal-scout', 'Human')
 def royal_scout(ic):
@@ -389,31 +327,14 @@ def blacksmith(ic):
 
 @icon('counting-house', 'Neutral')
 def counting_house(ic):
-    # Structure: a banded strongbox turned three-quarter, its curved lid and iron straps catching the light, a gold lock, coin
-    # stacks spilling in front.
-    # Art audit (Dec 18 2026, Sarah's hand): was a domed chest face-on behind ruled coin stacks; now a box with a lit front, one
-    # shadowed side, curved straps and hand-stacked coins.
-    D, dy, R = 10, -5, 5
-    def prof(X, y0=30):
-        return poly([(X + d, y0 + d * dy / D - np.sqrt(max(R * R - (d - R) ** 2, 0))) for d in range(0, D + 1)] + [(X + D, y0 + dy), (X, y0)])
-    front = rect(4, 30, 46, 55)
-    side = poly([(46, 30), (46 + D, 30 + dy), (46 + D, 55 + dy), (46, 55)])
-    lid = np.zeros((N, N), bool)
-    for X in range(4, 47): lid |= prof(X)
-    cap = prof(46)
-    plane(ic, front | side, 'wood', shade=side, dark=UMBER)
-    plane(ic, lid, 'wood', shade=cap, dark=UMBER, mid=3, lit=4)
-    ic.paint(lid & ~cap & at(front, 0, 2) & ~front, ('wood', 2))
-    for x0 in (10, 36):
-        band = np.zeros((N, N), bool)
-        for X in range(x0, x0 + 4): band |= prof(X)
-        strap = (band & lid) | rect(x0, 30, x0 + 3, 55)
-        plane(ic, strap, 'iron', shade=(XX >= x0 + 3) | (YY >= 52), dark=2, mid=3, lit=4, seam=INK)
-    plane(ic, rect(4, 29, 46, 31) & ~lid | rect(4, 30, 46, 31), 'iron', shade=None, mid=3, lit=4, seam=INK)
-    lock = rect(21, 27, 29, 37)
-    plane(ic, lock, 'gold', shade=(XX >= 28) | (YY >= 36), dark=1)
-    ic.paint(rect(24, 30, 26, 32) | rect(25, 33, 25, 34), DEEP)
-    coin_stack(ic, 12, 60, 3, rx=6, ry=2.5); coin_stack(ic, 31, 60, 5, rx=7); coin_stack(ic, 51, 60, 2, rx=6, ry=2.5)
+    chest = rect(8, 24, 56, 50)
+    lid = ell(32, 25, 24, 11) & rect(0, 0, 63, 25)
+    ic.shape(lid | chest, 'wood', 'round', k=3)
+    for x in (15, 49): ic.shape(rect(x - 2, 14, x + 2, 50) & (lid | chest), 'iron', 'round', k=1)
+    ic.shape(rect(8, 25, 56, 28), 'iron', 'round', k=1)
+    ic.shape(rect(27, 26, 37, 37), 'gold', 'round', k=1)
+    ic.paint(rect(31, 30, 33, 34), OUTLINE)
+    coin_stack(ic, 13, 60, 4); coin_stack(ic, 32, 61, 6, rx=8); coin_stack(ic, 51, 60, 3)
 
 @icon('fire-tome', 'Neutral')
 def fire_tome(ic):
@@ -2409,65 +2330,38 @@ def corsair_captain(ic):
 # Sunscorch Trail
 @icon('sand-scorpion', 'Neutral')
 def sand_scorpion(ic):
-    # A giant sand scorpion seen from above on the diagonal: amber plates each with one shadow side, eight legs braced, heavy
-    # pincers reaching to the lower left and the tail arched over its back, a red drop on the stinger.
-    # Art audit (Dec 18 2026, Sarah's hand): was square to the frame with striped plates and alternating tail rings; now turned,
-    # flat plates with umber seams and one shadow side, the tail graded.
-    head, end = np.array([26.0, 40.0]), np.array([43.0, 23.0])
-    u, n, L = unit(tuple(head), tuple(end))
-    for i, t in enumerate((0.15, 0.4, 0.62, 0.84)):
-        b = head + u * L * t
-        for sgn in (-1, 1):
-            k = b + n * sgn * 7; m = b + n * sgn * 14 + u * (2 - i * 1.5); f = b + n * sgn * 19 - u * 3
-            plane(ic, line([tuple(k), tuple(m), tuple(f)], 2), 'darkwood', shade=None, mid=3, lit=4)
-    for sgn in (-1, 1):
-        sh = head - u * 3 + n * sgn * 6; el = head - u * 8 + n * sgn * 13; cl = head - u * 14 + n * sgn * 11
-        plane(ic, line([tuple(sh), tuple(el), tuple(cl)], 4), 'wood', shade=(XX + YY > el[0] + el[1] + 1))
-        d = cl - el; d = d / np.hypot(*d); q = np.array([-d[1], d[0]])
-        palm = ell(cl[0], cl[1], 4.5, 4.5)
-        plane(ic, palm, 'gold', shade=~circ(cl[0] - 1.5, cl[1] - 1.5, 4.5), dark=1)
-        for side, w in ((1, 3), (-1, 3)):
-            f = line([tuple(cl + d * 2 + q * side * 3), tuple(cl + d * 8 + q * side * 3.5), tuple(cl + d * 12 + q * side * 1)], w)
-            plane(ic, f, 'gold', shade=(XX + YY > cl[0] + cl[1] + 2), dark=1, mid=3, lit=4)
-    plates = []
-    for i, t in enumerate((0.0, 0.22, 0.42, 0.62, 0.82)):
-        c = head + u * L * t; w = (8, 9.5, 9.5, 9, 7.5)[i]
-        plates.append(poly(rot([(c[0] - w, c[1] - 3.5), (c[0] + w, c[1] - 3.5), (c[0] + w - 1, c[1] + 3.5), (c[0] - w + 1, c[1] + 3.5)], c[0], c[1], np.degrees(np.arctan2(n[1], n[0])))))
-    for i, pm in enumerate(reversed(plates)):
-        plane(ic, pm, 'gold', shade=(n[0] * (XX - head[0]) + n[1] * (YY - head[1]) > 3), dark=1, seam=UMBER)
-    for ex in (-3, 3):
-        e = head + n * ex - u * 1
-        ic.paint(rect(int(e[0]), int(e[1]), int(e[0]), int(e[1])), DEEP)
-    tail = [end + u * 3, end + u * 8 + n * 3, np.array([54.0, 12.0]), np.array([48.0, 5.0]), np.array([39.0, 6.0])]
+    # A giant sand scorpion from above: ridged amber carapace, eight legs braced in the sand, heavy pincers forward and a segmented tail arched over with a black stinger.
+    # Art audit (Dec 6 2026): was a toy-like front view; now a top-down silhouette with real segments.
+    ic.shape(ell(32, 60, 30, 5), 'gold', 'round', k=1, line=False)
+    for side in (-1, 1):
+        for i, y in enumerate((36, 41, 46, 51)):
+            ic.shape(line([(32 + side * 6, y), (32 + side * (14 + i * 2), y - 8 + i * 3), (32 + side * (24 + i * 2), y + 2 + i * 3)], 2), 'darkwood', 'round', k=1)
+        arm = line([(32 + side * 6, 34), (32 + side * 16, 26), (32 + side * 14, 18)], 3)
+        ic.shape(arm, 'wood', 'round', k=1)
+        cx = 32 + side * 14
+        cl = ell(cx, 12, 7, 9) & ~poly([(cx - 1, 13), (cx - 4, 2), (cx + 4, 2), (cx + 1, 13)])
+        ic.shape(cl, 'gold', 'round', k=2)
+    body = ell(32, 42, 9, 13)
+    ic.shape(body, 'gold', 'round', k=2)
+    for y in (36, 42, 48): ic.paint(rect(24, y, 40, y) & body, ('gold', 1))
+    ic.shape(ell(32, 30, 7, 5), 'gold', 'round', k=2)
+    ic.paint(rect(29, 28, 30, 28) | rect(34, 28, 35, 28), OUTLINE)
+    tail = [(32, 54), (40, 58), (50, 54), (56, 44), (54, 32), (46, 24)]
     for i in range(len(tail) - 1):
-        r = 4.6 - i * 0.5
-        seg = circ(tail[i][0], tail[i][1], r) | line([tuple(tail[i]), tuple(tail[i + 1])], int(r * 1.4))
-        plane(ic, seg, 'gold', shade=~circ(tail[i][0] - 1.5, tail[i][1] - 1.5, r), dark=1, mid=2 if i < 2 else 3, seam=UMBER)
-    st = poly([(40, 3), (39, 9), (33, 13), (36, 7)])
-    plane(ic, st, 'cloth', shade=(XX + YY > 45), dark=1, mid=3, lit=4, seam=INK)
-    ic.paint(rect(33, 13, 33, 14), ('red', 3)); ic.paint(rect(33, 13, 33, 13), ('red', 4))
+        seg = circ(tail[i][0], tail[i][1], 4.5 - i * .4)
+        ic.shape(seg, 'wood' if i % 2 else 'gold', 'round', k=1)
+    st = poly([(46, 24), (42, 18), (44, 26), (48, 28)]) | poly([(44, 20), (38, 18), (42, 22)])
+    ic.shape(st, 'cloth', 'round', k=1)
 
 @icon('dust-wraith', 'Blightborne')
 def dust_wraith(ic):
-    # A wraith of blown sand: a ragged hood leaning into the wind and turned three-quarter, two gold eyes in a deep hollow, its
-    # back side in shadow, sand curling off behind it in two ribbons.
-    # Art audit (Dec 18 2026, Sarah's hand): was face-on with a black face and straight speed lines; now turned, one shadow
-    # side, a warm dark hollow and swirling sand.
-    for (pts, w, tone) in (([(40, 24), (50, 20), (58, 22), (60, 28), (55, 31), (51, 27)], 3, 2),
-                           ([(44, 40), (54, 40), (61, 45), (59, 51), (53, 50)], 3, 1)):
-        plane(ic, line(pts, w), 'parch', shade=(YY > pts[0][1] + 4), dark=2, mid=tone + 1, lit=4, solid=False)
-    hoodm = poly([(20, 3), (30, 8), (40, 18), (46, 32), (50, 46), (58, 56), (52, 58), (54, 63), (44, 60), (40, 63), (32, 59),
-                  (26, 63), (20, 58), (12, 62), (12, 50), (10, 36), (12, 22), (16, 10)])
-    plane(ic, hoodm, 'parch', shade=~circ(14, 24, 30), dark=1, lit=4)
-    face = ell(22, 32, 8, 11) & ~rect(0, 0, 63, 22)
-    ic.paint(face, DEEP, solid=True)
-    ic.paint(face & ~at(face, 0, 3), UMBER)
-    ic.paint(at(face, 0, -1) & ~face & hoodm & (YY <= 23), ('parch', 4))
-    for ex in (17, 24):
-        e = rect(ex, 33, ex + 2, 34)
-        ic.glow(e, 'holy', size=2, strength=0.6)
-        ic.paint(e, ('holy', 2)); ic.paint(rect(ex, 33, ex, 33), CREAM)
-    for (x, y) in ((61, 33), (62, 54), (6, 60), (46, 12)): ic.paint(rect(x, y, x, y), ('parch', 3))
+    # A wraith of blown sand: a ragged hood swirling into dust, two pale eyes, sand streaming off to the right.
+    for i, y in enumerate(range(10, 60, 7)):
+        ic.paint(line([(40 + i, y), (62, y - 3)], 1), ('parch', 1 + i % 2))
+    h, face = hood(ic, 'parch', top=4, w=24, bottom=63)
+    ic.paint(face, OUTLINE)
+    glow_eyes(ic, y=32, xs=(25, 34), ramp='holy')
+    for (x, y) in ((8, 56), (14, 60), (52, 58), (56, 50), (6, 44)): ic.paint(rect(x, y, x, y), ('parch', 3))
 
 @icon('desert-nomad', 'Human')
 def desert_nomad(ic):
@@ -3671,29 +3565,17 @@ def fence(ic, y, x0=0, x1=63, ramp='wood', step=12):
 
 @icon('farmland', 'Human')
 def farmland(ic):
-    # Structure: a rail fence along the green rise, a ploughed field curving away below it, two bound stooks of wheat in the
-    # furrows, a coin for the harvest.
-    # Art audit (Dec 18 2026, Sarah's hand): was three thin striped sheaves over ruled furrows; now two big stooks lit on the
-    # left with one shadow side and a red band, the furrows three curved ridges.
-    plane(ic, rect(0, 26, 63, 34) | ell(14, 26, 16, 6) | ell(52, 25, 14, 5), 'green', shade=(YY >= 31), dark=1, mid=3, lit=4)
-    plane(ic, rect(0, 26, 63, 27) | rect(0, 31, 63, 32), 'wood', shade=(YY >= 31), dark=UMBER)
-    for x in range(5, 63, 15): plane(ic, rect(x, 23, x + 2, 35), 'wood', shade=(XX >= x + 2), dark=UMBER)
-    fld = rect(0, 36, 63, 63)
-    plane(ic, fld, 'darkwood', shade=None, mid=2, rim=False)
-    for k, y in enumerate((40, 47, 55)):
-        ridge = line([(0, y + 3 + k), (20, y), (44, y), (63, y + 3 + k)], 3)
-        plane(ic, ridge & fld, 'darkwood', shade=(YY > y + 1 + (np.abs(XX - 32) > 14) * (1 + k)), dark=1, mid=3, lit=4, seam=DEEP)
-    for (x, y, s) in ((18, 60, 1.0), (42, 63, 1.25)):
-        for k, dx in enumerate((-7, -4, 0, 4, 7)):
-            ex, ey = x + dx * s, y - 24 * s + abs(dx) * 0.8 * s
-            ear = poly(rot([(ex, ey - 4 * s), (ex + 2 * s, ey), (ex, ey + 3 * s), (ex - 2 * s, ey)], ex, ey, dx * 5))
-            plane(ic, ear, 'gold', shade=(XX > ex), dark=OLD_GOLD, mid=3, lit=4)
-        cone = poly([(x - 10 * s, y), (x - 3 * s, y - 11 * s), (x - 7 * s, y - 21 * s), (x + 7 * s, y - 21 * s), (x + 3 * s, y - 11 * s), (x + 10 * s, y)])
-        plane(ic, cone, 'gold', shade=(XX > x + 1 * s), dark=1, lit=3)
-        for dx in (-3, 2): ic.paint(line([(x + dx * s, y - 1), (x + dx * 0.3 * s, y - 11 * s)], 1) & shrink(cone, 1) & (XX <= x + 1 * s), OLD_GOLD)
-        band = rect(int(x - 5 * s), int(y - 12 * s), int(x + 5 * s), int(y - 12 * s) + 2) & grow(cone, 1)
-        plane(ic, band, 'red', shade=(XX > x + 1), dark=1, mid=2, lit=3)
-    coin(ic, 58, 57, 4)
+    # Structure: a rail fence along the horizon, a ploughed field below it, bound wheat sheaves standing in the furrows, a coin for the harvest.
+    hills(ic, 'green', 26, [(10, 14), (50, 12)])
+    fence(ic, 26, 0, 63, step=14)
+    furrows(ic, 33)
+    for (x, y, s) in ((14, 56, 1.2), (34, 62, 1.4), (52, 54, 1.0)):
+        st = np.zeros((N, N), bool)
+        for k in range(-2, 3): st |= line([(x + k * 2 * s, y), (x + k * 3 * s, y - 16 * s)], 2)
+        ic.shape(st, 'gold', 'round', k=1)
+        for k in range(-2, 3): ic.shape(ell(x + k * 3.2 * s, y - 18 * s + abs(k), 1.8 * s, 4 * s), 'gold', 'round', k=1)
+        ic.shape(rect(int(x - 5 * s), int(y - 8 * s), int(x + 5 * s), int(y - 5 * s)), 'wood', 'flat', k=1)
+    coin(ic, 60, 60, 4)
 
 @icon('glade-farm', 'Elf')
 def glade_farm(ic):
@@ -4266,25 +4148,21 @@ def dwarven_miner(ic):
 
 @icon('dwarven-shieldbearer', 'Dwarf')
 def dwarven_shieldbearer(ic):
-    # Tank: a great round dwarven shield turned three-quarter so its thick gold rim shows on the right, a steel face with one
-    # shadow shape and a ring of icy runes, a gold boss with a steel spike.
-    # Art audit (Dec 18 2026, Sarah's hand): was face-on, shaded as concentric rings; now turned, one shadow plane, wine-free gold.
-    face = ell(29, 32, 23, 29)
-    rim = face | ell(34, 32, 23, 29)
-    plane(ic, rim, 'gold', shade=~face, dark=1)
-    plane(ic, face, 'gold', shade=~circ(22, 22, 34), dark=OLD_GOLD)
-    field = ell(29, 32, 19, 25)
-    plane(ic, field, 'steel', shade=~circ(19, 19, 28), dark=1, lit=4)
-    for i, a in enumerate(range(-90, 270, 60)):
-        t = np.radians(a); x, y = int(round(29 + 14 * np.cos(t))), int(round(32 + 18.5 * np.sin(t)))
-        rune = (rect(x, y - 2, x, y + 2) | rect(x - 1, y - 2 + i % 3, x + 1, y - 2 + i % 3)) if i % 2 else (line([(x - 1, y - 2), (x + 1, y + 2)], 1) | rect(x - 1, y, x + 1, y))
-        ic.paint(grow(rune, 0) & field, ICE if -90 < a < 90 else ('blue', 3))
-    boss = ell(30, 32, 7, 8)
-    plane(ic, boss | ell(32, 33, 7, 8), 'gold', shade=~boss, dark=1)
-    plane(ic, boss, 'gold', shade=~circ(27, 29, 7), dark=OLD_GOLD)
-    spike = poly([(28, 30), (33, 29), (35, 24)]) | poly([(28, 30), (33, 33), (35, 24)])
-    plane(ic, spike, 'steel', shade=(XX + YY > 61), dark=1, lit=4)
-    for (x, y) in ((14, 13), (29, 4), (8, 30), (12, 49), (44, 13)): ic.paint(rect(x, y, x, y), ('gold', 4))
+    # Tank: a great round dwarven shield filling the frame, steel with a gold rim, a ring of runes and a spiked boss.
+    sh = circ(32, 32, 29)
+    ic.shape(sh, 'gold', 'round', k=2)
+    inner = circ(32, 32, 25)
+    ic.shape(inner, 'steel', 'round', k=3)
+    ring = circ(32, 32, 19) & ~circ(32, 32, 15)
+    ic.paint(ring, ('steel', 1))
+    for a in range(0, 360, 45):
+        t = np.radians(a); x, y = 32 + 17 * np.cos(t), 32 + 17 * np.sin(t)
+        r = line([(x - 1, y - 2), (x + 1, y + 2)], 1) | line([(x - 1, y), (x + 1, y)], 1)
+        ic.paint(r, ('blue', 4))
+    ic.shape(circ(32, 32, 10), 'gold', 'round', k=2)
+    ic.shape(circ(32, 32, 5), 'iron', 'round', k=2)
+    ic.paint(rect(30, 30, 30, 30), ('steel', 4))
+    for (x, y) in ((22, 10), (42, 10), (10, 26), (54, 26), (14, 46), (50, 46)): ic.paint(rect(x, y, x, y), ('gold', 4))
 
 @icon('dwarven-tunneler', 'Dwarf')
 def dwarven_tunneler(ic):
@@ -4786,12 +4664,6 @@ def lit_window(ic, x0, y0, x1, y1, ramp='fire', bars=True):
 # token, the six Sabotage cards (one gear, the rival's works, attacked six Faction ways), the two Bandit Heroes, the two new
 # Lens Crafters, and the v0.84 Leaders Skreellem de Booma and Merchant King Farhollow with their Seats and Retainers.
 
-def gear_mask(cx, cy, r, teeth=8, hole=None):
-    """The toothed outline of a gear, without drawing it (gear() draws one with the dome shading)."""
-    a = np.arctan2(YY - cy, XX - cx); d = np.hypot(XX - cx, YY - cy)
-    m = d < r * (0.78 + 0.22 * (np.cos(a * teeth) > 0.25))
-    return m & ~circ(cx, cy, hole if hole is not None else r * 0.28)
-
 def gear(ic, cx, cy, r, ramp='iron', teeth=8, hole=None, k=2):
     """A toothed gear: the rival's works on every Sabotage card."""
     a = np.arctan2(YY - cy, XX - cx); d = np.hypot(XX - cx, YY - cy)
@@ -5200,43 +5072,22 @@ def engineering_bay(ic):
 
 @icon('gold-mine', 'Orcs & Goblins')
 def gold_mine(ic):
-    # Structure: a timber mine mouth cut into the hillside, seen from the left so its posts show their sides, a lantern on the
-    # post, rails curving out to the front and a cart heaped with gold ore rolling out.
-    # Art audit (Dec 18 2026, Sarah's hand): was face-on around a black hole; now turned, a deep warm-dark tunnel lit by a
-    # lantern, the rails a curve.
-    hill = poly([(0, 18), (14, 10), (30, 8), (46, 12), (63, 20), (63, 63), (0, 63)])
-    plane(ic, hill, 'wood', shade=~circ(14, 8, 44), dark=UMBER, mid=2, lit=3)
-    ground = poly([(0, 44), (24, 40), (63, 42), (63, 63), (0, 63)])
-    plane(ic, ground, 'stone', shade=(XX + YY > 92), dark=1, mid=2, lit=3)
-    hole = poly([(22, 20), (44, 18), (46, 44), (24, 46)])
-    ic.paint(hole, DEEP, solid=True)
-    ic.paint(hole & (XX > 37), INK)
-    ic.glow(rect(26, 24, 27, 26), 'fire', size=4, strength=0.6)
-    ic.paint(hole & ~at(hole, 0, 3) & ~at(hole, 0, 2), UMBER)
-    for (x0, s) in ((18, 0), (42, 1)):
-        post = poly([(x0, 18 - s), (x0 + 4, 18 - s), (x0 + 4, 47 - s), (x0, 48 - s)])
-        sidep = poly([(x0 + 4, 18 - s), (x0 + 7, 17 - s), (x0 + 7, 46 - s), (x0 + 4, 47 - s)])
-        plane(ic, post | sidep, 'wood', shade=sidep, dark=UMBER)
-    lint = poly([(16, 13), (50, 10), (51, 16), (16, 19)])
-    plane(ic, lint, 'wood', shade=(YY >= 16 - (XX - 16) * 3 / 35 + 1), dark=UMBER)
-    lan = rect(14, 24, 17, 29)
-    ic.glow(lan, 'fire', size=5, strength=0.8)
-    plane(ic, rect(13, 22, 18, 23) | rect(13, 30, 18, 31), 'iron', shade=None, mid=3, lit=4, seam=INK)
-    ic.shape(lan, 'fire', 'lit', line=False); ic.paint(rect(15, 26, 16, 27), CREAM)
-    for (a, b, c) in (((30, 45), (24, 54), (6, 63)), ((40, 45), (40, 55), (30, 63))):
-        plane(ic, line([a, b, c], 2), 'iron', shade=None, mid=3, lit=4, seam=INK)
-    for (p, q) in (((25, 49), (40, 49)), ((19, 56), (39, 57))):
-        plane(ic, line([p, q], 2), 'darkwood', shade=None, mid=3, lit=4, seam=DEEP)
-    cart = poly([(14, 45), (40, 43), (37, 56), (17, 57)])
-    plane(ic, cart, 'iron', shade=(XX >= 33) | (YY >= 54), dark=1, mid=3, lit=4, seam=INK)
-    for (x, y, r) in ((19, 44, 4), (27, 41, 5), (35, 43, 4), (23, 38, 3)):
-        o = circ(x, y, r)
-        plane(ic, o, 'gold', shade=~circ(x - 1.5, y - 1.5, r), dark=1)
-        ic.paint(rect(x - 1, y - 1, x - 1, y - 1) & o, ('gold', 4))
-    for x in (20, 34):
-        w = circ(x, 58, 3.4)
-        plane(ic, w, 'darkwood', shade=~circ(x - 1, 57, 3), dark=1, mid=3, lit=4)
-        ic.paint(rect(x, 58, x, 58), ('gold', 3))
+    # Structure: a timber-framed mine mouth in the hillside, rails running out, a cart heaped with gold ore.
+    hills(ic, 'darkwood', 20, [(10, 14), (50, 16)])
+    ic.shape(rect(0, 40, 63, 63), 'stone', 'round', k=2, line=False, tex=1.4)
+    hole = rect(16, 20, 48, 44) | ell(32, 20, 16, 8)
+    ic.paint(hole, OUTLINE, solid=True)
+    ic.paint(shrink(hole, 3) & (YY > 26), ('cloth', 0))
+    for (x0, y0, x1, y1) in ((12, 10, 16, 44), (48, 10, 52, 44), (12, 10, 52, 14)): ic.shape(rect(x0, y0, x1, y1), 'wood', 'round', k=1)
+    for (x, y) in ((22, 36), (40, 30), (30, 40)): ic.paint(rect(x, y, x + 1, y + 1), ('gold', 3))
+    for x in (24, 40): ic.shape(line([(x, 44), (x - (6 if x < 32 else -6), 63)], 2), 'iron', 'flat')
+    for y in (50, 58): ic.shape(rect(16 + (y - 44) // 3, y, 48 - (y - 44) // 3, y + 1), 'darkwood', 'flat', k=1)
+    cart = poly([(20, 46), (46, 46), (42, 58), (24, 58)])
+    ic.shape(cart, 'iron', 'round', k=2)
+    for x in (24, 42): ic.shape(circ(x, 59, 3), 'darkwood', 'round', k=1)
+    for (x, y, r) in ((26, 44, 4), (33, 42, 5), (40, 44, 4)):
+        ic.shape(circ(x, y, r), 'stone', 'round', k=1, tex=1.3)
+        ic.paint(rect(x - 1, y - 1, x, y), ('gold', 3))
 
 @icon('dwarven-mountain-vault', 'Dwarf')
 def dwarven_mountain_vault(ic):
@@ -5638,33 +5489,22 @@ def grave_archer(ic):
 
 @icon('dwarven-arbalest', 'Dwarf')
 def dwarven_arbalest(ic):
-    # Archer: a heavy dwarven arbalest on the diagonal, aimed up and right: a dark stock, a steel prod bent across its nose, the
-    # string drawn back to the nut, a thick bolt with a red fletch and a gold cranequin gear at the butt.
-    # Art audit (Dec 18 2026, Sarah's hand): was side-on with the prod, gear and bolt crossing in a tangle; now one diagonal,
-    # every part a flat plane with its own shadow side.
-    butt, nose = np.array([8.0, 58.0]), np.array([52.0, 14.0]); u, n, L = unit(tuple(butt), tuple(nose))
-    pc = nose - u * 5
-    arm = [tuple(pc + n * sg * k + u * (-(k / 22.0) ** 2 * 7)) for sg in (-1, 1) for k in (0, 8, 15, 22)]
-    left, right = arm[:4][::-1], arm[4:]
-    tips = (np.array(left[0]), np.array(right[-1]))
-    nut = butt + u * 26
-    ic.paint(line([tuple(tips[0]), tuple(nut), tuple(tips[1])], 1), ('parch', 4))
-    stock = poly([tuple(butt + n * 6), tuple(butt + u * 14 + n * 5), tuple(nose + n * 3.5), tuple(nose - n * 3.5), tuple(butt + u * 14 - n * 5), tuple(butt - n * 6)])
-    below = (XX - butt[0]) * n[0] + (YY - butt[1]) * n[1] > 0.5
-    plane(ic, stock, 'darkwood', shade=below, dark=1, mid=3, lit=4)
-    plane(ic, line(left + right, 5), 'steel', shade=(XX + YY > pc[0] + pc[1] + 2), dark=1, mid=3, lit=4)
-    for t in tips: plane(ic, circ(t[0], t[1], 2.2), 'gold', shade=None)
-    bt, bh = nut, nose + u * 9
-    plane(ic, line([tuple(bt), tuple(bh - u * 4)], 2), 'wood', shade=None, mid=3)
-    head = poly([tuple(bh), tuple(bh - u * 6 + n * 3), tuple(bh - u * 6 - n * 3)])
-    plane(ic, head, 'steel', shade=below, dark=2, mid=3, lit=4)
-    ic.paint(rect(int(bh[0]) - 2, int(bh[1]) + 1, int(bh[0]) - 2, int(bh[1]) + 1), ICE)
-    fl = poly([tuple(bt + u * 1), tuple(bt + u * 6 + n * 3), tuple(bt + u * 7), tuple(bt + u * 6 - n * 3)])
-    plane(ic, fl, 'red', shade=below, dark=1, mid=2, lit=3)
-    g = butt + u * 13 - n * 9
-    gm = gear_mask(g[0], g[1], 7.5, teeth=8, hole=2)
-    plane(ic, gm, 'gold', shade=~circ(g[0] - 2, g[1] - 2, 7), dark=1)
-    ic.paint(circ(g[0], g[1], 2) & ~gm, DEEP, solid=True)
+    # Archer: a heavy dwarven arbalest from the side, a steel prod, a cranequin gear winding the string, a thick bolt in the groove.
+    stock = poly([(4, 44), (40, 36), (60, 34), (60, 40), (42, 44), (10, 54)])
+    ic.shape(stock, 'darkwood', 'round', k=2)
+    ic.shape(poly([(44, 22), (50, 22), (50, 38), (44, 38)]), 'iron', 'round', k=1)
+    prod = line([(47, 6), (47, 56)], 4)
+    ic.shape(prod, 'steel', 'round', k=1)
+    ic.shape(line([(47, 8), (20, 32), (47, 54)], 1), 'parch', 'flat', line=False)
+    gear = circ(26, 30, 7)
+    for a in range(0, 360, 45):
+        t = np.radians(a); gear |= circ(26 + 8 * np.cos(t), 30 + 8 * np.sin(t), 1.8)
+    ic.shape(gear, 'iron', 'round', k=2)
+    ic.paint(circ(26, 30, 2), OUTLINE)
+    ic.shape(line([(26, 30), (16, 18)], 3), 'iron', 'round', k=1)
+    ic.shape(circ(15, 17, 3), 'wood', 'round', k=1)
+    arrow(ic, (18, 36), (63, 29), shaft='wood', fletch='red', head='steel', w=2)
+    ic.shape(rect(30, 46, 38, 50), 'iron', 'round', k=1)
 
 @icon('orc-javelineer', 'Orcs & Goblins')
 def orc_javelineer(ic):
