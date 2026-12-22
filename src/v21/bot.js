@@ -232,10 +232,18 @@
       const weak = pl.field.filter(f => !f.bench && def(f.id).type === 'Army').map(f => ({ f, v: power(def(f.id), f.n) })).sort((x, y) => x.v - y.v)[0];
       const bench = weak && A.find(a => a.type === 'bench' && a.uid === weak.f.uid);
       // The new card must still be affordable once it fights; at the cap a new Stack goes to the bench, so never bench a Stack for a card that can't be fielded.
-      const fits = a => { try { const s2 = engine.apply(s, bench), e2 = engine.economyOf(s2, p), s3 = engine.apply(s2, a), up = engine.upkeepOf(s3, p);
-        return s3.players[p].gold - up >= reserve && e2.net - Math.max(0, up - e2.upkeep) >= -3; } catch (err) { return false; } };
-      const best = bench && units.filter(a => a.into === 'new' && fits(a)).map(a => ({ a, v: power(kind(a), 1) })).sort((x, y) => y.v - x.v)[0];
-      if (best && weak && bench && best.v > weak.v * 1.25) return bench;
+      // Q-347 (F1): affordable is the play rule's own Gold test (ok above), asked of the board as it will stand once the Stack is benched. The
+      // bench takes the Stack's Upkeep off, which can lift the Interest tier, and the fight ahead is read without the Stack, which can turn a
+      // fight in doubt into one the eco style banks: either way the reserve grows. A card that only fits the reserve held now would be refused
+      // on the benched board, the next rule would field the Stack again, and the seat would swap for ever and never press Ready.
+      let benched = null; // the benched board, read once: its state, its economy and (only for a card that fits with no reserve at all) its reserve
+      const fits = a => { try {
+        const b = benched = benched || (s2 => ({ s: s2, eco: engine.economyOf(s2, p), reserve: null }))(engine.apply(s, bench)), me = b.s.players[p];
+        const up = Math.max(0, engine.upkeepOf(engine.apply(b.s, a), p) - b.eco.upkeep), left = me.gold - engine.costOf(b.s, p, me.hand[a.idx]) - up - b.eco.upkeep;
+        if (left < 0 || b.eco.net - up < floor) return false;
+        if (b.reserve === null) b.reserve = V.botReserve(engine, b.s, p, style, b.eco, ease.blind ? null : V.botOutlook(engine, b.s, p)).reserve;
+        return left >= b.reserve; } catch (err) { return false; } };
+      if (bench && units.some(a => a.into === 'new' && power(kind(a), 1) > weak.v * 1.25 && fits(a))) return bench;
     }
     // 3b. support for the army on the Field (role support: Wall, Blacksmith, Barracks, Armaments, Infirmary, Hall of Champions...): after units, and a
     //     subtype or race buff only once a Stack it serves stands.
