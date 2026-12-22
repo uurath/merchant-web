@@ -520,8 +520,9 @@
       if (decreeNow(s, pl, 'muster') && (!cats || cats.includes('leader'))) out.forEach(u => { if (u.subtype === 'Soldier') u.armor += ffx(pl).decree.musterArmor; });
       // v0.109 Guild perks in the fight (Q-311): Order of the Crown's Soldiers +5 Armor and the Gilded Flame's Paladins +5 Ward (Army units), the
       // Black Iron Raiders' full Stacks of 5 +1 Attack a card, the Bandit Gang's Mercenaries +1 Attack a card.
-      // v0.152 (Q-341) Harrow Knight and Harrow Blight: more Attack (and Armor) a card for each Population, capped.
-      if (!cats || cats.includes('field')) out.forEach(u => { const pb = (u.fx || {}).popBonus; if (pb) { const k = Math.min(pb.max, Math.floor(population(pl) / pb.per)), n = u.n || 1; u.atk += pb.attack * k * n; u.armor += pb.armor * k * n; } });
+      // v0.152 (Q-341) Harrow Knight and Harrow Blight: more Attack (and Armor) for each Population, capped.
+      // v0.163 (Q-347 item 11): the bonus is given once for the Stack, as the card reads, whatever the Stack's size.
+      if (!cats || cats.includes('field')) out.forEach(u => { const pb = (u.fx || {}).popBonus; if (pb) { const k = Math.min(pb.max, Math.floor(population(pl) / pb.per)); u.atk += pb.attack * k; u.armor += pb.armor * k; } });
       const PK = perk(pl);
       if (!cats || cats.includes('leader')) out.forEach(u => { const d = def(u.id) || {}, n = u.n || 1, army = !u.isLeader && d.type === 'Army';
         if (PK.armor && army && u.subtype === PK.armor[0]) u.armor += PK.armor[1];

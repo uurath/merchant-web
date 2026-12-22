@@ -1990,16 +1990,18 @@ module.exports = function (T) {
     const h = ev(r, 'heal', x => x.u === them.key);
     return all(is(h.length > 0, true), is(h[0] && h[0].amt, 10), is(db.cards['blight-knight'].tags.includes('Corrupted'), true));
   });
-  spec('harrow-knight', 'Passive', 'Sworn to the Fields: 1 more Attack and 2 more Armor a card for each Population, up to 4 and 8 (2 Population: +2/+4; 6: +4/+8)', () => {
-    const at = civs => unit(field(game({ leaders: ['priestess-kari', 'king-dom'] }), 0, [['harrow-knight', 2]].concat(civs)), 0, 'harrow-knight');
-    const u0 = at([]), u2 = at([['peasant', 2]]), u6 = at([['peasant', 3], ['poet', 3]]);
-    return all(is(u2.atk - u0.atk, 4), is(u2.armor - u0.armor, 8), is(u6.atk - u0.atk, 8), is(u6.armor - u0.armor, 16));
+  // v0.163 (Q-347 item 11): the Population bonus is given once for the Stack, so a Stack of 5 gains what a single card gains.
+  spec('harrow-knight', 'Passive', 'Sworn to the Fields: 1 more Attack and 2 more Armor for each Population, up to 4 and 8, once for the Stack (2 Population: +2/+4; 6: +4/+8; a Stack of 5 the same as 1 card)', () => {
+    const at = (civs, n) => unit(field(game({ leaders: ['priestess-kari', 'king-dom'] }), 0, [['harrow-knight', n || 2]].concat(civs)), 0, 'harrow-knight');
+    const u0 = at([]), u2 = at([['peasant', 2]]), u6 = at([['peasant', 3], ['poet', 3]]), one = [at([], 1), at([['peasant', 4]], 1)], five = [at([], 5), at([['peasant', 4]], 5)];
+    return all(is(u2.atk - u0.atk, 2), is(u2.armor - u0.armor, 4), is(u6.atk - u0.atk, 4), is(u6.armor - u0.armor, 8),
+      is(one[1].atk - one[0].atk, 4), is(one[1].armor - one[0].armor, 8), is(five[1].atk - five[0].atk, 4), is(five[1].armor - five[0].armor, 8));
   });
-  spec('harrow-blight', 'Passive', 'Blighted Harvest: 1 more Attack a card for each Population, up to 4, and its hits heal it for a quarter of the damage', () => {
-    const at = civs => unit(field(game({ leaders: ['ancient-king', 'king-dom'] }), 0, [['harrow-blight', 1]].concat(civs)), 0, 'harrow-blight');
-    const u0 = at([]), u3 = at([['corpse-walker', 3]]), u6 = at([['corpse-walker', 3], ['clerk', 3]]);
+  spec('harrow-blight', 'Passive', 'Blighted Harvest: 1 more Attack for each Population, up to 4, once for the Stack (a Stack of 5 gains 4, as 1 card does), and its hits heal it for a quarter of the damage', () => {
+    const at = (civs, n) => unit(field(game({ leaders: ['ancient-king', 'king-dom'] }), 0, [['harrow-blight', n || 1]].concat(civs)), 0, 'harrow-blight');
+    const u0 = at([]), u3 = at([['corpse-walker', 3]]), u6 = at([['corpse-walker', 3], ['clerk', 3]]), five = [at([], 5), at([['corpse-walker', 4]], 5)];
     const u = real('harrow-blight', 1, Object.assign({ atk: 20 }, front)), r = fight([u], [D('x', front)], Object.assign({ fightCap: 3 }, WOUND(20))), h = ev(r, 'heal', x => x.u === u.key && x.to === u.key);
-    return all(is(u3.atk - u0.atk, 3), is(u6.atk - u0.atk, 4), is(u6.armor, u0.armor), is(h.length > 0, true), is(h.every(x => x.amt === 5), true, h.slice(0, 2)));
+    return all(is(u3.atk - u0.atk, 3), is(u6.atk - u0.atk, 4), is(u6.armor, u0.armor), is(five[1].atk - five[0].atk, 4), is(five[1].armor, five[0].armor), is(h.length > 0, true), is(h.every(x => x.amt === 5), true, h.slice(0, 2)));
   });
   spec('pilgrim', 'On Play', 'puts a Blessed card from the deck into the hand (not a Pilgrim, not a Hero) and shuffles; with none it finds nothing and still lands', () => {
     let a = hand(game(), 0, ['pilgrim']); pl(a, 0).deck = ['man-at-arms', 'pilgrim', 'aldric-the-lightsworn', 'temple-priest', 'wall']; a = play(a, 0);
