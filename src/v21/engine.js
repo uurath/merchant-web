@@ -301,7 +301,7 @@
       const pl = s.players[p], d = def(id) || {};
       if ((pl.sworn || {})[id] > 0) return 0; // v0.126 (Q-322 1 A): a Sworn copy is already yours
       let c = d.cost || 0;
-      if (V.hasTag(d, 'Mercenary') && pl.leader === 'corvin-blackpurse') c = Math.max(1, c - 1);
+      if (V.hasTag(d, 'Mercenary') && pl.leader === 'corvin-blackpurse' && c > 0) c = Math.max(1, c - 1); // v0.163 (Q-347 item 14): a Mercenary printed at no Gold stays free; the cut never takes a paid one below 1
       if (d.type === 'Army' && decreeNow(s, pl, 'levy') && !pl.decree.used) c = Math.max(0, c - ffx(pl).decree.levy); // v0.78 Royal Decree: Levy
       if ((pl.captives || {})[id] > 0) c = Math.max(0, c - ((ffx(pl).captives || {}).discount || 1)); // v0.78 a Captive costs 1 less
       if (d.type === 'Technology' && perk(pl).techCut && pl.techTurn !== s.turn) c = Math.max(0, c - perk(pl).techCut); // v0.109 Tinkers' Consortium (Q-311): the first Technology card each turn

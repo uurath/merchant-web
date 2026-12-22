@@ -326,6 +326,15 @@ module.exports = function (T) {
     const s = game({ leaders: ['corvin-blackpurse', 'king-dom'] });
     return all(is(e.costOf(s, 0, 'raider'), 3), is(e.costOf(s, 0, 'mercenary-knight'), 3), is(e.costOf(s, 0, 'man-at-arms'), 3), is(e.costOf(s, 1, 'raider'), 4));
   }, { keywords: ['Mercenary'] });
+  // v0.163 (Q-347 item 14): a Mercenary printed at no Gold stays free for Corvin; the floor of 1 is only for a Mercenary that costs Gold.
+  spec('corvin-blackpurse', 'Passive', 'a free Mercenary stays free: he plays Captain Odile Varrow and Dorran Halfpenny for 0 Gold, as King Dom does; a Cutthroat (2) costs him 1, and a Mercenary printed at 1 would still cost 1', () => {
+    const paid = (leader, id) => { let s = hand(game({ leaders: [leader, 'priestess-kari'], gold: 10 }), 0, [id]); const c = e.costOf(s, 0, id); s = play(s, 0); return [c, pl(s, 0).gold, pl(s, 0).field.some(f => f.id === id)]; };
+    const s = game({ leaders: ['corvin-blackpurse', 'king-dom'] }), was = db.cards.cutthroat.cost;
+    let atOne; try { db.cards.cutthroat.cost = 1; atOne = e.costOf(s, 0, 'cutthroat'); } finally { db.cards.cutthroat.cost = was; }
+    return all(is(db.cards['captain-odile-varrow'].cost, 0), is(db.cards['dorran-halfpenny'].cost, 0),
+      is(paid('corvin-blackpurse', 'captain-odile-varrow').join(), '0,10,true'), is(paid('corvin-blackpurse', 'dorran-halfpenny').join(), '0,10,true'), is(paid('king-dom', 'captain-odile-varrow').join(), '0,10,true'),
+      is(e.costOf(s, 0, 'cutthroat'), 1), is(atOne, 1), is(e.costOf(s, 0, 'hired-sellsword'), 0));
+  }, { keywords: ['Mercenary'] });
   spec('corvin-blackpurse', 'Ability', 'Smoke Bomb: untargetable for 2 s and his next attack deals double (40, v0.66 Attack 20)', () => {
     const [k] = leaderSide('corvin-blackpurse', front), r = fight([k], [D('x', Object.assign({ atk: 5 }, front))], Object.assign({ fightCap: 8 }, QUICK)), tc = cast(r, k.key)[0].t;
     const next = hitsBy(r, k.key).find(h => h.t > tc), onHim = hitsOn(r, k.key).filter(h => h.t > tc && h.t <= tc + 2);
