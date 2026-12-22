@@ -1546,6 +1546,34 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.52: a ghost owner is never the ghost fighter, and the ghost fight pays or hurts only the fighter', Object.values(ghostsByTurn).filter(Boolean).every(g => g.split('<')[0] !== g.split('<')[1]));
   const ghostTurn = Object.keys(ghostsByTurn).find(t => ghostsByTurn[t]);
   check('v0.52: the log names every fight at the table', s.log.some(l => /beats|loses to/.test(l.text)) && s.log.some(l => /ghost of/.test(l.text)) && s.log.some(l => /place/.test(l.text)), ghostTurn);
+  { // v0.163 (Q-347 item 17): one-fight cards in a ghost fight. The odd seat's own cards count against the ghost; the ghost brings its board only.
+    let g = F.newGame({ seed: 11, leaders: five }); const rg = V.seededRandom(3), copy = x => JSON.parse(JSON.stringify(x));
+    for (let i = 0; i < 20000 && g.phase !== 'over' && !(g.phase === 'market' && g.ghost && !F.isNeutralTurn(g.turn) && g.battleTurn !== g.turn && g.turn >= 4); i++) g = F.apply(g, V.botMove(F, g, F.actor(g), 'eco', rg));
+    const odd = g.ghost.p, of = g.ghost.of, rival = F.foeOf(g, of), lifeOf = t => (t.players[odd].fort || t.players[odd].caravan).hp;
+    // seat who arms 3 copies of a one-fight card with the engine's own legal use, everybody readies, and the ghost fight is read from the record
+    const fought = (who, id) => { let t = copy(g); if (who !== null) { t.players[who].field.push({ uid: 'uX', id, n: 3, turn: t.turn - 1, slot: null, bench: false }); const use = F.legalActions(t, who).find(a => a.type === 'use' && a.uid === 'uX'); if (!use) return null; t = F.apply(t, use); }
+      const T0 = t.turn; for (let i = 0; i < 500 && t.phase === 'market' && t.battleTurn !== T0; i++) { const p = F.actor(t); t = F.apply(t, F.legalActions(t, p).find(a => a.type === 'ready')); }
+      const b = t.battles.find(x => x.kind === 'ghost'), army = i => b.result.start.filter(u => u.side === i && !u.leader && !u.hero && !u.ret);
+      return { army, same: JSON.stringify([b.result.start, b.result.events]), post: lifeOf(t), spent: t.players[who === null ? odd : who].discard.filter(x => x === id).length }; };
+    const none = fought(null), cal = fought(odd, 'caltrops'), veil = fought(odd, 'moonlit-veil'), cut = V.CARD_FX.caltrops.amount * 3, slow = Math.min(0.5, V.CARD_FX['moonlit-veil'].amount * 3);
+    const near = (a, b) => Math.abs(a - b) < 0.006; // the fight record rounds Attack Speed to 2 places
+    check('v0.163 (Q-347 item 17): Caltrops x3 used by the seat that fights a ghost count against it: every Army unit of the ghost has 6 less Attack (never below 0), the cards are spent, and its own side is untouched',
+      verAtLeast('0.163') && none.army(1).length > 0 && none.army(1).some(u => u.atk > 0) && cal.army(1).every((u, i) => u.atk === Math.max(0, none.army(1)[i].atk - cut)) && cal.army(0).every((u, i) => u.atk === none.army(0)[i].atk) && cal.spent === 3,
+      [none.army(1).map(u => u.atk), cal.army(1).map(u => u.atk), cal.spent]);
+    check('v0.163 (Q-347 item 17): Moonlit Veil x3 used by the seat that fights a ghost slows the ghost\'s Army units (30% slower, the cap is 50%) and leaves its own side alone',
+      veil.army(1).length > 0 && veil.army(1).every((u, i) => near(u.spd, none.army(1)[i].spd * (1 - slow))) && veil.army(0).every((u, i) => u.spd === none.army(0)[i].spd) && veil.spent === 3,
+      [none.army(1).map(u => u.spd), veil.army(1).map(u => u.spd), slow]);
+    const oneFight = Object.keys(V.CARD_FX).filter(id => V.CARD_FX[id].use && db.cards[id] && db.cards[id].status !== 'Retired');
+    const byCopied = oneFight.map(id => [id, fought(of, id)]).filter(x => x[1]), byRival = ['caltrops', 'moonlit-veil', 'tarot-deck'].map(id => [id, fought(rival, id)]).filter(x => x[1]);
+    check('v0.163 (Q-347 item 17): the ghost brings its board only: whichever one-fight card the copied seat arms for its real rival (of the ' + oneFight.length + ' Technology and Magic cards with a use, the ' + byCopied.length + ' it can arm here; the Disable cards have no target), the ghost fight is the same fight, event for event, and the Trading Post of the seat that fights it ends the same (Siege Tower too)',
+      oneFight.length >= 18 && byCopied.length >= 12 && ['caltrops', 'moonlit-veil', 'tarot-deck', 'siege-tower', 'whetstone', 'fire-tome', 'field-rations', 'granite-rune', 'blood-rite', 'dawn-blessing', 'grave-chill', 'goblin-rocketry'].every(id => byCopied.some(x => x[0] === id)) && byCopied.every(x => x[1].same === none.same && x[1].post === none.post), byCopied.filter(x => x[1].same !== none.same || x[1].post !== none.post).map(x => x[0]));
+    check('v0.163 (Q-347 item 17): Caltrops, Moonlit Veil and the Tarot Deck used by the copied seat\'s real rival do nothing to the ghost', byRival.length === 3 && byRival.every(x => x[1].same === none.same), byRival.filter(x => x[1].same !== none.same).map(x => x[0]));
+    // Temperance, Reversed gives the rival's Leader more Health: the mark a flipped card leaves is set on a copy of the game, and the sides are built as the fight builds them
+    const tOdd = copy(g), tOf = copy(g); tOdd.players[odd].tarotFoeHp = 10; tOf.players[of].tarotFoeHp = 10;
+    const lead = side => side.find(u => u.isLeader).hp;
+    check('v0.163 (Q-347 item 17): Temperance, Reversed flipped by the seat that fights a ghost gives the ghost\'s Leader its 10 more Health; flipped by the copied seat it gives the odd seat\'s Leader none',
+      lead(F.buildSide(tOdd, of, false, undefined, odd)) === lead(F.buildSide(g, of, false, undefined, odd)) + 10 && lead(F.buildSide(tOf, odd)) === lead(F.buildSide(g, odd)), [lead(F.buildSide(tOdd, of, false, undefined, odd)), lead(F.buildSide(g, of, false, undefined, odd)), lead(F.buildSide(tOf, odd)), lead(F.buildSide(g, odd))]);
+  }
   // a two-player game does not change: same final state as the campaign engine before v0.52 (the seed replays alike)
   const twoA = V.botGame(e, 3, ['eco', 'eco'], 40), twoB = V.botGame(e, 3, ['eco', 'eco'], 40);
   check('v0.52: a two-player game has one pair, no ghost and no standings keys', !('standings' in twoA) && twoA.battles.filter(b => b.kind === 'player').every(b => b.ps.join() === '0,1') && JSON.stringify(twoA) === JSON.stringify(twoB));

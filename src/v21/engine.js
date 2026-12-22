@@ -192,6 +192,7 @@
     const alivePs = s => s.players.filter(pl => !isOut(pl)).map(pl => pl.index);
     // Your rival right now: the player you are paired with this turn (or whose ghost you fight), else, on a Monster turn, the
     // standing rival with the most Trading Post Health (Night Raid compares to that one). null when none is left.
+    const fightsGhost = (s, p) => !!(s.ghost && s.ghost.p === p && s.players.length > 2 && !(s.pairs || []).some(x => x.includes(p))); // v0.163 (Q-347 item 17): seat p's fight this turn is against a ghost
     function foeOf(s, p) {
       if (s.players.length === 2) return 1 - p;
       const pair = (s.pairs || []).find(x => x.includes(p));
@@ -415,8 +416,11 @@
     // Passives, Structures, route and boons that change stats. v0.28 (Q-140): each buff has a TCS category (leader, field, route, used, boons) so the TCS
     // popup can split it; leave cats out for all. v0.41: Mercenary Knight counts as every race. v0.124 (Q-321 4 A): a two-race card counts as each race.
     const raceIs = (u, r) => V.hasRace(u, r) || !!(u.fx && u.fx.allRaces);
-    function applyMods(s, p, units, cats) {
-      const pl = s.players[p], built = builtField(s, pl), rf = routeFx(s), on = c => !cats || cats.includes(c);
+    // v0.163 (Q-347 item 17): ghostFor is the seat that fights this side as a ghost. A ghost brings its board only: none of the one-fight cards the
+    // seat it copies used this turn (U is then an empty hand of them), and the cards the seat fighting it used count against it.
+    const NO_USE = {};
+    function applyMods(s, p, units, cats, ghostFor) {
+      const pl = s.players[p], built = builtField(s, pl), rf = routeFx(s), on = c => !cats || cats.includes(c), U = ghostFor === undefined ? pl : NO_USE;
       const per = (u, k) => u.isLeader ? 1 : (u.n || 1);
       units.forEach(u => {
         // v0.124 (Q-321 3 A): a Hero is never one of "your Armies", so the Army buffs below skip Heroes. Effects worded for units, a subtype or a tag still
@@ -474,12 +478,12 @@
         }
         if (on('used')) {
           if (army && pl.sharpen) u.atk += pl.sharpen * n;           // Blacksmith Sharpen: +1 Attack per card
-          if (army && pl.fireTome) u.fireHit = (u.fireHit || 0) + pl.fireTome; // Fire Tome (v0.24): Fire damage per hit
-          if (army && pl.whet) u.atk = Math.max(0, u.atk + pl.whet); // Whetstone (v0.24); v0.91 Strength, Reversed can lower it
-          if ((u.isLeader || u.isRetainer) && pl.rations) u.hp += pl.rations; // Field Rations (v0.24)
-          if (army && pl.useArmor) u.armor += pl.useArmor;                 // Granite Rune (v0.58)
-          if (army && pl.useSpeed) u.spd *= 1 + pl.useSpeed;               // Blood Rite (v0.58)
-          if (pl.useFocus && u.focusMax) u.focus0 = Math.max(u.focus0 || 0, Math.min(u.focusMax - 1, Math.floor(u.focusMax * pl.useFocus))); // Dawn Blessing (v0.58)
+          if (army && U.fireTome) u.fireHit = (u.fireHit || 0) + U.fireTome; // Fire Tome (v0.24): Fire damage per hit
+          if (army && U.whet) u.atk = Math.max(0, u.atk + U.whet); // Whetstone (v0.24); v0.91 Strength, Reversed can lower it
+          if ((u.isLeader || u.isRetainer) && U.rations) u.hp += U.rations; // Field Rations (v0.24)
+          if (army && U.useArmor) u.armor += U.useArmor;                 // Granite Rune (v0.58)
+          if (army && U.useSpeed) u.spd *= 1 + U.useSpeed;               // Blood Rite (v0.58)
+          if (U.useFocus && u.focusMax) u.focus0 = Math.max(u.focus0 || 0, Math.min(u.focusMax - 1, Math.floor(u.focusMax * U.useFocus))); // Dawn Blessing (v0.58)
         }
         if (on('boons')) pl.boons.forEach(b => { const B = V.BOONS[b] || {}; if (B.attack) u.atk += B.attack; if (B.armor) u.armor += B.armor; if (B.speed) u.spd *= 1 + B.speed; });
         // v0.43 Resources: passives per copy held, and this turn's actives (Forge, Feast, Attune).
@@ -496,7 +500,8 @@
         }
       });
       // v0.28 Caltrops (Q-135 4th card): the rival's Armies fight with less Attack. Applied to the side being hurt.
-      if (on('used') && !isNeutralTurn(s.turn)) { const q = foeOf(s, p), foe = q === null ? null : s.players[q]; if (foe && foe.caltrops) units.forEach(u => { if (!u.isLeader && !u.isRetainer && !u.isHero) u.atk = Math.max(0, u.atk - foe.caltrops); });
+      // v0.163 (Q-347 item 17): a ghost is hurt by the cards of the seat that fights it, and the seat that fights a ghost by none (the ghost used no card).
+      if (on('used') && !isNeutralTurn(s.turn)) { const q = ghostFor !== undefined ? ghostFor : fightsGhost(s, p) ? null : foeOf(s, p), foe = q === null ? null : s.players[q]; if (foe && foe.caltrops) units.forEach(u => { if (!u.isLeader && !u.isRetainer && !u.isHero) u.atk = Math.max(0, u.atk - foe.caltrops); });
         if (foe && foe.useSlow) units.forEach(u => { if (!u.isLeader && !u.isRetainer && !u.isHero) u.spd *= 1 - foe.useSlow; }); // v0.58 Moonlit Veil
         if (foe && foe.tarotFoeHp) units.forEach(u => { if (u.isLeader) u.hp += foe.tarotFoeHp; }); } // v0.91 Temperance, Reversed (the rival's Tarot Deck)
       return units;
@@ -510,7 +515,7 @@
       if (add) mine.forEach(u => { if (u.isLeader) { u.atk += add; u.glow = 'evil'; } });
       return mine;
     }
-    function buildSide(s, p, raw, cats) {
+    function buildSide(s, p, raw, cats, ghostFor) {
       const pl = s.players[p];
       const units = [leaderUnit(pl, raw)];
       units[0].n = 1;
@@ -520,7 +525,7 @@
       // v0.78 The Grave Remembers (Drowned Kingdoms): a Risen Soldier raised at this Start of Turn fights this turn only.
       const B = ffx(pl).bones; if (B && pl.risen === s.turn && def(B.token)) { const u = cardUnit(s, pl, B.token, 1, 'p' + p + ':risen', null, raw); u.n = 1; u.isToken = true; units.push(u); }
       if (raw) return units;
-      const out = applyMods(s, p, units, cats);
+      const out = applyMods(s, p, units, cats, ghostFor);
       // v0.78 Royal Decree, Muster (Human Kingdoms): your Soldiers get more Armor in this turn's fight.
       if (decreeNow(s, pl, 'muster') && (!cats || cats.includes('leader'))) out.forEach(u => { if (u.subtype === 'Soldier') u.armor += ffx(pl).decree.musterArmor; });
       // v0.109 Guild perks in the fight (Q-311): Order of the Crown's Soldiers +5 Armor and the Gilded Flame's Paladins +5 Ward (Army units), the
@@ -1158,7 +1163,7 @@
         });
         // v0.52 ghost fight: the odd player out meets a copy of another standing player's board. Only the live player is affected.
         if (s.ghost) {
-          const { p, of } = s.ghost, a0 = buildSide(s, p), b0 = buildSide(s, of), a = evilGlow(s, p, a0, b0), b = evilGlow(s, of, b0, a0), weaker = tcsB(s, a) === tcsB(s, b) ? null : tcsB(s, a) < tcsB(s, b) ? 0 : 1;
+          const { p, of } = s.ghost, a0 = buildSide(s, p), b0 = buildSide(s, of, false, undefined, p) /* v0.163 (Q-347 item 17): the copy's board only, against this seat's cards */, a = evilGlow(s, p, a0, b0), b = evilGlow(s, of, b0, a0), weaker = tcsB(s, a) === tcsB(s, b) ? null : tcsB(s, a) < tcsB(s, b) ? 0 : 1;
           const r = V.runBattle([a, b], opts({ seed: (sd * 31 + s.turn * 7 + p * 107 + of * 109) >>> 0, opening: [opening(p), []], weaker, twists: [pcfgOf(p).twist || null, null], volley: [!!ffx(s.players[p]).volley, false], avenge: [perk(s.players[p]).avenge || 0, 0], gold: [s.players[p].gold, s.players[of].gold] }));
           s.battles.push({ kind: 'ghost', p, of, ps: [p, of], turn: s.turn, hpScale, effect: s.effect, tcs: [tcsB(s, a), tcsB(s, b)], result: r });
         }
@@ -1246,7 +1251,7 @@
     // v0.22 siege Technology: Battering Rams add to it, and a Siege Tower played this turn makes Walls not count and
     // adds its amount.
     function fortHit(s, p, survivors, q) {
-      const pl = s.players[p], foe = s.players[q === undefined ? foeOf(s, p) : q] || {}, tower = foe.siegeTower || 0;
+      const pl = s.players[p], foe = s.players[q === undefined ? foeOf(s, p) : q] || {}, tower = fightsGhost(s, p) ? 0 : foe.siegeTower || 0; // v0.163 (Q-347 item 17): a ghost brings no Siege Tower
       const walls = tower ? 0 : builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).fortGuard).reduce((a, f) => a + f.n, 0);
       const rams = builtField(s, foe).filter(f => (V.CARD_FX[f.id] || {}).fortDmg).reduce((a, f) => a + V.CARD_FX[f.id].fortDmg * f.n, 0);
       return Math.max(1, survivors + Math.floor(s.turn / cfg.fortDamageGrowth) + rams + tower - walls - resFx(pl, 'fortGuard')); // v0.43 Salt
