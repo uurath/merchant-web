@@ -196,6 +196,17 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   const moves = r.events.filter(ev => ev.k === 'move' && ev.u === 'a'), first = r.events.find(ev => ev.k === 'hit' && ev.u === 'a');
   check('v0.118: a Soldier that walks up to its target attacks only once its last step is done (moveTime after it), not while its Chip still slides',
     moves.length >= 2 && first && first.t - moves[moves.length - 1].t >= MT - 1e-9 && first.t - moves[moves.length - 1].t < MT + 0.1 + 1e-9, { moves: moves.map(m => m.t), first: first && first.t });
+  // v0.162 (Q-347 item 10 A, from Jacob, Dec 22 2026: "Fix the code so a step is 0.8 as written"): every step takes moveTime. Until v0.162 the walk
+  // timer's float remainder made each step after a step wait one tick more (0.9 s a hex against the rule's 0.8).
+  const walk = (mt, board) => { const w = V.runBattle([[Object.assign({ key: 'a' }, T, { slot: { c: 0, r: 3 } })], [Object.assign({ key: 'b' }, T, { atk: 0, hp: 100000, slot: { c: board ? 0 : 6, r: 3 }, fx: { immobile: true } })]], { seed: 1, fightCap: 40, moveTime: mt, board });
+    const at = w.events.filter(ev => ev.k === 'move' && ev.u === 'a').map(ev => ev.t), hit = w.events.find(ev => ev.k === 'hit' && ev.u === 'a');
+    return { n: at.length, first: at[0], gaps: [...new Set(at.slice(1).map((t, i) => Math.round((t - at[i]) * 10) / 10))], arrive: hit ? Math.round((hit.t - at[at.length - 1]) * 10) / 10 : null }; };
+  const w8 = walk(MT);
+  check('v0.162 (Q-347 10 A): a Soldier walking 8 hexes starts each step moveTime (0.8 s) after the one before, from its first step on the first tick, and swings moveTime after its last step',
+    MT === 0.8 && w8.n === 8 && w8.first === 0.1 && w8.gaps.length === 1 && w8.gaps[0] === MT && w8.arrive === MT && verAtLeast('0.162'), w8);
+  check('v0.162: a step takes the fight\'s moveTime whatever it is set to (0.5, 0.6, 1 and 5 s a hex) and on the Large, Gauntlet and Siege boards',
+    [0.5, 0.6, 1, 5].every(mt => { const w = walk(mt); return w.n >= 4 && w.gaps.length === 1 && w.gaps[0] === mt; }) && ['large', 'gauntlet', 'siege'].every(b => { const w = walk(MT, b); return w.n >= 4 && w.gaps.length === 1 && w.gaps[0] === MT; }),
+    [0.5, 0.6, 1, 5].map(mt => walk(mt).gaps).concat(['large', 'gauntlet', 'siege'].map(b => walk(MT, b).gaps)));
   // In real fights: no unit's attack lands within a step of its own move (a spell cast as its Focus fills, or its aura, may still go off).
   let n = 0, early = [], casts = 0, castEarly = [], melee = 0, onSliding = []; const ee = V.createEngine(db);
   [['gorblash-of-the-mountain', 'king-dom', 3], ['eldewyhen', 'bandit-king-theratrix', 4]].forEach(([A, B, seed]) => {
@@ -218,7 +229,8 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   // Jacob, Dec 13 2026: "look into how TFT and other auto battlers do it": none of them casts halfway into a hex.
   const sm = V.runBattle([[Object.assign({ key: 's', subtype: 'Paladin', focusMax: 20, focus0: 20, ability: { kind: 'smite', radius: 3, amount: 10, name: 'Smite Heretic', school: 'Light' } }, T, { atk: 1, slot: { c: 3, r: 3 } })],
     [Object.assign({ key: 'b' }, T, { atk: 1, slot: { c: 3, r: 3 }, fx: { immobile: true } })]], { seed: 1, moveTime: MT });
-  const sc = sm.events.find(ev => ev.k === 'ability' && ev.u === 's'), before = sm.events.filter(ev => ev.k === 'move' && ev.u === 's' && ev.t <= (sc ? sc.t : 0)).pop();
+  // v0.162: the Paladin casts as a step lands and starts its next step in the same tick, so read the step taken before the cast in the fight's events.
+  const sc = sm.events.find(ev => ev.k === 'ability' && ev.u === 's'), before = sm.events.slice(0, sm.events.indexOf(sc)).filter(ev => ev.k === 'move' && ev.u === 's').pop();
   check('v0.118: a held Smite whose step brings a foe into reach casts when that step lands (moveTime after it; v0.117 cast 0.1 s into the step), and no spell in two real games goes off mid-step',
     sc && before && Math.abs(sc.t - before.t - MT) < 1e-6 && casts > 20 && !castEarly.length, { cast: sc && sc.t, step: before && before.t, casts, early: castEarly.slice(0, 3) });
 }

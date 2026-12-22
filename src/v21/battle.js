@@ -494,7 +494,9 @@
             x.atkCd = Math.max(x.atkCd, -B.tick) + 1 / Math.max(0.1, speed);
             if (x.ability && x.focusMax) { x.focus += fpaOf(x); if (x.focus >= x.focusMax) { if (smiteHold(x, foes)) x.focus = x.focusMax; else { x.focus = 0; cast(x); } } }
           }
-        } else if (x.moveCd <= 0 && !x.fx.immobile) {
+        // v0.162 (Q-347 item 10): the walk timer is counted down a tick at a time, which leaves a float crumb above 0 on the tick the step ends; it is
+        // read with the same allowance as the attack and cast gates above, so the next step starts moveTime after the last, not a tick later.
+        } else if (x.moveCd <= 1e-9 && !x.fx.immobile) {
           let step = pathStep(x, tg);
           // No way to reach it (its ring is full): walk at the nearest enemy that can be reached instead of standing still.
           if (!step) for (const o of foes.slice().sort(byDist)) { if (o === tg) continue; const s2 = pathStep(x, o); if (s2) { step = s2; tg = x.target = o; break; } }
