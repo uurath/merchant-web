@@ -2189,6 +2189,59 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.106 (question 9 A): every chapter 1 to 4 offers three different live cards (no Hero or Legendary) from Thibault\'s Faction pool', R.every(r => r.length === 3 && new Set(r).size === 3 && r.every(id => db.cards[id] && db.cards[id].status !== 'Retired' && db.cards[id].type !== 'Hero' && db.cards[id].rarity !== 'Legendary')), R);
   let camp = V.emptyCampaign(); camp = V.campaignWon(camp, 'hk-1', []); camp = V.campaignPick(camp, 'hk-1', 'pavise-guard'); camp = V.campaignWon(camp, 'hk-3', ['debt']); camp = V.campaignPick(camp, 'hk-2', 'whetstone'); camp = V.campaignWon(camp, 'hk-4', ['starmetal']);
   check('v0.106 (questions 8 and 9 A): the campaign save keeps flags (the Royal Coffers loan in chapter 3, the Starmetal carried from chapter 4) and picks; a chapter\'s deck takes the picks of the chapters before it, in story order', camp.flags.debt === 'hk-3' && camp.flags.starmetal === 'hk-4' && V.campaignPicks(camp, 'hk-3').join() === 'pavise-guard,whetstone' && V.campaignPicks(camp, 'hk-2').join() === 'pavise-guard' && V.campaignPicks(camp, 'hk-1').length === 0 && V.emptyCampaign().flags && V.emptyCampaign().picks && lv('hk-4').carry && lv('hk-4').carry.id === 'starmetal', [camp.flags, camp.picks]);
+  // v0.160 (Q-347 item 3 A, from Jacob): the newest win replaces that chapter's old choices. A chapter's record lists the flags its newest win set; a
+  // win first drops the ones its earlier win set, and a chapter played again is not dealt its own earlier choices.
+  { const wonF = (c, id, flags, army) => V.campaignWon(c, id, flags, 60, army || [{ id: 'sellsword', n: 3 }], { gold: 12, camp: [] });
+    const dealF = (c, id) => { const L = lv(id), cs = V.chapterStart(db, c, id), e = V.createEngine(db, V.campaignConfig(L, undefined, cs.flags || undefined, cs.purse || undefined, cs.road || undefined));
+      const s = e.newGame({ seed: 5, leaders: [L.player, L.boss], decks: V.levelDecks(db, L, []) || undefined, leads: cs.leads || undefined, company: cs.company || undefined }); return { cs, e, s, pl: s.players[0], foe: s.players[1] }; };
+    const lines = g => g.s.log.map(l => l.text || l);
+    // chapter 5's toll: fought, then paid on a replay
+    let t = V.emptyCampaign(); ['hk-1', 'hk-2', 'hk-3', 'hk-4'].forEach(id => { t = wonF(t, id, []); });
+    t = wonF(wonF(wonF(t, 'hk-5', ['toll-fought']), 'hk-6', []), 'hk-5', ['toll-paid']);
+    const g7 = dealF(t, 'hk-7'), paid7 = dealF(wonF(wonF(V.emptyCampaign(), 'hk-5', ['toll-paid']), 'hk-6', []), 'hk-7');
+    check('v0.160 (Q-347 item 3 A): fight chapter 5\'s toll, then pay it on a replay: the save keeps toll-paid only, and chapter 7 gives Corvin the +5 Gold and not the -5 as well',
+      verAtLeast('0.160') && t.flags['toll-paid'] === 'hk-5' && !('toll-fought' in t.flags) && (t.levels['hk-5'].flags || []).join() === 'toll-paid' && t.levels['hk-5'].wins === 2
+      && g7.foe.gold === paid7.foe.gold && lines(g7).some(x => /prince who pays tolls: \+5 Gold/.test(x)) && !lines(g7).some(x => /never paid: -5 Gold/.test(x)), [t.flags, g7.foe.gold, paid7.foe.gold]);
+    // chapter 7's Wrenna: hired, then left on a replay
+    const elves = [{ id: 'elven-warden', n: 3 }];
+    const w = wonF(wonF(t, 'hk-7', ['hired-wrenna-the-moonbow'], elves.concat([{ id: 'wrenna-the-moonbow', n: 1 }])), 'hk-7', ['left-wrenna-the-moonbow'], elves);
+    const g8 = dealF(w, 'hk-8'), left8 = dealF(wonF(t, 'hk-7', ['left-wrenna-the-moonbow'], elves), 'hk-8'), hired8 = dealF(wonF(t, 'hk-7', ['hired-wrenna-the-moonbow'], elves.concat([{ id: 'wrenna-the-moonbow', n: 1 }])), 'hk-8');
+    const wrenna = g => g.pl.field.some(f => f.id === 'wrenna-the-moonbow') || g.pl.deck.concat(g.pl.hand).includes('wrenna-the-moonbow');
+    check('v0.160 (Q-347 item 3 A): hire Wrenna in chapter 7, then leave her on a replay: chapter 8 starts without her and without her Hero slot, as a run that only ever left her does',
+      w.flags['left-wrenna-the-moonbow'] === 'hk-7' && !('hired-wrenna-the-moonbow' in w.flags) && !wrenna(g8) && g8.e.heroSlots(g8.s, g8.pl) === left8.e.heroSlots(left8.s, left8.pl) && hired8.e.heroSlots(hired8.s, hired8.pl) === g8.e.heroSlots(g8.s, g8.pl) + 1 && wrenna(hired8),
+      [w.flags, g8.e.heroSlots(g8.s, g8.pl), left8.e.heroSlots(left8.s, left8.pl), hired8.e.heroSlots(hired8.s, hired8.pl)]);
+    // chapter 1's Wellsend: played again, it is dealt as a first visit, and a plain second walk replaces the first walk's choices
+    const first = wonF(V.emptyCampaign(), 'hk-1', ['crest-yard', 'blessed', 'pikeman-stayed', 'saltfish']), fresh1 = dealF(V.emptyCampaign(), 'hk-1'), again1 = dealF(first, 'hk-1'), plain = wonF(first, 'hk-1', []);
+    const open1 = g => [g.pl.gold, g.pl.caravan.hp, g.pl.caravan.max, g.pl.field.map(f => f.id + ' x' + f.n).join()].join(' | ');
+    check('v0.160 (Q-347 item 3 A): chapter 1 played again is dealt as a first visit (the Crest price unpaid, no offering at the well, the Pikeman still on the Field), not with the first win\'s Wellsend choices; chapter 2 still reads them until the new win',
+      again1.cs.flags === null && open1(again1) === open1(fresh1) && again1.pl.field.some(f => f.id === 'free-company-pikeman') && V.chapterStart(db, first, 'hk-2').flags.saltfish === 'hk-1' && V.chapterStart(db, first, 'hk-2').flags['crest-yard'] === 'hk-1', [again1.cs.flags, open1(again1), open1(fresh1)]);
+    check('v0.160 (Q-347 item 3 A): a plain second win of chapter 1 leaves none of the first walk\'s choices in the save; a second walk that makes one keeps that one only',
+      Object.keys(plain.flags).length === 0 && (plain.levels['hk-1'].flags || [0]).length === 0 && Object.keys(wonF(first, 'hk-1', ['blessed']).flags).join() === 'blessed', [plain.flags]);
+    // a flag two chapters hold (the Royal Coffers loan) stays while one of their records holds it
+    let d = wonF(wonF(wonF(V.emptyCampaign(), 'hk-3', ['debt']), 'hk-4', ['starmetal']), 'hk-5', ['debt', 'starmetal', 'toll-paid']);
+    const d5 = wonF(d, 'hk-5', ['starmetal', 'toll-fought']), d53 = wonF(d5, 'hk-3', []), s5 = V.chapterStart(db, d, 'hk-5').flags, s3 = V.chapterStart(db, d, 'hk-3').flags;
+    check('v0.160 (Q-347 item 3 A): a flag two chapters set (the loan taken in chapters 3 and 5) stays while either record holds it: chapter 5 won again without a loan keeps chapter 3\'s, chapter 3 won again without one then clears it; a chapter played again is still dealt what other chapters hold',
+      d.flags.debt === 'hk-5' && d5.flags.debt === 'hk-3' && d5.flags.starmetal === 'hk-5' && d5.flags['toll-fought'] === 'hk-5' && !('toll-paid' in d5.flags) && !('debt' in d53.flags) && d53.flags.starmetal === 'hk-5'
+      && s5.debt === 'hk-3' && s5.starmetal === 'hk-4' && !('toll-paid' in s5) && s3.debt === 'hk-5' && s3['toll-paid'] === 'hk-5', [d.flags, d5.flags, d53.flags, s5, s3]);
+    // a save written before the lists: the map alone says which chapter set a flag
+    const old = V.emptyCampaign(); old.levels = { 'hk-4': { wins: 1, games: 1 }, 'hk-5': { wins: 1, games: 1 }, 'hk-7': { wins: 1, games: 1 } }; old.flags = { starmetal: 'hk-5', 'toll-fought': 'hk-5', debt: 'hk-4', 'hired-wrenna-the-moonbow': 'hk-7' };
+    const old5 = wonF(old, 'hk-5', ['starmetal', 'toll-paid']), oldS = V.chapterStart(db, old, 'hk-5').flags;
+    check('v0.160 (Q-347 item 3 A): a save from before the change (no lists) takes the flags its map gives a chapter as that chapter\'s own: chapter 5 won again swaps the toll and leaves the other chapters\' flags',
+      old5.flags['toll-paid'] === 'hk-5' && !('toll-fought' in old5.flags) && old5.flags.debt === 'hk-4' && old5.flags['hired-wrenna-the-moonbow'] === 'hk-7' && old5.flags.starmetal === 'hk-5' && (old5.levels['hk-7'].flags || []).join() === 'hired-wrenna-the-moonbow' && (old5.levels['hk-4'].flags || []).join() === 'debt'
+      && !('toll-fought' in oldS) && !('starmetal' in oldS) && oldS.debt === 'hk-4' && !!V.campaignFlagsOf && V.campaignFlagsOf(old, 'hk-5').sort().join() === 'starmetal,toll-fought', [old5.flags, oldS]);
+    // a walk banked after the win joins the chapter's list, and the next win of that chapter replaces it too
+    const h = V.campaignFlag(wonF(wonF(V.emptyCampaign(), 'hk-1', ['saltfish']), 'hk-2', []), 'hk-2', ['hermit-fed', 'tabby-joined']), h2 = wonF(h, 'hk-2', ['hermit-fed']);
+    check('v0.160 (Q-347 item 3 A): flags banked after the win (V.campaignFlag) are that chapter\'s too: the Hermit fed and the cat joined, then chapter 2 won again with only the Hermit fed, and the cat no longer joins chapter 3',
+      h.flags['tabby-joined'] === 'hk-2' && (h.levels['hk-2'].flags || []).slice().sort().join() === 'hermit-fed,tabby-joined' && h2.flags['hermit-fed'] === 'hk-2' && !('tabby-joined' in h2.flags) && h2.flags.saltfish === 'hk-1'
+      && dealF(h, 'hk-3').pl.field.some(f => f.id === 'tabby-cat') && !dealF(h2, 'hk-3').pl.field.some(f => f.id === 'tabby-cat') && !Object.keys(V.campaignFresh(h, 'human-kingdoms').flags).length, [h.flags, h2.flags]);
+    // what else a win stores: the newer win's Leader XP, company, Gold and camp stand; the reward pick, the route Resource pick and the road's camp choice stay as they were
+    let k = V.campaignWon(V.emptyCampaign(), 'hk-1', [], 30, [{ id: 'sellsword', n: 4 }], { gold: 20, camp: [{ id: 'workshop', n: 1 }], cut: [{ id: 'sellsword', n: 1 }] });
+    k = V.campaignRoad(V.campaignResPick(V.campaignPick(k, 'hk-1', 'pavise-guard'), 'hk-1', 'salt'), 'hk-2', 'rest');
+    const k2 = V.campaignBank(V.campaignWon(k, 'hk-1', [], 12, [{ id: 'sellsword', n: 2 }], { gold: 7, camp: [], cut: [] }), 'hk-1', {}, {}), r1 = k2.levels['hk-1'];
+    check('v0.160 (Q-347 item 3): what else a newer win of a chapter replaces: its Leader XP, company, Gold and camp. What it leaves as it was: the reward pick, the route Resource pick, the road\'s camp choice, and the night\'s cut when the newer win had none',
+      r1.wins === 2 && r1.leadXp === 12 && JSON.stringify(r1.army) === '[{"id":"sellsword","n":2}]' && r1.gold === 7 && r1.camp.length === 0 && JSON.stringify(r1.cut) === '[{"id":"sellsword","n":1}]'
+      && k2.picks['hk-1'] === 'pavise-guard' && V.campaignResPicked(k2, 'hk-1') === 'salt' && k2.road['hk-2'] === 'rest', r1);
+  }
   // Jacob's answers, Dec 11 2026 (4:59 PM Vancouver): phase 2 tuning (Q-310) and the chapter 2 Resource line
   { const L3 = V.CAMPAIGN.find(l => l.id === 'hk-3'), e3 = eng('hk-3'), r3 = rnd(2), L4 = lv('hk-4'), L2 = lv('hk-2');
     let s = e3.newGame({ seed: 2, leaders: [L3.player, L3.boss], route: 'sunscorch-trail', decks: L3.decks });

@@ -94,7 +94,8 @@
     else if (C.mode === 'party') { const rides = x => hero(x.id) || (C.race && (cardOf(db, x.id).races || [cardOf(db, x.id).race]).includes(C.race)); out.field = army.filter(rides); out.left = army.filter(x => !rides(x)); out.raced = out.field.some(x => !hero(x.id)); }
     return out;
   };
-  // What a chapter starts with from the save (the UI, the record and the sims all read it here): Leader XP (v0.125), company (v0.126) and flags.
+  // What a chapter starts with from the save (the UI, the record and the sims all read it here): Leader XP (v0.125), company (v0.126) and flags
+  // (v0.160, Q-347 item 3: the save's flags less the ones only this chapter's own earlier win set, save.js V.campaignFlagsFor).
   // A level's expect stands in when the chapter before has no record (old saves, tools/campaign-sims.js) so the chapter plays near its tuning (Q-324).
   // What a won chapter remembers for later chapters (ui21.js noteResult and the chained sims): the Royal Coffers loan (Debt taken), what the level
   // carries, the toll post paid or fought (chapter 5) and the marks its story set (hired-/left-<Hero>).
@@ -106,7 +107,7 @@
     const company = co ? { field: co.field, sworn: co.sworn } : ex.field || ex.sworn ? { field: (ex.field || []).map(c => Object.assign({}, c)), sworn: ex.sworn ? Object.assign({}, ex.sworn) : null } : null;
     if (R && R.card && company) { if (co && co.mode === 'muster' && company.sworn) company.sworn[R.card.id] = (company.sworn[R.card.id] || 0) + R.card.n;
       else { const f = company.field.find(x => x.id === R.card.id); if (f) f.n += R.card.n; else company.field.push({ id: R.card.id, n: R.card.n }); } }
-    const flags = Object.assign({}, (camp && camp.flags) || {}); if (!co && (ex.field || ex.sworn)) (ex.flags || []).forEach(k => { if (!flags[k]) flags[k] = 'expect'; }); if (company && !(co && co.mode === 'party' && !co.raced)) flags.company = co ? co.from : 'expect'; // a party with none of its race left (sold) still gets the chapter's own grant
+    const flags = V.campaignFlagsFor(camp, levelId); if (!co && (ex.field || ex.sworn)) (ex.flags || []).forEach(k => { if (!flags[k]) flags[k] = 'expect'; }); if (company && !(co && co.mode === 'party' && !co.raced)) flags.company = co ? co.from : 'expect'; // a party with none of its race left (sold) still gets the chapter's own grant
     const xp = lead ? lead.xp : ex.xp;
     if (purse && purse.left) flags['purse-left'] = levelId;
     return { leads: xp > 0 ? [{ xp }] : null, company: company ? [company] : null, flags: Object.keys(flags).length ? flags : null, lead, co, purse, road: R ? { id: R.id, post: R.post || 0, caravan: R.caravan || 0 } : null };
