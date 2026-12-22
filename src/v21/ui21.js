@@ -264,6 +264,7 @@
     app.s = app.engine.newGame(app.dealArgs);
     }
     app.actions = []; app.debug = false;
+    app.banked = null; // v0.160 (audit F2): a walk's kept choices belong to the game they were made in
     app.rnd = V.countingRandom(seed * 7 + 1);
     // The first game of a campaign is the tutorial, so its coach marks start over even if an earlier campaign or build marked them seen.
     if (app.mode !== 'ffa' && !(app.camp.games > 0) && !params.has('seed') && !params.has('nocoach') && app.coachSeen.length) { app.coachSeen = []; saveCoach(); }
@@ -287,7 +288,8 @@
     return true;
   }
   // v0.153 (Q-342): a walk after the chapter's last win keeps its choices for the chapters after it (V.campaignFlag); a test page keeps them on screen
-  // only (app.banked), as a won test game leaves the save alone
+  // only (app.banked), as a won test game leaves the save alone. v0.160 (audit F2): a walk in the last fight's outro comes before the engine names
+  // the winner, so nothing is written here then: the choices wait in app.banked and noteResult saves them with the win.
   function bankFlags(keep) {
     app.banked = (keep || []).slice();
     if (!app.banked.length || app.mode !== 'campaign' || !app.level || params.has('seed') || app.debug || !app.s || app.s.winner !== ME) return;
@@ -323,7 +325,7 @@
     app.noted = s;
     if (app.debug || s.forfeit === ME || app.mode === 'ffa') return; // v0.52: a Versus game leaves the campaign alone
     // v0.106 (Q-308): a won chapter remembers its choices for later chapters: the Royal Coffers loan (Debt taken) and what it carries.
-    const flags = V.chapterFlags(s.players[ME], app.level).concat(townFlags()); // v0.149 (Q-339): and the town's choices
+    const flags = V.chapterFlags(s.players[ME], app.level).concat(townFlags()).concat(app.banked || []); // v0.149 (Q-339): and the town's choices; v0.160 (audit F2): and the choices of a walk in this game's outro (bankFlags)
     app.camp = s.winner === ME ? V.campaignWon(app.camp, app.level.id, flags, s.players[ME].lead.xp, V.companyOf(app.db, s.players[ME]), { gold: s.players[ME].gold, camp: V.campStacks(app.db, s.players[ME]), cut: (s.players[ME].deserted || []).filter(d => d.turn === 1) }) : V.campaignLost(app.camp, app.level.id); // v0.137 (Q-333): and the Purse and the camp // v0.125 (Q-322 3 B): with the Leader's XP; v0.126 (1 A): and the company on the Field
     if (s.winner === ME) app.camp = V.campaignBank(app.camp, app.level.id, s.players[ME].resources, app.heldStart || V.chapterResources(app.camp, app.level.id)); // v0.108: what this chapter found is kept for the rest of the campaign
     saveCamp();
