@@ -3444,6 +3444,21 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     check('v0.136 (Q-332): a level 10 Leader fights with more Attack and Health than at level 9, and level 9 more than level 7', a10.atk > a9.atk && a10.hp > a9.hp && a9.atk > a7.atk && a9.hp > a7.hp, [a7.atk, a9.atk, a10.atk, a7.hp, a9.hp, a10.hp]); }
   const ui = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8');
   check('v0.136 (Q-332): the Leader level card lists in rows what each level adds from leaderLevelGrowth and the Stack up to leaderStackLevel', /function leaderLevelRows\(c, lv\)/.test(ui) && /c\.leaderLevelGrowth/.test(ui) && /c\.leaderStackLevel/.test(ui) && /\$\{leaderLevelRows\(c, x\.level\)\}/.test(ui) && !/leaderLevelBonus/.test(ui));
+  // v0.163 (Q-347 item 13): the Leader level card now names what levels 3 and 5 add (tests/ui21-shots.js reads the card on the page). These are
+  // the numbers its lines state, from the engine's own Leader and from real fights: one cast at the start, then the first blow that lands on him.
+  if (verAtLeast('0.163')) {
+    const H = e.cfg.auraHasteLevel, P = e.cfg.auraPowerLevel;
+    const lead = (id, lv) => { const g = e.newGame({ seed: 7, leaders: [id, 'priestess-kari'] }); g.players[0].lead.level = lv; return e.buildSide(g, 0).find(x => x.isLeader); };
+    const aura = [H - 1, H, P - 1, P].map(lv => lead('king-dom', lv).aura), pw = [P - 1, P].map(lv => lead('bandit-king-theratrix', lv).ability.power);
+    const blow = (id, lv) => { const L = Object.assign(lead(id, lv), { slot: { c: 3, r: 0 } }); L.focus0 = L.focusMax;
+      const r = V.runBattle([[L], [{ key: 'big', atk: 10, hp: 5000, armor: 0, ward: 0, spd: 1, subtype: 'Soldier', slot: { c: 3, r: 0 } }]], { seed: 1, fightCap: 12 });
+      return [(r.events.find(x => x.k === 'hit' && x.u === 'big') || {}).t, (r.events.find(x => x.k === 'hit' && x.u === L.key && x.to === 'big' && x.t === r.events.find(y => y.k === 'ability' && y.u === L.key).t) || {}).dmg]; };
+    const th = [P - 1, P].map(lv => blow('prince-thibault', lv)), gs = [P - 1, P].map(lv => blow('gorblash-of-the-mountain', lv));
+    check('v0.163 (Q-347 item 13): the levels the Leader level card names do what it says: King Dom\'s Royal Aura ticks 2 s faster from auraHasteLevel and is 50% stronger from auraPowerLevel (10 Armor to 15); every Leader\'s Ability is 50% stronger from auraPowerLevel (Ground Slam 10 to 15), a timed effect lasts 50% longer (Bought Loyalty holds the enemy 0.5 s more) and a stun keeps its time',
+      H === 3 && P === 5 && aura[0].every - aura[1].every === 2 && aura[2].every === aura[1].every && aura[2].armor === 10 && aura[3].armor === 15 && pw.join() === '1,1.5'
+      && Math.abs(th[1][0] - th[0][0] - 0.5) < 1e-9 && gs[0][0] === gs[1][0] && gs[0][1] === 10 && gs[1][1] === 15,
+      { aura: aura.map(a => a.armor + ' every ' + a.every), power: pw, loyalty: th, slam: gs });
+  }
 }
 {
   const cfgOf = (id, flags) => V.campaignConfig(V.campaignLevel(id), undefined, flags), round = (cfg, id) => cfg.rounds.list.find(r => r.id === id);

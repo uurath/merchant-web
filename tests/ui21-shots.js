@@ -621,6 +621,15 @@ const path = require('path'), fs = require('fs');
           // v0.62 (from Jacob, Dec 5 2026): the Population tile opens its info at any count, 0 included.
           await page.click('[data-a=popinfo]'); await page.waitForSelector('.pop21'); await shot('pop-info'); await page.click('[data-a=closepop]');
           if (await page.$('.pop21')) problems.push(name + ': the Population popup did not close');
+          // v0.163 (Q-347 item 13): the Leader level card (the level badge) also lists what levels 3 and 5 add to an Aura or Ability.
+          await page.click('[data-a=xpinfo]'); await page.waitForSelector('.pop21 .lvl21');
+          { const lc = await page.evaluate(() => { const c = Merchant._app21.engine.cfg, p = document.querySelector('.pop21'), rows = [...p.querySelectorAll('.lvl21 li')].map(li => [...li.children].map(x => x.textContent.trim()).join(' | '));
+              const lost = ['Level ' + c.auraHasteLevel + ' | Aura ticks 2 s faster', 'Level ' + c.auraPowerLevel + ' | Aura and Ability 50% stronger'].filter(w => !rows.includes(w));
+              return lost.length ? 'does not list: ' + lost.join('; ') + ' (it lists ' + rows.join('; ') + ')' : !/an amount is rounded up and a timed effect lasts 50% longer\. A stun keeps its time\./.test(p.textContent) ? 'does not say what 50% stronger means'
+                : p.getBoundingClientRect().bottom > innerHeight || p.getBoundingClientRect().top < 0 || [...p.querySelectorAll('.lvl21 li')].some(li => li.scrollWidth > li.clientWidth + 1) ? 'does not fit the screen' : ''; });
+            if (lc) problems.push(name + ': the Leader level card ' + lc); }
+          await shot('leader-level'); await page.click('[data-a=closepop]');
+          if (await page.$('.pop21')) problems.push(name + ': the Leader level card did not close');
           // v0.78 Heraldry (doc 5c Q-248 A): the chip sits left of the Leader in the Field of Play and opens the Faction and Guild; a Human
           // Kingdoms Leader issues a Royal Decree from it.
           const order = await page.$$eval('.fop .chipc', cs => cs.slice(0, 2).map(c => c.classList.contains('heraldchip') ? 'H' : c.classList.contains('leaderchip') ? 'L' : '?').join(''));
