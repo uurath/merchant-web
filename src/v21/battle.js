@@ -8,7 +8,7 @@
 //         focusMax, ability, aura, bonus, fx, slot: { c, r } }
 // opts: { seed, overtime, overtimeDamage, overtimeHeal, fightCap, focusPerAttack, moveTime
 //         opening: [[{ amount, target: 'all' | 'mostHealth' | 'mostAttack' }], [...]], tokens: { id: unitTemplate } }
-// Returns { winner: 0 | 1 | null, timedOut, survivors: [n0, n1], kills: [n0, n1], events, duration, start, end, first: the side that acted first }.
+// Returns { winner: 0 | 1 | null, timedOut, survivors: [n0, n1], kills: [n0, n1], events, duration, start, end, first: the side whose starting units acted first }.
 (function (M) {
   const V = M.V21 = M.V21 || {};
   // v0.104 boards (Standard, Large, Gauntlet, Siege): cols x rows with depth rows a side. Siege has a wall row with a gate between the halves: wall hexes
@@ -49,7 +49,7 @@
     }
     return { c: 0, r: 0 };
   };
-  // v0.162 (Q-347 item 9): the side whose units act first in every tick of a fight, 0 or 1. It is a hash of the fight's seed and rolls none of the
+  // v0.162 (Q-347 item 9): the side whose starting units act first in every tick of a fight, 0 or 1. It is a hash of the fight's seed and rolls none of the
   // fight's dice, so every other roll keeps its place, the same seed always names the same side (a replay, a fight run twice) and a bot's preview
   // reads its own side from its own salted seed.
   V.fightFirst = seed => { let h = ((seed >>> 0) || 1) ^ 0x2f6b7c3d; h = Math.imul(h ^ (h >>> 16), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return (h ^ (h >>> 16)) >>> 31; };
@@ -75,9 +75,13 @@
     const moveTime = opts.moveTime || B.moveTime;
     let rs = (opts.seed >>> 0) || 1;
     const rand = () => { rs = (rs + 0x6D2B79F5) >>> 0; let z = rs; z = Math.imul(z ^ (z >>> 15), z | 1); z ^= z + Math.imul(z ^ (z >>> 7), z | 61); return ((z ^ (z >>> 14)) >>> 0) / 4294967296; };
-    // v0.162 (Q-347 item 9): one side acts first in every tick of this fight, the same side from start to end (V.fightFirst, read from the seed).
-    // sideFirst puts that side's units ahead of the other side's, each side in its own order.
-    const FIRST = V.fightFirst(opts.seed), sideFirst = list => list.filter(x => x.side === FIRST).concat(list.filter(x => x.side !== FIRST));
+    // v0.162 (Q-347 item 9): the turn order of a tick. The units that start the fight go first: every one of the side the seed names (V.fightFirst,
+    // the same side from the first tick to the last), then every one of the other side, each side in its own order. A unit that joins once the two
+    // sides are set up (order 1000 and up: a Token made as the fight starts or during it, the ally of a survive round) goes after all of them, in
+    // the order it joined, whichever side it is on. The seed picks between the two sides' starting units and nothing else, so a Token's turn never
+    // depends on the pick.
+    const FIRST = V.fightFirst(opts.seed);
+    const turnOrder = list => { const starting = list.filter(x => x.order < 1000); return starting.filter(x => x.side === FIRST).concat(starting.filter(x => x.side !== FIRST), list.filter(x => x.order >= 1000)); };
     const units = [];
     let t = 0, tokenN = 0, biomeOn = false; // biomeOn: the Biome line is laid on the units standing, so spawn lays it on each new Token
     // v0.71 Enrage (Q-237): an Enraged unit deals ENRAGE.damage more for the rest of the fight, never stacking. Triggers: 'leader' (its Leader dies; every
@@ -398,7 +402,7 @@
     const auras = units.filter(x => x.aura);
     const inAura = (x, o) => !x.aura.radius || dist(o, x) <= x.aura.radius;
     auras.forEach(x => { if (!x.aura.noStart) alliesOf(x).filter(o => inAura(x, o)).forEach(o => { o.armor += x.aura.armor || 0; o.atk += x.aura.attack || 0; }); x.auraNext = x.aura.every; });
-    const pulses = sideFirst(auras); // v0.162 (Q-347 item 9): in a tick the auras of the side that acts first pulse first
+    const pulses = turnOrder(auras); // v0.162 (Q-347 item 9): in a tick the auras pulse in the turn order, the starting units of the side that acts first ahead of the other side's
     const timed = FX === 'rockslide' ? [{ at: 5, run: () => [0, 1].forEach(si => { const pool = units.filter(x => x.side === si && alive(x)); for (let k = 0; k < 3 && pool.length; k++) damage(pool.splice(Math.floor(rnd() * pool.length), 1)[0], sc(8), null, 'phys'); }) }]
       : FX === 'eruption' ? [{ at: 6, run: () => units.filter(x => alive(x) && (x.r === Math.ceil(B.rows / 2) - 1 || x.r === Math.floor(B.rows / 2))).forEach(x => damage(x, sc(10), null, 'phys')) }] : [];
     // v0.108 a survive round (Q-309): opts.survive { secs, ally, slot, burst } holds side 0 until its Leader has stood for secs; then the ally joins beside it
@@ -430,9 +434,10 @@
         x.auraNext += x.aura.every; } });
       timed.forEach(ev => { if (!ev.done && t >= ev.at) { ev.done = true; out.events.push({ t, k: 'effect', id: FX }); ev.run(); } });
       const hits = [];
-      // v0.162 (Q-347 item 9): every unit of the side that acts first takes its turn, then every unit of the other side; the queued hits land in
-      // that order at the end of the tick. A Token made in this tick waits for the next one.
-      sideFirst(units).forEach(x => {
+      // v0.162 (Q-347 item 9): the units take their turns in the turn order (turnOrder above): the starting units of the side that acts first, the
+      // other side's starting units, then the Tokens of both sides as they were made. The queued hits land in that order at the end of the tick. A
+      // Token made in this tick waits for the next one.
+      turnOrder(units).forEach(x => {
         if (!alive(x)) return;
         // The splinters keep bleeding while the unit is stunned (a stun stops what it does, not what is done to it), and a unit its bleed kills does nothing
         // more this tick.
