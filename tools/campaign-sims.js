@@ -34,8 +34,13 @@ function playChapter(L, seed, st, camp) {
   const engine = V.createEngine(db, V.campaignConfig(L, undefined, cs.flags || undefined, cs.purse || undefined, cs.road || undefined)); // v0.137: with the Purse carried in; v0.144: and the road's camp choice (Rest)
   const picks = camp && L.decks ? V.campaignPicks(camp, L.id).filter(id => db.cards[id]) : [];
   const held = camp ? V.chapterResources(camp, L.id) : {}, feed = V.chapterFeed(held); // as ui21.js startLevel: the carried Starmetal works too (v0.141, Q-327 item 4 B)
-  let s = engine.newGame({ seed, leaders: [L.player, L.boss], route, decks: V.levelDecks(db, L, picks) || undefined, resources: Object.keys(feed).length ? [feed, {}] : undefined, leads: cs.leads || undefined, company: cs.company || undefined }); // v0.108: with the level's cut (chapter 6)
+  const decks = V.levelDecks(db, L, picks, cs.company && cs.company[0] ? cs.company[0].sworn : null); // v0.160 (Q-347 item 7): with a muster's Sworn copies, as ui21.js deals it
+  let s = engine.newGame({ seed, leaders: [L.player, L.boss], route, decks: decks || undefined, resources: Object.keys(feed).length ? [feed, {}] : undefined, leads: cs.leads || undefined, company: cs.company || undefined }); // v0.108: with the level's cut (chapter 6)
   const lvl0 = s.players[0].lead.level, xp0 = s.players[0].lead.xp;
+  // v0.160 (Q-347 item 7): the Sworn copies promised as the chapter starts, how many of them have no card in the deck or hand (tests/campaign.js: none), and the size of the deck dealt
+  const cards0 = s.players[0].deck.concat(s.players[0].hand), sworn0 = Object.entries(s.players[0].sworn || {}), swornShort = sworn0.reduce((a, [id, n]) => a + Math.max(0, n - cards0.filter(x => x === id).length), 0);
+  const swornN = sworn0.reduce((a, [, n]) => a + n, 0), deck0 = decks ? decks[0].length : cards0.length;
+  const overMax = s.players[0].field.filter(f => f.n > engine.stackMaxOf(f.id)).map(f => f.id + ' x' + f.n + ' (Max Stack ' + engine.stackMaxOf(f.id) + ')'); // v0.160 (Q-347 item 6): a Stack above its Max Stack as the chapter starts (tests/campaign.js: never)
   const rnd = V.seededRandom((seed * 2654435761) >>> 0), lost = [];
   let seen = 0;
   for (let i = 0; i < 20000 && s.phase !== 'over' && s.turn <= 40; i++) {
@@ -48,7 +53,7 @@ function playChapter(L, seed, st, camp) {
   if (s.battles.length && s.battleTurn !== seen) s.battles.forEach(b => { if (b.result && b.result.winner !== 0) lost.push((b.roundName || b.kind) + ' (t' + (b.turn || s.battleTurn) + ')'); });
   const why = (s.log.slice().reverse().find(l => /^Chapter (won|lost)/.test(l.text || l)) || {}).text || '';
   const life = s.players[0].fort || s.players[0].caravan;
-  return { won: s.phase === 'over' && s.winner === 0, over: s.phase === 'over', turn: s.turn, why, lost, life: life.hp, lifeMax: life.max, lvl0, xp0, held, s };
+  return { won: s.phase === 'over' && s.winner === 0, over: s.phase === 'over', turn: s.turn, why, lost, life: life.hp, lifeMax: life.max, lvl0, xp0, held, overMax, swornN, swornShort, deck0, s };
 }
 
 // The chain: one save through the campaign's storied chapters in order. A won chapter is recorded the way the game records it (ui21.js noteResult:
@@ -66,8 +71,8 @@ function playChain(seed, o) {
     if (rd && rd.offered.length) { const id = road === 'rand' ? rd.offered[Math.floor(rp() * rd.offered.length)].id : road; camp = V.campaignRoad(camp, L.id, id === 'none' ? 'none' : rd.offered.some(x => x.id === id) ? id : rd.offered[0].id); }
     let n = 0, g;
     do { n++; g = playChapter(L, seed * 100 + n, o.style, camp); } while (!g.won && n < tries);
-    out.push({ id: L.id, tries: n, won: g.won, first: g.won && n === 1, turn: g.turn, life: g.life, lvl0: g.lvl0, xp0: g.xp0, xpEnd: g.s.players[0].lead.xp, lost: g.lost });
-    if (!g.won) break;
+    out.push({ id: L.id, tries: n, won: g.won, first: g.won && n === 1, turn: g.turn, life: g.life, lvl0: g.lvl0, xp0: g.xp0, xpEnd: g.s.players[0].lead.xp, lost: g.lost, overMax: g.overMax, swornN: g.swornN, swornShort: g.swornShort, deck0: g.deck0 });
+    if (!g.won || o.upTo === L.id) break; // upTo: stop after that chapter (a short chain)
     const pl = g.s.players[0];
     camp = V.campaignWon(camp, L.id, V.chapterFlags(pl, L).concat(townFlags(L)), pl.lead.xp, V.companyOf(db, pl), { gold: pl.gold, camp: V.campStacks(db, pl), cut: (pl.deserted || []).filter(d => d.turn === 1) }); // v0.137: the Purse and the camp; v0.157: the night's cut
     camp = V.campaignBank(camp, L.id, pl.resources, g.held);

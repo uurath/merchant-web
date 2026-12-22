@@ -8,10 +8,11 @@ const { V, db, check, done } = require(path.join(__dirname, 'lib21.js'));
 const { playChapter, playChain, levels } = require(path.join(__dirname, '..', 'tools', 'campaign-sims.js'));
 const SEEDS = +(process.env.CAMPAIGN_SEEDS || 30);
 const CHAIN_SEEDS = +(process.env.CHAIN_SEEDS || 40);
+const RECRUIT_SEEDS = Math.min(12, CHAIN_SEEDS);
 // The chapter games and the chained runs are split over worker threads (one a core, up to 4, CAMPAIGN_THREADS), each playing its share of the
 // seeds and sending back the counts; the checks below read the merged counts, so the result is the one seed-by-seed play gives.
 if (!isMainThread) {
-  const { floorSeeds, chainSeeds } = workerData, floor = {}, storyHeld = [], chains = [], notes = [];
+  const { floorSeeds, chainSeeds } = workerData, floor = {}, storyHeld = [], chains = [], recruits = [], notes = [];
   for (const L of levels) {
     let wins = 0, errors = 0;
     for (const seed of floorSeeds) { try { const g = playChapter(L, seed); if (g.won) wins++; g.s.players.forEach((pl, p) => Object.keys(pl.resources || {}).filter(id => V.STORY_RESOURCES[id] && (pl.resources[id] || 0) > ((p === 0 && g.held[id]) || 0)).forEach(id => storyHeld.push(`${L.id} seed ${seed} side ${p}: ${id}`))); } catch (e) { errors++; if (errors === 1) notes.push('   ' + L.id + ' seed ' + seed + ': ' + (e.stack || e).toString().split('\n').slice(0, 2).join(' | ')); } }
@@ -19,7 +20,9 @@ if (!isMainThread) {
   }
   let chainErrors = 0;
   for (const seed of chainSeeds) { try { chains.push(playChain(seed, { style: 'eco' })); } catch (e) { chainErrors++; if (chainErrors === 1) notes.push('   chain seed ' + seed + ': ' + (e.stack || e).toString().split('\n').slice(0, 2).join(' | ')); } }
-  parentPort.postMessage({ floor, storyHeld, chains, chainErrors, notes });
+  // v0.160 (Q-347 item 6): short chains that take Recruit on the road into chapter 2 (the one road that offers it), for the Max Stack check below
+  for (const seed of chainSeeds.filter(x => x <= RECRUIT_SEEDS)) { try { recruits.push(playChain(seed, { style: 'eco', road: 'recruit', upTo: 'hk-2' })); } catch (e) { chainErrors++; if (chainErrors === 1) notes.push('   recruit chain seed ' + seed + ': ' + (e.stack || e).toString().split('\n').slice(0, 2).join(' | ')); } }
+  parentPort.postMessage({ floor, storyHeld, chains, recruits, chainErrors, notes });
   return;
 }
 const simsDone = (() => {
@@ -85,6 +88,18 @@ simsDone.then(parts => {
       check(`chained ${id}: first try ${x.first}/${x.n} within ${pc(lo)} to ${pc(hi)}, at most 5% of runs stall there`, x.n && rate >= lo && rate <= hi && x.stalled <= Math.ceil(x.n * 0.05), pc(rate) + ', ' + x.stalled + ' stalled');
       if (fight) { const f = x.n ? x.clean / x.n : 0; check(`chained ${id}: ${fight} never lost in the first try ${x.clean}/${x.n}, within ${pc(flo)} to ${pc(fhi)}`, f >= flo && f <= fhi, pc(f)); }
     }
+    // v0.160 (Q-347 item 6 A, from Jacob): no Stack ever starts a chapter above its Max Stack, in the chained runs (the company joins split at Max Stack)
+    // and in short runs that take Recruit on the road into chapter 2 (a recruit beside a full Stack starts a second Stack)
+    { const recruits = parts.flatMap(x => x.recruits || []), starts = runs.concat(recruits).reduce((a, run) => a + run.length, 0);
+      const over = runs.concat(recruits).flatMap(run => run.filter(r => (r.overMax || []).length).map(r => r.id + ': ' + r.overMax.join(', ')));
+      check(`v0.160 (Q-347 item 6 A): no Stack starts a chapter above its Max Stack: ${starts} chapter starts in the ${runs.length} chained runs and ${recruits.length} runs that Recruit on the road into chapter 2`,
+        over.length === 0 && recruits.length === RECRUIT_SEEDS && recruits.every(run => run.some(r => r.id === 'hk-2')) && runs.every(run => run.every(r => Array.isArray(r.overMax))), over.slice(0, 6)); }
+    // v0.160 (Q-347 item 7 B, from Jacob): Sworn copies are added on top of the 55: in every chained run chapter 7's muster deals a card for every
+    // Sworn copy it promises, so its deck is 55 or more; no other chapter's deck is touched by it
+    { const m7 = runs.map(run => run.find(r => r.id === 'hk-7')).filter(Boolean), promised = m7.reduce((a, r) => a + (r.swornN || 0), 0), short = m7.reduce((a, r) => a + (r.swornShort || 0), 0), sizes = m7.map(r => r.deck0);
+      const m8 = runs.map(run => run.find(r => r.id === 'hk-8')).filter(Boolean);
+      check(`v0.160 (Q-347 item 7 B): chapter 7's muster deals every Sworn copy it promises in all ${m7.length} chained runs (${promised} promised, ${short} with no card in the deck), in decks of ${Math.min(...sizes)} to ${Math.max(...sizes)} cards; chapter 8 still deals 55`,
+        m7.length === runs.length && promised > 0 && short === 0 && m7.every(r => Number.isFinite(r.swornShort)) && sizes.every(n => n >= 55) && m8.length > 0 && m8.every(r => r.deck0 === 55 && !r.swornN), [promised, short, sizes.join(' ')]); }
   }
   check('v0.130 (Q-327 item 4): no chapter game ever offers a story Resource (the Starmetal): a side holds one only when the campaign carried it in (v0.141, item 4 B)', storyHeld.length === 0, storyHeld.slice(0, 5));
 // v0.135 (Q-330): a won chapter set on its route's last Leg (chapters 1, 4 and 8) completes the route and offers a pick of every Resource along it,
