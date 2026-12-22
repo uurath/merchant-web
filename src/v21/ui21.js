@@ -328,6 +328,9 @@
     const flags = V.chapterFlags(s.players[ME], app.level).concat(townFlags()).concat(app.banked || []); // v0.149 (Q-339): and the town's choices; v0.160 (audit F2): and the choices of a walk in this game's outro (bankFlags)
     app.camp = s.winner === ME ? V.campaignWon(app.camp, app.level.id, flags, s.players[ME].lead.xp, V.companyOf(app.db, s.players[ME]), { gold: s.players[ME].gold, camp: V.campStacks(app.db, s.players[ME]), cut: (s.players[ME].deserted || []).filter(d => d.turn === 1) }) : V.campaignLost(app.camp, app.level.id); // v0.137 (Q-333): and the Purse and the camp // v0.125 (Q-322 3 B): with the Leader's XP; v0.126 (1 A): and the company on the Field
     if (s.winner === ME) app.camp = V.campaignBank(app.camp, app.level.id, s.players[ME].resources, app.heldStart || V.chapterResources(app.camp, app.level.id)); // v0.108: what this chapter found is kept for the rest of the campaign
+    // v0.160 (Q-347 item 1): the reward pick stands at Take Nothing in the save from the win (V.campaignPickOpen), so leaving the card any way with
+    // nothing tapped counts as Take Nothing; app.pickOpen marks this game's card, which still offers the pick until a tap (ui-overlays.js)
+    if (s.winner === ME) { const c = V.campaignPickOpen(app.camp, app.level.id, app.level.rewards); if (c !== app.camp) { app.camp = c; app.pickOpen = s; } }
     saveCamp();
   }
   function saveCamp() { try { localStorage.setItem(V.CAMPAIGN_KEY, JSON.stringify(app.camp)); } catch (e) { /* private mode: progress lasts this visit */ } }

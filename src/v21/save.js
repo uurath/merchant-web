@@ -154,6 +154,12 @@
     c.picks = c.picks || {}; c.picks[levelId] = cardId;
     return c;
   };
+  // v0.160 (Q-347 item 1): a won chapter that offers a reward pick stands at Take Nothing from the win until a reward is tapped on its
+  // chapter-complete card. That way a card left with nothing tapped (the menu, the chapters, a reload, a closed tab) counts as Take Nothing, and the
+  // next chapter's Purse pays its row (V.chapterPurse). A pick already on record (the chapter won again) stays. rewards: the level's reward list.
+  V.campaignPickOpen = function (camp, levelId, rewards) {
+    return rewards && rewards.length && !(camp && camp.picks && camp.picks[levelId]) ? V.campaignPick(camp, levelId, V.NO_PICK) : camp;
+  };
   V.campaignLost = function (camp, levelId) {
     const c = JSON.parse(JSON.stringify(camp || V.emptyCampaign()));
     c.games++; const L = c.levels[levelId] = c.levels[levelId] || { wins: 0, games: 0 }; L.games++;

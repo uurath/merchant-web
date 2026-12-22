@@ -292,7 +292,8 @@
       const ser = (k) => [{ name: shortName(ME), vals: pl.history.map(h => h[k]) }].concat(app.engine.isOut(foe) ? [] : [{ name: shortName(FOE()), vals: foe.history.map(h => h[k]) }]); // v0.105: an idle boss seat has no line
       const go = campaignNext(won); // v0.99: the road claim line is gone with the trade network
       // v0.106 (Q-308): a won chapter offers one card of three; Next chapter waits for the pick. A chapter won again shows what was taken.
-      const R = won && app.level.rewards && s.forfeit !== ME ? app.level.rewards : null, took = R && (app.camp.picks || {})[app.level.id];
+      // v0.160 (Q-347 item 1): the save holds Take Nothing from the win, so this game's own card (app.pickOpen) still offers the pick until a tap
+      const R = won && app.level.rewards && s.forfeit !== ME ? app.level.rewards : null, took = R && app.pickOpen !== s && (app.camp.picks || {})[app.level.id];
       // v0.140 (Q-334): or Take Nothing (V.NO_PICK), which keeps the deck as it is and pays takeNothingGold when the next chapter starts.
       const light = cfgNow().takeNothingGold || 0, lightWhy = light ? `+${light} Gold when the next chapter starts` : 'Your deck stays as it is';
       const pick = !R ? '' : took === V.NO_PICK ? `<p class="picked21">${ICON.gold}<span><b>You took nothing.</b> ${light ? `+${light} Gold when the next chapter starts, and your` : 'Your'} deck stays as it is.</span></p>`

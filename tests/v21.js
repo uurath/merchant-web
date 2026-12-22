@@ -3655,6 +3655,20 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     && P2.rows.some(r => r.label === 'Take Nothing' && r.gold === gold) && !V.chapterPurse(db, won(V.emptyCampaign(), 'hk-1', 14), 'hk-2').light);
   const e2 = V.createEngine(db, V.campaignConfig(lv('hk-2'), undefined, null, P2)), g2 = e2.newGame({ seed: 4, leaders: ['prince-thibault', 'corvin-blackpurse'], route: 'sunscorch-trail', decks: lv('hk-2').decks });
   check('v0.140: the engine pays it on turn 1 (Gold and a Ledger row)', g2.players[0].ledger.some(r => r.label === 'Take Nothing' && r.gold === gold));
+  // v0.160 (Q-347 item 1 B, from Jacob): "Count it as Take Nothing and pay the 3 Gold." A won chapter that offers a reward pick stands at Take
+  // Nothing in the save from the win (V.campaignPickOpen, as ui21.js noteResult writes it), so a chapter-complete card left with nothing tapped pays
+  // the next chapter the same Purse row and Ledger line a tapped Take Nothing does, once. A tapped card replaces it; a pick on record stays.
+  { const open = V.campaignPickOpen || ((c) => c), left = open(won(V.emptyCampaign(), 'hk-1', 14), 'hk-1', lv('hk-1').rewards), PL = V.chapterPurse(db, left, 'hk-2');
+    const eL = V.createEngine(db, V.campaignConfig(lv('hk-2'), undefined, null, PL)), gL = eL.newGame({ seed: 4, leaders: ['prince-thibault', 'corvin-blackpurse'], route: 'sunscorch-trail', decks: lv('hk-2').decks });
+    const tapped = V.campaignPick(left, 'hk-1', 'pavise-guard'), again = open(won(tapped, 'hk-1', 9), 'hk-1', lv('hk-1').rewards), again0 = open(won(left, 'hk-1', 9), 'hk-1', lv('hk-1').rewards);
+    check('v0.160 (Q-347 item 1 B): a won chapter\'s reward pick left untapped counts as Take Nothing: the save holds it from the win, and the next chapter\'s Purse pays one Take Nothing row of 3 Gold, on turn 1\'s Ledger, the same as a tapped Take Nothing',
+      left.picks['hk-1'] === V.NO_PICK && JSON.stringify(left.picks) === JSON.stringify(c1.picks) && JSON.stringify(PL) === JSON.stringify(P2) && PL.light === gold && PL.gold === 14 + gold && PL.rows.filter(r => r.label === 'Take Nothing').length === 1
+      && gL.players[0].ledger.filter(r => r.label === 'Take Nothing' && r.gold === gold).length === 1 && gL.players[0].gold === g2.players[0].gold && V.campaignPicks(left, 'hk-3').length === 0 && verAtLeast('0.160'), [left.picks, PL]);
+    check('v0.160 (Q-347 item 1 B): a reward tapped on the card replaces it (the card joins the deck, no Take Nothing row), a chapter won again keeps the pick on record (a card, or Take Nothing), and a chapter with no reward pick (chapter 8) or a lost one gets none',
+      !!V.campaignPickOpen && tapped.picks['hk-1'] === 'pavise-guard' && !V.chapterPurse(db, tapped, 'hk-2').light && V.campaignPicks(tapped, 'hk-2').join() === 'pavise-guard'
+      && again.picks['hk-1'] === 'pavise-guard' && again0.picks['hk-1'] === V.NO_PICK && V.chapterPurse(db, again0, 'hk-2').gold === 9 + gold
+      && !('hk-8' in open(won(V.emptyCampaign(), 'hk-8', 10), 'hk-8', lv('hk-8').rewards).picks) && !lv('hk-8').rewards && !('hk-1' in V.campaignLost(V.emptyCampaign(), 'hk-1').picks)
+      && !V.chapterPurse(db, won(V.emptyCampaign(), 'hk-1', 14), 'hk-2').light); }
   const c5 = V.campaignPick(won(V.emptyCampaign(), 'hk-5', 18), 'hk-5', V.NO_PICK), P6 = V.chapterPurse(db, c5, 'hk-6');
   check('v0.140: it lands after the story takes the Purse (chapter 6, half since v0.157), so it is never taken back', P6 && P6.taken > 0 && P6.gold === P6.carried + P6.strike - P6.taken + gold && P6.rows[P6.rows.length - 1].label === 'Take Nothing');
   const c7 = V.campaignPick(won(V.emptyCampaign(), 'hk-7', 40), 'hk-7', V.NO_PICK), P8 = V.chapterPurse(db, c7, 'hk-8'), cap = lv('hk-8').purse && lv('hk-8').purse.cap;
