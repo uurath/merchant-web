@@ -77,6 +77,8 @@
   // A carried copy leaves the deck and sells for half. Null with no army on record: the chapter deals its own grants.
   const cardOf = (db, id) => (db && db.cards && db.cards[id]) || {};
   // v0.137 (Q-333): the Civilians march too (a Peasant is company; a Structure is the camp, V.campStacks).
+  // An Army card's Max Stack, as the engine counts it (engine.js stackMaxOf): a Legendary holds 1
+  const stackMax = (db, id) => { const d = cardOf(db, id); return d.rarity === 'Legendary' ? 1 : d.stackMax || 1; };
   V.companyOf = (db, pl) => (pl && pl.field || []).filter(f => { const d = cardOf(db, f.id); return (d.type === 'Army' || d.type === 'Hero' || d.type === 'Civilian') && d.rarity !== 'Token' && !f.raid; })
     .map(f => ({ id: f.id, n: f.n - (f.captive || 0) })).filter(x => x.n > 0);
   V.campStacks = (db, pl) => (pl && pl.field || []).filter(f => cardOf(db, f.id).type === 'Structure' && !f.raid).map(f => ({ id: f.id, n: f.n }));
@@ -106,7 +108,9 @@
     const road = V.chapterRoad(db, camp, levelId), R = road && road.choice, purse = V.chapterPurse(db, camp, levelId, false, R && R.gold ? [{ label: R.ledger, gold: R.gold }] : null);
     const company = co ? { field: co.field, sworn: co.sworn } : ex.field || ex.sworn ? { field: (ex.field || []).map(c => Object.assign({}, c)), sworn: ex.sworn ? Object.assign({}, ex.sworn) : null } : null;
     if (R && R.card && company) { if (co && co.mode === 'muster' && company.sworn) company.sworn[R.card.id] = (company.sworn[R.card.id] || 0) + R.card.n;
-      else { const f = company.field.find(x => x.id === R.card.id); if (f) f.n += R.card.n; else company.field.push({ id: R.card.id, n: R.card.n }); } }
+      // v0.160 (Q-347 item 6): the recruit joins the largest Stack of its card while that has room; at Max Stack it starts a second Stack, as a played copy does
+      else { const f = company.field.filter(x => x.id === R.card.id).sort((a, b) => b.n - a.n)[0], add = f ? Math.max(0, Math.min(R.card.n, stackMax(db, R.card.id) - f.n)) : 0;
+        if (f) f.n += add; if (R.card.n > add) company.field.push({ id: R.card.id, n: R.card.n - add }); } }
     const flags = V.campaignFlagsFor(camp, levelId); if (!co && (ex.field || ex.sworn)) (ex.flags || []).forEach(k => { if (!flags[k]) flags[k] = 'expect'; }); if (company && !(co && co.mode === 'party' && !co.raced)) flags.company = co ? co.from : 'expect'; // a party with none of its race left (sold) still gets the chapter's own grant
     const xp = lead ? lead.xp : ex.xp;
     if (purse && purse.left) flags['purse-left'] = levelId;
