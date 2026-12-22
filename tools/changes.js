@@ -9,6 +9,7 @@
 //   node tools/changes.js check          every note in docs/changes is well formed and src/v21 comments carry no history (CI data checks)
 //   node tools/changes.js pr BASE        this PR is merge-friendly against BASE (CI, pull requests only)
 //   node tools/changes.js fold           after a merge: fold the notes in, set the version, delete the notes
+//   node tools/changes.js folded [V]     after the fold, before the push: the tree lost nothing and rules.js changed only its version (to V)
 //   node tools/changes.js version        the version main will have once the waiting notes are folded
 const fs = require('fs'), path = require('path'), cp = require('child_process');
 
@@ -102,6 +103,42 @@ const fold = () => {
   return { count: notes.length, before, after, summary };
 };
 
+// The after-merge guard (audit F10, Q-347 item 8 B): the commit the workflow pushes to main starts no Tests run, so before the push
+// the folded tree is held against HEAD (main as merged). The fold may only add entries to the changelog and the art log, change the
+// one version number in rules.js and delete the notes. Anything else means the fold wrote a bad line, and the push is called off.
+const show = f => { try { return git(['show', 'HEAD:' + f], { quiet: true }); } catch (e) { return null; } };
+const foldedCheck = want => {
+  const problems = [];
+  noteFiles().forEach(f => problems.push(`${rel(f)} is still there: the fold deletes every note it folds`));
+  const was = show(rel(RULES)), now = fs.readFileSync(RULES, 'utf8'), v = rulesVersion(now), old = was === null ? null : rulesVersion(was);
+  if (!/^\d+\.\d+$/.test(v || '')) problems.push(`src/v21/rules.js: V.RULES_VERSION reads "${v}", not a version like 0.117`);
+  else {
+    if (want && v !== want) problems.push(`src/v21/rules.js: V.RULES_VERSION is ${v} but the fold said ${want}`);
+    if (old && cmp(v, old) < 0) problems.push(`src/v21/rules.js: V.RULES_VERSION went down, from ${old} to ${v}`);
+  }
+  try { new (require('vm').Script)(now, { filename: rel(RULES) }); } catch (e) { problems.push('src/v21/rules.js no longer parses: ' + e.message); }
+  if (was !== null) {
+    const a = was.split('\n'), b = now.split('\n');
+    const changed = a.length !== b.length ? ['the line count'] : a.map((l, i) => (l === b[i] ? null : i)).filter(i => i !== null);
+    if (changed.some(i => typeof i !== 'number' || !VERSION_LINE.test(a[i]) || a[i].replace(VERSION_LINE, '$1$3') !== b[i].replace(VERSION_LINE, '$1$3')))
+      problems.push('src/v21/rules.js changed somewhere other than the number in V.RULES_VERSION');
+  }
+  // The changelog keeps its opening paragraph and every old entry, in place; new entries sit between the two.
+  const logWas = show(rel(CHANGELOG)), logNow = fs.readFileSync(CHANGELOG, 'utf8');
+  if (logWas !== null) {
+    const at = logWas.search(/^## /m), head = at < 0 ? logWas.trimEnd() : logWas.slice(0, at), tail = at < 0 ? '' : logWas.slice(at);
+    if (!logNow.startsWith(head)) problems.push('docs/CHANGELOG.md lost or changed its opening paragraph');
+    if (!logNow.endsWith(tail)) problems.push('docs/CHANGELOG.md lost or changed an entry that was already there');
+    const added = logNow.slice(head.length, logNow.length - tail.length).trim();
+    if (added && !/^## \S/.test(added)) problems.push('docs/CHANGELOG.md: the folded text does not start with a "## " heading');
+    if (/^Version:/im.test(added)) problems.push('docs/CHANGELOG.md: a note\'s "Version:" line was folded into the changelog');
+  }
+  // The art log only grows at its end.
+  const artWas = show(rel(ARTLOG));
+  if (artWas !== null && !fs.readFileSync(ARTLOG, 'utf8').startsWith(artWas.trimEnd())) problems.push('docs/ART-STYLE.md lost or changed text that was already there');
+  return problems;
+};
+
 // The PR guard: what a PR may not touch, so it never collides with the next one. Each problem says how to fix it.
 const prCheck = base => {
   const problems = [], status = git(['diff', '--name-status', base, 'HEAD']).trim().split('\n').filter(Boolean).map(l => l.split('\t'));
@@ -129,7 +166,7 @@ const prCheck = base => {
   return problems;
 };
 
-module.exports = { parse, check, pendingVersion, rulesVersion, noteFiles, maxVersion, cmp, fold, prCheck, DIR };
+module.exports = { parse, check, pendingVersion, rulesVersion, noteFiles, maxVersion, cmp, fold, foldedCheck, prCheck, DIR };
 
 if (require.main === module) {
   const [cmd, arg] = process.argv.slice(2);
@@ -148,10 +185,15 @@ if (require.main === module) {
     const r = fold();
     console.log(r.count ? r.summary : 'No change notes to fold; rules stay v' + r.after);
     if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `summary=${r.summary}\nversion=${r.after}\n`);
+  } else if (cmd === 'folded') {
+    const problems = foldedCheck(arg);
+    problems.forEach(p => console.log('FAIL ' + p));
+    console.log(problems.length ? `${problems.length} problem(s): the folded tree is not what the fold should write, so it is not pushed` : 'Folded tree: nothing lost, rules.js changed only its version (v' + rulesVersion() + ')');
+    process.exit(problems.length ? 1 : 0);
   } else if (cmd === 'version') {
     console.log(pendingVersion());
   } else {
-    console.log('Usage: node tools/changes.js check | pr BASE | fold | version');
+    console.log('Usage: node tools/changes.js check | pr BASE | fold | folded [VERSION] | version');
     process.exit(2);
   }
 }
