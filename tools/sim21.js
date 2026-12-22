@@ -12,6 +12,7 @@
 // v0.82 (Q-270, from Jacob, Dec 6 2026: Theratrix Health 52 to 44) moved the frozen matchup to King Dom 63%, on purpose. Since then
 // the guard is a drift check, not a balance check: King Dom's share on the frozen decks must stay within 10 points of 63% (50% since v0.90, Q-290)
 // (Q-271, ruled A by Jacob, Dec 6 2026). Balance is read on the 12-Leader ladder (node tools/leader-sims.js 30), all inside 40 to 60% at v0.82.
+// Q-347 (F1, Dec 22 2026): the guard also fails when any game does not finish or the bot safety net (V.botWatch) had to press Ready for a seat.
 const { V, db } = require('../tests/lib21.js');
 const args = process.argv.slice(2).filter(a => !a.startsWith('--')), guard = process.argv.includes('--guard');
 const N = +(args[0] || 200), styles = (args[1] || 'eco,eco').split(','), maxT = +(args[2] || 40);
@@ -39,7 +40,10 @@ if (guard) {
   const bad = [];
   if (share < GUARD.winShare[0] || share > GUARD.winShare[1]) bad.push(`King Dom wins ${Math.round(share * 100)}% (band 40 to 60% on the frozen guard decks, v0.90 baseline 50%, Q-290)`);
   if (avg < GUARD.avgTurn[0] || avg > GUARD.avgTurn[1]) bad.push(`average game ends on turn ${avg.toFixed(1)} (band 12 to 18)`);
-  if (t.unfinished > N * 0.05) bad.push(`${t.unfinished} of ${N} games hit the turn cap`);
-  console.log(bad.length ? 'BALANCE GUARD FAILED: ' + bad.join('; ') : `Balance guard ok: King Dom ${Math.round(share * 100)}%, average turn ${avg.toFixed(1)}`);
+  // Q-347 (F1): any game that does not finish fails the guard (a stuck seat, named in the report above, or the turn cap), and so does the safety net
+  // (V.botWatch) pressing Ready for a seat: with the net under the loop a stuck seat no longer shows as an unfinished game, so its count is the signal.
+  if (t.unfinished) bad.push(`${t.unfinished} of ${N} games did not finish (${t.stuck} stuck before the turn cap, ${t.unfinished - t.stuck} at the turn cap)`);
+  if (t.netFired) bad.push(`the safety net pressed Ready for a stuck seat ${t.netFired} time${t.netFired > 1 ? 's' : ''}`);
+  console.log(bad.length ? 'BALANCE GUARD FAILED: ' + bad.join('; ') : `Balance guard ok: King Dom ${Math.round(share * 100)}%, average turn ${avg.toFixed(1)}, every game finished, safety net never needed`);
   if (bad.length) process.exit(1);
 }

@@ -425,14 +425,39 @@
   };
   const seeded = seed => { let r = seed >>> 0; return () => { r = (r + 0x6D2B79F5) >>> 0; let t = r; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
   V.seededRandom = seeded;
+  // Q-347 (F1): the safety net under every loop that moves a bot's seat: the rivals on the game screen (ui21.js bossActs), V.botGame, V.simGame, the
+  // tools and the tests. Each loop makes one watch a game and hands it every move a bot picks before applying it: watch(engine, s, a) gives back
+  // the move to make. A bench move is the same move when it is the same seat, the same Stack and the same way (onto the bench, or back into the
+  // fight). A seat that picks the same one a third time (V.BOT_NET.repeats) in one Planning phase, with nothing but bench moves in between, is
+  // undoing its own moves and would never press Ready, so Ready is pressed for it instead. Any other move is progress (it spends Gold, a card or
+  // a use) and starts the seat's count over, so a seat that is getting somewhere is never stopped: the planner benches only for a card its
+  // next move can play. watch.fired counts the times this game needed the net and watch.last says where; V.BOT_NET.fired counts every game of
+  // the process, so a suite can check it stayed at 0.
+  V.BOT_NET = { repeats: 3, fired: 0 };
+  V.botWatch = function () {
+    let phase = null, seen = {};
+    const watch = (engine, s, a) => {
+      if (!a || s.phase !== 'market') return a;
+      if (phase !== s.seed + '|' + s.turn) { phase = s.seed + '|' + s.turn; seen = {}; }
+      if (a.type !== 'bench') { delete seen[a.p]; return a; }
+      const f = s.players[a.p].field.find(x => x.uid === a.uid), mine = seen[a.p] = seen[a.p] || {}, k = a.uid + (f && f.bench ? '|in' : '|out');
+      mine[k] = (mine[k] || 0) + 1;
+      const ready = mine[k] >= V.BOT_NET.repeats && engine.legalActions(s, a.p).find(x => x.type === 'ready');
+      if (!ready) return a;
+      watch.fired++; V.BOT_NET.fired++; watch.last = { seat: a.p, turn: s.turn, card: f ? f.id : null };
+      return ready;
+    };
+    watch.fired = 0; watch.last = null;
+    return watch;
+  };
   // Play a whole game between two bots. Returns the final state.
   V.botGame = function (engine, seed, styles, maxTurns, opts) {
     let s = engine.newGame(Object.assign({ seed }, opts || {}));
-    const rnd = seeded((seed * 2654435761) >>> 0);
+    const rnd = seeded((seed * 2654435761) >>> 0), watch = V.botWatch();
     for (let i = 0; i < 20000 && s.phase !== 'over' && s.turn <= (maxTurns || 40); i++) {
       const p = engine.actor(s);
       if (p === null) throw new Error('no actor in phase ' + s.phase);
-      s = engine.apply(s, V.botMove(engine, s, p, styles[p], rnd));
+      s = engine.apply(s, watch(engine, s, V.botMove(engine, s, p, styles[p], rnd)));
     }
     return s;
   };
