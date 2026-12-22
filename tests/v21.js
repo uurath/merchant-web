@@ -289,12 +289,68 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   const P = key => ({ key, atk: 0, hp: 20, armor: 0, ward: 0, spd: 1, subtype: 'Soldier', fx: { immobile: true }, aura: { name: 'Burn', damage: 50, every: 1, noStart: true } });
   const burns = seeds.slice(0, 60).map(seed => V.runBattle([[P('a')], [P('b')]], { seed, fightCap: 5 }));
   check('v0.162: aura pulses follow the same order (of two auras that each kill the other bearer, only the first side\'s pulses)', burns.every((r, i) => r.winner === F(seeds[i]) && r.duration === 1) && burns.some(r => r.winner === 0) && burns.some(r => r.winner === 1), burns.slice(0, 8).map(r => r.winner));
-  // A Token acts with its side: the Hawk (a start Token with the same killing strike) acts before the other side's duellist only when its side is first.
+  // Tokens act last. The ruling names the two sides' turn and says nothing of Tokens, so the narrow reading stands: a unit made as the fight starts or
+  // during it (Bonebound, the Hawk, Skeleton Levy) takes its turn after both sides' starting units, and the Tokens go in the order they were made,
+  // whichever side the seed names. That is where they acted before v0.162; only the starting units' turn follows the seed.
+  // A Hawk (a start Token with the same killing strike) never dives before the other side's duellist draws, who kills it on the first tick.
   const TK = { hawk: { name: 'Hawk', atk: 0, hp: 10, armor: 0, spd: 1, subtype: 'Soldier', fx: { immobile: true }, focusMax: 10, focus0: 10, ability: { kind: 'strike', amount: 999, name: 'Dive' } } };
   const H = key => ({ key, atk: 0, hp: 1000, armor: 0, spd: 1, subtype: 'Soldier', fx: { immobile: true, startToken: 'hawk' } });
-  const hawk0 = seeds.slice(0, 60).map(seed => V.runBattle([[H('s')], [D('d')]], { seed, fightCap: 3, tokens: TK })), hawk1 = seeds.slice(0, 60).map(seed => V.runBattle([[D('d')], [H('s')]], { seed, fightCap: 3, tokens: TK }));
-  check('v0.162: every unit of the first side acts before any unit of the other side, its Tokens too (a Hawk strikes first only when its side is first, on either seat)',
-    hawk0.every((r, i) => (r.winner === 0) === (F(seeds[i]) === 0)) && hawk1.every((r, i) => (r.winner === 1) === (F(seeds[i]) === 1)) && hawk0.some(r => r.winner === 0) && hawk1.some(r => r.winner === 1), [hawk0.slice(0, 6).map(r => r.winner), hawk1.slice(0, 6).map(r => r.winner)]);
+  const s60 = seeds.slice(0, 60), hawk0 = s60.map(seed => V.runBattle([[H('s')], [D('d')]], { seed, fightCap: 3, tokens: TK })), hawk1 = s60.map(seed => V.runBattle([[D('d')], [H('s')]], { seed, fightCap: 3, tokens: TK }));
+  const dives = r => r.events.filter(ev => ev.k === 'ability' && ev.name === 'Dive').length, firstDeath = r => r.events.find(ev => ev.k === 'die') || {};
+  check('v0.162: a Token made in a fight acts after both sides\' starting units, whichever side the seed names (a Hawk with a killing strike never dives before the other side\'s duellist draws, on either seat)',
+    [hawk0, hawk1].every(list => list.every(r => dives(r) === 0 && firstDeath(r).t === 0.1 && firstDeath(r).u === 's:hawk1' && firstDeath(r).by === 'd')) && hawk0.every(r => r.winner === 1) && hawk1.every(r => r.winner === 0) && s60.some(s => F(s) === 0) && s60.some(s => F(s) === 1),
+    [hawk0, hawk1].map(list => ({ dived: list.filter(r => dives(r) > 0).length, of: list.length, winners: [...new Set(list.map(r => r.winner))] })));
+  // Tokens of both sides: two keepers with a Hawk each. The lower seat's Hawk is made first as the fight starts, so it dives first on every seed.
+  const hawks = s60.map(seed => V.runBattle([[H('s')], [H('z')]], { seed, fightCap: 1, tokens: TK }));
+  check('v0.162: the Tokens of both sides act in the order they were made, not by the side the seed names (of two Hawks made as the fight starts, the lower seat\'s dives first on every seed)',
+    hawks.every(r => dives(r) === 1 && firstDeath(r).t === 0.1 && firstDeath(r).u === 'z:hawk2' && firstDeath(r).by === 's:hawk1'), hawks.slice(0, 8).map((r, i) => [F(seeds[i]), firstDeath(r).u, firstDeath(r).by]));
+  // An aura on a Token pulses in the same place, after the auras of both sides' starting units: a Wisp with the burning aura above is burnt down by
+  // the other side's bearer on the first pulse and never pulses itself.
+  const WISP = { wisp: { name: 'Wisp', atk: 0, hp: 20, armor: 0, ward: 0, spd: 1, subtype: 'Soldier', fx: { immobile: true }, aura: { name: 'Burn', damage: 50, every: 1, noStart: true } } };
+  const K = key => ({ key, atk: 0, hp: 1000, armor: 0, ward: 0, spd: 1, subtype: 'Soldier', fx: { immobile: true, startToken: 'wisp' } });
+  const wisps = [[K('k'), P('b')], [P('b'), K('k')]].map(([a, b]) => s60.map(seed => V.runBattle([[a], [b]], { seed, fightCap: 2, tokens: WISP })));
+  check('v0.162: an aura on a Token pulses after the auras of both sides\' starting units, whichever side the seed names and on either seat',
+    wisps.every(list => list.every(r => firstDeath(r).t === 1 && firstDeath(r).u === 'k:wisp1' && firstDeath(r).by === 'b' && !r.events.some(ev => ev.k === 'aura' && ev.u === 'k:wisp1'))), wisps.map(list => list.filter(r => r.events.some(ev => ev.k === 'aura' && ev.u === 'k:wisp1')).length));
+  // The same order tick by tick, in a fight with Tokens on both sides: each side keeps a Pup from the start, leaves one when its second Soldier dies and
+  // whistles one up on every second swing of its third. A step is written as the unit takes its turn and attacks land at the end of the tick in the order
+  // the turns were taken, so the events of a tick give the turn order.
+  const PUP = { pup: { name: 'Pup', atk: 6, hp: 60, armor: 0, spd: 1.25, subtype: 'Soldier' } };
+  const pack = tag => [
+    { key: tag + '1', atk: 12, hp: 150, armor: 0, spd: 1, subtype: 'Soldier', slot: { c: 2, r: 0 }, fx: { startToken: 'pup' } },
+    { key: tag + '2', atk: 12, hp: 90, armor: 0, spd: 1, subtype: 'Soldier', slot: { c: 4, r: 0 }, fx: { deathSummon: { token: 'pup', count: 1 } } },
+    { key: tag + '3', atk: 8, hp: 150, armor: 0, spd: 1, subtype: 'Soldier', slot: { c: 3, r: 1 }, focusMax: 20, ability: { kind: 'summon', token: 'pup', count: 1, name: 'Whistle' } },
+    { key: tag + '4', atk: 9, hp: 80, armor: 0, spd: 1, subtype: 'Archer', range: 3, slot: { c: 3, r: 3 } },
+  ];
+  const bare = tag => pack(tag).map(u => ({ key: u.key, atk: u.atk, hp: u.hp, armor: 0, spd: u.spd, subtype: u.subtype, range: u.range, slot: u.slot })); // the same four with no Pup
+  const packFight = (seed, a, b) => V.runBattle([(a || pack)('a'), (b || pack)('b')], { seed, fightCap: 40, moveTime: 0.8, tokens: PUP, crit: { chance: 0.1, assassin: 0.2, hero: 0.2, mult: 1.5 } });
+  const turns = (r, first) => { const rank = {}, side = {}, tok = {}, byTick = {}; let made = 0;
+    r.start.forEach(u => { side[u.key] = u.side; if (!u.token) rank[u.key] = (u.side === first ? 0 : 100) + r.start.filter(o => o.side === u.side && !o.token).indexOf(u); });
+    r.events.forEach(ev => { if (ev.k === 'spawn') { rank[ev.u] = 1000 + made++; side[ev.u] = ev.side; tok[ev.u] = true; } });
+    r.events.forEach(ev => { if (ev.t > 0 && (ev.k === 'move' || (ev.k === 'hit' && ev.b))) (byTick[ev.t + ev.k] = byTick[ev.t + ev.k] || []).push(ev.u); });
+    // outOfOrder: a tick whose units did not act in the order above. tokenAfterOther: a tick where a Token of the first side and a starting unit of the
+    // other side both acted. olderTokenFirst: a tick where a Token of the other side acted before a Token of the first side.
+    const T = { ticks: 0, outOfOrder: 0, tokenAfterOther: 0, olderTokenFirst: 0, tokenSides: new Set(Object.keys(tok).map(u => side[u])).size };
+    Object.values(byTick).forEach(L => { T.ticks++; if (L.some((u, i) => i > 0 && rank[u] < rank[L[i - 1]])) T.outOfOrder++;
+      if (L.some(u => tok[u] && side[u] === first) && L.some(u => !tok[u] && side[u] !== first)) T.tokenAfterOther++;
+      const mine = L.findIndex(u => tok[u] && side[u] === first), theirs = L.findIndex(u => tok[u] && side[u] !== first); if (theirs >= 0 && mine > theirs) T.olderTokenFirst++; });
+    return T; };
+  const named = side => seeds.filter(s => F(s) === side), sum = (list, k) => list.reduce((a, x) => a + x[k], 0);
+  const order1 = named(1).slice(0, 12).map(seed => turns(packFight(seed), 1)), order0 = named(0).slice(0, 12).map(seed => turns(packFight(seed), 0));
+  check('v0.162: with side 1 named first and Tokens on both sides, in every tick side 1\'s starting units act, then side 0\'s, then the Tokens of both sides in the order they were made (12 fights, every tick with a step or an attack; the same with side 0 named, 12 fights)',
+    order1.length === 12 && order0.length === 12 && [order1, order0].every(list => list.every(T => T.outOfOrder === 0 && T.tokenSides === 2 && T.ticks > 50) && sum(list, 'tokenAfterOther') >= 20 && sum(list, 'olderTokenFirst') >= 20),
+    [order1, order0].map(list => ({ fights: list.length, ticks: sum(list, 'ticks'), outOfOrder: sum(list, 'outOfOrder'), tokenAfterOther: sum(list, 'tokenAfterOther'), olderTokenFirst: sum(list, 'olderTokenFirst') })));
+  // A fight whose seed names side 0 plays event for event as it did before v0.162 with the step fix in: then every unit of side 0 acted, then side 1's,
+  // then the Tokens. The digests below (a hash of each fight's whole event list) were taken from that engine (main before this change, with only the
+  // 0.8 s step applied): 24 fights with Tokens on both sides, 8 with Tokens on side 0 only, 8 on side 1 only and 8 with none, on the first seeds that
+  // name side 0. A later change to what happens in a fight (not to who acts first) moves them: take them again then.
+  const fnv = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193); return (h >>> 0).toString(36); };
+  const digests = (list, a, b) => list.map(seed => fnv(JSON.stringify(packFight(seed, a, b).events))).join(' ');
+  const AS_BEFORE = { both: '9bcgpp 1k56apt 1rmme25 1cfecyt v8fen5 451vr8 1l771er 1t4319a 1ma68np 5n2eyv 2vq2lz 112320 1vqb7jm 1rv7x11 4u7fue 1xr4hiv ouxuav 1rltpje tulumt tlwuia emkun6 1ijyl3r 1xz2mqh 1e10vz3',
+    side0: 'lue7fs dfltlq 13zz1fm 1v7zgwj 1ial7sq rkk3ei b5gwpp 1k8h1z0', side1: '13jx650 kv5mb gunvl8 wcout0 g7fyf 1gwprby 1pr1rmn qvimc', none: 'jlj6m0 3xkicn 1zurwm dvqkmx 1k8e90e 1bu5ps8 5alhk4 1gnm397' };
+  const now = { both: digests(named(0).slice(0, 24)), side0: digests(named(0).slice(0, 8), pack, bare), side1: digests(named(0).slice(0, 8), bare, pack), none: digests(named(0).slice(0, 8), bare, bare) };
+  const moved = Object.keys(AS_BEFORE).map(k => [k, now[k].split(' ').filter((d, i) => d !== AS_BEFORE[k].split(' ')[i]).length, AS_BEFORE[k].split(' ').length]);
+  check('v0.162: a fight whose seed names side 0 plays event for event as before v0.162 with the step fix (side 0\'s starting units, side 1\'s, then the Tokens): 48 fights, 24 of them with Tokens on both sides',
+    moved.every(m => m[1] === 0) && Object.keys(AS_BEFORE).every(k => now[k].split(' ').length === AS_BEFORE[k].split(' ').length) && new Set(now.both.split(' ')).size === 24, moved.map(m => m[0] + ': ' + m[1] + ' of ' + m[2] + ' differ'));
   // The pick rolls none of the fight's dice: a lone roller (an Archer out of a rooted Soldier's reach) crits on the same hits as before v0.162, on
   // either seat, under a seed that names side 0 (1) and one that names side 1 (3).
   const CR = e.cfg.crit, critHits = (seed, seat) => { const A = { key: 'a', atk: 10, hp: 100000, armor: 0, spd: 1, subtype: 'Archer', range: 9, fx: { immobile: true }, slot: { c: 3, r: 3 } }, R = { key: 'b', atk: 5, hp: 100000, armor: 0, spd: 1, subtype: 'Soldier', fx: { immobile: true }, slot: { c: 3, r: 3 } };
