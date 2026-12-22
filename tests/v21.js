@@ -288,14 +288,18 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   check('v0.162: picking the first side rolls none of the fight\'s dice (seeds 1 and 3 name different sides; a lone roller\'s Critical Strikes land on the same hits as before, on either seat)',
     F(1) === 0 && F(3) === 1 && critHits(1, 0) === '1,17,22' && critHits(1, 1) === '1,17,22' && critHits(3, 0) === '1,3,11,23,33,34' && critHits(3, 1) === '1,3,11,23,33,34', [critHits(1, 0), critHits(3, 0)]);
   // In a game: every fight (Monster rounds and player fights) reads its side from its own seed, and a bot's preview reads its own from its salted seed.
-  const rb = V.runBattle, ran = []; V.runBattle = function (sides, o) { const r = rb.call(this, sides, o); if (o && o.fightCap > 1) ran.push({ seed: o.seed, first: r.first }); return r; };
-  let g = e.newGame({ seed: 11, leaders: ['king-dom', 'bandit-king-theratrix'] }), preview = null; const rnd = V.seededRandom(11), seen = {};
+  // The game plays on a preview cache of its own (and the one preview below on a fresh one), so no other check's game is read or touched. Seed 9 names
+  // side 1 for the turn 4 player fight and side 0 for turn 5's, and both sides among the Monster rounds of turns 1 to 3.
+  const rb = V.runBattle, cache = V.BOT_FIGHT_CACHE, ran = []; V.runBattle = function (sides, o) { const r = rb.call(this, sides, o); if (o && o.fightCap > 1) ran.push({ seed: o.seed, first: r.first }); return r; };
+  V.BOT_FIGHT_CACHE = new Map();
+  let g = e.newGame({ seed: 9, leaders: ['king-dom', 'bandit-king-theratrix'] }), preview = null; const rnd = V.seededRandom(9), seen = {};
   for (let i = 0; i < 20000 && g.phase !== 'over'; i++) {
     g.battles.forEach(b => { seen[b.kind + b.turn + (b.p === undefined ? '' : b.p)] = { player: b.kind === 'player', first: b.result.first, want: F((g.seed * 31 + b.turn * 7 + (b.kind === 'player' ? 0 : b.p)) >>> 0) }; });
-    if (!preview && g.phase === 'market' && g.turn === 5) { const was = JSON.stringify(g), n0 = ran.length; V.botFightSim(e, g, 0, 1, null); preview = { runs: ran.slice(n0), same: JSON.stringify(g) === was, real: (g.seed * 31 + 5 * 7) >>> 0 }; }
+    if (!preview && g.phase === 'market' && g.turn === 5) { const was = JSON.stringify(g), n0 = ran.length, mine = V.BOT_FIGHT_CACHE; V.BOT_FIGHT_CACHE = new Map(); V.botFightSim(e, g, 0, 1, null); V.BOT_FIGHT_CACHE = mine;
+      preview = { runs: ran.slice(n0), same: JSON.stringify(g) === was, real: (g.seed * 31 + 5 * 7) >>> 0 }; }
     const p = e.actor(g); if (p === null) break; g = e.apply(g, V.botMove(e, g, p, 'eco', rnd));
   }
-  V.runBattle = rb;
+  V.runBattle = rb; V.BOT_FIGHT_CACHE = cache;
   const fights = Object.values(seen), both = list => list.some(x => x.first === 0) && list.some(x => x.first === 1);
   check('v0.162: in a game every fight reads its first side from its own seed, Monster rounds and player fights alike, and both sides get to act first over the game',
     fights.length >= 10 && fights.every(x => x.first === x.want) && both(fights.filter(x => x.player)) && both(fights.filter(x => !x.player)), fights.map(x => [x.first, x.want]));
