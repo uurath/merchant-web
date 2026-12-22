@@ -149,11 +149,12 @@ check('every card in every ladder deck has a role the bot plays from the hand', 
     for (let i = 0; i < 50 && t.phase === 'market' && !t.players[0].ready; i++) { const a = watch(e, t, flip(t)); made.push(a.type); t = e.apply(t, a); }
     check('Q-347 (F1): the safety net presses Ready for a seat that asks for the same bench move a third time in one Planning phase (bench, field, bench, field, then Ready), counts it and says where',
       made.join(',') === 'bench,bench,bench,bench,ready' && t.players[0].ready && watch.fired === 1 && V.BOT_NET.fired === fired0 + 1 && watch.last && watch.last.seat === 0 && watch.last.turn === s.turn && watch.last.card === army(s).id, { made, last: watch.last });
-    // A seat that gets somewhere: twelve bench moves on one Stack with another kind of move after every second one never add up, and neither do the
-    // same five moves outside a Planning phase.
+    // A seat that gets somewhere: twelve bench moves on one Stack with another kind of move after every second one never add up. A move seen outside
+    // a Planning phase is not counted either: the same move five times there and then twice in the Planning phase is two repeats, not seven. (No Ready
+    // can be pressed outside a Planning phase, so only the count carried into one shows whether those five were counted.)
     const w2 = V.botWatch(), seq = []; let u = s;
     for (let i = 0; i < 12; i++) { const a = w2(e, u, flip(u)); seq.push(a.type); if (a.type === 'bench') u = e.apply(u, a); if (i % 2) seq.push(w2(e, u, { type: 'draw', p: 0 }).type); }
-    const w3 = V.botWatch(), off = Object.assign({}, s, { phase: 'upkeep' }), seq3 = [0, 1, 2, 3, 4].map(() => w3(e, off, flip(s)).type);
+    const w3 = V.botWatch(), off = Object.assign({}, s, { phase: 'upkeep' }), seq3 = [0, 1, 2, 3, 4].map(() => w3(e, off, flip(s)).type).concat([0, 1].map(() => w3(e, s, flip(s)).type));
     check('Q-347 (F1): the safety net leaves a seat alone when another kind of move comes between its bench moves, and it only watches the Planning phase',
       w2.fired === 0 && seq.filter(x => x === 'bench').length === 12 && !seq.includes('ready') && w3.fired === 0 && seq3.every(x => x === 'bench'), { seq, seq3 });
     V.BOT_NET.fired = fired0; // the two checks above made the net fire on purpose; the count the suites read stays the games' own
