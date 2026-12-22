@@ -77,17 +77,20 @@
   // A carried copy leaves the deck and sells for half. Null with no army on record: the chapter deals its own grants.
   const cardOf = (db, id) => (db && db.cards && db.cards[id]) || {};
   // v0.137 (Q-333): the Civilians march too (a Peasant is company; a Structure is the camp, V.campStacks).
+  // v0.163 (Q-347 item 15): a Village Reeve's Worker tokens (f.token) stay behind as every Token does, and copies mustered from Civilians that cost no
+  // Gold keep their mark (mustered), so they still sell for nothing in the chapter they march into.
+  const marked = (x, n) => (x.mustered > 0 && n > 0 ? { id: x.id, n, mustered: Math.min(n, x.mustered) } : { id: x.id, n });
   V.companyOf = (db, pl) => (pl && pl.field || []).filter(f => { const d = cardOf(db, f.id); return (d.type === 'Army' || d.type === 'Hero' || d.type === 'Civilian') && d.rarity !== 'Token' && !f.raid; })
-    .map(f => ({ id: f.id, n: f.n - (f.captive || 0) })).filter(x => x.n > 0);
+    .map(f => marked(f, f.n - (f.captive || 0) - (f.token || 0))).filter(x => x.n > 0);
   V.campStacks = (db, pl) => (pl && pl.field || []).filter(f => cardOf(db, f.id).type === 'Structure' && !f.raid).map(f => ({ id: f.id, n: f.n }));
   V.chapterCompany = function (db, camp, levelId) {
     const at = V.chapterOfLevel && V.chapterOfLevel(levelId), L = V.campaignLevel(levelId), C = L && L.company; if (!at || at.index < 1 || !C) return null;
     const prev = at.campaign.chapters[at.index - 1], rec = prev && prev.level && camp && camp.levels && camp.levels[prev.level];
     if (!rec || !Array.isArray(rec.army)) return null;
     const hero = id => cardOf(db, id).type === 'Hero', standing = new Set(((L.playerConfig || {}).startField || []).map(c => c.id));
-    let army = rec.army.filter(x => cardOf(db, x.id).type && x.n > 0 && !(C.leave || []).includes(x.id) && !(hero(x.id) && standing.has(x.id))).map(x => ({ id: x.id, n: x.n }));
+    let army = rec.army.filter(x => cardOf(db, x.id).type && x.n > 0 && !(C.leave || []).includes(x.id) && !(hero(x.id) && standing.has(x.id))).map(x => marked(x, x.n));
     if (C.mode === 'march' && L.cut) { const drop = new Set(L.cut.drop || []);
-      army = army.filter(x => !drop.has(x.id)).map(x => L.cut.tag && V.hasTag(cardOf(db, x.id), L.cut.tag) && !hero(x.id) ? { id: x.id, n: Math.floor(x.n * (L.cut.keep || 0)) } : x).filter(x => x.n > 0); }
+      army = army.filter(x => !drop.has(x.id)).map(x => L.cut.tag && V.hasTag(cardOf(db, x.id), L.cut.tag) && !hero(x.id) ? marked(x, Math.floor(x.n * (L.cut.keep || 0))) : x).filter(x => x.n > 0); }
     const out = { from: prev.level, mode: C.mode, field: [], sworn: null, left: [] };
     if (C.mode === 'march') out.field = army;
     else if (C.mode === 'muster') { out.field = army.filter(x => hero(x.id)); out.sworn = {}; army.filter(x => !hero(x.id)).forEach(x => { out.sworn[x.id] = (out.sworn[x.id] || 0) + x.n; }); }

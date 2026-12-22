@@ -555,6 +555,17 @@ module.exports = function (T) {
     let s = field(game(), 0, [['dwarven-miner', 5]]), o = Object.fromEntries(e.economyOf(s, 0).other); s = endTurn(s);
     return all(is(o['Dwarven Miner (Max Stack)'], 1), is(ledger(s, 0, /Dwarven Miner \(Max Stack\)/)[0].gold, 1), is(Object.fromEntries(e.economyOf(field(game(), 0, [['dwarven-miner', 4]]), 0).other)['Dwarven Miner (Max Stack)'], undefined));
   }, { keywords: ['Max Stack'] });
+  // v0.163 (Q-347 item 15): a Stack mustered from Civilians that cost no Gold sells for 0 Gold on the turn it forms and on every later turn, and its
+  // copies leave the game (no Discard Pile, no Exhaust Pile). Every sale is the engine's own legal sell.
+  const sellStack = (s, uid) => { const got = []; for (let k = 0; k < 9; k++) { const a = e.legalActions(s, 0).find(x => x.type === 'sell' && x.uid === uid); if (!a) break; const g = pl(s, 0).gold; s = e.apply(s, a); got.push(pl(s, 0).gold - g); } return [s, got]; };
+  const musteredSale = (id, army) => spec(id, 'Max Stack', 'the ' + db.cards[army].name + ' Stack mustered from 5 free ' + db.cards[id].name + ' cards sells for 0 Gold a copy, the turn it forms and a turn later, and its copies leave the game (a bought ' + db.cards[army].name + ' still sells for its ' + db.cards[army].cost + ' Gold)', () => {
+    const formed = () => { let s = hand(field(game(), 0, [[id, 4]]), 0, [id]); pl(s, 0).deck = Array(12).fill('wall'); pl(s, 1).deck = Array(12).fill('wall'); return play(s, 0, 0, 'f00'); };
+    let a = formed(), b = endTurn(formed()), gotA, gotB; const fa = pl(a, 0).field[0], price = e.salePrice(a, 0, fa.uid), d0 = pl(b, 0).discard.length;
+    [a, gotA] = sellStack(a, fa.uid); [b, gotB] = sellStack(b, pl(b, 0).field.find(f => f.id === army).uid);
+    const bought = field(game(), 0, [[army, 5]]);
+    return all(is(db.cards[id].cost, 0), is(price, 0), is(gotA.join(), '0,0,0,0,0'), is(gotB.join(), '0,0,0,0,0'), is(pl(a, 0).discard.includes(army), false), is(pl(b, 0).discard.length, d0), is(pl(a, 0).exhaust.length, 0),
+      is(pl(a, 0).field.some(f => f.id === army), false), is(e.salePrice(bought, 0, 'f00'), db.cards[army].cost), is(fa.mustered, 5));
+  }, { keywords: ['Max Stack'] });
   // Civilians: 1 Gold per 2 in the Stack, draw 1 on play, a full Stack musters into an Army card.
   [['peasant', 'town-militia'], ['drudge', 'goblin-rabble'], ['city-elf', 'elven-warden'], ['ore-hauler', 'dwarven-miner'] /* v0.152 (Q-341) */].forEach(([id, army]) => {
     spec(id, 'Passive', '1 Gold per 2 in the Stack at Start of Turn (4 pay 2, 3 pay 1)', () => {
@@ -569,6 +580,7 @@ module.exports = function (T) {
       let s = hand(field(game(), 0, [[id, 4]]), 0, [id]); s = play(s, 0, 0, 'f00'); const f = pl(s, 0).field[0];
       return all(is(f.id, army), is(f.n, 5), is(e.buildSide(s, 0).some(u => u.id === army && u.n === 5), true));
     }, { keywords: ['Max Stack'] });
+    musteredSale(id, army);
   });
   spec('corpse-walker', 'Passive', 'after a fight, 1 Gold for each enemy unit that died', () => {
     let s = field(game(), 0, [['corpse-walker', 2], ['man-at-arms', 5]]); field(s, 1, [['town-militia', 1]]); s = endTurn(s);
@@ -576,6 +588,16 @@ module.exports = function (T) {
     return all(is(kills > 0, true), is(ledger(s, 0, /^Corpse Walker: /)[0].gold, kills));
   });
   spec('corpse-walker', 'Max Stack', 'a 5th Corpse Walker musters the Stack into 5 Skeleton Levy', () => { let s = hand(field(game(), 0, [['corpse-walker', 4]]), 0, ['corpse-walker']); s = play(s, 0, 0, 'f00'); return all(is(pl(s, 0).field[0].id, 'skeleton-levy'), is(pl(s, 0).field[0].n, 5)); }, { keywords: ['Max Stack'] });
+  musteredSale('corpse-walker', 'skeleton-levy');
+  // v0.163 (Q-347 item 15): a mustered Stack that later takes in a bought copy. The bought copy sells for what was paid the turn it is played; from
+  // the next turn the mustered copies are sold first (0 Gold, gone from the game) and the bought one last, for its cost, to the Discard Pile.
+  spec('peasant', 'Max Stack', 'a Town Militia bought into a mustered Stack keeps its price: sold the turn it is bought 2, then 0s; a turn later the 4 mustered copies go first for 0 and the bought one last for 2, and only it reaches the Discard Pile', () => {
+    const mixed = () => { let s = hand(field(game(), 0, [['peasant', 4]]), 0, ['peasant', 'town-militia']); pl(s, 0).deck = Array(12).fill('wall'); pl(s, 1).deck = Array(12).fill('wall'); s = play(s, 0, 0, 'f00');
+      s = e.apply(s, e.legalActions(s, 0).find(x => x.type === 'sell' && x.uid === 'f00')); return play(s, 0, 0, 'f00'); };
+    let a = mixed(), b = endTurn(mixed()), gotA, gotB; const f = pl(a, 0).field[0];
+    [a, gotA] = sellStack(a, 'f00'); [b, gotB] = sellStack(b, 'f00');
+    return all(is(f.n, 5), is(gotA.join(), '2,0,0,0,0'), is(gotB.join(), '0,0,0,0,2'), is(pl(a, 0).discard.filter(x => x === 'town-militia').length, 1), is(pl(b, 0).discard.filter(x => x === 'town-militia').length, 1), is(f.mustered, 4));
+  }, { keywords: ['Max Stack'] });
   spec('lens-crafter', 'Start of Turn', 'Scry 1 once per Stack (v0.70), and 1 Gold for each other Lens Crafter in the Stack (a Stack of 3: one look, +2 Gold)', () => {
     let s = field(game(), 0, [['lens-crafter', 3]]); const o = Object.fromEntries(e.economyOf(s, 0).other); s = endTurn(s); const top = pl(s, 0).deck[0];
     const A = e.legalActions(s, 0).filter(a => a.type === 'scry');
@@ -2064,6 +2086,27 @@ module.exports = function (T) {
     let c = field(game({ leaders: ['king-dom', 'priestess-kari'] }), 0, [['village-reeve', 1], ['peasant', 4]]); c = endTurn(c);
     return all(is((pl(a, 0).field.find(f => f.id === 'peasant') || {}).n, 3), is((pl(b, 0).field.find(f => f.id === 'ore-hauler') || {}).n, 1), is(ledger(b, 0, /^Village Reeve: an Ore Hauler joins/).length, 1),
       is((pl(c, 0).field.find(f => f.id === 'town-militia') || {}).n, 5), is(db.cards['village-reeve'].cost, 4), is(db.cards['village-reeve'].fieldLimit, 1));
+  });
+  // v0.163 (Q-347 item 15): the Reeve's Worker token is a token wherever it goes. Sold, it leaves the game; mustered, it stays a token.
+  spec('village-reeve', 'Start of Turn', 'its Worker token counts as Population and pays like its card; sold for 0 Gold it leaves the game (no Discard Pile, so the Resin Seal finds nothing), and in a Stack with real Peasants the token is sold first', () => {
+    const quiet = s => { pl(s, 0).deck = Array(12).fill('wall'); pl(s, 1).deck = Array(12).fill('wall'); return s; };
+    let a = quiet(field(game({ leaders: ['king-dom', 'priestess-kari'] }), 0, [['village-reeve', 1]])); pl(a, 0).resources = { amber: 1 }; a = endTurn(a);
+    const tok = pl(a, 0).field.find(f => f.id === 'peasant'), pop = e.economyOf(a, 0).population, g = pl(a, 0).gold; a = e.apply(a, e.legalActions(a, 0).find(x => x.type === 'sell' && x.uid === tok.uid));
+    const seal = e.legalActions(a, 0).find(x => x.type === 'resource' && x.id === 'amber'); if (seal) a = e.apply(a, seal);
+    let b = quiet(field(game({ leaders: ['king-dom', 'priestess-kari'] }), 0, [['village-reeve', 1], ['peasant', 1]])); b = endTurn(b); const st = pl(b, 0).field.find(f => f.id === 'peasant'), pay = e.economyOf(b, 0).other.filter(x => /^Peasant x2/.test(x[0])).map(x => ({ gold: x[1] }));
+    b = e.apply(b, e.legalActions(b, 0).find(x => x.type === 'sell' && x.uid === st.uid)); const first = pl(b, 0).discard.slice();
+    b = e.apply(b, e.legalActions(b, 0).find(x => x.type === 'sell' && x.uid === st.uid));
+    return all(is(tok.n, 1), is(pop, 2), is(pl(a, 0).gold, g), is(pl(a, 0).discard.includes('peasant'), false), is(pl(a, 0).exhaust.length, 0), is(((pl(a, 0).tutor || {}).picks || []).includes('peasant'), false),
+      is(st.n, 2), is(pay.length, 1), is(pay[0] && pay[0].gold, 1), is(first.includes('peasant'), false), is(pl(b, 0).discard.filter(x => x === 'peasant').length, 1), is(tok.token, 1), is(st.token, 1));
+  });
+  spec('village-reeve', 'Start of Turn', 'tokens that muster stay tokens: Town Militia formed from 5 Reeve tokens sell for 0 Gold each and leave the game; a split moves the token; the campaign company leaves tokens behind', () => {
+    const quiet = s => { pl(s, 0).deck = Array(20).fill('wall'); pl(s, 1).deck = Array(20).fill('wall'); return s; };
+    let a = quiet(field(game({ leaders: ['king-dom', 'priestess-kari'] }), 0, [['village-reeve', 1]])); for (let k = 0; k < 5; k++) a = endTurn(a);
+    const m = pl(a, 0).field.find(f => f.id === 'town-militia') || {}, marks = [m.n, m.token, m.mustered || 0].join(), co = JSON.stringify(V.companyOf(db, pl(a, 0))); let got; [a, got] = sellStack(a, m.uid);
+    let b = quiet(field(game({ leaders: ['king-dom', 'priestess-kari'] }), 0, [['village-reeve', 1], ['peasant', 2]])); b = endTurn(b); const co3 = JSON.stringify(V.companyOf(db, pl(b, 0)).filter(x => x.id === 'peasant'));
+    b = e.apply(b, e.legalActions(b, 0).find(x => x.type === 'split')); const parts = pl(b, 0).field.filter(f => f.id === 'peasant').map(f => f.n + ':' + (f.token || 0)).join();
+    return all(is(got.join(), '0,0,0,0,0'), is(pl(a, 0).discard.includes('town-militia'), false), is(pl(a, 0).exhaust.length, 0), is(co, JSON.stringify([{ id: 'village-reeve', n: 1 }])),
+      is(co3, JSON.stringify([{ id: 'peasant', n: 2 }])), is(parts, '2:0,1:1'), is(marks, '5,5,0'));
   });
   spec('aimless-retainer', 'Passive', 'it gains Enrage when its Leader dies', () => {
     const s = field(game({ leaders: ['priestess-kari', 'king-dom'] }), 0, [['aimless-retainer', 1]]), side = e.buildSide(s, 0), k = side.find(u => u.isLeader), g = side.find(u => u.id === 'aimless-retainer');
