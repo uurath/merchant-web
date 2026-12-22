@@ -108,7 +108,7 @@
       ctx.devOff(); return ['Console off. Add ?dev to the address to open it again.']; }, complete: () => ['off'] },
     // ---- pages ----
     { name: 'menu', args: '', group: 'pages', help: 'Main menu.', close: true, run: ctx => ctx.go('#') },
-    { name: 'play', args: '', group: 'pages', help: 'The game screen (starts a game if none waits).', close: true, run: ctx => ctx.go('#play') },
+    { name: 'play', args: '', group: 'pages', help: 'The game screen (the main menu if no game waits; a ?seed page starts one).', close: true, run: ctx => ctx.go('#play') },
     { name: 'versus', args: '', group: 'pages', help: 'The Versus Leader pick.', close: true, alias: ['ffa'], run: ctx => ctx.go('#versus') }, // v0.98: Versus
     { name: 'campaigns', args: '', group: 'pages', help: 'The Campaigns screen and chapter list.', close: true, alias: ['map'], run: ctx => ctx.go('#campaigns') }, // v0.98: Campaigns
     { name: 'gallery', args: '[tab]', group: 'pages', help: 'The Collection: decks, all, leaders, routes, monsters, effects, biomes.', close: true, run: (ctx, a) => ctx.go('#gallery/' + (a[0] || 'all')), complete: () => ['decks', 'all', 'leaders', 'routes', 'monsters', 'effects', 'biomes'] },
