@@ -47,7 +47,12 @@ The "Latest build" workflow (.github/workflows/build.yml) runs on every push to 
    and every claimed one (the one merged last keeps the highest version, as before), and the notes are deleted.
 2. `icons.py --sheet-only docs/art-sheet.png` and `ui_icons.py --sheet-only docs/ui-icons-sheet.png` redraw the sheets (a file
    with the same pixels is left alone).
-3. It commits that to main as github-actions ("After merge: fold 1 change note (#196), rules v0.116 -> v0.117"), asks GitHub
+3. It checks the folded tree before anything is pushed (that commit starts no Tests run): `node tools/changes.js folded` (no
+   note is left, `V.RULES_VERSION` is the number the fold said, rules.js changed nowhere else, the changelog and the art log
+   kept every old line), then tests/data.js, tests/continuity.js, tests/cards.js, tests/art.js and `tools/changes.js check`.
+   If one fails, nothing is pushed, the notes stay here for the next run, and an issue labelled fold-red is opened for the
+   repository's owner (tools/main-alert.js). It closes by itself when the job passes again.
+4. It commits that to main as github-actions ("After merge: fold 1 change note (#196), rules v0.116 -> v0.117"), asks GitHub
    Pages to rebuild (a commit made by the workflow does not start a Pages build by itself), then builds the Latest build release
    from it.
 
