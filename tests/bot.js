@@ -14,21 +14,21 @@ const playable = Object.keys(db.leaders).filter(id => V.playableLeader(db.leader
 function playTracked(engine, seed, leaders, agg) {
   const decks = leaders.map(l => engine.deckFor(l));
   let s = engine.newGame({ seed, leaders, decks });
-  const rnd = V.seededRandom((seed * 2654435761) >>> 0), T = S.newTrack(s);
+  const rnd = V.seededRandom((seed * 2654435761) >>> 0), T = S.newTrack(s), watch = V.botWatch(); // the safety net every bot loop plays under (Q-347 F1)
   for (let i = 0; i < 20000 && s.phase !== 'over' && s.turn <= 40; i++) {
     const p = engine.actor(s); if (p === null) break;
-    const a = V.botMove(engine, s, p, 'eco', rnd), next = engine.apply(s, a);
+    const a = watch(engine, s, V.botMove(engine, s, p, 'eco', rnd)), next = engine.apply(s, a);
     S.trackStep(T, s, next, a); s = next;
   }
   const winner = s.phase === 'over' ? s.winner : null;
   leaders.forEach((id, p) => S.addCardGame(agg, id, decks[p], T[p], winner === p, typeof winner === 'number'));
-  return s;
+  return { s, net: watch.fired };
 }
 if (!isMainThread) {
-  const engine = V.createEngine(db), agg = {};
+  const engine = V.createEngine(db), agg = {}, stuck = [], netted = [];
   let finished = 0;
-  workerData.jobs.forEach(([a, b, seed]) => { if (playTracked(engine, seed, [a, b], agg).phase === 'over') finished++; });
-  parentPort.postMessage({ agg, finished, games: workerData.jobs.length });
+  workerData.jobs.forEach(([a, b, seed]) => { const g = playTracked(engine, seed, [a, b], agg); if (g.s.phase === 'over') finished++; else if (g.s.turn <= 40) stuck.push(`${a} v ${b} seed ${seed}: turn ${g.s.turn}`); if (g.net) netted.push(`${a} v ${b} seed ${seed}: ${g.net}`); });
+  parentPort.postMessage({ agg, finished, games: workerData.jobs.length, stuck, netted });
   return;
 }
 
@@ -60,6 +60,106 @@ const deckRoles = [].concat(...playable.map(id => engine0.deckFor(id).map(c => [
 const unplayable = [...new Set(deckRoles.filter(([l, c]) => ['none', 'seat', 'token', 'retired', 'leader'].includes(V.botRole(db.cards[c]))).map(([l, c]) => c))];
 check('every card in every ladder deck has a role the bot plays from the hand', unplayable.length === 0, unplayable);
 
+// 1b. Q-347 (F1): the bench swap that undid itself. At its Stack limit the planner benches its weakest Stack for a clearly stronger Army card. The bench
+// takes the Stack's Upkeep off, which can lift the Interest tier the seat holds, and the fight ahead is read without the Stack, which can turn a fight in
+// doubt into one the eco style banks. Either way the card no longer passed the Gold test, the next rule fielded the Stack again, and the seat went round
+// for ever. The seeds below are games that stuck that way, one for each cause and style found. Each is played here WITHOUT the safety net, so the bot
+// itself must get through: the game ends, no seat benches and fields one Stack back and forth (the same bench move picked twice with nothing but
+// bench moves in between), and no seat needs more than 100 moves in one phase.
+{
+  const fs = require('fs'), path = require('path');
+  // One game. order 'engine': whoever engine.actor names moves (the sims). order 'page': after every move of seat 1 (you, on the eco bot) each rival
+  // moves until none has a move left, as the game screen plays (ui21.js bossActs). A seat past 200 moves in one phase of one turn stops the game: stuck.
+  const playRaw = (engine, s, moveOf, order) => {
+    let key = '', per = {}, benches = {}, most = 0, twice = null, stuck = null, moves = 0;
+    const step = p => {
+      const k = s.turn + '|' + s.phase; if (k !== key) { key = k; per = {}; benches = {}; }
+      per[p] = (per[p] || 0) + 1; most = Math.max(most, per[p]);
+      if (per[p] > 200) { stuck = { seat: p + 1, turn: s.turn, phase: s.phase, leader: s.players[p].leader }; return false; }
+      const a = moveOf(s, p);
+      if (a.type !== 'bench') delete benches[p];
+      else { const f = s.players[p].field.find(x => x.uid === a.uid), mine = benches[p] = benches[p] || {}, b = a.uid + (f.bench ? '|in' : '|out'); mine[b] = (mine[b] || 0) + 1; if (mine[b] > 1 && !twice) twice = { seat: p + 1, turn: s.turn, card: f.id }; }
+      s = engine.apply(s, a); moves++; return true;
+    };
+    const rivals = () => { for (;;) { if (s.phase === 'over') return true; const pl = s.players.find(x => x.index !== 0 && engine.legalActions(s, x.index).length); if (!pl) return true; if (!step(pl.index)) return false; } };
+    if (order === 'page') { let go = rivals(); while (go && s.phase !== 'over' && s.turn <= 40) { const mine = engine.legalActions(s, 0).length; if (mine && !step(0)) break; go = rivals(); if (!mine && engine.actor(s) === null) break; } }
+    else while (s.phase !== 'over' && s.turn <= 40) { const p = engine.actor(s); if (p === null || !step(p)) break; }
+    return { over: s.phase === 'over', turn: s.turn, moves, most, twice, stuck };
+  };
+  const fine = g => g.over && !g.stuck && !g.twice && g.most <= 100, brief = g => ({ over: g.over, turn: g.turn, moves: g.moves, mostMovesInAPhase: g.most, backAndForth: g.twice, stuck: g.stuck });
+  // The CI guard matchup (tools/sim21.js --guard: the frozen King Dom and Theratrix decks, eco v eco): seed 28 stuck on the eco style's lost fight, seed 46 the same in seat 2.
+  const G = {}; globalThis.Merchant.parseCSV(fs.readFileSync(path.join(__dirname, '..', 'tools', 'guard-decks.csv'), 'utf8')).forEach(r => { (G[r['Deck']] = G[r['Deck']] || []).push(...Array(+r['Copies']).fill(r['Card'])); });
+  [28, 46].forEach(seed => {
+    const e = V.createEngine(db), rnd = V.seededRandom((seed * 2654435761) >>> 0);
+    const g = playRaw(e, e.newGame({ seed, leaders: ['king-dom', 'bandit-king-theratrix'], decks: [G['King Dom'], G['Bandit King Theratrix']] }), (s, p) => V.botMove(e, s, p, 'eco', rnd), 'engine');
+    check(`Q-347 (F1): guard seed ${seed} (eco v eco, the eco style banking a fight that reads as lost once the Stack is benched) ends, and no seat benches and fields one Stack back and forth`, fine(g), brief(g));
+  });
+  // Versus as the game screen deals and plays it (King Dom and four rivals drawn from the seed, the level's brain, the page's order of play): Normal seed 92
+  // (an eco rival, the Interest tier lifted by the benched Upkeep), Normal seed 383 (a boss rival, the same), Easy seed 356 (an Easy rival, which never reads the fight).
+  [['normal', 92], ['normal', 383], ['easy', 356]].forEach(([diff, seed]) => {
+    V.BOT_FIGHT_CACHE.clear();
+    const e = V.createEngine(db, V.ffaConfig({ difficulty: diff })), ctl = V.CONTROLLERS[V.difficultyOf(e.cfg).brain], rnd = V.countingRandom(seed * 7 + 1);
+    const r = V.seededRandom((seed * 13 + 5) >>> 0), pool = playable.filter(id => id !== 'king-dom'), others = [];
+    for (let i = 0; i < 4; i++) others.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
+    const g = playRaw(e, e.newGame({ seed, leaders: ['king-dom'].concat(others), races: [V.PLAYABLE_RACES[0]] }), (s, p) => p === 0 ? V.botMove(e, s, 0, 'eco', rnd) : ctl.move(e, s, p, rnd), 'page');
+    check(`Q-347 (F1): Versus ${diff} seed ${seed} (four rivals, the game screen's order of play) ends, and no rival benches and fields one Stack back and forth`, fine(g), brief(g));
+  });
+  // The two causes on a hand-built board, so the checks do not lean on how one seed happens to play. King Dom on a player-fight turn at his Stack limit:
+  // Man-at-Arms Stacks and one Temple Priest (the weakest Stack, 1 Upkeep) fighting, a Tower Guard in hand (clearly stronger; 4 Gold and 1 Upkeep), no
+  // deck to draw from. The fight ahead is read through a stand-in for V.botOutlook, so each case sets what the bot believes about the fight.
+  {
+    const e = V.createEngine(db), clone = x => JSON.parse(JSON.stringify(x)), rnd = V.seededRandom(3), realOutlook = V.botOutlook;
+    let base = e.newGame({ seed: 3 });
+    for (let i = 0; i < 4000 && e.actor(base) !== null && !(base.phase === 'market' && base.turn >= 6 && !e.isNeutralTurn(base.turn) && e.actor(base) === 0); i++) base = e.apply(base, V.botMove(e, base, e.actor(base), 'eco', rnd));
+    const board = extraGold => { const t = clone(base), pl = t.players[0], cap = e.economyOf(t, 0).unitCap;
+      pl.field = Array.from({ length: cap - 1 }, (_, i) => ({ uid: 'm' + i, id: 'man-at-arms', n: 3, turn: 1, slot: null, bench: false })).concat([{ uid: 'priest', id: 'temple-priest', n: 1, turn: 1, slot: null, bench: false }]);
+      pl.hand = ['tower-guard']; pl.deck = []; pl.resources = {}; pl.decree = { turn: t.turn, pick: 'muster' }; pl.ready = false; pl.fort = { hp: 60, max: 60 }; t.players[1].ready = true;
+      pl.gold = e.upkeepOf(t, 0) + extraGold; return t; };
+    // Plays seat 1 on from the board until it presses Ready (at most 60 moves): the moves it made, by name.
+    const plan = (t, style, outlook) => { V.botOutlook = outlook; const made = []; let back = null; const seen = {};
+      try { for (let i = 0; i < 60 && t.phase === 'market' && !t.players[0].ready; i++) { const a = V.botMove(e, t, 0, style, rnd), f = a.uid && t.players[0].field.find(x => x.uid === a.uid);
+        made.push(a.type === 'bench' ? (f.bench ? 'field ' : 'bench ') + f.id : a.type === 'play' ? 'play ' + t.players[0].hand[a.idx] + (a.into === 'new' ? ' as a new Stack' : '') : a.type);
+        if (a.type !== 'bench') Object.keys(seen).forEach(k => delete seen[k]); else { const k = a.uid + f.bench; seen[k] = (seen[k] || 0) + 1; if (seen[k] > 1) back = f.id; }
+        t = e.apply(t, a); if (a.type === 'ready') break; } } finally { V.botOutlook = realOutlook; }
+      return { made, ready: made[made.length - 1] === 'ready', back }; };
+    const safe = () => ({ win: 0.95, neutral: false, sim: null }), doubt = () => ({ win: 0.2, neutral: false, sim: null });
+    const lostOnceBenched = (en, st, p) => ({ win: st.players[p].field.some(f => f.bench) ? 0.1 : 0.2, neutral: false, sim: null });
+    const swaps = g => g.made[0] === 'bench temple-priest' && g.made[1] === 'play tower-guard as a new Stack' && g.ready && !g.back, holds = g => g.made[0] !== 'bench temple-priest' && g.ready && !g.back;
+    // A safe fight, so the Interest tier is held. Gold 19 over Upkeep is the 10 tier; with the Priest benched it is 20 over, the 20 tier, and the Tower
+    // Guard (4 Gold, 1 Upkeep) no longer fits. The eco style holds up to 30, so 29 over (the 20 tier, 30 once benched) is the same trap for it.
+    [['eco', 19, '10 to 20'], ['boss', 19, '10 to 20'], ['eco', 29, '20 to 30']].forEach(([style, over, tiers]) => { const g = plan(board(over), style, safe);
+      check(`Q-347 (F1): the ${style} style does not bench its weakest Stack for a card that only fits the reserve held before the bench (${over} Gold over Upkeep: benching lifts the Interest tier from ${tiers}) and presses Ready`, holds(g), g); });
+    // With the top tier already held the bench cannot lift it, the card fits before and after, and the swap is still made: bench, then the card at once.
+    [['eco', 39], ['boss', 29]].forEach(([style, over]) => { const g = plan(board(over), style, safe);
+      check(`Q-347 (F1): the ${style} style still benches its weakest Stack for a clearly stronger card it can afford after the bench (${over} Gold over Upkeep), and plays that card next`, swaps(g), g); });
+    // The eco style banks a fight it reads as lost: in doubt with the Priest fighting it keeps nothing, lost with the Priest benched it keeps the 10 tier,
+    // and 12 Gold over Upkeep pays for the Tower Guard only while nothing is kept.
+    { const g = plan(board(12), 'eco', lostOnceBenched);
+      check('Q-347 (F1): the eco style does not bench its weakest Stack when the fight reads as lost without it and the card no longer fits the Gold it would then keep back, and presses Ready', holds(g), g); }
+    { const g = plan(board(12), 'eco', doubt);
+      check('Q-347 (F1): with the fight in doubt either way the eco style still makes the swap and plays the card next', swaps(g), g); }
+  }
+  // The safety net itself (V.botWatch), on a brain that does nothing but bench and field its first Army Stack: the third time it asks for the same
+  // move Ready is pressed for it, so the seat gets through the Planning phase in five moves; a move of another kind in between starts the count over.
+  {
+    const e = V.createEngine(db); let s = e.newGame({ seed: 5 }); const rnd = V.seededRandom(5);
+    for (let i = 0; i < 4000 && e.actor(s) !== null && !(s.phase === 'market' && e.actor(s) === 0 && s.players[0].field.some(f => db.cards[f.id] && db.cards[f.id].type === 'Army')); i++) s = e.apply(s, V.botMove(e, s, e.actor(s), 'eco', rnd));
+    const army = s0 => s0.players[0].field.find(f => db.cards[f.id] && db.cards[f.id].type === 'Army'), flip = s0 => ({ type: 'bench', p: 0, uid: army(s0).uid });
+    const watch = V.botWatch(), fired0 = V.BOT_NET.fired, made = []; let t = s;
+    for (let i = 0; i < 50 && t.phase === 'market' && !t.players[0].ready; i++) { const a = watch(e, t, flip(t)); made.push(a.type); t = e.apply(t, a); }
+    check('Q-347 (F1): the safety net presses Ready for a seat that asks for the same bench move a third time in one Planning phase (bench, field, bench, field, then Ready), counts it and says where',
+      made.join(',') === 'bench,bench,bench,bench,ready' && t.players[0].ready && watch.fired === 1 && V.BOT_NET.fired === fired0 + 1 && watch.last && watch.last.seat === 0 && watch.last.turn === s.turn && watch.last.card === army(s).id, { made, last: watch.last });
+    // A seat that gets somewhere: twelve bench moves on one Stack with another kind of move after every second one never add up, and neither do the
+    // same five moves outside a Planning phase.
+    const w2 = V.botWatch(), seq = []; let u = s;
+    for (let i = 0; i < 12; i++) { const a = w2(e, u, flip(u)); seq.push(a.type); if (a.type === 'bench') u = e.apply(u, a); if (i % 2) seq.push(w2(e, u, { type: 'draw', p: 0 }).type); }
+    const w3 = V.botWatch(), off = Object.assign({}, s, { phase: 'upkeep' }), seq3 = [0, 1, 2, 3, 4].map(() => w3(e, off, flip(s)).type);
+    check('Q-347 (F1): the safety net leaves a seat alone when another kind of move comes between its bench moves, and it only watches the Planning phase',
+      w2.fired === 0 && seq.filter(x => x === 'bench').length === 12 && !seq.includes('ready') && w3.fired === 0 && seq3.every(x => x === 'bench'), { seq, seq3 });
+    V.BOT_NET.fired = fired0; // the two checks above made the net fire on purpose; the count the suites read stays the games' own
+  }
+}
+
 // 2. Sample games: every deck card gets played.
 const jobs = [];
 playable.forEach((a, i) => [1, 2].forEach(k => { const b = playable[(i + k) % playable.length]; for (let seed = 1; seed <= N; seed++) { jobs.push([a, b, seed]); jobs.push([b, a, seed]); } }));
@@ -71,6 +171,9 @@ Promise.all(chunks.map(c => new Promise((res, rej) => { const w = new Worker(__f
   const nameOf = id => (db.cards[id] || db.leaders[id] || { name: id }).name;
   console.log(`sample: ${jobs.length} ladder games (${N} seeds, each Leader against the next two, both seats, eco v eco) in ${Math.round((Date.now() - t0) / 1000)} s, ${finished} finished`);
   check('the sample games finish', finished >= jobs.length * 0.95, [finished, jobs.length]);
+  // Q-347 (F1): a game that stops before the turn cap has a seat that never got through a phase; the safety net pressing Ready is the same bug caught early
+  { const stuck = [].concat(...parts.map(x => x.stuck)), netted = [].concat(...parts.map(x => x.netted));
+    check('no sample game gets stuck before the turn cap, and the safety net (V.botWatch) is never needed', stuck.length === 0 && netted.length === 0, { stuck, netted }); }
   const { totals } = S.cardRows(agg), MIN = 8;
   const never = totals.filter(r => r.seen >= MIN && !r.plays), hard = never.filter(r => V.botRole(db.cards[r.card]) !== 'comeback');
   check(`no deck card drawn ${MIN} times or more goes unplayed by the bot (a card it never plays is a hole in the roles, or a dead card)`, hard.length === 0, hard.map(r => `${r.card} drawn ${r.seen} times, role ${V.botRole(db.cards[r.card])}`));
