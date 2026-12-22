@@ -4,7 +4,7 @@
 // the fold, and a clean fold never closes an alert about Tests.
 //
 //   node tools/main-alert.js red tests|fold RUN_URL     open the issue, or add a comment to the one already open
-//   node tools/main-alert.js green tests|fold RUN_URL   close the open issue, if there is one
+//   node tools/main-alert.js green tests|fold RUN_URL   close the open issue, if there is one and no newer run is red
 //
 // Needs gh on the path, GH_TOKEN with issues: write, GITHUB_REPOSITORY and GITHUB_SHA (a GitHub runner sets the last two).
 // The alert never changes a run's result: when GitHub refuses a call it prints a warning and exits 0.
@@ -39,9 +39,12 @@ const KINDS = {
   },
 };
 
+const STILL = 'Still red. '; // opens the comment a later red run adds
 const gh = args => cp.execFileSync('gh', ['api', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 // -f sends a value as plain text, so a body that starts with @ is never read as a file name.
 const fields = o => Object.entries(o).flatMap(([k, v]) => (Array.isArray(v) ? v.flatMap(x => ['-f', `${k}[]=${x}`]) : ['-f', `${k}=${v}`]));
+// The newest run a text names. GitHub numbers runs in the order they start, so the higher number is the newer run; 0 when none is named.
+const runOf = text => Math.max(0, ...[...String(text || '').matchAll(/\/actions\/runs\/(\d+)/g)].map(m => +m[1]));
 
 const run = (state, kind, url, env = process.env) => {
   const K = KINDS[kind], repo = env.GITHUB_REPOSITORY, sha = String(env.GITHUB_SHA || '').slice(0, 7) || 'unknown';
@@ -50,13 +53,19 @@ const run = (state, kind, url, env = process.env) => {
   const issue = open.length ? open[open.length - 1] : null; // the oldest open one keeps the whole story
   if (state === 'green') {
     if (!issue) return { did: 'nothing open' };
+    // Two merges close together: the first one's run can pass after the second one's run has failed. That older pass says nothing
+    // about main as it is now, so it leaves the alert open. The issue and each "Still red" comment name the run that failed.
+    const page = Math.max(1, Math.ceil((issue.comments || 0) / 100)); // the newest comments are on the last page
+    const said = JSON.parse(gh([`repos/${repo}/issues/${issue.number}/comments?per_page=100&page=${page}`])).map(c => String(c.body || '')).filter(b => b.startsWith(STILL));
+    const red = runOf([issue.body, ...said].join('\n')), mine = runOf(url);
+    if (mine && red > mine) return { did: `left open, run ${red} is newer than this one and did not pass`, number: issue.number };
     gh(['-X', 'POST', `repos/${repo}/issues/${issue.number}/comments`, ...fields({ body: K.green(sha, url) })]);
     gh(['-X', 'PATCH', `repos/${repo}/issues/${issue.number}`, ...fields({ state: 'closed' })]);
     return { did: 'closed', number: issue.number };
   }
   const body = K.red(sha, url).join('\n\n');
   if (issue) {
-    gh(['-X', 'POST', `repos/${repo}/issues/${issue.number}/comments`, ...fields({ body: 'Still red. ' + body })]);
+    gh(['-X', 'POST', `repos/${repo}/issues/${issue.number}/comments`, ...fields({ body: STILL + body })]);
     return { did: 'commented', number: issue.number };
   }
   try { gh(['-X', 'POST', `repos/${repo}/labels`, ...fields({ name: K.label, color: 'B60205', description: K.about })]); } catch (e) { /* the label is already there */ }

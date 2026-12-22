@@ -20,6 +20,7 @@ const ARTLOG = path.join(ROOT, 'docs', 'ART-STYLE.md');
 const RULES = path.join(ROOT, 'src', 'v21', 'rules.js');
 const SHEETS = ['docs/art-sheet.png', 'docs/ui-icons-sheet.png']; // redrawn on main after each merge
 const VERSION_LINE = /(V\.RULES_VERSION\s*=\s*')([^']*)(')/;
+const NOTE_VERSION = /^Version:\s*(\S+)\s*$/i; // a note's first line; the folded guard counts lines of the same form
 const rel = f => path.relative(ROOT, f).split(path.sep).join('/');
 
 // Versions compare by parts, so 0.100 is after 0.99 (Jacob's ruling 2 A; the same rule as V.versionAtLeast).
@@ -41,7 +42,7 @@ const parse = file => {
   let version = null, i = 0;
   while (i < lines.length && !lines[i].trim()) i++;
   if (!art) {
-    const m = /^Version:\s*(\S+)\s*$/i.exec(lines[i] || '');
+    const m = NOTE_VERSION.exec(lines[i] || '');
     if (!m) errors.push(`${name}: the first line must be "Version: 0.117" (the version this PR claims) or "Version: none"`);
     else if (/^none$/i.test(m[1])) version = null;
     else if (/^\d+\.\d+$/.test(m[1])) version = m[1];
@@ -107,6 +108,14 @@ const fold = () => {
 // the folded tree is held against HEAD (main as merged). The fold may only add entries to the changelog and the art log, change the
 // one version number in rules.js and delete the notes. Anything else means the fold wrote a bad line, and the push is called off.
 const show = f => { try { return git(['show', 'HEAD:' + f], { quiet: true }); } catch (e) { return null; } };
+// The text of every changelog note HEAD holds (the fold has deleted the files by now); null when git cannot list them.
+const headNotes = () => {
+  try {
+    return git(['ls-tree', '-z', '--name-only', 'HEAD', rel(DIR) + '/'], { quiet: true }).split('\0')
+      .filter(f => f.endsWith('.md') && !f.endsWith('.art.md') && path.posix.basename(f) !== 'README.md').map(f => show(f) || '');
+  } catch (e) { return null; }
+};
+const versionLines = text => text.replace(/\r\n/g, '\n').split('\n').filter(l => NOTE_VERSION.test(l)).length;
 const foldedCheck = want => {
   const problems = [];
   noteFiles().forEach(f => problems.push(`${rel(f)} is still there: the fold deletes every note it folds`));
@@ -131,7 +140,10 @@ const foldedCheck = want => {
     if (!logNow.endsWith(tail)) problems.push('docs/CHANGELOG.md lost or changed an entry that was already there');
     const added = logNow.slice(head.length, logNow.length - tail.length).trim();
     if (added && !/^## \S/.test(added)) problems.push('docs/CHANGELOG.md: the folded text does not start with a "## " heading');
-    if (/^Version:\s*\S+\s*\n+## /im.test(added)) problems.push('docs/CHANGELOG.md: a note\'s "Version:" line was folded into the changelog');
+    // A note gives up its first line and nothing else, so the folded text holds one "Version:" line fewer than each note did. An
+    // entry may show such a line in its own text (a note about notes), and that never stops the fold.
+    const held = headNotes();
+    if (held && versionLines(added) > held.reduce((n, t) => n + Math.max(0, versionLines(t) - 1), 0)) problems.push('docs/CHANGELOG.md: a note\'s "Version:" line was folded into the changelog');
   }
   // The art log only grows at its end.
   const artWas = show(rel(ARTLOG));

@@ -7,14 +7,19 @@ const fs = require('fs'), os = require('os'), path = require('path'), cp = requi
 const { root, check, done } = require('./lib21.js');
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'merchant-changes-'));
+process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true })); // also when a step below throws
 const put = (f, text) => { const p = path.join(tmp, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, text); };
 const get = f => fs.readFileSync(path.join(tmp, f), 'utf8');
+// git takes its repository from GIT_DIR and its like when they are set (git sets them for a hook), and would then commit the
+// made-up files to the real repository. So no GIT_ variable from outside reaches git or the tools; one is set here to prove it.
+process.env.GIT_DIR = path.join(tmp, 'elsewhere');
+const ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_/.test(k)));
 const WHO = { GIT_AUTHOR_NAME: 'test', GIT_AUTHOR_EMAIL: 'test@example.com', GIT_COMMITTER_NAME: 'test', GIT_COMMITTER_EMAIL: 'test@example.com', GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_SYSTEM: os.devNull };
-const git = (args, when) => cp.execFileSync('git', args, { cwd: tmp, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ...WHO, ...(when ? { GIT_AUTHOR_DATE: when, GIT_COMMITTER_DATE: when } : {}) } });
+const git = (args, when) => cp.execFileSync('git', args, { cwd: tmp, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...ENV, ...WHO, ...(when ? { GIT_AUTHOR_DATE: when, GIT_COMMITTER_DATE: when } : {}) } });
 const commit = (subject, when) => { git(['add', '-A']); git(['commit', '-q', '-m', subject], when); };
 // Runs a tool in the made-up repository; returns its exit code and what it printed.
 const tool = (file, args, env = {}) => {
-  const r = cp.spawnSync(process.execPath, [path.join(tmp, 'tools', file), ...args], { cwd: tmp, encoding: 'utf8', env: { ...process.env, ...WHO, GITHUB_OUTPUT: '', ...env } });
+  const r = cp.spawnSync(process.execPath, [path.join(tmp, 'tools', file), ...args], { cwd: tmp, encoding: 'utf8', env: { ...ENV, ...WHO, GITHUB_OUTPUT: '', ...env } });
   return { code: r.status, out: (r.stdout || '') + (r.stderr || '') };
 };
 
@@ -34,6 +39,8 @@ commit('Merge pull request #7 from someone/claude-a', '2026-12-01T12:00:00Z');
 put('docs/changes/claude-b.md', 'Version: none\n\n## The second change (no version)\n\nSecond text.\n');
 put('docs/changes/claude-b.art.md', '## A new art entry\n\nNew art text.\n');
 commit('The second change (#8)', '2026-12-02T12:00:00Z');
+check('setup: git works in the made-up repository, whatever GIT_DIR says outside', fs.existsSync(path.join(tmp, '.git')) && !fs.existsSync(path.join(tmp, 'elsewhere'))
+  && fs.realpathSync(git(['rev-parse', '--show-toplevel']).trim()) === fs.realpathSync(tmp));
 
 // ---------- the fold ----------
 check('version: the waiting notes claim v0.100, which is after v0.99 by parts', tool('changes.js', ['version']).out.trim() === '0.100');
@@ -60,11 +67,14 @@ const tryBad = (name, file, change, want) => {
   check('folded: fails when ' + name, r.code === 1 && want.test(r.out), r);
 };
 tryBad('another line of rules.js changed', 'src/v21/rules.js', t => t.replace('V.STEP = 0.8', 'V.STEP = 0.9'), /somewhere other than the number/);
+tryBad('rules.js gained lines at its end', 'src/v21/rules.js', t => t + '\nvar EXTRA = 1;\n', /somewhere other than the number/);
+tryBad('the version line changed beside its number', 'src/v21/rules.js', t => t.replace('// set on main after each merge', '// set by hand'), /somewhere other than the number/);
 tryBad('rules.js no longer parses', 'src/v21/rules.js', t => t.replace('})();', '}();'), /no longer parses/);
 tryBad('the version went down', 'src/v21/rules.js', t => t.replace("'0.100'", "'0.98'"), /went down, from 0\.99 to 0\.98/);
 tryBad('the version is not a version', 'src/v21/rules.js', t => t.replace("'0.100'", "'0.1x'"), /not a version like/);
 tryBad('an old changelog entry is gone', 'docs/CHANGELOG.md', t => t.replace('Older text.\n', ''), /lost or changed an entry/);
 tryBad('the changelog lost its opening paragraph', 'docs/CHANGELOG.md', t => t.replace('The opening paragraph.', ''), /opening paragraph/);
+tryBad('the folded text opens with something other than a heading', 'docs/CHANGELOG.md', t => t.replace(INTRO, INTRO + 'A stray line.\n\n'), /does not start with a "## " heading/);
 tryBad('a Version line was folded in', 'docs/CHANGELOG.md', t => t.replace('\n\n## v0.100 The first change', '\n\nVersion: 0.100\n\n## v0.100 The first change'), /"Version:" line/);
 { const keep = get('docs/CHANGELOG.md'); put('docs/CHANGELOG.md', keep.replace('Second text.', 'Second text.\n\nVersion: none is what a pull request with no bump writes.'));
   check('folded: an entry that only talks about a Version line still passes', folded('0.100').code === 0, folded('0.100')); put('docs/CHANGELOG.md', keep); }
@@ -77,6 +87,16 @@ commit('After merge: fold 3 change notes', '2026-12-02T12:05:00Z');
 const f2 = tool('changes.js', ['fold']);
 check('fold: with no notes it changes nothing', f2.code === 0 && /No change notes to fold; rules stay v0\.100/.test(f2.out) && git(['status', '--porcelain']).trim() === '');
 check('folded: an empty fold passes', folded('0.100').code === 0);
+// Notes about notes: an entry may show a "Version:" line of its own, in front of a heading or as its last line above the next entry.
+put('docs/changes/claude-e.md', 'Version: none\n\n## How to write a note\n\nA note opens like this:\n\nVersion: 0.117\n\n## v0.117 The heading\n\nThen the text.\n');
+put('docs/changes/claude-f.md', 'Version: none\n\n## A pull request with no bump\n\nIts note opens with this line:\n\nVersion: none\n');
+put('docs/changes/claude-e.art.md', '## Art for the guide\n\nVersion: 0.117\n\nVersion: none\n'); // an art note has no first line to give up
+commit('Merge pull request #9 from someone/claude-e', '2026-12-02T13:00:00Z');
+const f3 = tool('changes.js', ['fold']);
+check('fold: notes that show a "Version:" line in their text fold whole', f3.code === 0 && get('docs/CHANGELOG.md').includes('A note opens like this:\n\nVersion: 0.117\n\n## v0.117 The heading\n\nThen the text.\n\n## A pull request with no bump\n\n_Merged Dec 2 2026, PR #9._\n\nIts note opens with this line:\n\nVersion: none\n\n## The second change'), f3);
+check('folded: such a fold passes, so a note about notes never stops the fold', folded('0.100').code === 0, folded('0.100'));
+tryBad('a note\'s own Version line is folded in beside the ones its text shows', 'docs/CHANGELOG.md', t => t.replace('## A pull request with no bump', 'Version: none\n\n## A pull request with no bump'), /"Version:" line/);
+git(['reset', '-q', '--hard', 'HEAD^1']);
 
 // ---------- the pull request guard ----------
 const pr = () => tool('changes.js', ['pr', 'HEAD^1']);
@@ -88,10 +108,11 @@ git(['reset', '-q', '--hard', 'HEAD^1']);
 put('src/v21/rules.js', get('src/v21/rules.js').replace("'0.100'", "'0.101'"));
 put('docs/CHANGELOG.md', get('docs/CHANGELOG.md').replace('## v0.99', '## v0.101 Written by hand\n\nText.\n\n## v0.99'));
 put('docs/ART-STYLE.md', get('docs/ART-STYLE.md') + '\n## Appended by hand\n\nText.\n');
+put('docs/art-sheet.png', 'a contact sheet');
 commit('A pull request that writes the shared lines', '2026-12-03T12:00:00Z');
 const bad = pr();
-check('pr: no note, a changelog entry, the version and an appended art entry each fail with the fix', bad.code === 1 && /No change note/.test(bad.out) && /CHANGELOG\.md gains a new/.test(bad.out)
-  && /V\.RULES_VERSION changes from 0\.100 to 0\.101/.test(bad.out) && /ART-STYLE\.md gains lines at its end/.test(bad.out) && /4 problem\(s\)/.test(bad.out), bad);
+check('pr: no note, a changelog entry, the version, an appended art entry and a contact sheet each fail with the fix', bad.code === 1 && /No change note/.test(bad.out) && /CHANGELOG\.md gains a new/.test(bad.out)
+  && /V\.RULES_VERSION changes from 0\.100 to 0\.101/.test(bad.out) && /ART-STYLE\.md gains lines at its end/.test(bad.out) && /art-sheet\.png is redrawn on main/.test(bad.out) && /5 problem\(s\)/.test(bad.out), bad);
 git(['reset', '-q', '--hard', 'HEAD^1']);
 put('docs/changes/claude-d.md', 'Version: 0.101\n\n## A heading that does not name the version\n\nText.\n');
 commit('A pull request whose note is malformed', '2026-12-03T12:00:00Z');
@@ -99,20 +120,23 @@ check('pr: a note that claims a version its heading does not name fails', pr().c
 git(['reset', '-q', '--hard', 'HEAD^1']);
 
 // ---------- the alert when main turns red ----------
-// A stand-in for gh: it records each call and answers the list of open issues from STUB_OPEN.
+// A stand-in for gh: it records each call and answers the list of open issues from STUB_OPEN and an issue's comments from STUB_SAID.
 const bin = path.join(tmp, 'bin'), calls = path.join(tmp, 'gh-calls.txt');
 put('bin/gh', `#!${process.execPath}
 const fs = require('fs'), a = process.argv.slice(2);
 fs.appendFileSync(process.env.STUB_CALLS, JSON.stringify(a) + '\\n');
 if (process.env.STUB_FAIL) { console.error('HTTP 403: Resource not accessible by integration'); process.exit(1); }
 if (a.includes('assignees[]=' + (process.env.STUB_NO_ASSIGN || '-'))) { console.error('HTTP 422: Validation Failed'); process.exit(1); }
+if (process.env.STUB_LABEL_THERE && a.some(x => /\\/labels$/.test(x))) { console.error('HTTP 422: Validation Failed (already_exists)'); process.exit(1); }
 if (a.includes('-X')) console.log(JSON.stringify({ number: 12 }));
+else if (a.some(x => /\\/comments\\?/.test(x))) console.log(process.env.STUB_SAID || '[]');
 else console.log(process.env.STUB_OPEN || '[]');
 `);
 fs.chmodSync(path.join(bin, 'gh'), 0o755);
-const alert = (state, kind, env = {}) => {
+const RUN = n => 'https://github.com/someone/game/actions/runs/' + n;
+const alert = (state, kind, env = {}, run = 500) => {
   fs.writeFileSync(calls, '');
-  const r = tool('main-alert.js', [state, kind, 'https://example.com/run/1'], { PATH: bin + path.delimiter + process.env.PATH, STUB_CALLS: calls, GITHUB_REPOSITORY: 'someone/game', GITHUB_REPOSITORY_OWNER: 'someone', GITHUB_SHA: 'abcdef0123456789', ...env });
+  const r = tool('main-alert.js', [state, kind, RUN(run)], { PATH: bin + path.delimiter + process.env.PATH, STUB_CALLS: calls, GITHUB_REPOSITORY: 'someone/game', GITHUB_REPOSITORY_OWNER: 'someone', GITHUB_SHA: 'abcdef0123456789', ...env });
   return { ...r, calls: fs.readFileSync(calls, 'utf8').trim().split('\n').filter(Boolean).map(l => JSON.parse(l)) };
 };
 const flat = r => r.calls.map(c => c.join(' ')).join('\n');
@@ -120,14 +144,27 @@ let a = alert('red', 'tests');
 check('alert: a red Tests run with no open issue opens one, labelled and assigned to the owner', a.code === 0 && /opened #12/.test(a.out) && a.calls.length === 3
   && a.calls[0].join(' ') === 'api repos/someone/game/issues?state=open&labels=main-red&per_page=20' && /POST repos\/someone\/game\/labels/.test(flat(a))
   && /POST repos\/someone\/game\/issues -f title=Main is red: the Tests run did not pass/.test(flat(a)) && a.calls[2].includes('labels[]=main-red') && a.calls[2].includes('assignees[]=someone'), a);
-check('alert: the issue names the commit and the run, in plain words with no long dash', a.calls[2].some(x => /^body=The Tests run on main did not pass at commit abcdef0 /.test(x) && x.includes('https://example.com/run/1') && !/[\u2013\u2014]/.test(x)));
+check('alert: the issue names the commit and the run, in plain words with no long dash', a.calls[2].some(x => /^body=The Tests run on main did not pass at commit abcdef0 /.test(x) && x.includes('Run: ' + RUN(500)) && !/[\u2013\u2014]/.test(x)));
 a = alert('red', 'tests', { STUB_NO_ASSIGN: 'someone' });
 check('alert: an owner that cannot be assigned still gets the issue opened', a.code === 0 && /opened #12/.test(a.out) && a.calls.length === 4 && !a.calls[3].some(x => /^assignees/.test(x)), a);
-const OPEN = JSON.stringify([{ number: 31 }, { number: 30, pull_request: {} }, { number: 29 }]);
+a = alert('red', 'tests', { STUB_LABEL_THERE: '1' });
+check('alert: a label that is already there (every alert after the first) still gets the issue opened', a.code === 0 && /opened #12/.test(a.out) && a.calls.length === 3 && a.calls[2].includes('labels[]=main-red'), a);
+// GitHub lists the newest first, and lists pull requests among the issues: the oldest real issue is the one that keeps the story.
+const OPEN = JSON.stringify([{ number: 31, body: 'Run: ' + RUN(480) }, { number: 29, body: 'Run: ' + RUN(400), comments: 1 }, { number: 28, pull_request: {} }]);
 a = alert('red', 'tests', { STUB_OPEN: OPEN });
 check('alert: a red run with an issue already open adds a comment and opens nothing', a.code === 0 && /commented #29/.test(a.out) && a.calls.length === 2 && /POST repos\/someone\/game\/issues\/29\/comments -f body=Still red\./.test(flat(a)), a);
 a = alert('green', 'tests', { STUB_OPEN: OPEN });
-check('alert: a green run closes the open issue with a comment', a.code === 0 && /closed #29/.test(a.out) && a.calls.length === 3 && /issues\/29\/comments -f body=Tests pass on main again at commit abcdef0/.test(flat(a)) && /PATCH repos\/someone\/game\/issues\/29 -f state=closed/.test(flat(a)), a);
+check('alert: a green run closes the open issue with a comment that names the commit and the run', a.code === 0 && /closed #29/.test(a.out) && a.calls.length === 4 && a.calls[1].join(' ') === 'api repos/someone/game/issues/29/comments?per_page=100&page=1'
+  && flat(a).includes('issues/29/comments -f body=Tests pass on main again at commit abcdef0. Run: ' + RUN(500)) && /PATCH repos\/someone\/game\/issues\/29 -f state=closed/.test(flat(a)), a);
+// Two merges close together: the first one's run can pass after the second one's run has failed. That older pass must not close the alert.
+const SAID = JSON.stringify([{ body: 'Still red. The Tests run on main did not pass. Run: ' + RUN(460) }, { body: 'A note from a person about ' + RUN(999) }]);
+a = alert('green', 'tests', { STUB_OPEN: OPEN }, 399);
+check('alert: a green run older than the red run that opened the issue leaves it open', a.code === 0 && /left open, run 400 is newer/.test(a.out) && a.calls.length === 2 && !/POST|PATCH/.test(flat(a)), a);
+a = alert('green', 'tests', { STUB_OPEN: OPEN, STUB_SAID: SAID }, 450);
+check('alert: a green run older than a later "Still red" run leaves it open too', a.code === 0 && /left open, run 460 is newer/.test(a.out) && a.calls.length === 2 && !/POST|PATCH/.test(flat(a)), a);
+a = alert('green', 'tests', { STUB_OPEN: OPEN, STUB_SAID: SAID }, 460);
+check('alert: the red run itself, run again and green, closes it; so does any newer run', a.code === 0 && /closed #29/.test(a.out) && a.calls.length === 4
+  && alert('green', 'tests', { STUB_OPEN: OPEN, STUB_SAID: SAID }, 461).calls.length === 4, a);
 a = alert('green', 'tests');
 check('alert: a green run with nothing open only looks', a.code === 0 && /nothing open/.test(a.out) && a.calls.length === 1, a);
 a = alert('red', 'fold');
@@ -137,5 +174,4 @@ check('alert: when GitHub refuses, it warns and leaves the run\'s result alone',
 a = alert('amber', 'tests');
 check('alert: a wrong word prints the usage as a warning and writes nothing', a.code === 0 && /::warning::main-alert: Usage/.test(a.out) && a.calls.length === 0, a);
 
-fs.rmSync(tmp, { recursive: true, force: true });
 done();
