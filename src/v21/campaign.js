@@ -512,7 +512,7 @@
     // v0.104 (the prologue's Ogre boss): his club hits every enemy standing next to him for the full hit (battle.js sweepOf reads cleave.share
     // from the twist). Rewards spreading out, which Fight 2 teaches.
     'club-sweep': { name: 'Club Sweep', text: 'Borguth\'s club hits every enemy standing next to him.', cleave: { share: 1 },
-      source: 'Claude\'s draft from the prologue script (Dec 11 2026, campaign framework PR); a Q for Jacob' },
+      source: 'From Jacob, Dec 22 2026 (Q-347 item 12 B): keep the full blow. Claude\'s draft from the prologue script (Dec 11 2026, campaign framework PR)' },
     // v0.105 (Corvin Blackpurse, the Human Kingdoms chapters 1, 4 and 7; Q-307): his side hits harder for the Gold you hold when the fight starts, +1 Attack
     // per 10 Gold up to +5 (battle.js goldAttack reads opts.gold). The lesson of a merchant's first boss: spend before you fight.
     'marked-coin': { name: 'Marked Coin', text: 'Corvin\'s whole force hits harder for every 10 Gold you hold when the fight starts: +1 Attack per 10, up to +5.', goldAttack: { per: 10, max: 5 },
