@@ -269,6 +269,20 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   check('v0.162 (Q-347 9 C): in a duel that only the first to act can win, the winner is the side the fight\'s seed names (V.fightFirst), and the result says which side acted first',
     duels.every((r, i) => r.winner === F(seeds[i]) && r.first === r.winner && r.duration === 0.1) && verAtLeast('0.162'), duels.slice(0, 8).map((r, i) => [r.winner, F(seeds[i])]));
   check('v0.162: over 400 seeds each side acts first about half the time (180 to 220 each), so neither seat is favoured on average', won0 >= 180 && won0 <= 220 && duels.every(r => r.winner === 0 || r.winner === 1), won0);
+  // The side stays the same from the first tick to the last: the ruling is one side a fight, not a turn each tick. Two duellists with an empty bar fill
+  // it on the same swing, so the tick that decides the duel comes late in the fight; one duel ends on an odd tick and one on an even tick.
+  const L = (key, focusMax) => ({ key, atk: 0, hp: 50, armor: 0, spd: 2, subtype: 'Soldier', fx: { immobile: true }, focusMax, ability: { kind: 'strike', amount: 999, name: 'Draw' } });
+  const late = focusMax => seeds.slice(0, 100).map(seed => V.runBattle([[L('a', focusMax)], [L('b', focusMax)]], { seed, fightCap: 8, focusPerAttack: 10 })), late3 = late(30), late4 = late(40);
+  const tickOf = list => { const d = [...new Set(list.map(r => Math.round(r.duration * 10)))]; return d.length === 1 ? d[0] : -1; };
+  check('v0.162: the same side acts first in every tick of a fight, not only the first (a duel decided on a later tick, an odd one and an even one, still goes to the side the seed names)',
+    tickOf(late3) > 1 && tickOf(late4) > 1 && (tickOf(late3) + tickOf(late4)) % 2 === 1 && [late3, late4].every(list => list.every((r, i) => r.winner === F(seeds[i]) && r.first === r.winner) && list.some(r => r.winner === 0) && list.some(r => r.winner === 1)),
+    { ticks: [tickOf(late3), tickOf(late4)], winners: late3.slice(0, 8).map((r, i) => [r.winner, F(seeds[i])]) });
+  // Fair on the seeds a game really gives its fights (engine.js battlePhase: the game's seed * 31 + the turn * 7), not only on seeds 1 to 400: about
+  // half each way, and one turn's side says nothing about the next turn's.
+  const own = []; for (let gs = 1; gs <= 200; gs++) for (let turn = 1; turn <= 30; turn++) own.push([F((gs * 31 + turn * 7) >>> 0), turn > 1 ? F((gs * 31 + (turn - 1) * 7) >>> 0) : null]);
+  const own0 = own.filter(x => x[0] === 0).length, linked = own.filter(x => x[1] !== null), sameAsLast = linked.filter(x => x[0] === x[1]).length;
+  check('v0.162: on a game\'s own fight seeds (game seed and turn) each side is first about half the time, and one turn\'s side does not set the next turn\'s (45 to 55% each)',
+    own0 >= 0.45 * own.length && own0 <= 0.55 * own.length && sameAsLast >= 0.45 * linked.length && sameAsLast <= 0.55 * linked.length, { first0: own0, of: own.length, sameAsLast, pairs: linked.length });
   check('v0.162: the same seed names the same side every time (a fight run twice, a replay), and a fight with no seed is the fight on seed 1',
     seeds.slice(0, 40).every((seed, i) => JSON.stringify(duel(seed).events) === JSON.stringify(duels[i].events)) && F(undefined) === F(1) && F(0) === F(1) && V.runBattle([[D('a')], [D('b')]], { fightCap: 5 }).winner === F(1));
   // The auras pulse in the same order: two burning auras that each kill the other bearer on the first pulse.
