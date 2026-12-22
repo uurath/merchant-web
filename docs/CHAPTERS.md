@@ -55,7 +55,10 @@ One row per chapter, grouped by campaign, in play order. The first playable row 
   tagged ones).
 - The company (Q-322 item 1 A): Company (`march`, `muster`, `party`), Company Leaves (cards that stay behind), Company Race (who rides on in a
   party), Company Line (the line that says so). The Stacks that join split at Max Stack, and every Sworn copy of a muster has its card in the
-  deck (v0.160, Q-347 items 6 and 7). Expect XP, Expect Field, Expect Sworn, Expect Flags: what a player usually brings, used when
+  deck (v0.160, Q-347 items 6 and 7). A Legendary that a turn 1 Grant row of the muster's chapter stands on the Field (Chapter Turns: blank
+  Seat and To; the Tabby Cat) is a companion of the Field, never Sworn and never a card: the row stands it there where the save holds its
+  If flag, and where only the record of the chapter before still holds it, it stands on the Field with the Hero (v0.160, Q-342 4 C).
+  Expect XP, Expect Field, Expect Sworn, Expect Flags: what a player usually brings, used when
   the chapter before has no record (an old save).
 - Rules it bends: Locks (systems closed this chapter: `V.LOCK_WHY` keys), Rewards (the three reward picks), Win (`rounds`, `ready N`, `fight N`,
   `turn N`), Rounds Advance (`yes`: the next fight comes only once this one is won; a loss repeats it), Road Only, Start With Post, Quiet Turns and No Income (turn lists), Lose On Caravan, Forced Effect (a Roguelike

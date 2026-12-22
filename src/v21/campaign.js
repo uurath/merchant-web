@@ -94,10 +94,12 @@
     const out = { from: prev.level, mode: C.mode, field: [], sworn: null, left: [] };
     if (C.mode === 'march') out.field = army;
     else if (C.mode === 'muster') {
-      // v0.160 (Q-347 item 7): every Sworn copy is a card in the deck (V.deckSworn), so a Legendary this chapter's own turn 1 grant stands on the Field
-      // (the Tabby Cat, where the save holds its flag) is not Sworn too: the grant's copy is the one copy
-      const F = V.campaignFlagsFor(camp, levelId), stands = id => cardOf(db, id).rarity === 'Legendary' && (L.grants || []).some(g => !g.seat && !g.to && (g.turns || [g.turn]).includes(1) && (g.cards || []).includes(id) && (!g.if || !!F[g.if]) && (!g.unless || !F[g.unless]));
-      out.field = army.filter(x => hero(x.id)); out.sworn = {}; army.filter(x => !hero(x.id) && !stands(x.id)).forEach(x => { out.sworn[x.id] = (out.sworn[x.id] || 0) + x.n; }); }
+      // v0.160 (Q-347 item 7, Q-342 4 C): every Sworn copy is a card in the deck (V.deckSworn), so a Legendary that a turn 1 grant row of this chapter
+      // stands on the Field (the Tabby Cat) is a companion of the Field: never Sworn and never a card, whatever flags the save holds. Where the save
+      // holds the row's flag the grant stands it there (the one copy); where only the record holds it, it stands on the Field with the Hero
+      const F = V.campaignFlagsFor(camp, levelId), rows = id => cardOf(db, id).rarity !== 'Legendary' ? [] : (L.grants || []).filter(g => !g.seat && !g.to && (g.turns || [g.turn]).includes(1) && (g.cards || []).includes(id));
+      const companion = id => rows(id).length > 0, granted = id => rows(id).some(g => (!g.if || !!F[g.if]) && (!g.unless || !F[g.unless]));
+      out.field = army.filter(x => hero(x.id) || (companion(x.id) && !granted(x.id))); out.sworn = {}; army.filter(x => !hero(x.id) && !companion(x.id)).forEach(x => { out.sworn[x.id] = (out.sworn[x.id] || 0) + x.n; }); }
     else if (C.mode === 'party') { const rides = x => hero(x.id) || (C.race && (cardOf(db, x.id).races || [cardOf(db, x.id).race]).includes(C.race)); out.field = army.filter(rides); out.left = army.filter(x => !rides(x)); out.raced = out.field.some(x => !hero(x.id)); }
     return out;
   };
