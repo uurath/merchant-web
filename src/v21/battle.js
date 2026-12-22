@@ -8,7 +8,7 @@
 //         focusMax, ability, aura, bonus, fx, slot: { c, r } }
 // opts: { seed, overtime, overtimeDamage, overtimeHeal, fightCap, focusPerAttack, moveTime
 //         opening: [[{ amount, target: 'all' | 'mostHealth' | 'mostAttack' }], [...]], tokens: { id: unitTemplate } }
-// Returns { winner: 0 | 1 | null, timedOut, survivors: [n0, n1], kills: [n0, n1], events, duration, start, end }.
+// Returns { winner: 0 | 1 | null, timedOut, survivors: [n0, n1], kills: [n0, n1], events, duration, start, end, first: the side that acted first }.
 (function (M) {
   const V = M.V21 = M.V21 || {};
   // v0.104 boards (Standard, Large, Gauntlet, Siege): cols x rows with depth rows a side. Siege has a wall row with a gate between the halves: wall hexes
@@ -49,6 +49,10 @@
     }
     return { c: 0, r: 0 };
   };
+  // v0.162 (Q-347 item 9): the side whose units act first in every tick of a fight, 0 or 1. It is a hash of the fight's seed and rolls none of the
+  // fight's dice, so every other roll keeps its place, the same seed always names the same side (a replay, a fight run twice) and a bot's preview
+  // reads its own side from its own salted seed.
+  V.fightFirst = seed => { let h = ((seed >>> 0) || 1) ^ 0x2f6b7c3d; h = Math.imul(h ^ (h >>> 16), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return (h ^ (h >>> 16)) >>> 31; };
 
   V.runBattle = function (sides, opts) {
     opts = opts || {};
@@ -71,13 +75,16 @@
     const moveTime = opts.moveTime || B.moveTime;
     let rs = (opts.seed >>> 0) || 1;
     const rand = () => { rs = (rs + 0x6D2B79F5) >>> 0; let z = rs; z = Math.imul(z ^ (z >>> 15), z | 1); z ^= z + Math.imul(z ^ (z >>> 7), z | 61); return ((z ^ (z >>> 14)) >>> 0) / 4294967296; };
+    // v0.162 (Q-347 item 9): one side acts first in every tick of this fight, the same side from start to end (V.fightFirst, read from the seed).
+    // sideFirst puts that side's units ahead of the other side's, each side in its own order.
+    const FIRST = V.fightFirst(opts.seed), sideFirst = list => list.filter(x => x.side === FIRST).concat(list.filter(x => x.side !== FIRST));
     const units = [];
     let t = 0, tokenN = 0, biomeOn = false; // biomeOn: the Biome line is laid on the units standing, so spawn lays it on each new Token
     // v0.71 Enrage (Q-237): an Enraged unit deals ENRAGE.damage more for the rest of the fight, never stacking. Triggers: 'leader' (its Leader dies; every
     // Retainer), 'half' (half Health or less), 'ally' (any ally dies); cards add them through UNIT_FX enrage.
     const ENR = V.ENRAGE || {}, ENRAGE = ENR.damage || 0;
     function enrage(o, why) { if (!ENRAGE || o.enraged || !alive(o)) return; o.enraged = true; out.events.push({ t, k: 'enrage', u: o.key, why }); }
-    const out = { events: [], bounty: [0, 0], loot: [0, 0] }; // v0.88: loot = Gold a Monster drops when it dies (Kobold Digger), paid to the side that beat it // v0.51: Gold earned in the fight (Bounty Shot), paid out by the engine
+    const out = { events: [], bounty: [0, 0], loot: [0, 0], first: FIRST }; // v0.88: loot = Gold a Monster drops when it dies (Kobold Digger), paid to the side that beat it // v0.51: Gold earned in the fight (Bounty Shot), paid out by the engine
     const alive = x => x.hp > 0;
     // v0.142: a unit stands in its hex once its last step (or leap) has landed, moveTime after it began, the time its Chip takes to slide in.
     // A melee strike (range 1) lands only on a foe standing in its hex; a foe still sliding in can't be struck until it arrives. Ranged attacks,
@@ -391,6 +398,7 @@
     const auras = units.filter(x => x.aura);
     const inAura = (x, o) => !x.aura.radius || dist(o, x) <= x.aura.radius;
     auras.forEach(x => { if (!x.aura.noStart) alliesOf(x).filter(o => inAura(x, o)).forEach(o => { o.armor += x.aura.armor || 0; o.atk += x.aura.attack || 0; }); x.auraNext = x.aura.every; });
+    const pulses = sideFirst(auras); // v0.162 (Q-347 item 9): in a tick the auras of the side that acts first pulse first
     const timed = FX === 'rockslide' ? [{ at: 5, run: () => [0, 1].forEach(si => { const pool = units.filter(x => x.side === si && alive(x)); for (let k = 0; k < 3 && pool.length; k++) damage(pool.splice(Math.floor(rnd() * pool.length), 1)[0], sc(8), null, 'phys'); }) }]
       : FX === 'eruption' ? [{ at: 6, run: () => units.filter(x => alive(x) && (x.r === Math.ceil(B.rows / 2) - 1 || x.r === Math.floor(B.rows / 2))).forEach(x => damage(x, sc(10), null, 'phys')) }] : [];
     // v0.108 a survive round (Q-309): opts.survive { secs, ally, slot, burst } holds side 0 until its Leader has stood for secs; then the ally joins beside it
@@ -414,7 +422,7 @@
       if (SV && svLead && !alive(svLead)) { out.surviveLost = true; break; }
       if (SV && !SV.done && t >= SV.secs - 1e-9) { SV.done = true; charge(); continue; }
       t = Math.round((i + 1) * B.tick * 10) / 10;
-      auras.forEach(x => { if (alive(x) && t >= x.auraNext) {
+      pulses.forEach(x => { if (alive(x) && t >= x.auraNext) {
         out.events.push({ t, k: 'aura', u: x.key, name: x.aura.name, amt: x.aura.armor || 0, atk: x.aura.attack || 0, heal: x.aura.heal || 0, dmg: x.aura.damage || 0 });
         alliesOf(x).filter(o => inAura(x, o)).forEach(o => { if (x.aura.armor) gainArmor(o, x.aura.armor); if (x.aura.attack) o.atk += x.aura.attack; if (x.aura.heal) heal(o, sc(x.aura.heal), x); });
         // v0.41 Hallowed Ground: the Paladins' aura burns enemies within its radius instead of healing allies.
@@ -422,7 +430,9 @@
         x.auraNext += x.aura.every; } });
       timed.forEach(ev => { if (!ev.done && t >= ev.at) { ev.done = true; out.events.push({ t, k: 'effect', id: FX }); ev.run(); } });
       const hits = [];
-      units.slice().forEach(x => {
+      // v0.162 (Q-347 item 9): every unit of the side that acts first takes its turn, then every unit of the other side; the queued hits land in
+      // that order at the end of the tick. A Token made in this tick waits for the next one.
+      sideFirst(units).forEach(x => {
         if (!alive(x)) return;
         // The splinters keep bleeding while the unit is stunned (a stun stops what it does, not what is done to it), and a unit its bleed kills does nothing
         // more this tick.

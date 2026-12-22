@@ -246,6 +246,51 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   check('v0.142: a ranged unit still hits a foe mid-step (range 2 and more unchanged)', midStep);
 }
 
+// ---------- v0.162 the side that acts first comes from the fight's seed (Q-347 item 9 C, from Jacob, Dec 22 2026) ----------
+{
+  // "Pick the first side for each fight from the fight seed. Fair on average, but each fight still has a favoured seat." (Jacob, Dec 22 2026.) Until
+  // v0.162 every unit of side 0 acted before side 1's in every tick, so side 0 (you, in your own Versus fight) won 57 to 61% of true mirror fights.
+  const seeds = Array.from({ length: 400 }, (_, i) => i + 1), F = V.fightFirst || (() => -1);
+  // Two of the same duellist, each with a full bar and a killing strike: whoever acts first in the first tick wins before the other acts.
+  const D = key => ({ key, atk: 0, hp: 50, armor: 0, spd: 1, subtype: 'Soldier', fx: { immobile: true }, focusMax: 10, focus0: 10, ability: { kind: 'strike', amount: 999, name: 'Draw' } });
+  const duel = seed => V.runBattle([[D('a')], [D('b')]], { seed, fightCap: 5 }), duels = seeds.map(duel), won0 = duels.filter(r => r.winner === 0).length;
+  check('v0.162 (Q-347 9 C): in a duel that only the first to act can win, the winner is the side the fight\'s seed names (V.fightFirst), and the result says which side acted first',
+    duels.every((r, i) => r.winner === F(seeds[i]) && r.first === r.winner && r.duration === 0.1) && verAtLeast('0.162'), duels.slice(0, 8).map((r, i) => [r.winner, F(seeds[i])]));
+  check('v0.162: over 400 seeds each side acts first about half the time (180 to 220 each), so neither seat is favoured on average', won0 >= 180 && won0 <= 220 && duels.every(r => r.winner === 0 || r.winner === 1), won0);
+  check('v0.162: the same seed names the same side every time (a fight run twice, a replay), and a fight with no seed is the fight on seed 1',
+    seeds.slice(0, 40).every((seed, i) => JSON.stringify(duel(seed).events) === JSON.stringify(duels[i].events)) && F(undefined) === F(1) && F(0) === F(1) && V.runBattle([[D('a')], [D('b')]], { fightCap: 5 }).winner === F(1));
+  // The auras pulse in the same order: two burning auras that each kill the other bearer on the first pulse.
+  const P = key => ({ key, atk: 0, hp: 20, armor: 0, ward: 0, spd: 1, subtype: 'Soldier', fx: { immobile: true }, aura: { name: 'Burn', damage: 50, every: 1, noStart: true } });
+  const burns = seeds.slice(0, 60).map(seed => V.runBattle([[P('a')], [P('b')]], { seed, fightCap: 5 }));
+  check('v0.162: aura pulses follow the same order (of two auras that each kill the other bearer, only the first side\'s pulses)', burns.every((r, i) => r.winner === F(seeds[i]) && r.duration === 1) && burns.some(r => r.winner === 0) && burns.some(r => r.winner === 1), burns.slice(0, 8).map(r => r.winner));
+  // A Token acts with its side: the Hawk (a start Token with the same killing strike) acts before the other side's duellist only when its side is first.
+  const TK = { hawk: { name: 'Hawk', atk: 0, hp: 10, armor: 0, spd: 1, subtype: 'Soldier', fx: { immobile: true }, focusMax: 10, focus0: 10, ability: { kind: 'strike', amount: 999, name: 'Dive' } } };
+  const H = key => ({ key, atk: 0, hp: 1000, armor: 0, spd: 1, subtype: 'Soldier', fx: { immobile: true, startToken: 'hawk' } });
+  const hawk0 = seeds.slice(0, 60).map(seed => V.runBattle([[H('s')], [D('d')]], { seed, fightCap: 3, tokens: TK })), hawk1 = seeds.slice(0, 60).map(seed => V.runBattle([[D('d')], [H('s')]], { seed, fightCap: 3, tokens: TK }));
+  check('v0.162: every unit of the first side acts before any unit of the other side, its Tokens too (a Hawk strikes first only when its side is first, on either seat)',
+    hawk0.every((r, i) => (r.winner === 0) === (F(seeds[i]) === 0)) && hawk1.every((r, i) => (r.winner === 1) === (F(seeds[i]) === 1)) && hawk0.some(r => r.winner === 0) && hawk1.some(r => r.winner === 1), [hawk0.slice(0, 6).map(r => r.winner), hawk1.slice(0, 6).map(r => r.winner)]);
+  // The pick rolls none of the fight's dice: a lone roller (an Archer out of a rooted Soldier's reach) crits on the same hits as before v0.162, on
+  // either seat, under a seed that names side 0 (1) and one that names side 1 (3).
+  const CR = e.cfg.crit, critHits = (seed, seat) => { const A = { key: 'a', atk: 10, hp: 100000, armor: 0, spd: 1, subtype: 'Archer', range: 9, fx: { immobile: true }, slot: { c: 3, r: 3 } }, R = { key: 'b', atk: 5, hp: 100000, armor: 0, spd: 1, subtype: 'Soldier', fx: { immobile: true }, slot: { c: 3, r: 3 } };
+    return V.runBattle(seat ? [[R], [A]] : [[A], [R]], { seed, fightCap: 40, overtime: 1000, crit: CR }).events.filter(ev => ev.k === 'hit').map((ev, i) => ev.crit ? i : -1).filter(i => i >= 0).join(); };
+  check('v0.162: picking the first side rolls none of the fight\'s dice (seeds 1 and 3 name different sides; a lone roller\'s Critical Strikes land on the same hits as before, on either seat)',
+    F(1) === 0 && F(3) === 1 && critHits(1, 0) === '1,17,22' && critHits(1, 1) === '1,17,22' && critHits(3, 0) === '1,3,11,23,33,34' && critHits(3, 1) === '1,3,11,23,33,34', [critHits(1, 0), critHits(3, 0)]);
+  // In a game: every fight (Monster rounds and player fights) reads its side from its own seed, and a bot's preview reads its own from its salted seed.
+  const rb = V.runBattle, ran = []; V.runBattle = function (sides, o) { const r = rb.call(this, sides, o); if (o && o.fightCap > 1) ran.push({ seed: o.seed, first: r.first }); return r; };
+  let g = e.newGame({ seed: 11, leaders: ['king-dom', 'bandit-king-theratrix'] }), preview = null; const rnd = V.seededRandom(11), seen = {};
+  for (let i = 0; i < 20000 && g.phase !== 'over'; i++) {
+    g.battles.forEach(b => { seen[b.kind + b.turn + (b.p === undefined ? '' : b.p)] = { player: b.kind === 'player', first: b.result.first, want: F((g.seed * 31 + b.turn * 7 + (b.kind === 'player' ? 0 : b.p)) >>> 0) }; });
+    if (!preview && g.phase === 'market' && g.turn === 5) { const was = JSON.stringify(g), n0 = ran.length; V.botFightSim(e, g, 0, 1, null); preview = { runs: ran.slice(n0), same: JSON.stringify(g) === was, real: (g.seed * 31 + 5 * 7) >>> 0 }; }
+    const p = e.actor(g); if (p === null) break; g = e.apply(g, V.botMove(e, g, p, 'eco', rnd));
+  }
+  V.runBattle = rb;
+  const fights = Object.values(seen), both = list => list.some(x => x.first === 0) && list.some(x => x.first === 1);
+  check('v0.162: in a game every fight reads its first side from its own seed, Monster rounds and player fights alike, and both sides get to act first over the game',
+    fights.length >= 10 && fights.every(x => x.first === x.want) && both(fights.filter(x => x.player)) && both(fights.filter(x => !x.player)), fights.map(x => [x.first, x.want]));
+  check('v0.162: a bot\'s fight preview picks its first side the same way from its own salted seed, never the real fight\'s seed, and leaves the game untouched',
+    !!preview && preview.runs.length >= 1 && preview.same && preview.runs.every(x => x.seed !== preview.real && x.first === F(x.seed)) && ran.every(x => x.first === F(x.seed)), preview);
+}
+
 // ---------- Caravan, Fort and player combat ----------
 {
   let s = keepBoth(e.newGame({ seed: 3 }));
