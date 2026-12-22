@@ -54,19 +54,23 @@
   // Reads a code into a deck. Import always makes the deck and flags what is wrong (Snap and Runeterra do the same): unknown cards are
   // listed in `unknown` and left out, a renamed card's old id maps to its new one (V.newId), copies over the limit are kept so the builder
   // shows the problem. Only a code with no readable Leader is refused (error), because the pool depends on the Leader.
+  // v0.161 (Q-347, audit F6): no card counts past the deck size (the rules' deckSize), so a code or a stored deck with a huge or broken count can never
+  // build a list too long to hold. A count that is not a number, or is below 1, reads as none.
+  V.deckCountCap = () => V.defaultConfig().deckSize;
+  V.cleanDeckCount = (n, cap) => typeof n === 'number' && n >= 1 ? Math.min(cap, Math.floor(n)) : 0;
   V.parseDeckCode = function (text, db) {
     const code = V.stripDeckLink(text);
     if (!code) return { ok: false, error: 'That is not a Merchant deck code. A code starts with ' + V.DECK_CODE + '~ (or paste the whole play link).' };
     const parts = code.split('~'), leader = V.newId ? V.newId(parts[1] || '') : parts[1] || '';
     if (!V.playableLeader(db.leaders[leader])) return { ok: false, error: 'The code names no Leader the game knows (' + (parts[1] || 'nothing') + ').' };
     let name = ''; try { name = decodeURIComponent(parts[2] || ''); } catch (e) { name = parts[2] || ''; }
-    const cards = {}, unknown = [];
+    const cards = {}, unknown = [], cap = V.deckCountCap();
     parts.slice(3).forEach(seg => {
       if (!seg) return;
       const m = /^([a-z0-9-]+)(?:\.(\d+))?$/.exec(seg); if (!m) { unknown.push(seg); return; }
       const id = V.newId ? V.newId(m[1]) : m[1], n = m[2] ? +m[2] : 1;
       if (!db.cards[id]) { unknown.push(m[1]); return; }
-      cards[id] = (cards[id] || 0) + n;
+      cards[id] = Math.min(cap, (cards[id] || 0) + n); // v0.161: capped at the deck size
     });
     return { ok: true, leader, name: name.slice(0, 40), cards, unknown };
   };
@@ -84,7 +88,13 @@
   V.loadDecks = function (storage) {
     let list = []; try { list = JSON.parse(storage.getItem(V.DECKS_KEY) || '[]') || []; } catch (e) { list = []; }
     if (!Array.isArray(list)) list = [];
-    return list.filter(d => d && d.id && d.leader && d.cards).map(d => V.renameOldIds ? V.renameOldIds(d) : d); // a deck saved before an id rename
+    list = list.filter(d => d && d.id && d.leader && d.cards && typeof d.cards === 'object').map(d => V.renameOldIds ? V.renameOldIds(d) : d); // a deck saved before an id rename
+    // v0.161 (Q-347, audit F6): every stored count is cleaned as it loads (V.cleanDeckCount), and a store that held a bad one is written back clean,
+    // so a browser that kept such a deck mends itself on this load.
+    const cap = V.deckCountCap(); let mended = false;
+    list.forEach(d => Object.keys(d.cards).forEach(id => { const n = V.cleanDeckCount(d.cards[id], cap); if (n !== d.cards[id]) { mended = true; if (n) d.cards[id] = n; else delete d.cards[id]; } }));
+    if (mended && storage.setItem) V.saveDecks(storage, list);
+    return list;
   };
   V.saveDecks = function (storage, decks) { try { storage.setItem(V.DECKS_KEY, JSON.stringify(decks)); return true; } catch (e) { return false; } }; // private mode: the deck lasts this visit
 

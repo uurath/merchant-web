@@ -453,6 +453,12 @@ const path = require('path'), fs = require('fs');
     const linked = await page.evaluate(() => ({ hash: location.hash, decks: JSON.parse(localStorage.getItem('merchant-decks') || '[]').map(d => d.name + ':' + d.leader + ':' + Object.values(d.cards).reduce((a, n) => a + n, 0)) }));
     if (!/^#deck\/dk/.test(linked.hash) || !linked.decks.includes('Linked:eldewyhen:16')) problems.push(name + ': a play link did not import the deck (' + JSON.stringify(linked) + ')');
     await hscroll('linked deck');
+    // v0.161 (Q-347, audit F6): a play link with a huge copy count imports with that card at the deck size, the builder opens and the Decks tab still lists every deck.
+    await page.evaluate(() => { location.hash = '#deck/d1~king-dom~Free%20Gold%20deck~man-at-arms.999999999999'; }); await page.waitForSelector('.build21 .tile21', { timeout: 8000 }).catch(() => {});
+    const huge = await page.evaluate(() => ({ hash: location.hash, builder: !!document.querySelector('.build21'), decks: JSON.parse(localStorage.getItem('merchant-decks') || '[]').map(d => d.name + ':' + JSON.stringify(d.cards)) }));
+    if (!/^#deck\/dk/.test(huge.hash) || !huge.builder || !huge.decks.includes('Free Gold deck:{"man-at-arms":55}')) problems.push(name + ': a play link with a huge copy count did not import capped at the deck size (' + JSON.stringify(huge) + ')');
+    await page.evaluate(() => { location.hash = '#gallery/decks'; }); await page.waitForSelector('.dkhome21', { timeout: 8000 }).catch(() => problems.push(name + ': the Decks tab does not open after a play link with a huge copy count'));
+    if (!/Free Gold deck/.test(await page.textContent('.dkhome21').catch(() => ''))) problems.push(name + ': the Decks tab does not list the deck from the huge-count link');
     await page.evaluate(() => { localStorage.removeItem('merchant-decks'); });
     await page.evaluate(() => { location.hash = '#rules'; });
     await page.waitForSelector('h3'); await hscroll('rules');
