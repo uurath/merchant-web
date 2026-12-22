@@ -397,6 +397,10 @@
     }
 
     // ---------- replay ----------
+    // v0.161 (Q-347 item 2): what holds a fight on screen: the pause button, or a card open over the board (Paused, Settings, How Versus works, the
+    // Ledger). The 3, 2, 1 and the fight's clock wait, so nothing moves and no fight sound plays under the card, and both go on from where they were
+    // when it closes. Leaving the game screen already stops them (stepReplay, and the hashchange in ui21.js).
+    const fightHeld = () => !!(app.paused || app.overlayOpen);
     function startCountdown(b) {
       app.pendingReplay = null; if (M.ARRIVE) M.ARRIVE.close(app); // the first round begins: no walk-on is owed after it
       const steps = ['3', '2', '1', 'START'], gap = FAST ? 120 : 650;
@@ -406,14 +410,14 @@
       let i = 0;
       const tick = () => {
         if (app.countdown !== cd) return;
-        if (app.paused) { setTimeout(tick, 100); return; } // pause holds the countdown too
+        if (fightHeld()) { setTimeout(tick, 100); return; } // pause holds the countdown too
         i++;
         if (i < steps.length) { cd.text = steps[i]; if (steps[i] === 'START') { sfx('countdown-go'); if (b && !['player', 'ghost'].includes(b.kind)) sfx('monster-roar'); } else sfx('countdown-tick'); renderBoardOnly(); setTimeout(tick, gap); }
         else { app.countdown = null; startReplay(b); render(); }
       };
       const begin = () => {
         if (app.countdown !== cd) return;
-        if (app.paused) { setTimeout(begin, 100); return; }
+        if (fightHeld()) { setTimeout(begin, 100); return; }
         cd.text = steps[0]; renderBoardOnly(); sfx('countdown-tick'); setTimeout(tick, gap);
       };
       if (REVEAL_PAUSE) setTimeout(begin, REVEAL_PAUSE); else begin();
@@ -437,7 +441,7 @@
     function stepReplay(now) {
       const R = app.replay;
       if (!R || location.hash !== '#play') { if (R) R.running = false; return; }
-      if (app.paused) { R.last = now; requestAnimationFrame(stepReplay); return; }
+      if (fightHeld()) { R.last = now; requestAnimationFrame(stepReplay); return; }
       if (R.hold) { if (now < R.hold && R.speed <= 2) { R.last = now; requestAnimationFrame(stepReplay); return; } R.hold = 0; } // a Leader splash holds the clock
       if (R.last !== null) R.t += (now - R.last) / 1000 * R.speed;
       R.last = now;
