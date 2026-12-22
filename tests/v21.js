@@ -1550,6 +1550,8 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
     let g = F.newGame({ seed: 11, leaders: five }); const rg = V.seededRandom(3), copy = x => JSON.parse(JSON.stringify(x));
     for (let i = 0; i < 20000 && g.phase !== 'over' && !(g.phase === 'market' && g.ghost && !F.isNeutralTurn(g.turn) && g.battleTurn !== g.turn && g.turn >= 4); i++) g = F.apply(g, V.botMove(F, g, F.actor(g), 'eco', rg));
     const odd = g.ghost.p, of = g.ghost.of, rival = F.foeOf(g, of), lifeOf = t => (t.players[odd].fort || t.players[odd].caravan).hp;
+    // the copied seat also fields a full Stack of Man-at-Arms in every case, so the ghost has an Army unit with more Attack than three Caltrops take (the bots' boards on turn 4 hold 2 Attack at most)
+    g.players[of].field.push({ uid: 'uG', id: 'man-at-arms', n: 5, turn: g.turn - 1, slot: null, bench: false });
     // seat who arms 3 copies of a one-fight card with the engine's own legal use, everybody readies, and the ghost fight is read from the record
     const fought = (who, id) => { let t = copy(g); if (who !== null) { t.players[who].field.push({ uid: 'uX', id, n: 3, turn: t.turn - 1, slot: null, bench: false }); const use = F.legalActions(t, who).find(a => a.type === 'use' && a.uid === 'uX'); if (!use) return null; t = F.apply(t, use); }
       const T0 = t.turn; for (let i = 0; i < 500 && t.phase === 'market' && t.battleTurn !== T0; i++) { const p = F.actor(t); t = F.apply(t, F.legalActions(t, p).find(a => a.type === 'ready')); }
@@ -1558,7 +1560,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
     const none = fought(null), cal = fought(odd, 'caltrops'), veil = fought(odd, 'moonlit-veil'), cut = V.CARD_FX.caltrops.amount * 3, slow = Math.min(0.5, V.CARD_FX['moonlit-veil'].amount * 3);
     const near = (a, b) => Math.abs(a - b) < 0.006; // the fight record rounds Attack Speed to 2 places
     check('v0.163 (Q-347 item 17): Caltrops x3 used by the seat that fights a ghost count against it: every Army unit of the ghost has 6 less Attack (never below 0), the cards are spent, and its own side is untouched',
-      verAtLeast('0.163') && none.army(1).length > 0 && none.army(1).some(u => u.atk > 0) && cal.army(1).every((u, i) => u.atk === Math.max(0, none.army(1)[i].atk - cut)) && cal.army(0).every((u, i) => u.atk === none.army(0)[i].atk) && cal.spent === 3,
+      verAtLeast('0.163') && none.army(1).length > 1 && none.army(1).some(u => u.atk > cut) && none.army(1).some(u => u.atk > 0 && u.atk < cut) && cal.army(1).every((u, i) => u.atk === Math.max(0, none.army(1)[i].atk - cut)) && cal.army(0).every((u, i) => u.atk === none.army(0)[i].atk) && cal.spent === 3,
       [none.army(1).map(u => u.atk), cal.army(1).map(u => u.atk), cal.spent]);
     check('v0.163 (Q-347 item 17): Moonlit Veil x3 used by the seat that fights a ghost slows the ghost\'s Army units (30% slower, the cap is 50%) and leaves its own side alone',
       veil.army(1).length > 0 && veil.army(1).every((u, i) => near(u.spd, none.army(1)[i].spd * (1 - slow))) && veil.army(0).every((u, i) => u.spd === none.army(0)[i].spd) && veil.spent === 3,
