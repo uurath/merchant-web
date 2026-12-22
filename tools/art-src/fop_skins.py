@@ -114,8 +114,9 @@ for (x, y) in [(12, 9), (26, 13), (19, 27), (2, 15)]: t[y][x] = R['bone'][2]
 stitch = lambda x: R['bone'][3] if x % 4 < 2 else None
 SKINS['wellsend-calico'] = (t, band(R['darkwood'], True, R['wood'][0], deco=stitch), band(R['darkwood'], False, deco=stitch))
 
-# Starmetal Inlay: black iron, an inlaid lattice, blue star flecks, a riveted hem
-t = grid(32, 32, R['iron'][0])
+# Starmetal Inlay: night-navy iron, an inlaid lattice, blue star flecks, a riveted hem (the ground is the Human back's navy,
+# Sarah's pick 3 B, so it stays blue on her palette)
+t = grid(32, 32, B['Human'][0])
 for y in range(32):
     for x in range(32):
         if x % 16 == 8 or y % 16 == 8: t[y][x] = R['iron'][1]
@@ -130,7 +131,7 @@ SKINS['starmetal-inlay'] = (t, band(R['iron'], True, R['iron'][0], deco=rivet), 
 t = grid(32, 32, B['Human'][0])
 for y in range(32):
     for x in range(32):
-        if (x + 2 * y) % 32 == 0 and x % 3 != 2: t[y][x] = B['Human'][1]
+        if (x + 2 * y) % 32 == 0 and x % 3 != 2: t[y][x] = B['Human'][2]  # the vine one step above the navy ground
 for (x, y) in [(9, 8), (25, 23)]:
     stamp(t, 'bloom', x, y, R['bone'][2], R['bone'][4]); t[y][x] = R['violet'][3]
 for (x, y) in [(20, 4), (3, 20), (15, 26), (29, 11)]: t[y][x] = R['steel'][3]
@@ -194,7 +195,8 @@ def wanted():
     return {r['ID'] for r in rd('factions.csv')} | {r['ID'] for r in rd('skins.csv') if r['ID'] != 'faction-colours' and r['Status'] != 'Retired'}
 
 def sheet(images, path):
-    """Each skin as a Field of Play strip 160 x 40 sprite px, shown at 2x (a phone's scale), its key on the left."""
+    """Each skin as a Field of Play strip 160 x 40 sprite px, shown at 2x (a phone's scale), its key on the left. Tiled as the game does it
+    (style21.css): the cloth and both hems centred on the strip, so a whole row of the pattern sits on its middle line."""
     S, G, w, h = 2, 10, 160, 40
     im = Image.new('RGB', (190 + w * S + G, G + len(images) * (h * S + G)), (28, 20, 12)); d = ImageDraw.Draw(im)
     try: font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 14)
@@ -202,9 +204,11 @@ def sheet(images, path):
     y = G
     for k, (cloth, top, bot) in images.items():
         strip = Image.new('RGB', (w, h))
-        for yy in range(0, h, cloth.height):
-            for xx in range(0, w, cloth.width): strip.paste(cloth, (xx, yy))
-        for xx in range(0, w, top.width): strip.paste(top, (xx, 0)); strip.paste(bot, (xx, h - bot.height))
+        start = lambda size, tile: (size - tile) // 2 % tile - tile  # first tile's edge when one tile is centred, as CSS "center" places it
+        for yy in range(start(h, cloth.height), h, cloth.height):
+            for xx in range(start(w, cloth.width), w, cloth.width): strip.paste(cloth, (xx, yy))
+        for xx in range(start(w, top.width), w, top.width): strip.paste(top, (xx, 0))
+        for xx in range(start(w, bot.width), w, bot.width): strip.paste(bot, (xx, h - bot.height))
         d.text((G, y + h * S // 2 - 8), k, fill=(232, 214, 170), font=font)
         im.paste(strip.resize((w * S, h * S), Image.NEAREST), (190, y)); y += h * S + G
     im.save(path)

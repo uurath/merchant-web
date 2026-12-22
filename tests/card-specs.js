@@ -1897,7 +1897,7 @@ module.exports = function (T) {
     const u = real('orla-kindlevow', 1, Object.assign({ atk: 1, gilded: 0 }, front)), ally = D('ally', { hp: 100, slot: { c: 2, r: 0 } }); ally.hp = 100;
     const r = fight([u, Object.assign(ally, { maxHp: 100 })], [D('tg', Object.assign({ atk: 1 }, front)), D('nb', { slot: { c: 4, r: 0 } }), D('bb', { race: 'Blightborne', slot: { c: 2, r: 0 } })], Object.assign({ holyVsBlightborne: 2 }, QUICK)), c = cast(r, u.key)[0];
     const at = c ? ev(r, 'hit', x => x.u === u.key && x.t === c.t && x.sc === 'Light Flame') : [], by = k => (at.find(x => x.to === k) || {}).dmg;
-    return all(is(!!c, true), is(by('tg'), 16, at), is(by('nb'), 8), is(by('bb'), 16), is(V.schoolIs('Light Flame', 'Fire') && V.schoolIs('Light Flame', 'Light'), true), is(V.SCHOOL_COLOURS['Light Flame'][0], '#ffb347'));
+    return all(is(!!c, true), is(by('tg'), 16, at), is(by('nb'), 8), is(by('bb'), 16), is(V.schoolIs('Light Flame', 'Fire') && V.schoolIs('Light Flame', 'Light'), true), is(V.SCHOOL_COLOURS['Light Flame'][0], '#f8b838'));
   }, { keywords: ['Magic schools'] });
   spec('orla-kindlevow', 'Passive', 'Oathmark (heals 5 more within 2 hexes); Gilded Zeal: Light Flame deals and heals 1 more per 10 Gold held when the fight starts, up to 3 (25 Gold: +2, 90 Gold: +3, Debt: 0)', () => {
     const z = gold => { const s = field(game({ leaders: ['priestess-kari', 'king-dom'] }), 0, [['orla-kindlevow', 1]]); pl(s, 0).gold = gold; return unit(s, 0, 'orla-kindlevow').gilded; };

@@ -57,7 +57,7 @@
       const R = tileRect(m);
       // v0.144 town scenes: --tpx is one map pixel in CSS px (a whole number of device pixels), so a figure on the map is drawn at the map's own scale;
       // --tx and --ty place the gold edge round a map smaller than the board (none shows on a map the window moves over)
-      return `;--tx:${Math.max(0, R.x).toFixed(3)}%;--ty:${Math.max(0, R.y).toFixed(3)}%;--tpx:${(R.w / (m.size[0] * m.tile)).toFixed(4)}px;background:#140c07 url('${tileSrc(m.id)}') ${R.px.toFixed(2)}px ${R.py.toFixed(2)}px / ${R.w.toFixed(2)}px ${R.h.toFixed(2)}px no-repeat`;
+      return `;--tx:${Math.max(0, R.x).toFixed(3)}%;--ty:${Math.max(0, R.y).toFixed(3)}%;--tpx:${(R.w / (m.size[0] * m.tile)).toFixed(4)}px;background:#110c0e url('${tileSrc(m.id)}') ${R.px.toFixed(2)}px ${R.py.toFixed(2)}px / ${R.w.toFixed(2)}px ${R.h.toFixed(2)}px no-repeat`;
     }
     let tileArt; // the single-file build carries the tile maps with the title art (build.py)
     const titleArt = () => { if (tileArt === undefined) { const el = document.getElementById('title-art'); try { tileArt = el ? JSON.parse(el.textContent) : null; } catch (e) { tileArt = null; } } return tileArt || {}; };
@@ -71,7 +71,7 @@
       const bar = (g && parseFloat(getComputedStyle(g).getPropertyValue('--bar'))) || 1.0417;
       const bw = box && box.clientWidth ? box.clientWidth : Math.min(innerWidth - 80, 640), bh = bw / bar;
       const n = Math.max(1, Math.ceil(Math.max(bw * dpr / 160, bh * dpr / 154))), w = 160 * n / dpr, h = 154 * n / dpr;
-      return `;--skinn:${n};background:#140c07 url('${skinSrc(id)}') center / ${w.toFixed(2)}px ${h.toFixed(2)}px no-repeat`;
+      return `;--skinn:${n};background:#110c0e url('${skinSrc(id)}') center / ${w.toFixed(2)}px ${h.toFixed(2)}px no-repeat`;
     }
     function unitHTML(u, opts) {
       const p = u.at || pos(u.c, u.r), x = entry(u.id), hpw = u.max ? 100 * Math.max(0, u.hp) / u.max : 0;
