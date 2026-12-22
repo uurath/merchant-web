@@ -77,7 +77,7 @@
   //   party (chapter 8): the Heroes and the named race's Stacks ride on; the rest stay behind, with a line
   // A carried copy leaves the deck and sells for half. Null with no army on record: the chapter deals its own grants.
   const cardOf = (db, id) => (db && db.cards && db.cards[id]) || {};
-  // An Army card's Max Stack, as the engine counts it (engine.js stackMaxOf): a Legendary holds 1
+  // v0.160 (Q-347 item 6): an Army card's Max Stack, as the engine counts it (engine.js stackMaxOf): a Legendary holds 1
   const stackMax = (db, id) => { const d = cardOf(db, id); return d.rarity === 'Legendary' ? 1 : d.stackMax || 1; };
   // v0.137 (Q-333): the Civilians march too (a Peasant is company; a Structure is the camp, V.campStacks).
   V.companyOf = (db, pl) => (pl && pl.field || []).filter(f => { const d = cardOf(db, f.id); return (d.type === 'Army' || d.type === 'Hero' || d.type === 'Civilian') && d.rarity !== 'Token' && !f.raid; })
