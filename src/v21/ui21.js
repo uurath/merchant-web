@@ -195,7 +195,7 @@
     handZoom, playAsk, fieldZoom, offLeft, offWhy, perkText, perkLive, heraldryInfo, popInfo, resEntry, resourceInfo, campResInfo, unlockHTML,
     keptHTML, tcsInfo, exportLog, fastForward, togglePause;
   // the battlefield, the rivals panel and the fight replay (src/v21/ui-board.js), built after the menus below
-  let BD, boardVars, pos, previewUnits, hpScaleNow, tileRect, fightOnScreen, rivalView, shownLife, mendHTML, campName, lifeBar, boardHTML, fireMap,
+  let BD, boardVars, pos, previewUnits, hpScaleNow, tileRect, fightOnScreen, rivalView, myView, shownLife, mendHTML, campName, lifeBar, boardHTML, fireMap,
     standingsInfo, gaugeHTML, hiddenNow, rivalItems, rchip, rivalHTML, fitFar, growPct, rivalCard, rivalSheet, rivalPile, xpHTML, infoStrip,
     startCountdown, stepReplay, meterHTML, LOGICON, fmtT, renderBoardOnly, fitTiles;
   // the overlays, the Ledger, results, scenes, settings and the first-game tips (src/v21/ui-overlays.js), built after the menus below
@@ -254,7 +254,7 @@
     const choices = L.players || [L.player], want = opts.leader || V.newId(params.get('leader')) || app.leaderPick; // v0.51 (Q-184): the Leader picked on the menu, or ?leader= on a test page
     const me = choices.includes(want) ? want : L.player;
     // v0.106 (Q-308): the reward picks of the chapters before this one join the player's deck (the record carries the decks).
-    const picks = L.decks ? V.campaignPicks(app.camp, L.id).filter(id => app.db.cards[id]) : [], decks = V.levelDecks(app.db, L, picks); // v0.108: a level's cut (chapter 6) applies after the picks
+    const picks = L.decks ? V.campaignPicks(app.camp, L.id).filter(id => app.db.cards[id]) : [], decks = V.levelDecks(app.db, L, picks, st && st.company && st.company[0] ? st.company[0].sworn : null); // v0.108: a level's cut (chapter 6) applies after the picks; v0.160 (Q-347 item 7): a muster's Sworn copies are all in the deck
     if (decks) app.deckLists = { decks, deckNames: [] }; // v0.104: a level's fixed decks ride in the record (the prologue's are empty)
     // v0.108: the Resources the campaign found in earlier chapters come along; the record keeps them. v0.141 (Q-327 item 4 B): the carried Starmetal works too.
     const held = app.mode === 'campaign' ? V.chapterResources(app.camp, L.id) : {}, feed = V.chapterFeed(held);
@@ -264,6 +264,7 @@
     app.s = app.engine.newGame(app.dealArgs);
     }
     app.actions = []; app.debug = false;
+    app.banked = null; // v0.160 (audit F2): a walk's kept choices belong to the game they were made in
     app.rnd = V.countingRandom(seed * 7 + 1); app.watch = V.botWatch(); // Q-347 (F1): this game's safety net under the rivals' moves (bossActs)
     // The first game of a campaign is the tutorial, so its coach marks start over even if an earlier campaign or build marked them seen.
     if (app.mode !== 'ffa' && !(app.camp.games > 0) && !params.has('seed') && !params.has('nocoach') && app.coachSeen.length) { app.coachSeen = []; saveCoach(); }
@@ -287,7 +288,8 @@
     return true;
   }
   // v0.153 (Q-342): a walk after the chapter's last win keeps its choices for the chapters after it (V.campaignFlag); a test page keeps them on screen
-  // only (app.banked), as a won test game leaves the save alone
+  // only (app.banked), as a won test game leaves the save alone. v0.160 (audit F2): a walk in the last fight's outro comes before the engine names
+  // the winner, so nothing is written here then: the choices wait in app.banked and noteResult saves them with the win.
   function bankFlags(keep) {
     app.banked = (keep || []).slice();
     if (!app.banked.length || app.mode !== 'campaign' || !app.level || params.has('seed') || app.debug || !app.s || app.s.winner !== ME) return;
@@ -323,9 +325,12 @@
     app.noted = s;
     if (app.debug || s.forfeit === ME || app.mode === 'ffa') return; // v0.52: a Versus game leaves the campaign alone
     // v0.106 (Q-308): a won chapter remembers its choices for later chapters: the Royal Coffers loan (Debt taken) and what it carries.
-    const flags = V.chapterFlags(s.players[ME], app.level).concat(townFlags()); // v0.149 (Q-339): and the town's choices
+    const flags = V.chapterFlags(s.players[ME], app.level).concat(townFlags()).concat(app.banked || []); // v0.149 (Q-339): and the town's choices; v0.160 (audit F2): and the choices of a walk in this game's outro (bankFlags)
     app.camp = s.winner === ME ? V.campaignWon(app.camp, app.level.id, flags, s.players[ME].lead.xp, V.companyOf(app.db, s.players[ME]), { gold: s.players[ME].gold, camp: V.campStacks(app.db, s.players[ME]), cut: (s.players[ME].deserted || []).filter(d => d.turn === 1) }) : V.campaignLost(app.camp, app.level.id); // v0.137 (Q-333): and the Purse and the camp // v0.125 (Q-322 3 B): with the Leader's XP; v0.126 (1 A): and the company on the Field
     if (s.winner === ME) app.camp = V.campaignBank(app.camp, app.level.id, s.players[ME].resources, app.heldStart || V.chapterResources(app.camp, app.level.id)); // v0.108: what this chapter found is kept for the rest of the campaign
+    // v0.160 (Q-347 item 1): the reward pick stands at Take Nothing in the save from the win (V.campaignPickOpen), so leaving the card any way with
+    // nothing tapped counts as Take Nothing; app.pickOpen marks this game's card, which still offers the pick until a tap (ui-overlays.js)
+    if (s.winner === ME) { const c = V.campaignPickOpen(app.camp, app.level.id, app.level.rewards); if (c !== app.camp) { app.camp = c; app.pickOpen = s; } }
     saveCamp();
   }
   function saveCamp() { try { localStorage.setItem(V.CAMPAIGN_KEY, JSON.stringify(app.camp)); } catch (e) { /* private mode: progress lasts this visit */ } }
@@ -645,11 +650,11 @@
     handZoom, playAsk, fieldZoom, offLeft, offWhy, perkText, perkLive, heraldryInfo, popInfo, resEntry, resourceInfo, campResInfo, unlockHTML,
     keptHTML, tcsInfo, exportLog, fastForward, togglePause } = M.ui21Cards({ V, app, $, esc, ME, FOE, isFFA, UI, ICON, sfx, entry, art, raceBg, dressCls,
     isLeg, uniq, shortName, rangeOf, toast, trail, record, autosave, aiBrain, act, blocking, timeLeft, hpScaleNow: (...a) => hpScaleNow(...a),
-    rivalView: (...a) => rivalView(...a), fireMap: (...a) => fireMap(...a), growPct: (...a) => growPct(...a),
+    rivalView: (...a) => rivalView(...a), myView: (...a) => myView(...a), fireMap: (...a) => fireMap(...a), growPct: (...a) => growPct(...a),
     legDotsHTML: (...a) => legDotsHTML(...a), coachDone: (...a) => coachDone(...a), placeCoach: (...a) => placeCoach(...a),
     render: (...a) => render(...a) }));
   // the battlefield and the replay (src/v21/ui-board.js)
-  ({ BD, boardVars, pos, previewUnits, hpScaleNow, tileRect, fightOnScreen, rivalView, shownLife, mendHTML, campName, lifeBar, boardHTML, fireMap,
+  ({ BD, boardVars, pos, previewUnits, hpScaleNow, tileRect, fightOnScreen, rivalView, myView, shownLife, mendHTML, campName, lifeBar, boardHTML, fireMap,
     standingsInfo, gaugeHTML, hiddenNow, rivalItems, rchip, rivalHTML, fitFar, growPct, rivalCard, rivalSheet, rivalPile, xpHTML, infoStrip,
     startCountdown, stepReplay, meterHTML, LOGICON, fmtT, renderBoardOnly, fitTiles } = M.ui21Board({ V, app, $, esc, ME, ENR_WHY, enrPct, enrTaken, FOE, dressCls,
     isFFA, FAST, REVEAL_PAUSE, unitSprite, spriteFig, ICON, calmNow, sfx, entry, art, isLeg, uniq, leaderName, shortName, lines, secs, zoom, popup,
@@ -668,7 +673,7 @@
     vsAct, campaigns, menu, versus, startFFA, gallery, rules, lab, runSims, resName, ffaLeaders, screenTop, backBar, coll, trail, guide, roadUI,
     newGame, SAVE_KEY, autosave, saveCamp, flushAchievements, copyPlaytest, copyGame, playOut, act, opsInfo, graceDone, blocking, BD, previewUnits,
     mendHTML, campName, standingsInfo, rivalItems, rchip, fitFar, rivalCard, rivalSheet, rivalPile, infoStrip, startCountdown, stepReplay, meterHTML,
-    renderBoardOnly, fitTiles, shownTurn, roundKind, ROUND_PIP, trackSpan, shownGold, fopChip, fopItems, fitFop, stackOf, needsTurnCard, roadNow, game,
+    renderBoardOnly, fitTiles, myView, shownTurn, roundKind, ROUND_PIP, trackSpan, shownGold, fopChip, fopItems, fitFop, stackOf, needsTurnCard, roadNow, game,
     saveCoach, coachDone, placeCoach, kwTip, marketNudge, placeKey, handZoom, playAsk, fieldZoom, perkText, perkLive, heraldryInfo, popInfo,
     resourceInfo, campResInfo, tcsInfo, exportLog, fastForward, togglePause }));
   M.startUI21 = async function () {

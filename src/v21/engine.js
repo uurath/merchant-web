@@ -391,7 +391,8 @@
     function leaderUnit(pl, raw) {
       const d = L(pl), lv = pl.lead.level, g = leaderGrowth(lv);
       const u = { key: 'p' + pl.index + ':leader', id: pl.leader, name: d.name, subtype: d.subtype || 'Soldier', isLeader: true, race: pickedRace(pl) || (d.races || [])[0], races: pickedRace(pl) ? [pickedRace(pl)] : (d.races || []).slice() /* v0.124 (Q-321 item 4) */,
-        atk: Math.round((d.attack || 0) * g), hp: Math.round((d.health || 0) * g), armor: d.armor || 0, ward: d.ward || 0, spd: d.attackSpeed || 1, slot: pl.lead.slot };
+        atk: Math.round((d.attack || 0) * g), hp: Math.round((d.health || 0) * g), armor: d.armor || 0, ward: d.ward || 0, spd: d.attackSpeed || 1, slot: pl.lead.slot,
+        lv }; // lv: the level this unit was built at, for the screen (a fight's snapshots carry it, so a Chip shows the level it fights at)
       if (raw) return u;
       const pw = lv >= cfg.auraPowerLevel ? 1.5 : 1;
       if (V.ABILITIES[pl.leader] && d.focus) u.ability = Object.assign({ name: (d.ability || '').split(':')[0], power: pw }, V.ABILITIES[pl.leader]), u.focusMax = d.focus;
@@ -787,10 +788,14 @@
       // Sworn copies sell for half (f.carried), so the company is not a purse.
       (opts.company || []).forEach((Co, p) => { const pl = s.players[p]; if (!pl || !Co) return;
         (Co.field || []).forEach(c => { if (!def(c.id) || !(c.n > 0)) return; for (let k = 0; k < c.n; k++) { const i = pl.deck.indexOf(c.id); if (i >= 0) pl.deck.splice(i, 1); }
-          const f = pl.field.find(x => x.id === c.id && !x.raid);
-          const st = f && def(c.id).type !== 'Hero' ? f : null;
-          if (st) { st.n += c.n; st.carried = (st.carried || 0) + c.n; } else pl.field.push({ uid: 'u' + (s.nextUid++), id: c.id, n: c.n, turn: 0, slot: null, bench: false, carried: c.n });
-          if (c.mustered > 0) { const g = st || pl.field[pl.field.length - 1]; g.mustered = (g.mustered || 0) + Math.min(c.n, c.mustered); } }); // v0.163 (Q-347 item 15): marched-on copies that were mustered from Civilians that cost no Gold keep the mark
+          // v0.160 (Q-347 item 6): the copies join a Stack of the card that has room, up to its Max Stack; the rest start a new Stack, as a played copy
+          // does, so no Stack starts a chapter above its Max Stack. A Hero keeps a Stack of its own.
+          // v0.163 (Q-347 item 15): marched-on copies that were mustered from Civilians that cost no Gold keep the mark, in whichever Stack they join.
+          const hero = def(c.id).type === 'Hero', max = hero ? c.n : stackMaxOf(c.id);
+          for (let left = c.n, must = Math.min(c.n, c.mustered > 0 ? c.mustered : 0); left > 0;) { let f = hero ? null : pl.field.find(x => x.id === c.id && !x.raid && x.n < max);
+            if (!f) { f = { uid: 'u' + (s.nextUid++), id: c.id, n: 0, turn: 0, slot: null, bench: false, carried: 0 }; pl.field.push(f); }
+            const add = Math.min(left, max - f.n), m = Math.min(add, must); f.n += add; f.carried = (f.carried || 0) + add; left -= add;
+            if (m > 0) { f.mustered = (f.mustered || 0) + m; must -= m; } } });
         if (Co.sworn) pl.sworn = Object.fromEntries(Object.entries(Co.sworn).filter(([id, n]) => def(id) && n > 0));
         armyStacks(pl).filter(f => !f.bench).slice(unitCap(pl)).forEach(f => { f.bench = true; }); });
       if (CHAPTER) s.camp = { round: 0, won: [], lastWin: 0 };

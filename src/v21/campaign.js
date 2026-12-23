@@ -72,10 +72,13 @@
   // v0.126 (Q-322 1 A, Q-324): the company between chapters. A won chapter keeps the Army and Hero Stacks on its Field (levels[id].army, V.companyOf);
   // the next level's company says what happens to them:
   //   march (chapters 2 to 6): every Stack stands on the Field from turn 1, less leave and less the level's cut
-  //   muster (chapter 7): a clean board, a Hero on the Field, every other copy Sworn (costs 0 Gold the first time it is played)
+  //   muster (chapter 7): a clean board, a Hero on the Field, every other copy Sworn (costs 0 Gold the first time it is played; v0.160, Q-347 item 7:
+  //   and every Sworn copy is in the chapter's deck, on top of its Deck Size where the trim took it)
   //   party (chapter 8): the Heroes and the named race's Stacks ride on; the rest stay behind, with a line
   // A carried copy leaves the deck and sells for half. Null with no army on record: the chapter deals its own grants.
   const cardOf = (db, id) => (db && db.cards && db.cards[id]) || {};
+  // v0.160 (Q-347 item 6): an Army card's Max Stack, as the engine counts it (engine.js stackMaxOf): a Legendary holds 1
+  const stackMax = (db, id) => { const d = cardOf(db, id); return d.rarity === 'Legendary' ? 1 : d.stackMax || 1; };
   // v0.137 (Q-333): the Civilians march too (a Peasant is company; a Structure is the camp, V.campStacks).
   // v0.163 (Q-347 item 15): a Village Reeve's Worker tokens (f.token) stay behind as every Token does, and copies mustered from Civilians that cost no
   // Gold keep their mark (mustered), so they still sell for nothing in the chapter they march into.
@@ -93,11 +96,18 @@
       army = army.filter(x => !drop.has(x.id)).map(x => L.cut.tag && V.hasTag(cardOf(db, x.id), L.cut.tag) && !hero(x.id) ? marked(x, Math.floor(x.n * (L.cut.keep || 0))) : x).filter(x => x.n > 0); }
     const out = { from: prev.level, mode: C.mode, field: [], sworn: null, left: [] };
     if (C.mode === 'march') out.field = army;
-    else if (C.mode === 'muster') { out.field = army.filter(x => hero(x.id)); out.sworn = {}; army.filter(x => !hero(x.id)).forEach(x => { out.sworn[x.id] = (out.sworn[x.id] || 0) + x.n; }); }
+    else if (C.mode === 'muster') {
+      // v0.160 (Q-347 item 7, Q-342 4 C): every Sworn copy is a card in the deck (V.deckSworn), so a Legendary that a turn 1 grant row of this chapter
+      // stands on the Field (the Tabby Cat) is a companion of the Field: never Sworn and never a card, whatever flags the save holds. Where the save
+      // holds the row's flag the grant stands it there (the one copy); where only the record holds it, it stands on the Field with the Hero
+      const F = V.campaignFlagsFor(camp, levelId), rows = id => cardOf(db, id).rarity !== 'Legendary' ? [] : (L.grants || []).filter(g => !g.seat && !g.to && (g.turns || [g.turn]).includes(1) && (g.cards || []).includes(id));
+      const companion = id => rows(id).length > 0, granted = id => rows(id).some(g => (!g.if || !!F[g.if]) && (!g.unless || !F[g.unless]));
+      out.field = army.filter(x => hero(x.id) || (companion(x.id) && !granted(x.id))); out.sworn = {}; army.filter(x => !hero(x.id) && !companion(x.id)).forEach(x => { out.sworn[x.id] = (out.sworn[x.id] || 0) + x.n; }); }
     else if (C.mode === 'party') { const rides = x => hero(x.id) || (C.race && (cardOf(db, x.id).races || [cardOf(db, x.id).race]).includes(C.race)); out.field = army.filter(rides); out.left = army.filter(x => !rides(x)); out.raced = out.field.some(x => !hero(x.id)); }
     return out;
   };
-  // What a chapter starts with from the save (the UI, the record and the sims all read it here): Leader XP (v0.125), company (v0.126) and flags.
+  // What a chapter starts with from the save (the UI, the record and the sims all read it here): Leader XP (v0.125), company (v0.126) and flags
+  // (v0.160, Q-347 item 3: the save's flags less the ones only this chapter's own earlier win set, save.js V.campaignFlagsFor).
   // A level's expect stands in when the chapter before has no record (old saves, tools/campaign-sims.js) so the chapter plays near its tuning (Q-324).
   // What a won chapter remembers for later chapters (ui21.js noteResult and the chained sims): the Royal Coffers loan (Debt taken), what the level
   // carries, the toll post paid or fought (chapter 5) and the marks its story set (hired-/left-<Hero>).
@@ -108,8 +118,10 @@
     const road = V.chapterRoad(db, camp, levelId), R = road && road.choice, purse = V.chapterPurse(db, camp, levelId, false, R && R.gold ? [{ label: R.ledger, gold: R.gold }] : null);
     const company = co ? { field: co.field, sworn: co.sworn } : ex.field || ex.sworn ? { field: (ex.field || []).map(c => Object.assign({}, c)), sworn: ex.sworn ? Object.assign({}, ex.sworn) : null } : null;
     if (R && R.card && company) { if (co && co.mode === 'muster' && company.sworn) company.sworn[R.card.id] = (company.sworn[R.card.id] || 0) + R.card.n;
-      else { const f = company.field.find(x => x.id === R.card.id); if (f) f.n += R.card.n; else company.field.push({ id: R.card.id, n: R.card.n }); } }
-    const flags = Object.assign({}, (camp && camp.flags) || {}); if (!co && (ex.field || ex.sworn)) (ex.flags || []).forEach(k => { if (!flags[k]) flags[k] = 'expect'; }); if (company && !(co && co.mode === 'party' && !co.raced)) flags.company = co ? co.from : 'expect'; // a party with none of its race left (sold) still gets the chapter's own grant
+      // v0.160 (Q-347 item 6): the recruit joins the largest Stack of its card while that has room; at Max Stack it starts a second Stack, as a played copy does
+      else { const f = company.field.filter(x => x.id === R.card.id).sort((a, b) => b.n - a.n)[0], add = f ? Math.max(0, Math.min(R.card.n, stackMax(db, R.card.id) - f.n)) : 0;
+        if (f) f.n += add; if (R.card.n > add) company.field.push({ id: R.card.id, n: R.card.n - add }); } }
+    const flags = V.campaignFlagsFor(camp, levelId); if (!co && (ex.field || ex.sworn)) (ex.flags || []).forEach(k => { if (!flags[k]) flags[k] = 'expect'; }); if (company && !(co && co.mode === 'party' && !co.raced)) flags.company = co ? co.from : 'expect'; // a party with none of its race left (sold) still gets the chapter's own grant
     const xp = lead ? lead.xp : ex.xp;
     if (purse && purse.left) flags['purse-left'] = levelId;
     return { leads: xp > 0 ? [{ xp }] : null, company: company ? [company] : null, flags: Object.keys(flags).length ? flags : null, lead, co, purse, road: R ? { id: R.id, post: R.post || 0, caravan: R.caravan || 0 } : null };
@@ -131,7 +143,8 @@
       if (out.strike) { rows.push({ label: P.camp.ledger || 'Camp struck', gold: out.strike }); gold += out.strike; }
     }
     (add || []).forEach(r => { if (!r || !Number.isFinite(r.gold) || !r.gold) return; rows.push({ label: r.label, gold: r.gold }); gold = Math.max(0, gold + r.gold); out.added = (out.added || 0) + r.gold; });
-    if (!before && (L.takes || []).includes('purse') && gold > 0) { const t = Math.floor(gold * (L.purseShare || 1)); if (t) { rows.push({ label: (L.purse && L.purse.ledger) || 'The purse, taken', gold: -t }); out.taken = t; gold -= t; } } // v0.157: or the share the level names
+    if (!before && (L.takes || []).includes('purse') && gold > 0) { // v0.157: or the share the level names; v0.165 (Q-348): or all but the Gold it leaves
+      const t = L.purseLeave !== undefined ? Math.max(0, gold - L.purseLeave) : Math.floor(gold * (L.purseShare || 1)); if (t) { rows.push({ label: (L.purse && L.purse.ledger) || 'The purse, taken', gold: -t }); out.taken = t; gold -= t; } }
     if (L.purse && L.purse.cap !== undefined && gold > L.purse.cap) { out.left = gold - L.purse.cap; rows.push({ label: L.purse.ledger || 'Left behind', gold: -out.left }); gold = L.purse.cap; }
     // v0.140 (Q-334): Take Nothing on the chapter before pays after any take or cap, so the story never takes it back
     const light = camp.picks && camp.picks[prev.level] === V.NO_PICK ? V.defaultConfig().takeNothingGold || 0 : 0;
@@ -192,7 +205,9 @@
     const start = Object.assign({}, startRes || {}), end = Object.assign({}, endRes || {});
     if (L && L.carry && L.carry.id) end[L.carry.id] = Math.max(end[L.carry.id] || 0, 1);
     const bank = bankOf(c, cid).filter(e => e.from !== levelId || e.pick); // a chosen route Resource (V.campaignResPick) stays when the chapter is won again
-    Object.entries(end).forEach(([id, n]) => { for (let k = 0; k < n - (start[id] || 0); k++) bank.push({ id, from: levelId }); });
+    // v0.160 (audit F49): what a later chapter's story took stays taken when this chapter is won again: the rebuilt copy keeps the lost mark
+    const taken = bankOf(c, cid).filter(e => e.from === levelId && !e.pick && e.lost);
+    Object.entries(end).forEach(([id, n]) => { for (let k = 0; k < n - (start[id] || 0); k++) { const was = taken.findIndex(e => e.id === id), e = { id, from: levelId }; if (was >= 0) e.lost = taken.splice(was, 1)[0].lost; bank.push(e); } });
     ((L && L.takes) || []).forEach(id => bank.forEach(e => { if (e.id === id && !e.lost && chapterIx(at.campaign, e.from) < at.index) e.lost = levelId; }));
     c.resources[cid] = bank;
     return c;
@@ -223,13 +238,21 @@
     });
   };
   // v0.110: a seat's deck may be a spec { leader, theme, swap } built from themed-decks.csv with cards swapped out. A level's deckSize trims the player's
-  // deck, one copy of each id in its trim list in order (chapters 7 and 8 play exactly 55).
+  // deck, one copy of each id in its trim list in order (chapters 7 and 8 play 55, and chapter 7's muster its Sworn copies on top, V.deckSworn).
   V.deckTrim = function (list, size, order) {
     const out = list.slice(); if (!size) return out;
     (order || []).forEach(id => { if (out.length > size) { const k = out.lastIndexOf(id); if (k >= 0) out.splice(k, 1); } });
     return out;
   };
-  V.levelDecks = (db, L, picks) => L.decks ? L.decks.map((d, i) => i === 0 ? V.deckTrim(V.deckCut(db, d.concat(picks || []), L.cut), L.deckSize, L.trim) : d) : null;
+  // v0.160 (Q-347 item 7): sworn ({ id: copies }, a muster's survivors, V.chapterStart): every Sworn copy has its card in the deck. The copies the
+  // trim took, or the chapter's deck never held, go back on top of the Deck Size, so a muster's deck may be larger than it. A card the level's cut
+  // drops never comes back.
+  V.deckSworn = function (list, sworn, cut) {
+    const out = list.slice(), have = {}, drop = new Set((cut && cut.drop) || []); out.forEach(id => { have[id] = (have[id] || 0) + 1; });
+    Object.entries(sworn || {}).forEach(([id, n]) => { if (!drop.has(id)) for (let k = have[id] || 0; k < n; k++) out.push(id); });
+    return out;
+  };
+  V.levelDecks = (db, L, picks, sworn) => L.decks ? L.decks.map((d, i) => i === 0 ? V.deckSworn(V.deckTrim(V.deckCut(db, d.concat(picks || []), L.cut), L.deckSize, L.trim), sworn, L.cut) : d) : null;
   // The chapters are data (docs/CHAPTERS.md): the workbook's Campaigns, Chapters, Chapter Fights, Chapter Foes and Chapter Turns tabs (data/v21/*.csv)
   // say what each chapter is, and data/v21/campaign-scripts.json holds the staging of its scenes (beats, people on stage, tutorial tips) and each
   // campaign's cast. V.loadData calls V.applyChapters before the words go in (V.applyScenes), and the arrays below are filled in place, so a reader
@@ -371,8 +394,10 @@
       yesNo(r['Caravan Boon'], where, 'Caravan Boon'); if (cellNo(r['Caravan Boon'])) cfg.caravanBoon = false;
       if (Object.keys(cfg).length) L.config = cfg;
       if (r.Carry) { if (!(db.resources || {})[r.Carry] && !V.STORY_RESOURCES[r.Carry]) bad(where + ' carries unknown Resource ' + r.Carry); L.carry = { id: r.Carry }; if (r['Carry From']) L.carry.from = r['Carry From']; }
-      // v0.157 (Q-344): Takes "purse 0.5" takes that share of the Purse, rounded down (chapter 6: Odile takes half); "purse" alone takes it all
-      if (r.Takes) L.takes = cellList(r.Takes).map(t => { const m = /^purse\s+([\d.]+)$/.exec(t); if (!m) return t; const share = Number(m[1]); if (!(share > 0 && share < 1)) bad(where + ': a Takes purse share is above 0 and below 1 (' + t + ')'); else L.purseShare = share; return 'purse'; });
+      // v0.157 (Q-344): Takes "purse 0.5" takes that share of the Purse, rounded down; "purse" alone takes it all. v0.165 (Q-348): "purse leave 10"
+      // takes everything over that many Gold and nothing at or below it (chapter 6: Odile always leaves the company 10 Gold)
+      if (r.Takes) L.takes = cellList(r.Takes).map(t => { const lv = /^purse\s+leave\s+(\d+)$/.exec(t); if (lv) { L.purseLeave = Number(lv[1]); return 'purse'; }
+        const m = /^purse\s+([\d.]+)$/.exec(t); if (!m) return t; const share = Number(m[1]); if (!(share > 0 && share < 1)) bad(where + ': a Takes purse share is above 0 and below 1 (' + t + ')'); else L.purseShare = share; return 'purse'; });
       // v0.137 (Q-333): the chapter's camp (its name on the board and what its end does to it) and the Purse's cap
       if (r.Camp || r['Camp End'] || r['Camp Ledger']) { L.camp = { name: r.Camp || '', end: r['Camp End'] || '' }; if (r['Camp Ledger']) L.camp.ledger = r['Camp Ledger'];
         if (r['Camp End'] && !CAMP_ENDS.includes(r['Camp End'])) bad(where + ': Camp End is ' + CAMP_ENDS.join(', ') + ' or blank');

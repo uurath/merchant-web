@@ -4,7 +4,7 @@ Written by `node tests/continuity.js --write` from the chapter tables (data/v21/
 
 **The continuity rule** (Q-322 item 4 A, from Jacob, Dec 13 2026): Who travels with the Leader is the story's to say, and the board shows it. Anyone the story hires, or who joins, stays with the company until a scene sends them away (desertion, betrayal, death, or left behind on purpose), and the game never charges twice for the same person. Every arrival has a line that introduces them before they fight, and every departure has a line that says why.
 
-**The company between chapters** (Q-322 item 1 A, from Jacob, Dec 13 2026, v0.126): a won chapter keeps the Army and Hero Stacks on its Field, and the next chapter says what they do. March on: they stand on the Field from turn 1, paying Upkeep, their cards out of the deck. Muster: the board starts clean and their cards are Sworn (0 Gold the first time each is played). Small party: the Heroes and the named race ride on, and the rest stay behind with a line. A carried or Sworn copy sells for half. Since v0.163 (Q-347 item 15) a Village Reeve's Worker tokens stay behind, as every Token does, and a copy mustered from Civilians that cost no Gold keeps its mark on the march: it still sells for 0 Gold and leaves the game. A chapter whose chapter before has nothing on record (an old save) deals as it did before v0.126. Since v0.137 (Q-333) the Civilians march too.
+**The company between chapters** (Q-322 item 1 A, from Jacob, Dec 13 2026, v0.126): a won chapter keeps the Army and Hero Stacks on its Field, and the next chapter says what they do. March on: they stand on the Field from turn 1, paying Upkeep, their cards out of the deck. Muster: the board starts clean and their cards are Sworn (0 Gold the first time each is played). Small party: the Heroes and the named race ride on, and the rest stay behind with a line. A carried or Sworn copy sells for half. Since v0.163 (Q-347 item 15) a Village Reeve's Worker tokens stay behind, as every Token does, and a copy mustered from Civilians that cost no Gold keeps its mark on the march: it still sells for 0 Gold and leaves the game. A chapter whose chapter before has nothing on record (an old save) deals as it did before v0.126. Since v0.137 (Q-333) the Civilians march too. Since v0.160 (Q-347 items 6 and 7) the Stacks that join split at Max Stack, and every Sworn copy has its card in the deck, on top of the 55 where the trim took it.
 
 **The Purse and the camps** (travel and camp decisions 1 A, 2 A, 3 and 4 B, from Jacob, Dec 15 2026, v0.137, Q-333): a won chapter keeps the Gold it ends with, and the next chapter opens its Ledger at that Gold (the Start Gold cell stands only with nothing on record). Each chapter names its camp on the board and says what becomes of it: struck (every Structure standing sells for half into the Purse, a Ledger row), left standing, or lost. A chapter whose story takes the purse empties it with its row; a Purse Cap leaves the rest behind with its row and the flag purse-left.
 
@@ -109,14 +109,14 @@ Written by `node tests/continuity.js --write` from the chapter tables (data/v21/
 - Leader: starts at level 2 or higher (he keeps the level he ended the chapter before at, v0.125)
 - Purse: 5 Gold at the start with nothing on record; otherwise the Purse carried from the chapter before (v0.137)
 - Camp: none, lost
-- The Purse: half taken by the story ("Half the purse, gone with Odile")
+- The Purse: all over 10 Gold taken by the story, nothing at 10 or less ("All but 10 Gold, gone with Odile")
 - On the Field at the start: nobody but the Leader
 - Company: marches on from the chapter before: every Army and Hero Stack on its Field at the end stands on this Field from turn 1, less the cut below
 - With him by the story: wellsend-swords, wellsend-pikeman, battle-mages, temple-priests
 - Joins: aldric (Aldric the Lightsworn): "The Light showed me an omen in the stars: a falling star, and a prince beneath it. I rode the same night."
 - Joins: lightwood-elves (Elven Warden x2, Glade Archer x2): "They are. My hawks will find your captain, and my wardens will ride with you."
-- Leaves (desert): wellsend-swords: "The Starmetal is gone with her. Half the purse too, and {cut}."
-- Leaves (desert): wellsend-pikeman: "The Starmetal is gone with her. Half the purse too, and {cut}."
+- Leaves (desert): wellsend-swords: "The Starmetal is gone with her, and {cut}."
+- Leaves (desert): wellsend-pikeman: "The Starmetal is gone with her, and {cut}."
 - Leaves (cut): odile: "Sire. Odile is gone."
 - Grant, turn 1: Tabby Cat to the Field, "The Hermit's Tabby Cat, on the Field" (only with tabby-joined)
 - Event, turn 1: the weakest Army Stack walks, "Taken by Odile"
@@ -131,7 +131,7 @@ Written by `node tests/continuity.js --write` from the chapter tables (data/v21/
 - Purse: 1 Gold at the start (the rules' starting Gold) with nothing on record; otherwise the Purse carried from the chapter before (v0.137)
 - Camp: Moonbloom camp, left standing
 - On the Field at the start: Aldric the Lightsworn, Elven Warden x2, Glade Archer x2
-- Company: musters: the board starts clean, a Hero stands on the Field, and every other copy that ended the chapter before on the Field is Sworn (0 Gold the first time it is played), "A muster: a new camp, and the board starts clean. The survivors of the Lakebog are still yours: their cards read Sworn in your hand and cost no Gold the first time you play them this chapter."
+- Company: musters: the board starts clean, a Hero stands on the Field, and every other copy that ended the chapter before on the Field is Sworn (0 Gold the first time it is played) and has its card in the deck, on top of the 55 where the trim took it; a Legendary that a turn 1 grant of this chapter stands on the Field (the Tabby Cat) is never Sworn and never a card, "A muster: a new camp, and the board starts clean. The survivors of the Lakebog are still yours: their cards read Sworn in your hand and cost no Gold the first time you play them this chapter."
 - With nothing on record (an old save): the Leader starts with 115 XP and Sworn Sellsword, Battle Mage, Hired Lancer, Temple Priest, Free Company Pikeman
 - With him by the story: wellsend-swords, wellsend-pikeman, battle-mages, temple-priests, aldric, lightwood-elves
 - Joins: wrenna (Wrenna the Moonbow): "Wrenna. They call me the Moonbow. The Lightwood lends you its wardens for nothing, Sire. I am not the Lightwood."

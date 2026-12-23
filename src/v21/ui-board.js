@@ -80,7 +80,8 @@
       const role = u.leader ? ' leader' : u.ret ? ' ret' : x.type === 'Hero' ? ' hero' : '';
       const sel = opts.sel === u.key || opts.inspect === u.key;
       const aw = M.ARRIVE && !opts.R ? M.ARRIVE.css(app, u, pos) : null, q = aw ? aw.at : p; // the walk-on: a Chip on its way in, hex by hex from past the board's edge (ui-arrive.js)
-      const crowd = opts.crowd && opts.crowd.has(u.key), sig = [u.id, u.n, side, role, u.enr ? 'enr' : '', crowd ? 'c' : '', aw ? 'a' : ''].join('|'); // what the Chip's picture shows; bars, aim and position patch in place (renderBoardOnly)
+      const lv = u.leader && u.lv ? u.lv : 0; // a Leader's level, as its unit was built (engine.js leaderUnit): the plate in its Chip's corner
+      const crowd = opts.crowd && opts.crowd.has(u.key), sig = [u.id, u.n, side, role, u.enr ? 'enr' : '', crowd ? 'c' : '', aw ? 'a' : '', lv || ''].join('|'); // what the Chip's picture shows; bars, aim and position patch in place (renderBoardOnly)
       // v0.69: a small arrow on each Chip points at its target; the Health bar turns amber, then red, as Health runs low; Focus has its own gold bar.
       const R = opts.R, tg = R && u.tgt && R.units[u.tgt];
       let aim = '';
@@ -92,17 +93,22 @@
       // Sprites pilot (6 A): a figure faces its target; with none it faces across the board (yours look right, the rest left).
       const sp = unitSprite(u.id, opts.fig), face = !sp ? '' : u.face ? (u.face === 'left' ? ' left' : '') : tg && u.hp > 0 ? ((tg.at || pos(tg.c, tg.r)).x < p.x - 0.5 ? ' left' : '') : side === 'mine' ? '' : ' left';
       return `<div class="u ${side}${role}${sp ? ' spr' + face : ''}${isLeg(x) ? ' legendary' : ''}${sel ? ' sel' : ''}${u.hp <= 0 ? ' dead' : ''}${u.enr ? ' enraged' : ''}${crowd ? ' crowd' : ''}${opts.big && opts.big.has(u.key) ? ' big' : ''}${opts.trail ? trail.unitCls(u) : ''}${aw ? aw.cls : ''}" data-u="${esc(u.key)}" data-sig="${esc(sig)}" style="left:${q.x}%;top:${q.y}%${aw ? aw.style : ''}${opts.fig ? ';z-index:' + (2 + (u.r | 0)) : ''}">
-      <span class="fr">${sp ? spriteFig(sp, side, aw && M.UNIT_SPRITES['walk-' + u.id]) : art(x, 64)}</span>${side === 'mine' ? '<i class="pen"></i>' : ''}${u.n > 1 ? `<span class="n">x${u.n}</span>` : ''}${badge ? `<span class="lead">${badge}</span>` : ''}
+      <span class="fr">${sp ? spriteFig(sp, side, aw && M.UNIT_SPRITES['walk-' + u.id]) : art(x, 64)}</span>${side === 'mine' ? '<i class="pen"></i>' : ''}${u.n > 1 ? `<span class="n">x${u.n}</span>` : ''}${badge ? `<span class="lead">${badge}</span>` : ''}${lv ? `<b class="lvl21" aria-label="Leader level ${lv}">${lv}</b>` : ''}
       <div class="bars"><i class="hp${hpw <= 25 ? ' low' : hpw <= 50 ? ' mid' : ''}"><s style="width:${hpw}%"></s></i>${u.focusMax ? `<i class="fo"><s style="width:${fo}%"></s></i>` : ''}</div>
       <span class="aimw">${aim}</span><span class="np">${esc(u.label || x.name || u.name || u.id)}</span></div>`;
     }
     const fightOnScreen = () => !!(app.replay || app.countdown || app.pendingReplay);
+    // Your own side while a fight is on screen: the game as it went into that fight. The engine has already settled the fight and paid its XP, so the
+    // XP strip and the Leader chip on your Field of Play are held like Health (lifeHold) until the fight ends, and agree with the level plate on your
+    // Leader's Chip (the fight's own snapshot); outside a fight this is the live game.
+    const myView = () => { const H = app.lifeHold; return H && H.pre && fightOnScreen() ? H.pre : app.s; };
     // A rival's plays stay hidden until combat. The AI seats plan as soon as the turn starts, so everything shown about a rival comes from the table as it
     // stood when the last fight ended (app.view, kept by act and bossActs); while a fight plays, as it went into that fight. Health and standings stay live
     // (held during the fight, see lifeHold). Before any fight (or after a reload) the live state is all there is.
     function rivalView() {
-      const s = app.s, H = app.lifeHold, v = H && H.pre && fightOnScreen() ? H.pre : app.view; // while a fight plays: the table as it went in
-      return v && s && v !== s && v.seed === s.seed && v.turn <= s.turn && v.players.length === s.players.length && s.phase !== 'mulligan' && s.phase !== 'over' ? v : s;
+      const s = app.s, H = app.lifeHold, held = !!(H && H.pre && fightOnScreen()), v = held ? H.pre : app.view; // while a fight plays: the table as it went in
+      // A finished game shows the table as it ended, but not before its last fight has played: until then the rival panel agrees with the board.
+      return v && s && v !== s && v.seed === s.seed && v.turn <= s.turn && v.players.length === s.players.length && s.phase !== 'mulligan' && (held || s.phase !== 'over') ? v : s;
     }
     // The Health a seat shows: held at its pre-fight value while that fight is on screen (see checkBattles).
     const shownLife = p => { const H = app.lifeHold, pl = app.s.players[p], L = pl.fort || pl.caravan; return H && fightOnScreen() && H.life[p] ? H.life[p] : { hp: L.hp, max: L.max, fort: !!pl.fort }; };
@@ -308,7 +314,7 @@
     function rivalCard(P, id, uid) {
       const f = rivalView().players[P], x = uid ? f.field.find(y => y.uid === uid) : null, d = entry(id), max = app.engine.stackMaxOf(id);
       const why = id === f.leader ? `${shortName(P)}'s Leader, level ${f.lead.level}.` : x ? [max > 1 ? `Their Stack ${x.n}/${max}${growPct(id, x.n) ? ', +' + growPct(id, x.n) + '% Stack growth' : ''}${x.n >= max ? ': Max Stack bonus on.' : '.'}` : x.n > 1 ? `Their Stack of ${x.n}.` : '', x.bench ? 'On the bench: it sits out fights.' : '', x.armed ? 'Armed for this fight.' : '', offWhy(rivalView(), x)].filter(Boolean).join(' ') : 'Retainer: never Stacks, costs no Upkeep, not a deck card.';
-      zoom(d, '', why, { stack: x && max > 1 ? x.n + '/' + max : '' });
+      zoom(d, '', why, { stack: x && max > 1 ? x.n + '/' + max : '', stackTitle: 'Copies in their Stack / Max Stack' });
     }
     // Their numbers, one tap from any stat cell. Reads like a spreadsheet: each line of a turn's income with a running total, Upkeep
     // last, and Income after Upkeep at the bottom just above OK.
@@ -330,7 +336,7 @@
     // v0.31 Leader XP card: current XP and a Train button that buys XP with Gold, beside the board under the rival panel (above
     // the hand, next to the log). On a phone it is one line under the rival strip.
     function xpHTML() {
-      const s = app.s, e = app.engine, x = e.xpInfo(s, ME);
+      const s = app.s, e = app.engine, x = e.xpInfo(myView(), ME); // the level and XP the fight on screen was fought at, then the live ones
       if (!x.cost) return '';
       const can = !app.hold && !blocking() && !app.finalBoard && e.legalActions(s, ME).some(a => a.type === 'train');
       const pct = x.top ? 100 : Math.max(0, Math.min(100, Math.round(100 * (x.xp - x.from) / (x.next - x.from))));
@@ -586,7 +592,10 @@
       const p = pos(u.c, u.r), f = document.createElement('div'); f.className = 'fx ' + (cls || ''); f.style.left = p.x + '%'; f.style.top = p.y + '%'; board.appendChild(f); setTimeout(() => f.remove(), 700);
       if (name && app.replay.speed <= 2) { const n = document.createElement('div'); n.className = 'float abil'; n.textContent = String(name).split(/[:(]/)[0].replace(/[.!\s]+$/, '').slice(0, 24) + '!'; n.style.left = p.x + '%'; n.style.top = (p.y - 4) + '%'; board.appendChild(n); setTimeout(() => n.remove(), 1100); }
     }
-    function endReplay() { if (app.replay) { app.lastFeed = app.replay.feed; app.lastMeter = app.replay.meter || {}; app.lastUnits = app.replay.units; } app.replay = null; render(); }
+    // Once a fight has played its XP shows as paid: the Chips the board keeps from the fight's last frame (under the result card, in a scene after the
+    // fight) take each seat's Leader level from the table the panels read from that moment, yours live and a rival's as the fight left it.
+    function paidLevels() { const U = app.lastUnits || {}; for (const k in U) { const m = U[k].leader && /^p(\d+):leader$/.exec(k), pl = m && (+m[1] === ME ? app.s : rivalView()).players[+m[1]]; if (pl && pl.lead) U[k].lv = pl.lead.level; } }
+    function endReplay() { if (app.replay) { app.lastFeed = app.replay.feed; app.lastMeter = app.replay.meter || {}; app.lastUnits = app.replay.units; } app.replay = null; paidLevels(); render(); }
     // v0.24: patch the board in place instead of rebuilding it, so each Chip keeps its node, its picture never reloads, and CSS slides it from hex to hex.
     function renderBoardOnly(depth) {
       const w = $('.g21 .fieldwrap .boardbox'); if (!w) return;
@@ -619,7 +628,7 @@
       oldOther.slice(newOther.length).forEach(n => n.remove());
       fitTiles(depth);
     }
-    return { BD, boardVars, pos, previewUnits, hpScaleNow, tileRect, fightOnScreen, rivalView, shownLife, mendHTML, campName, lifeBar, boardHTML,
+    return { BD, boardVars, pos, previewUnits, hpScaleNow, tileRect, fightOnScreen, rivalView, myView, shownLife, mendHTML, campName, lifeBar, boardHTML,
       fireMap, standingsInfo, gaugeHTML, hiddenNow, rivalItems, rchip, rivalHTML, fitFar, growPct, rivalCard, rivalSheet, rivalPile, xpHTML,
       infoStrip, startCountdown, stepReplay, meterHTML, LOGICON, fmtT, renderBoardOnly, fitTiles };
   };
