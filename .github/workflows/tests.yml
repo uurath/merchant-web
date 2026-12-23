@@ -47,6 +47,7 @@ jobs:
           node tests/scenes.js
           node tests/continuity.js
           node tools/changes.js check
+          node tests/changes.js
       - name: Engine checks
         # Two lanes on the runner's cores (the planner bot plays the fight ahead, so the suites that play games take longer): the engine
         # suite, card specs and console in one; the campaign (itself over worker threads), the bot suite and the guard sims in the other.
@@ -104,3 +105,26 @@ jobs:
           name: merchant-single-file
           path: upload/
           retention-days: 90
+
+  # Pushes to main only (audit F10, Q-347 item 8 B). The play link updates about 25 minutes before this workflow ends, and a red main
+  # used to show only on the Actions tab. When the test job does not pass (it failed or was cut off) this opens an issue assigned
+  # to the repository's owner, or adds a comment to the one already open; the next pass on main closes it (tools/main-alert.js).
+  alert:
+    name: Open an issue when main turns red
+    needs: test
+    if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.test.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATE: ${{ needs.test.result == 'success' && 'green' || 'red' }}
+        run: node tools/main-alert.js "$STATE" tests "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
