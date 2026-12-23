@@ -52,7 +52,7 @@
         case 'rockets': return true; // Rocket Barrage: the rockets and a launch puff for each come with the hits
         case 'ambush': C.from = { c: u.c, r: u.r }; return true; // Ambush, Golden Dagger Flourish: the dash comes with the leap, the swipe with the hit
         case 'raise': raised = C; burst(t, me, 'umbral', 'sm'); return true; // Raise the Fallen: a grave light where the fallen ally rises
-        case 'wall': cue({ at: t, fx: 'allies', u: me, look: 'tower' }); return true; // Shield Wall: a tower shield before every ally
+        case 'wall': cue({ at: t, fx: 'allies', u: me, look: 'tower', only: ev.on }); return true; // Shield Wall: a tower shield before every ally it covers (v0.166, Q-349: the cast names them)
         case 'smoke': burst(t, me, 'smoke', 'big'); cue({ at: t, fx: 'fade', u: me, dur: 2 }); return true; // Smoke Bomb: he fades for 2 s
         case 'fireball': return true; // Booma!: the ball, its ring of fire and the board's jolt come with the hits
         case 'payday': burst(t, me, 'coins', 'big'); cue({ at: t, fx: 'ring', u: me, look: 'gild', radius: 3 }); return true; // Pay Day (a boss Leader)
@@ -79,7 +79,7 @@
         case 'deflect': if (u) burst(t, ev.u, 'shield'); return;
         case 'enrage': if (u) burst(t, ev.u, 'rage'); return;
         case 'sand': if (U[ev.to]) burst(t, ev.to, 'dust'); return;
-        case 'heal': if (U[ev.to] && rested(ev.to, t, 'h')) burst(t, ev.to, ev.drain ? 'drain' : 'heal'); return;
+        case 'heal': if (U[ev.to] && !ev.share && rested(ev.to, t, 'h')) burst(t, ev.to, ev.drain ? 'drain' : 'heal'); return; // v0.166 (Q-349): a Leader's share of a Retainer's hit is a number only
         case 'ability': {
           src[k] = { kind: ev.kind, n: 0 };
           if (!u) return;
@@ -299,7 +299,7 @@
     if (c.fx === 'board') { const life = ms(700), el = add('flash21 b-' + c.look, { pc: { x: 50, y: 50 } }, '', life);
       el.style.setProperty('--x', p.pc.x.toFixed(1) + '%'); el.style.setProperty('--y', p.pc.y.toFixed(1) + '%'); el.style.animationDuration = life + 'ms'; return; }
     if (c.fx === 'foes' || c.fx === 'allies') { // every living enemy (or ally) of the caster: a burst, or a Leader's vines and tower shields
-      const keys = Object.keys(U).filter(k => { const o = U[k]; return (c.fx === 'foes' ? o.side !== a.side : o.side === a.side) && o.hp > 0 && o.side <= 1; });
+      const keys = Object.keys(U).filter(k => { const o = U[k]; return (c.fx === 'foes' ? o.side !== a.side : o.side === a.side) && o.hp > 0 && o.side <= 1 && (!c.only || c.only.includes(k)); });
       if (c.look !== 'vines' && c.look !== 'tower') { keys.forEach(k => play({ at: c.at, fx: 'burst', look: c.look, to: k, size: 'sm' }, ctx)); return; }
       const foeY = Object.keys(U).filter(k => U[k].side !== a.side && U[k].hp > 0).map(k => px(U[k]).y), mid = foeY.length ? foeY.reduce((x, y) => x + y, 0) / foeY.length : 0;
       keys.forEach(k => { const q = px(U[k]), life = ms(c.look === 'tower' ? 1100 : 1200), el = add('sig21 l-' + c.look, q, sprite(c.look, S * (c.look === 'vines' ? 3 : 2)), life); el.style.animationDuration = life + 'ms';

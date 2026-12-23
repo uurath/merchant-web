@@ -2,7 +2,7 @@
 
 What the engine does with every Leader, card, Monster, Trade Route, roguelike effect, boon, Resource, Guild and keyword in the workbook, and whether a test proves it. Written by `node tests/cards.js --write` from `tests/card-specs.js`; CI runs `node tests/cards.js`, which fails on a BROKEN or UNTESTED slot or a stale copy of this file.
 
-414 live entries (16 retired), 1242 effect slots: 1242 tested, 0 broken, 0 not built, 0 untested. 1265 specs.
+414 live entries (16 retired), 1242 effect slots: 1242 tested, 0 broken, 0 not built, 0 untested. 1267 specs.
 
 A slot is one thing the workbook says the entry does: its printed Stats, that it can be played (Play), its Upkeep, and each effect column (Passive, On Play, Start of Turn, End Phase, Operation, Combat, On Death), its Ability and its Max Stack bonus. "also in v21.js" means tests/v21.js names the card too.
 
@@ -432,7 +432,7 @@ A keyword is tested when a passing spec names it; the line lists which cards exe
 - **Charge** (Keyword): Keyword ok (every Cavalry unit and the Hired Lancer deal double damage with their first attack each fight; a Soldier does not, blight-hound, silverleaf-stag)
 - **Corrupted** (Keyword): Keyword ok (v0.77 (from Jacob: a counterpart to Light; pool rules Q-267 draft): 9 Corrupted cards; the Light Factions can't run them, the Drowned Kingdoms and the Blightborne Bandits can)
 - **Critical Strike** (Keyword): Keyword ok (a basic attack crits 10% of the time for 1.5x (Assassins and Heroes 20%), rolled from the fight seed)
-- **Deep Vault** (Keyword): Keyword ok (Dwarven Mountain Guilds: Interest cap 4 (60 Gold pays 4, King Dom 3); Shakedown can't take Goldraham's first 10 Gold)
+- **Deep Vault** (Keyword): Keyword ok (Dwarven Mountain Guilds: Interest cap 6 (60 Gold pays 6, King Dom 5); Shakedown can't take Goldraham's first 10 Gold)
 - **Deflect** (Keyword): Keyword ok (raider)
 - **Disable** (Keyword): Keyword ok (v0.79: only on a player-fight turn; spent on a loss (nothing Disabled); a Disabled Technology card can't be used; Hidden cards can't be aimed at; the AI arms it only when its Total Combat Strength leads)
 - **Enrage** (Keyword): Keyword ok (v0.71 keyword (Q-237): an Enraged unit deals 20% more damage for the rest of the fight, once (it does not stack); every Retainer card says "Gain Enrage if your Leader dies" and the engine gives it that trigger; an Army unit without a trigger never Enrages; the half Health and ally-dies triggers work for any card that carries them, cave-bear, street-tough, decrepit-shambler, silverleaf-stag, orc-boss, orc-brawler, boar-raiding-party, blood-cleric, orc-berserker, orc-warrior, ogre-bruiser, hargra-ashtusk, orc-javelineer, orc-warlord, warboar-vanguard, krugg-and-mawl, pit-champion, steppe-man-eater, aimless-retainer)

@@ -20,11 +20,11 @@ statues,hk-5,4,,1.7,,,,,,,,,,,,
 deadwood,hk-5,5,,1.9,,,,,,,,,,,,
 dead,hk-6,,,1.5,,,,,,,,,,,,
 reeds,hk-6,,,1.6,,,,,,,,,,,,
-hopeless,hk-6,,,1.7,,,,,3.8,,,secs 12; ally aldric-the-lightsworn; slot c3 r1; burst Burst of Light,,,,"v0.131 (Q-328): with a company marched in, the Monsters at 2.9 kept Thibault standing first try about 85% (eco 82, rush 88). v0.137 (Q-333): Odile takes one Stack, not the Sellswords, so the company that holds the shore is bigger; 3.8 keeps it about 85% (eco 89, rush 85; 2.9 had drifted to 100%, 3.9 drops to 73%, 4.0 to 58%)."
+hopeless,hk-6,,,1.7,,,,,3.9,,,secs 12; ally aldric-the-lightsworn; slot c3 r1; burst Burst of Light,,,,"v0.131 (Q-328): with a company marched in, the Monsters at 2.9 kept Thibault standing first try about 85% (eco 82, rush 88). v0.137 (Q-333): Odile takes one Stack, not the Sellswords, so the company that holds the shore is bigger; 3.8 keeps it about 85% (eco 89, rush 85; 2.9 had drifted to 100%, 3.9 drops to 73%, 4.0 to 58%). v0.166 (Q-349 item 14): 3.8 to 3.9. The Caravan's 20 Health and the Leader heal had lifted it to 96% (193 of 200 chained runs, eco, on main v0.167); 3.9 reads 88% (177), 3.85 91%, 4.0 81%."
 harpies,hk-8,,,2.66,,,,,,,,,,,,
 troll,hk-8,,,3.55,,,,,,,,,,,,
 outposts,hk-8,,,,,,,,,,,,,,,
 paymasters,hk-8,,,,,,,,,,,,,,,
 door,hk-8,,,3.77,,,,,,,,,,,,
 chamber,hk-8,,siege,,c3 r1,c3 r3,0.89,0.89,,,,,,,,
-vorrakh,hk-8,,siege,4.5,,,,,,,,,,,,"v0.154 (Q-343): 4.22 to 4.32 keeps the chained first try inside the 40 to 80% band once chapter 3 stopped selling the company off (4.35 and up stall runs: a cliff). v0.157 (Q-344 item 5): 4.32 to 4.5. Every chapter 8 first-try loss is this fight; with half the Purse surviving chapter 6 and half the pay chest in chapter 3 the chain sat over the ceiling. 120 chained runs with both: eco 68% first try (3 stalls), rush 71% (4 stalls); 4.4 and 4.45 stay over 80%."
+vorrakh,hk-8,,siege,4.6,,,,,,,,,,,,"v0.154 (Q-343): 4.22 to 4.32 keeps the chained first try inside the 40 to 80% band once chapter 3 stopped selling the company off (4.35 and up stall runs: a cliff). v0.157 (Q-344 item 5): 4.32 to 4.5. Every chapter 8 first-try loss is this fight; with half the Purse surviving chapter 6 and half the pay chest in chapter 3 the chain sat over the ceiling. 120 chained runs with both: eco 68% first try (3 stalls), rush 71% (4 stalls); 4.4 and 4.45 stay over 80%. v0.166 (from Jacob, Dec 23 2026, Q-349 item 12: ""Stronger Vorrakh if Post 60 ships""): 4.5 to 4.6. 200 chained runs, eco, on main v0.167 with the Lakebog at 3.9: 4.5 reads 75% first try (2 stalls), 4.55 74% (3), 4.6 71% (5), 4.7 59% (9); main alone 67% (2)."

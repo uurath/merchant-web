@@ -37,7 +37,7 @@ From Jacob, Dec 23 2026: his pick on the Q-350 decision card in the thread "Show
 - Nothing else in the bots chooses a Stack for an effect.
 
 ### The ladder before and after
-Standard Leader ladder (`node tools/leader-sims.js 30`): every Leader on its real deck, 30 games a seat in every pairing on the same seeds, 5,460 games a frame and 780 a Leader. Main at v0.167 against this branch. No deck changes, so deck parity is main's. A single rate is good to about 3.5 points either way; the two columns share their seeds, so a change between them is firmer than that.
+Standard Leader ladder (`node tools/leader-sims.js 30`): every Leader on its real deck, 30 games a seat in every pairing on the same seeds, 5,460 games a frame and 780 a Leader. Main at v0.167, before the balance list (v0.166) went in, against this branch on that same main. No deck changes, so deck parity is main's. A single rate is good to about 3.5 points either way; the two columns share their seeds, so a change between them is firmer than that.
 - Game length does not move: the average end turn is 12.1 before and 12.2 after in the eco frame, 11.7 and 11.8 in the boss frame. No eco game runs out of turns.
 - Eco v eco, win rate before to after: Ancient King 67.4 to 66.3; Eldewyhen 63.4 to 67.2; Symbrollic the Strong 62.8 to 61.3; Bandit King Theratrix 58.6 to 58.8; Goldraham 58.0 to 57.1; Skreellem de Booma 52.8 to 52.1; Priestess Kari 52.1 to 52.8; Gorblash of the Mountain 51.3 to 50.6; Merchant King Farhollow 44.5 to 47.2; King Dom 43.1 to 41.2; Rockbomb the Mad 41.9 to 40.4; Prince Thibault 39.6 to 38.3; Corvin Blackpurse 37.5 to 37.5; Forest King Illendhevar 27.2 to 29.1.
 - Boss v boss, win rate before to after: Ancient King 71.2 to 70.0; Eldewyhen 63.0 to 66.2; Symbrollic the Strong 61.5 to 60.6; Goldraham 59.4 to 59.5; Bandit King Theratrix 58.8 to 59.2; Priestess Kari 54.2 to 55.3; Skreellem de Booma 53.7 to 53.7; Gorblash of the Mountain 49.5 to 48.3; Merchant King Farhollow 44.5 to 45.5; King Dom 42.9 to 42.1; Rockbomb the Mad 40.9 to 40.0; Prince Thibault 40.1 to 39.0; Corvin Blackpurse 32.1 to 31.7; Forest King Illendhevar 28.1 to 28.8.
@@ -48,11 +48,11 @@ Standard Leader ladder (`node tools/leader-sims.js 30`): every Leader on its rea
 - Sized on v0.165, not built: with one of her two Rallies swapped for a fifth Glade Bulwark, Eldewyhen wins 61% (eco) and 62% (boss) of her 780 games under the new rule, about where she stood on main (63% and 64%). That is a deck change and Jacob's call; this pull request leaves every deck alone.
 
 ### The campaign before and after
-Main at v0.167 against this branch, same seeds.
+Main at v0.167, before the balance list went in, against this branch on that same main, same seeds.
 - Only chapter 8 moves. 200 chained campaigns a side (`node tools/campaign-sims.js --chain --seeds 200`): won first try 135 times before and 150 after, 67.5% to 75%, inside its 40 to 80% band. Runs that never got past it in five tries: 2 before, 1 after. The same runs on v0.165 read 129 to 138, so a rise of 4 to 8 points is likely real: the player's chapter 8 deck holds a Rally and an Almanac, Corvin's side holds neither.
 - Chapters 1 to 6 win the same number of first tries on both sides, and chapter 7 goes 198 to 199.
 - `tests/campaign.js` judged that band on 40 of those runs, where chapter 8 reads 27 before and 33 after: 83%, one win over the ceiling, so the check failed. Forty runs read a rate to about 13 points either way. The band is unchanged; the check now plays 200 runs (about 6 points either way) and every band holds. `CHAIN_SEEDS=40` still gives the quick look.
-- For the balance list (v0.166, Q-349): it adds strength to the same chapter, and Jacob has ruled a stronger Vorrakh to go with it. His Scale should be picked with this rule in.
+- With the balance list (v0.166, Q-349, Vorrakh at Scale 4.6) in as well, which is main now: chapter 8 is won first try 150 times in 200, 75%, the Lakebog 177 times, and every band holds.
 
 ### Saved games
 - A saved game is its list of moves, replayed on load and checked against the saved turn, phase, Gold, hand, deck and Health. A game saved right after such an effect, before this version, usually resumes with the copies joined by the new rule; one saved some turns later usually no longer matches and is dropped, as after any rules change. Campaign progress between chapters is not touched.
