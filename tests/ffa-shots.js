@@ -114,6 +114,12 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     await page.click('[data-a=sceneok]'); await page.waitForSelector('.routesc .landed');
     if (!/Wild Roads/.test(await page.textContent('.routesc .rname h2')) || !await page.$('.routesc .legs21.wild li.on')) problems.push(name + ': the road card does not show the Wild Roads');
     await hscroll('wild roads'); if (name !== 'small-phone') await shot('wild-roads');
+    // v0.161 (Q-347 item 5): a Versus game in play is left through its question, on a test page too: the game screen stays and the card asks, over
+    // the road card; Leave ends the game and opens the main menu.
+    await page.evaluate(() => { location.hash = '#versus'; }); await page.waitForSelector('.ov21 .leave21');
+    if (await page.evaluate(() => location.hash !== '#play' || !Merchant._app21.s || !document.querySelector('.g21') || document.querySelectorAll('.ov21').length !== 1)) problems.push(name + ': leaving a Versus game for another screen did not keep the game screen and ask first, one card over the board');
+    await page.click('.leave21 [data-a=leavego]'); await page.waitForSelector('.menucol21');
+    if (await page.evaluate(() => !!Merchant._app21.s || location.hash === '#play')) problems.push(name + ': Leave did not end the Versus game and open the main menu');
     await page.evaluate(() => { location.hash = '#versus'; });
     await page.waitForSelector('.picks21');
     await page.click('.lpick21[data-id="priestess-kari"]'); await page.waitForSelector('.vsconfirm21');
@@ -215,7 +221,8 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
             ['Settings', async () => { await menuCard(); await page.click('.ov21 [data-a=settings]'); await page.waitForSelector('.ov21 .settings21'); }, () => page.keyboard.press('Escape')],
             ['How Versus works', async () => { await menuCard(); await page.click('.ov21 [data-a=guideopen]'); await page.waitForFunction(() => Merchant._app21.overlayOpen === 'guide'); }, async () => { for (let k = 0; k < 3 && await page.evaluate(() => !!Merchant._app21.overlayOpen); k++) await page.keyboard.press('Escape'); }],
             ['the Ledger', async () => { await page.click('.r21.gold'); await page.waitForSelector('.ledger21'); }, () => page.click('[data-a=closeledger]')],
-            ['the main menu', async () => { await menuCard(); await page.click('[data-a=tomenu]'); await page.waitForSelector('.menucol21'); }, async () => { await page.click('.menucol21 .btn'); await page.waitForSelector('.g21'); }],
+            // v0.161 (Q-347 item 5): the Main menu button of a Versus game asks first; the question is a card over the board, and Keep playing closes it
+            ['the question on leaving (the Main menu button)', async () => { await menuCard(); await page.click('[data-a=tomenu]'); await page.waitForSelector('.ov21 .leave21'); }, () => page.click('.leave21 button[data-a=leavekeep]')],
             // Every other card over the board (Jacob's A on its full reading): an info popup, The table, a card read large and, on a phone, the Plays &
             // Dice drawer. Each stays open 3 s, well past the 1.2 s left; the clock behind it must show the held mark.
             ['an info popup (the Round tracker)', async () => { await page.click('[data-a=track]', quick); await page.waitForSelector('.zoom .pop21', quick); }, () => page.click('.zoom [data-a=closepop]', quick), 3000, 'popup-held'],
@@ -410,6 +417,50 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
       }
     });
 
+    // v0.161 (Q-347 item 2): playerHeld() is the page's one test for "the player has set the game aside". It is true under every card the player
+    // opens over the board (the in-game menu and its sheets, the Ledger, a popup, a card read large, Plays & Dice over the board, the question on
+    // leaving), with the game paused, and away from the game screen. It is false in plain play and under a card the game itself brings (a story
+    // card, a choice, the Start of Turn card, the result card, the thinking beat, the 3, 2, 1, a fight), so a clock that follows it never stops by
+    // itself. Each state is reached as a player reaches it; the walk must read at least 12 of them.
+    const heldRows = [], heldRow = async (state, want, got) => { if (got === undefined) got = await page.evaluate(() => Merchant.playerHeld()); heldRows.push(state); if (got !== want) problems.push(`${tag}: playerHeld() is ${got} ${state}: it must be ${want}`); };
+    const menuCard = async () => { await page.click('[data-a=options]', quick); await page.waitForSelector('.ov21 .paused21', quick); };
+    const toQuestion = async () => { await menuCard(); await page.click('.ov21 [data-a=tomenu]', quick); await page.waitForSelector('.ov21 .leave21', quick); };
+    const logOpen = async () => { await page.click('.bar [data-a=chronicle]', quick); await page.waitForSelector('.g21 .log21', quick); };
+    await step('playerHeld()', async () => {
+      if (await page.evaluate(() => typeof Merchant.playerHeld !== 'function')) { problems.push(tag + ': the page has no playerHeld()'); return; }
+      if (await walk(4) !== 'plan') { problems.push(tag + ': no Planning phase to read playerHeld() in'); return; }
+      await logShut(); await setLeft(60000);
+      await heldRow('in a Planning phase with nothing open', false);
+      const CARDS = [
+        ['with the game paused by the pause button', async () => { await page.click('.clock21 [data-a=pause]', quick); await page.waitForFunction(() => Merchant._app21.paused, null, quick); }, () => page.click('.clock21 [data-a=pause]', quick)],
+        ['under the in-game menu', menuCard, () => page.click('[data-a=closeopts]', quick)],
+        ['under Settings', async () => { await menuCard(); await page.click('.ov21 [data-a=settings]', quick); await page.waitForSelector('.ov21 .settings21', quick); }, () => page.keyboard.press('Escape')],
+        ['under How Versus works', async () => { await menuCard(); await page.click('.ov21 [data-a=guideopen]', quick); await page.waitForFunction(() => Merchant._app21.overlayOpen === 'guide', null, quick); }, async () => { for (let k = 0; k < 3 && await page.evaluate(() => !!Merchant._app21.overlayOpen); k++) await page.keyboard.press('Escape'); }],
+        ['under the Ledger', async () => { await page.click('.r21.gold', quick); await page.waitForSelector('.ledger21', quick); }, () => page.click('[data-a=closeledger]', quick)],
+        ['under an info popup', popRound, () => page.click('.zoom [data-a=closepop]', quick)],
+        ['under The table', async () => { await page.click('.table21 .tseat.me', quick); await page.waitForSelector('.zoom .standings21', quick); }, () => page.keyboard.press('Escape')],
+        ['under a card read large', async () => { await page.click('[data-a=route]', quick); await page.waitForSelector('.zoom .zoombox', quick); }, () => page.mouse.click(4, 4)],
+        ['under the question on leaving', toQuestion, () => page.click('.leave21 button[data-a=leavekeep]', quick)],
+      ].concat(phone ? [['under Plays & Dice over the board', logOpen, () => page.click('.log21 [data-a=chronicle]', quick)]] : []);
+      for (const [state, open, close] of CARDS) {
+        await open(); await heldRow(state, true); await close(); await page.waitForTimeout(60);
+        if (await page.evaluate(() => Merchant.playerHeld())) problems.push(`${tag}: playerHeld() is still true once the player is back from being ${state}`);
+      }
+      if (!phone) { if (!await page.$('.g21 .log21')) await logOpen(); await heldRow('with Plays & Dice beside the board (a wide window)', false); }
+      // a card the game brings is not the player setting the game aside: a story card here, the Scry choice in its own step below
+      await page.evaluate(() => { const a = Merchant._app21; a.scenes.push({ title: 'A scene', sub: '', body: '' }); a.rerender(); }); await page.waitForSelector('.ov21.scene21', quick);
+      await heldRow('under a story card', false); await page.click('.ov21[data-a=sceneok]', quick);
+      // Ready, from the tap to the next Start of Turn card: the page is watched every 4 ms and playerHeld() read in each state it passes through
+      await page.evaluate(() => { const W = window.__held = { rows: {} }; W.iv = setInterval(() => { const a = Merchant._app21, k = !a.s ? null : a.thinking ? 'in the thinking beat' : a.countdown ? 'in the 3, 2, 1' : a.replay ? 'in a running fight with nothing open' : a.result ? 'on the result card of a fight' : null;
+        if (k) (W.rows[k] = W.rows[k] || []).push(Merchant.playerHeld()); }, 4); });
+      await page.click('.handrow .ready21', quick);
+      const w = await walk(99, false, '.ov21 [data-a=turnok]'); await page.waitForTimeout(60);
+      const got = await page.evaluate(() => { clearInterval(window.__held.iv); return window.__held.rows; });
+      for (const k of ['in the thinking beat', 'in the 3, 2, 1', 'in a running fight with nothing open', 'on the result card of a fight']) {
+        if (!got[k] || !got[k].length) problems.push(`${tag}: playerHeld(): the page was never seen ${k} after Ready`); else await heldRow(k, false, got[k].some(Boolean)); }
+      if (w !== 'stop') problems.push(tag + ': playerHeld(): no Start of Turn card came after the fight'); else await heldRow('on the Start of Turn card', false);
+    });
+
     // Every way a card leaves the screen in a Planning phase.
     await freed('OK on an info popup', popRound, () => page.click('.zoom [data-a=closepop]', quick));
     await freed('a tap outside an info popup', async () => { await page.click('[data-a=stacksinfo]', quick); await page.waitForSelector('.zoom .pop21', quick); }, () => page.mouse.click(4, 4));
@@ -421,13 +472,18 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     await freed('The table over Paused, closed one after the other', async () => { await page.click('[data-a=options]', quick); await page.waitForSelector('.ov21 .paused21', quick); await page.click('.ov21 [data-a=standings]', quick); await page.waitForSelector('.zoom .standings21', quick); },
       async () => { await page.click('.zoom [data-a=closepop]', quick); const a = await A(); await page.waitForTimeout(350); const b = await A(); if (!b.ov || b.left !== a.left) throw new Error('Paused did not go on holding once The table closed'); await page.click('[data-a=closeopts]', quick); });
     await freed('a card read large opened over a popup', async () => { await popRound(); await page.evaluate(() => Merchant._app21.dev.run('card peasant')); await page.waitForSelector('.zoom .zoombox', quick); }, () => page.keyboard.press('Escape'));
-    await freed('the main menu with a popup open, then Continue', popRound, async () => { await page.evaluate(() => { location.hash = '#'; }); await page.waitForSelector('.menucol21', quick); const a = await A(); await page.waitForTimeout(350); const b = await A(); if (b.left !== a.left) throw new Error('the main menu did not hold the timer'); await page.click('.menucol21 .btn', quick); await page.waitForSelector('.g21', quick); });
-    await freed('the browser\'s Back with a popup open, then Continue', async () => { await page.evaluate(() => { location.hash = '#'; }); await page.waitForSelector('.menucol21', quick); await page.click('.menucol21 .btn', quick); await page.waitForSelector('.g21', quick); await popRound(); },
-      async () => { await page.goBack(); await page.waitForSelector('.menucol21', quick); await page.click('.menucol21 .btn', quick); await page.waitForSelector('.g21', quick); });
+    // v0.161 (Q-347 item 5): another screen with a popup open. A Versus game is not left for the main menu any more: the address is put back, the
+    // popup goes and the question holds the timer in its place; Keep playing (its button, Escape, a tap outside) frees it with the same time left.
+    const asks = async how => { await page.waitForSelector('.ov21 .leave21', quick); const a = await A(); await page.waitForTimeout(350); const b = await A();
+      if (await page.evaluate(() => location.hash !== '#play' || !document.querySelector('.g21'))) throw new Error(how + ' did not put the game screen back');
+      if (b.zoom) throw new Error('the popup stayed under the question'); if (b.left !== a.left) throw new Error('the question did not hold the timer'); };
+    await freed('another screen with a popup open (the question), then Keep playing', popRound, async () => { await page.evaluate(() => { location.hash = '#'; }); await asks('a change of the address'); await page.click('.leave21 button[data-a=leavekeep]', quick); });
+    await freed('the browser\'s Back with a popup open (the question), then Escape', async () => { await page.evaluate(() => { location.hash = '#'; }); await page.waitForSelector('.ov21 .leave21', quick); await page.keyboard.press('Escape'); await popRound(); }, // (the first answer leaves the main menu's address behind the game screen's, for Back to go to)
+      async () => { await page.goBack(); await asks('the browser\'s Back'); await page.keyboard.press('Escape'); });
+    await freed('the Main menu button (the question), then a tap outside it', toQuestion, () => page.mouse.click(4, 4));
     await freed('a scene that comes with a popup open, then its OK', popRound, async () => { await page.evaluate(() => { const a = Merchant._app21; a.scenes.push({ title: 'A scene', sub: '', body: '' }); a.rerender(); }); await page.waitForSelector('.ov21.scene21', quick); if (await page.$('.zoom')) throw new Error('the popup stayed over the scene');
       const a = await A(); await page.waitForTimeout(350); const b = await A(); if (b.left !== a.left) throw new Error('the scene did not hold the timer'); await page.click('.ov21[data-a=sceneok]', quick); });
     if (phone) {
-      const logOpen = async () => { await page.click('.bar [data-a=chronicle]', quick); await page.waitForSelector('.g21 .log21', quick); };
       await freed('the close button of Plays & Dice', logOpen, () => page.click('.log21 [data-a=chronicle]', quick));
       await freed('the top bar button of Plays & Dice', logOpen, () => page.click('.bar [data-a=chronicle]', quick));
       await freed('a window made wide with Plays & Dice open (it moves beside the board)', logOpen, async () => { await page.setViewportSize({ width: 1280, height: 800 }); await page.waitForTimeout(400); }, { log: true });
@@ -446,6 +502,7 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
         else {
           await setLeft(1200); await page.waitForSelector('.ov21 [data-a=scry]', quick);
           const u0 = await A(); await page.waitForTimeout(3000); const u1 = await A(), bad = [];
+          await heldRow('under a choice card (Scry), which holds the timer by itself', false);
           if (u1.left !== u0.left || !u0.held) bad.push(`the time left moved under it (${u0.left} to ${u1.left} ms)`);
           if (u1.acts !== u0.acts || u1.ready || u1.turn !== u0.turn) bad.push('Ready fired with no tap');
           if (!await page.$('.ov21 [data-a=scry]')) bad.push('the card did not stay up');
@@ -478,9 +535,30 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     await fightFreed('OK on an info popup', popRound, () => page.click('.zoom [data-a=closepop]', quick));
     await fightFreed('Escape on a card read large', async () => { await page.click('[data-a=route]', quick); await page.waitForSelector('.zoom .zoombox', quick); }, () => page.keyboard.press('Escape'));
     await fightFreed('a repaint of the game screen', popRound, () => page.evaluate(() => Merchant._app21.rerender()));
-    await fightFreed('the main menu with a popup open, then Continue', popRound, async () => { await page.evaluate(() => { location.hash = '#'; }); await page.waitForSelector('.menucol21', quick); await page.click('.menucol21 .btn', quick); await page.waitForSelector('.g21', quick); });
+    // v0.161 (Q-347 item 5): the question in a fight: it holds the fight as the popup it replaced did, and Keep playing lets the fight go on
+    await fightFreed('another screen with a popup open (the question), then Keep playing', popRound, async () => { await page.evaluate(() => { location.hash = '#'; }); await page.waitForSelector('.ov21 .leave21', quick);
+      const a = await A(); await page.waitForTimeout(1300); const b = await A(); if (!a.replay || b.t !== a.t || b.zoom) throw new Error('the question did not hold the fight in the popup\'s place'); await page.click('.leave21 button[data-a=leavekeep]', quick); });
     await fightFreed('a fight at its end under a popup, then OK', popRound, async () => { await page.evaluate(() => { const R = Merchant._app21.replay; R.t = R.b.result.duration + 1; R.speed = 99; R.hold = 0; }); await page.waitForTimeout(400);
       if (!(await A()).replay) throw new Error('the fight ended under the popup'); await page.click('.zoom [data-a=closepop]', quick); await page.waitForFunction(() => !Merchant._app21.replay, null, { timeout: 5000 }); }, true);
+    // v0.161 (Q-347 item 2): the fight follows playerHeld() and nothing else: its clock stands still exactly when playerHeld() is true. Still means
+    // it did not move in 1.4 s (longer than a Leader's splash holds the clock by itself); running means it moved within 4 s.
+    await step('a fight and playerHeld()', async () => {
+      if (!await toFight(5)) { problems.push(tag + ': no running fight to read playerHeld() in'); return; }
+      await logShut();
+      const read = async (state, want) => { const held = await page.evaluate(() => Merchant.playerHeld()), a = await A();
+        const moved = await page.waitForFunction(t => { const R = Merchant._app21.replay; return !R || R.t !== t; }, a.t, { timeout: held ? 1400 : 4000 }).then(() => true, () => false);
+        heldRows.push('in a fight ' + state);
+        if (!a.replay) problems.push(`${tag}: a fight and playerHeld(): the fight was over before it was read ${state}`);
+        else if (held !== want || moved === held) problems.push(`${tag}: in a fight ${state}: playerHeld() is ${held} (it must be ${want}) and the fight's clock ${moved ? 'runs' : 'stands still'}`); };
+      await read('with nothing open', false);
+      for (const [state, open, close] of [
+        ['under an info popup', popRound, () => page.click('.zoom [data-a=closepop]', quick)],
+        ['under a card read large', async () => { await page.click('[data-a=route]', quick); await page.waitForSelector('.zoom .zoombox', quick); }, () => page.keyboard.press('Escape')],
+        ['under the in-game menu', menuCard, () => page.click('[data-a=closeopts]', quick)],
+        ['under the question on leaving', toQuestion, () => page.click('.leave21 button[data-a=leavekeep]', quick)],
+      ].concat(phone ? [['under Plays & Dice over the board', logOpen, () => page.click('.log21 [data-a=chronicle]', quick)]] : [])) { await open(); await read(state, true); await close(); }
+      await read('with every card closed again', false);
+    });
     // Ready lands with a popup open (the test hook presses it: a tap cannot reach Ready under a popup): the popup goes and the fight plays.
     await step('Ready with a popup open', async () => {
       if (await walk(4) !== 'plan') problems.push(tag + ': no Planning phase to press Ready in with a popup open');
@@ -528,6 +606,15 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
         }
       }
     });
+    // v0.161 (Q-347 items 2 and 5): once the game is over nothing asks before it is left; its result card is not a hold, another screen is
+    await step('playerHeld() once the game is over', async () => {
+      if (!await page.$('.over21')) { problems.push(tag + ': no finished game to leave'); return; }
+      await heldRow('on the result card of a finished game', false);
+      await page.evaluate(() => { location.hash = '#'; }); await page.waitForSelector('.menucol21', quick);
+      if (await page.$('.leave21')) problems.push(tag + ': a finished Versus game asks before it is left');
+      await heldRow('on the main menu, away from the game screen', true);
+    });
+    if (heldRows.length < 12 + 5) problems.push(`${tag}: playerHeld() was read in ${heldRows.length} states (${heldRows.join('; ')}): the walk must reach at least 12, and 5 more in a fight`);
     await page.close();
     if (!phone) continue;
 
@@ -563,10 +650,31 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
         }
       }
     });
+    // v0.161 (Q-347 item 5): Leave in the second half of the thinking beat. Ready is tapped; once the rivals have moved and 200 of the beat's 400 ms
+    // are gone, the address changes, the question comes and Leave is pressed, all inside the beat. The game ends there: the end of the beat finds no
+    // game, so nothing of it shows or sounds in the next 10 s, and the page raises no error.
+    await step('Leave in the thinking beat', async () => {
+      if (await walk(5) !== 'plan') { problems.push(tag + ': no Planning phase at full pace to leave from'); return; }
+      await logShut(); const errs = problems.length;
+      const r = await page.evaluate(() => new Promise(done => { const a = Merchant._app21, n0 = a.actions.length, t0 = Date.now(), W = window.__left = { sounds: 0 }; let stage = 0;
+        document.querySelector('.handrow .ready21').click(); const on = !!a.thinking;
+        const iv = setInterval(() => { const ms = Date.now() - t0;
+          if (stage === 0 && a.actions.length > n0 && ms >= 200) { stage = 1; W.at = ms; W.inBeat = !!a.thinking; location.hash = '#'; }
+          else if (stage === 1 && document.querySelector('.leave21 [data-a=leavego]')) { stage = 2; const still = !!a.thinking, snd = Merchant.sound, f = snd.play;
+            document.querySelector('.leave21 [data-a=leavego]').click(); snd.play = function () { W.sounds++; return f.apply(this, arguments); }; // counted from here: the tap's own sound is the player's
+            clearInterval(iv); done({ on, moved: W.at, asked: Date.now() - t0, still: still && W.inBeat }); }
+          else if (ms > 8000) { clearInterval(iv); done({ on, stage, stuck: true }); } }, 2); }));
+      if (!r.on || r.stuck || !r.still) { problems.push(`${tag}: Leave in the thinking beat: the walk could not leave inside the beat ${JSON.stringify(r)}`); return; }
+      await page.waitForSelector('.menucol21', quick);
+      const gone = () => page.evaluate(() => { const a = Merchant._app21; return { game: !!a.s, screen: !!document.querySelector('.g21'), menu: !!document.querySelector('.menucol21'), hash: location.hash, timer: a.deadline || a.heldMs || null, fight: !!(a.replay || a.countdown || a.pendingReplay || a.result), busy: !!(a.thinking || a.scenes.length || a.overlayOpen), sounds: window.__left.sounds }; });
+      const g0 = await gone(); await page.waitForTimeout(10000); const g1 = await gone();
+      for (const g of [g0, g1]) if (g.game || g.screen || !g.menu || g.hash === '#play' || g.timer || g.fight || g.busy || g.sounds || problems.length !== errs) { problems.push(`${tag}: Leave in the thinking beat: the game went on after it, or the page raised an error ${JSON.stringify(g)}`); break; }
+    });
     await page.close();
 
-    // A reload with a card open, on a page without ?seed (the saved game resumes): no card and no hold come back with it, except Plays & Dice, which
-    // is a setting and so is open again: it holds until it is closed.
+    // A reload with a card open, on a page without ?seed. v0.161 (Q-347 item 5): a Versus game is not saved; the page's hidden reload copy, in the
+    // tab's own store, brings it back. No card and no hold come back with it, except Plays & Dice, which is a setting and so is open again: it holds
+    // until it is closed. The lasting store never holds the game.
     page = await browser.newPage(opts); page.on('pageerror', e => problems.push(tag + ': ' + e.message)); lost = 0;
     await page.goto(url + '?fast&nocoach'); await page.waitForSelector('img.logo21');
     await page.evaluate(() => { localStorage.setItem('merchant-vs-guide', 'seen'); location.hash = '#versus'; }); await page.waitForSelector('.picks21');
@@ -577,6 +685,8 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
         await logShut(); await setLeft(20000); await popRound(); const u0 = await A(); await page.waitForTimeout(450); const u1 = await A();
         await page.reload(); await page.waitForSelector('.g21'); await page.waitForTimeout(300); const a = await A(); await page.waitForTimeout(650); const b = await A();
         if (u1.left !== u0.left || a.turn !== u0.turn || a.zoom || b.held || b.left === null || !(b.left < a.left - 300)) problems.push(`${tag}: a reload with a popup open: ${u1.left !== u0.left ? `the popup did not hold the timer (${u0.left} to ${u1.left} ms)` : 'the game did not come back with its timer running ' + JSON.stringify({ turn: [u0.turn, a.turn], zoom: a.zoom, held: b.held, left: [a.left, b.left] })}`);
+        { const kept = await page.evaluate(() => Object.keys(localStorage).filter(k => /^merchant-save/.test(k) || /"(mode|level)":"ffa"/.test(String(localStorage.getItem(k)))));
+          if (kept.length) problems.push(`${tag}: a Versus game in play, reloaded, is in the lasting store (${kept.join(', ')})`); }
         await page.click('.bar [data-a=chronicle]', quick); await page.waitForSelector('.g21 .log21', quick); await page.waitForTimeout(100);
         await page.reload(); await page.waitForSelector('.g21'); await page.waitForTimeout(300); const c = await A(); await page.waitForTimeout(650); const d = await A();
         await page.click('.log21 [data-a=chronicle]', quick); await page.waitForTimeout(650); const e = await A();
@@ -650,8 +760,10 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     { const page = await open(92);
       const g = await page.evaluate(() => { const V = Merchant.V21, a = Merchant._app21; let most = 0;
         for (let k = 0; k < 400 && a.s.phase !== 'over' && !a.s.players[0].out && a.s.turn < 10 && most <= 1000; k++) { const m = V.botMove(a.engine, a.s, 0, 'eco', a.rnd); if (!m) break; const n0 = a.actions.length; a.act(m); most = Math.max(most, a.actions.length - n0 - 1); }
-        return { turn: a.s.turn, done: a.s.turn >= 10 || a.s.phase === 'over' || !!a.s.players[0].out, most, net: a.watch ? a.watch.fired : 'none', save: (localStorage.getItem('merchant-save') || '').length }; }).catch(e => ({ error: String(e).slice(0, 200) }));
-      if (!g.done || g.most > 100 || g.net !== 0 || g.save > 100000) problems.push('stuck rival: Versus seed 92 should play through turn 9 with no step over 100 rival moves, the safety net unused and a small save, got ' + JSON.stringify(g));
+        // record: the size of this game's record (every move made), which is what a real page keeps so a reload brings the game back; this test page
+        // keeps nothing, so the record is built here by the page's own code
+        return { turn: a.s.turn, done: a.s.turn >= 10 || a.s.phase === 'over' || !!a.s.players[0].out, most, net: a.watch ? a.watch.fired : 'none', moves: a.actions.length, record: JSON.stringify(V.gameRecord(a.s, a.actions, { level: a.level.id, mode: a.mode, rndCalls: a.rnd.calls })).length }; }).catch(e => ({ error: String(e).slice(0, 200) }));
+      if (!g.done || g.most > 100 || g.net !== 0 || !(g.record > 1000 && g.record < 100000)) problems.push('stuck rival: Versus seed 92 should play through turn 9 with no step over 100 rival moves, the safety net unused and a record under 100,000 characters, got ' + JSON.stringify(g));
       await page.close(); }
     // 2. The bug forced on another table: from turn 5 one rival's brain only benches and fields its first Army Stack. The safety net (V.botWatch, the one
     //    the sims play under) presses Ready for it the third time it asks for the same move, the page says so in the console, and the game goes on.
