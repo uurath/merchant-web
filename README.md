@@ -1,6 +1,6 @@
 # Merchant (browser build)
 
-Merchant is an auto-battler economy card game with base building, set in a medieval high fantasy world. v1.0 ships Campaign (single-player against AI bosses who break the rules) and Versus (you and 1 to 7 AI merchants). The economy: 1 starting Gold, then 3 Gold Base Income each turn plus 1 Gold interest per 10 Gold held (max +3), win and loss streak Gold, and Upkeep on your army and Structures each End Phase (v0.38).
+Merchant is an auto-battler economy card game with base building, set in a medieval high fantasy world. v1.0 ships Campaign (single-player against AI bosses who break the rules) and Versus (you and 1 to 7 AI merchants). The economy: 1 starting Gold, then 3 Gold Base Income each turn plus 1 Gold interest per 10 Gold held (max +5), win and loss streak Gold, and Upkeep on your army and Structures each End Phase (v0.38).
 
 The game page (`index.html`) plays the current rules (`V.RULES_VERSION` in `src/v21/rules.js`; the Merchant Rules Google Doc is the source of truth): the main menu, then Campaign (the Human Kingdoms: Prince Thibault, a prologue and 8 chapters; the other campaigns show Coming soon) or Versus, on one screen that fits a phone or desktop window with no scrolling. The engine is in `src/v21/` and reads the workbook exports in `data/v21/`.
 

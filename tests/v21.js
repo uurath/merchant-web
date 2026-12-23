@@ -63,7 +63,7 @@ check('turn 2 Start of Turn: income and 1 card drawn (a Caravan Master in the op
 }
 
 // ---------- income, draws, selling ----------
-check('interest: 1 per 10 Gold held, max 3 (v0.26), on Base Income 3 (v0.38)', [[0, 3], [9, 3], [10, 4], [29, 5], [30, 6], [49, 6], [90, 6]].every(([g, want]) => { const s = clone(s2); s.players[0].gold = g; return e.incomeOf(s, 0).total === want; }));
+check('interest: 1 per 10 Gold held, max 5 (v0.166: 50 Gold pays 5), on Base Income 3 (v0.38)', verAtLeast('0.166') && [[0, 3], [9, 3], [10, 4], [29, 5], [30, 6], [49, 7], [50, 8], [90, 8]].every(([g, want]) => { const s = clone(s2); s.players[0].gold = g; return e.incomeOf(s, 0).total === want; }));
 check('no interest while in debt', (() => { const s = clone(s2); s.players[0].gold = -15; return e.incomeOf(s, 0).interest === 0; })());
 {
   let s = clone(s2); s.players[0].gold = 20; s.route = 'silverleaf-road';
@@ -454,7 +454,7 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
 {
   let s = keepBoth(e.newGame({ seed: 3 }));
   s = settle(readyBoth(s)); s = settle(readyBoth(s));
-  check('the Fort is built at the end of turn 3 with 40 minus Caravan losses', s.turn === 4 && s.players.every(p => p.fort && p.fort.hp === 40 - (15 - p.caravan.hp)));
+  check('the Fort is built at the end of turn 3 with 60 minus Caravan losses (v0.166: Trading Post 60, Caravan 20)', s.turn === 4 && s.players.every(p => p.fort && p.fort.max === 60 && p.caravan.max === 20 && p.fort.hp === 60 - (20 - p.caravan.hp)));
   check('turn 4 is a player combat; Excursions on 6, 10, 14 (boss) and 18 (boss, v0.39), then every 5 turns (23, 28)', !e.isNeutralTurn(4) && !e.isNeutralTurn(8) && e.isNeutralTurn(6) && e.isNeutralTurn(10) && e.isNeutralTurn(14) && e.isNeutralTurn(18) && !e.isNeutralTurn(19) && e.isNeutralTurn(23) && !e.isNeutralTurn(24) && e.isNeutralTurn(28) && e.bossTurn === 14);
   const before = clone(s);
   s = settle(readyBoth(s));
@@ -1593,22 +1593,24 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   // Artillery: Army units with range, a dead zone, splash or a line, never moving, in the back corners.
   const art = ['trebuchet', 'ballista', 'goblin-mortar'];
   check('v0.46 Artillery: three Army units with a dead zone that never move', art.every(id => db.cards[id] && db.cards[id].type === 'Army' && db.cards[id].subtype === 'Artillery' && V.UNIT_FX[id].immobile && V.UNIT_FX[id].minRange > 0 && db.cards[id].status !== 'Retired'));
-  check('v0.46 Artillery: Trebuchet range 5 and dead zone 3 (Jacob), Ballista range 4 and 2 or more hexes away with a line of 4 (Jacob)', V.SUBTYPES.Artillery.range === 5 && V.UNIT_FX.trebuchet.minRange === 4 && V.RANGE.ballista === 4 && V.UNIT_FX.ballista.minRange === 2 && V.UNIT_FX.ballista.line === 4);
+  check('v0.46 Artillery: Trebuchet dead zone 3 (Jacob), Ballista 2 or more hexes away (Jacob); the Ballista\'s line is 4 hexes from its target on (Jacob); v0.166 (Q-349): Artillery range 6, the Ballista 5', V.SUBTYPES.Artillery.range === 6 && V.UNIT_FX.trebuchet.minRange === 4 && V.RANGE.ballista === 5 && V.UNIT_FX.ballista.minRange === 2 && V.UNIT_FX.ballista.line === 4);
   const taken = new Set(), s1 = V.defaultSlot('Artillery', taken); taken.add(s1.c + ',' + s1.r); const sl2 = V.defaultSlot('Artillery', taken);
   check('v0.46 Artillery: placed in the back corners', s1.c === 0 && s1.r === 3 && sl2.c === 6 && sl2.r === 3);
   const unit = (id, slot, n) => { const d = db.cards[id]; return { key: id + ':' + slot.c + slot.r, id, name: d.name, subtype: d.subtype, atk: d.attack * (n || 1), hp: d.health * (n || 1), armor: 0, ward: 0, spd: d.attackSpeed, range: V.RANGE[id], slot, fx: Object.assign({}, V.UNIT_FX[id] || {}) }; };
   const sold = (slot, k) => ({ key: 'sold' + k, id: 'man-at-arms', name: 'Soldier', subtype: 'Soldier', atk: 1, hp: 30, armor: 0, ward: 0, spd: 1, slot, fx: {} });
   // Trebuchet at the back (row 3, true row 7) against two Soldiers side by side on the enemy second row (true row 2): 5 hexes away. They step
-  // to 4 hexes (in range, outside the dead zone), one volley lands (12 on the target, 6 splash on its neighbour), then they walk into the
+  // to 4 hexes (in range, outside the dead zone), one volley lands (24 on the target, 12 splash on its neighbour), then they walk into the
   // dead zone and it goes quiet. Artillery's first shot comes after half its interval, so real walkers (0.6 s a hex) would be inside already.
   const tf = V.runBattle([[unit('trebuchet', { c: 3, r: 3 })], [sold({ c: 3, r: 1 }, 'a'), sold({ c: 2, r: 1 }, 'b')]], { seed: 3, fightCap: 45, moveTime: 3 }); // slow walkers: a step at 0 s and 3 s, the first shot at 1.5 s
   const tst = tf.stats.find(x => x.id === 'trebuchet'), ta = tf.stats.find(x => x.key === 'solda'), tb = tf.stats.find(x => x.key === 'soldb');
-  check('v0.46 Trebuchet: one volley hits the target for 12 and splashes 6 on the Soldier next to it, then the dead zone silences it', tst.dealt === 18 && [ta.taken, tb.taken].sort((a, b) => a - b).join() === '6,12', [tst.dealt, ta.taken, tb.taken]);
+  check('v0.46 Trebuchet (v0.166: Attack 24): one volley hits the target for 24 and splashes 12 on the Soldier next to it, then the dead zone silences it', tst.dealt === 36 && [ta.taken, tb.taken].sort((a, b) => a - b).join() === '12,24', [tst.dealt, ta.taken, tb.taken]);
   check('v0.46 Trebuchet: never moves', !tf.events.some(ev => ev.k === 'move' && ev.u === tst.key) && tf.events.some(ev => ev.k === 'move'));
-  // Ballista: its bolt carries on past the target along the line, 4 hexes long from the target.
-  const bf = V.runBattle([[unit('ballista', { c: 3, r: 3 })], [sold({ c: 3, r: 0 }, 'a'), sold({ c: 4, r: 1 }, 'b')]], { seed: 3, fightCap: 45, moveTime: 5 });
-  const bst = bf.stats.find(x => x.id === 'ballista'), ba = bf.stats.find(x => x.key === 'solda'), bb = bf.stats.find(x => x.key === 'soldb');
-  check('v0.46 Ballista: the first bolt hits the target and the Soldier behind it on the line for 9 each', ba.taken >= 9 && bb.taken >= 9 && bst.dealt >= 18, [bst.dealt, ba.taken, bb.taken]);
+  // Ballista: its bolt carries on past the target along the line, 4 hexes long from the target. Two Soldiers who never move stand in its column,
+  // 4 and 6 hexes up it: the near one is its target and the far one, a hex past its range of 5, is hit by the same bolt.
+  const still = (slot, k) => Object.assign(sold(slot, k), { fx: { immobile: true } });
+  const bf = V.runBattle([[unit('ballista', { c: 3, r: 3 })], [still({ c: 3, r: 0 }, 'a'), still({ c: 3, r: 2 }, 'b')]], { seed: 3, fightCap: 45 });
+  const bolts = bf.events.filter(ev => ev.k === 'hit' && ev.u === bf.stats.find(x => x.id === 'ballista').key), bolt1 = bolts.filter(ev => ev.t === bolts[0].t);
+  check('v0.46 Ballista (v0.166: Attack 18): the first bolt hits its target and the Soldier behind it on the line, a hex past its range, for 18 each and nothing else', bolt1.map(ev => ev.to + ' ' + ev.dmg).sort().join() === 'solda 18,soldb 18', bolt1.map(ev => ev.to + ' ' + ev.dmg));
   // Stats: a Tank carries about twice a Soldier's Health at its cost; Artillery is slow on purpose.
   check('v0.46: Artillery Attack Speed 2 s or slower, Trebuchet 3 s', art.every(id => db.cards[id].attackSec >= 2) && db.cards.trebuchet.attackSec === 3);
   check('v0.46: the Tank keyword, the Artillery keyword and the Farm keyword are on the Rules screen', ['Tank', 'Artillery', 'Farm'].every(k => V.KEYWORDS.some(x => x[0] === k)));
@@ -1973,7 +1975,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.58 Glade Magus: Starfall fires 4 Arcane bolts at Max Stack (3 printed)', bolts.length >= 4 && V.ABILITIES['glade-magus'].count === 3 && V.STACK_BONUS['glade-magus'].rocketCount === 4, bolts.length);
   check('v0.58: Blasting Powder and Barbed Arrows are Armaments for Artillery and Archers', V.CARD_FX['blasting-powder'].subtypeAttack[0] === 'Artillery' && V.CARD_FX['barbed-arrows'].subtypeAttack[0] === 'Archer' && db.cards['blasting-powder'].subtype === 'Armament');
   // Comeback cards any race can run: behind or not behind.
-  let b = withHand(s2, 0, ['emergency-muster', 'royal-relief']); b.players[0].gold = 10; b.players[0].caravan.hp = 6; // 9 behind
+  let b = withHand(s2, 0, ['emergency-muster', 'royal-relief']); b.players[0].gold = 10; b.players[0].caravan.hp = 11; // 9 behind a Caravan of 20 (v0.166)
   const b1 = e.apply(b, { type: 'play', p: 0, idx: 0 });
   check('v0.58 Emergency Muster (Comeback, Neutral): behind, up to 2 Militia from the deck join for free', b1.players[0].field.filter(f => f.id === 'town-militia').reduce((a, f) => a + f.n, 0) === 2 && b1.players[0].deck.filter(x => x === 'town-militia').length === b.players[0].deck.filter(x => x === 'town-militia').length - 2 && b1.players[0].gold === 9, b1.players[0].field.map(f => f.id)); // v0.81: the rest of King Dom's Town Militia stay in the deck (8 in the deck since the ladder rebuild; 4 in v0.69)
   const b2 = e.apply(b1, { type: 'play', p: 0, idx: 0 });
@@ -1986,8 +1988,8 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   // Tariff, Royal Mint, Hall of Champions.
   let tf = withHand(s2, 0, ['tariff']); tf.players[0].gold = 10; tf.players[0].field.push({ uid: 's1', id: 'market', n: 1, turn: 1 }, { uid: 's2', id: 'wall', n: 1, turn: 1 }, { uid: 's3', id: 'wall', n: 1, turn: 1 });
   check('v0.58 Tariff: 1 Gold per Structure Stack (3 Stacks: +3 for 1 Gold)', e.apply(tf, { type: 'play', p: 0, idx: 0 }).players[0].gold === 12);
-  let rm = clone(s2); rm.players[0].gold = 60; const i0 = e.incomeOf(rm, 0).interest; rm.players[0].field.push({ uid: 'rm', id: 'royal-mint', n: 1, turn: 1 });
-  check('v0.58 Royal Mint: max interest 2 higher (5 at 60 Gold) and 1 Gold at Start of Turn', i0 === 3 && e.incomeOf(rm, 0).interest === 5 && V.CARD_FX['royal-mint'].sot.gold === 1 && db.cards['royal-mint'].rarity === 'Legendary', [i0, e.incomeOf(rm, 0).interest]);
+  let rm = clone(s2); rm.players[0].gold = 70; const i0 = e.incomeOf(rm, 0).interest; rm.players[0].field.push({ uid: 'rm', id: 'royal-mint', n: 1, turn: 1 });
+  check('v0.58 Royal Mint: max interest 2 higher (v0.166: 5 becomes 7 at 70 Gold) and 1 Gold at Start of Turn', i0 === 5 && e.incomeOf(rm, 0).interest === 7 && V.CARD_FX['royal-mint'].sot.gold === 1 && db.cards['royal-mint'].rarity === 'Legendary', [i0, e.incomeOf(rm, 0).interest]);
   let hc = clone(s2); hc.turn = 30; hc.players[0].field.push({ uid: 'hc', id: 'hall-of-champions', n: 1, turn: 1 });
   check('v0.58 Hall of Champions: one more Hero slot, past the cap of 3', e.heroSlots(hc, hc.players[0]) === 4 && e.heroSlots(hc, hc.players[1]) === 3 && e.heroSlots({ turn: 6 }) === 1);
   check('v0.58: the Legendary count was 4 real deck cards (Caravan Master, Grand Harbor, Royal Mint, Hall of Champions) under the cap of 4; v0.64 (Q-214) makes it 12, still 1 copy each and 4 a deck', Object.values(db.cards).filter(x => x.rarity === 'Legendary' && x.status !== 'Retired').length === 16 /* v0.91: Swamp Hag Srah (Q-289); v0.95: Tax Office; v0.96: Tabby Cat (Q-296); v0.120: The Deadheader (Q-319) */ && e.cfg.legendaryMax === 4 && e.cfg.deckCopies.Legendary === 1);
@@ -2305,10 +2307,10 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   // chapter 2: the Post stands from turn 1, every turn is a Monster round, turn 5 is a quiet night, the turn 6 fight wins; the Decrepit fight there
   const L2 = V.campaignLevel('hk-2'), e2 = V.createEngine(db, V.campaignConfig(L2));
   let s2 = e2.newGame({ seed: 4, leaders: [L2.player, L2.boss], route: 'sunscorch-trail', decks: L2.decks });
-  check('v0.105: chapter 2 opens with a Trading Post of 40 on the large board (startWithPost), no Caravan turns to wait for, and the Decrepit at the gate on turn 1', !!s2.players[0].fort && s2.players[0].fort.hp === 40 && s2.players[0].fort.max === 40 && e2.boardId(s2) === 'large' && e2.roundFor(s2).id === 'shamblers' && s2.battles[0].enc.ids.filter(id => id === 'decrepit-shambler').length === 2 && s2.battles[0].enc.ids.includes('blight-hound'));
+  check('v0.105: chapter 2 opens with a Trading Post of 60 (v0.166) on the large board (startWithPost), no Caravan turns to wait for, and the Decrepit at the gate on turn 1', !!s2.players[0].fort && s2.players[0].fort.hp === 60 && s2.players[0].fort.max === 60 && e2.boardId(s2) === 'large' && e2.roundFor(s2).id === 'shamblers' && s2.battles[0].enc.ids.filter(id => id === 'decrepit-shambler').length === 2 && s2.battles[0].enc.ids.includes('blight-hound'));
   check('v0.105: turn 5 of chapter 2 is quiet (no fight, the encounter is empty) and the chapter is won by the turn 6 fight', e2.isQuiet(5) && !e2.isQuiet(6) && e2.win.fight === 6 && (e2.rounds.list.map(r => r.id).join() === 'shamblers,leftovers,blightborne,lurker'));
   let quietSeen = null; { const rnd = V.seededRandom(7); let n = 0; while (s2.phase !== 'over' && n++ < 3000) { if (s2.turn === 5 && quietSeen === null && s2.phase === 'market') quietSeen = e2.encounter(s2, 0); const p = e2.actor(s2); if (p === null) break; s2 = e2.apply(s2, V.botMove(e2, s2, p, p === 0 ? 'eco' : 'boss', rnd)); } }
-  check('v0.105: on the quiet night the encounter has no units and says so; a second Post is never built; the chapter ends won after the turn 6 fight with the Post standing', quietSeen && quietSeen.quiet && quietSeen.units.length === 0 && s2.phase === 'over' && s2.winner === 0 && s2.turn === 6 && s2.players[0].fort.max === 40 && s2.players[0].fort.hp > 0, [s2.phase, s2.winner, s2.turn, quietSeen]);
+  check('v0.105: on the quiet night the encounter has no units and says so; a second Post is never built; the chapter ends won after the turn 6 fight with the Post standing', quietSeen && quietSeen.quiet && quietSeen.units.length === 0 && s2.phase === 'over' && s2.winner === 0 && s2.turn === 6 && s2.players[0].fort.max === 60 && s2.players[0].fort.hp > 0, [s2.phase, s2.winner, s2.turn, quietSeen]);
   // chapter 3: Caravan only on the gauntlet, the sandstorm all chapter, Thirst and Deserters as events, won at turn 6
   const L3 = V.campaignLevel('hk-3'), e3 = V.createEngine(db, V.campaignConfig(L3));
   let s3 = e3.newGame({ seed: 5, leaders: [L3.player, L3.boss], route: 'sunscorch-trail', decks: L3.decks });
@@ -2486,7 +2488,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
     check('v0.126: a party with none of its race left (the Elves sold) gets the chapter\'s own Elf grant', !(st8b.flags || {}).company && grants8(st8b.flags) === 1, st8b);
     const x7 = V.chapterStart(db, null, 'hk-7'), x8 = V.chapterStart(db, null, 'hk-8');
     check('v0.126 (Q-324 draft): with nothing on record (an old save, the sims), chapters 7 and 8 start from their expect: the usual XP (v0.131, Q-328: 115 and 165 under the level 10 cap; was 105), five Sworn copies, seven Elves riding', x7.leads[0].xp === 115 && x8.leads[0].xp === 165 && Object.values(x7.company[0].sworn).reduce((a, n) => a + n, 0) === 5 && x7.flags.company === 'expect' && x8.company[0].field.filter(c => db.cards[c.id].race === 'Elf' && db.cards[c.id].type !== 'Hero').reduce((a, c) => a + c.n, 0) === 7 && x8.company[0].field.some(c => c.id === 'wrenna-the-moonbow') && x8.flags['hired-wrenna-the-moonbow'] /* v0.131 (Q-328): Wrenna rides in, hired */ && grants8(x8.flags) === 0, [x7, x8]);
-    check('v0.126 (Q-324 draft), v0.131 (Q-328): chapter 7\'s Post has 70 Health (36 in v0.126, was 30) and chapter 8\'s foes are x1.85 stronger again (Vorrakh 4.5 since v0.157, Q-344; 4.32 in v0.154, 4.22 in v0.131, 2.28 in v0.126, was 1.9)', lv('hk-7').overrides.fortHealth === 70 && JSON.stringify(V.campaignConfig(lv('hk-8')).rounds).includes('4.5'));
+    check('v0.126 (Q-324 draft), v0.131 (Q-328): chapter 7\'s Post has 70 Health (36 in v0.126, was 30) and chapter 8\'s foes are x1.85 stronger again (Vorrakh 4.6 since v0.166, Q-349; 4.5 in v0.157, 4.32 in v0.154, 4.22 in v0.131, 2.28 in v0.126, was 1.9)', lv('hk-7').overrides.fortHealth === 70 && JSON.stringify(V.campaignConfig(lv('hk-8')).rounds).includes('4.6'));
     check('v0.126 (Q-322 1 A): the screen starts a chapter from V.chapterStart, keeps the company in the record and on resume, banks the Field at a win, marks a Sworn card in the hand, and a Versus game never carries a company', /app\.startCompany = st \? st\.company : null/.test(UI21) && /company: app\.startCompany \|\| undefined/.test(UI21) && /company: app\.startCompany \|\| null/.test(UI21) && /app\.startCompany = rec\.company \|\| null/.test(UI21) && /V\.companyOf\(app\.db, s\.players\[ME\]\)/.test(UI21) && /sworn21/.test(UI21) && /'Sworn'/.test(UI21) && /app\.startLeads = null; app\.startCompany = null;/.test(UI21));
   }
   // v0.137 (Q-333; travel and camp decisions 1 A, 2 A, 3, 4 B and 9 A): the Purse between chapters, the camps, Odile's theft, the Civilians march
@@ -2783,7 +2785,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
 }
 
 // v0.111 (Q-312 item 4 changed, Jacob Dec 11 2026, 7:24 PM Vancouver): Vorrakh the Sealed is the campaign's hardest fight, scale 1.9 (was 1.6).
-check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4.5 since v0.157 (Q-344 item 5; 4.32 in v0.154, Q-343; 4.22 in v0.131, Q-328: 2.28 times 1.85; 2.28 in v0.126, Q-324: 1.9 times 1.2; 1.9 in v0.111, was 1.6) on the Siege board', (r => !!r && r.scale === 4.5 && r.board === 'siege')(V.campaignLevel('hk-8').rounds.list.find(r => r.id === 'vorrakh')));
+check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4.6 since v0.166 (Q-349 item 12; 4.5 in v0.157, Q-344 item 5; 4.32 in v0.154, Q-343; 4.22 in v0.131, Q-328: 2.28 times 1.85; 2.28 in v0.126, Q-324: 1.9 times 1.2; 1.9 in v0.111, was 1.6) on the Siege board', (r => !!r && r.scale === 4.6 && r.board === 'siege')(V.campaignLevel('hk-8').rounds.list.find(r => r.id === 'vorrakh')));
 
 // ---------- v0.109: every Guild perk on (Jacob's plan answers 3 A and 12 A, Dec 12 2026), the Merchant Guild's Strongbox (his pick B) and black flower emblem; numbers Claude's drafts, Q-311 ----------
 {
@@ -2953,11 +2955,14 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   // The engine's tally (kept in the state, so a resumed or replayed game has it).
   const e = V.createEngine(db), seen = { earned: 0, hero: 0, maxStack: 0, interestCap: 0, low: 0 };
   let sums = true;
+  // The full Interest cap is counted on a seat that holds the Gold for it, not left to the bots (v0.166: whether a bot banks that much is its tuning).
+  const capTurns = gold => { let s = keepBoth(e.newGame({ seed: 2, leaders: ['king-dom', 'bandit-king-theratrix'] })); s.players[0].gold = gold; s = settle(readyBoth(s)); return (s.players[0].tally || {}).interestCap || 0; };
+  seen.interestCap = capTurns(200);
   for (let seed = 1; seed <= 6; seed++) { const g = V.simGame(e, V.newSimTally(), seed, ['eco', 'eco'], 30);
-    g.players.forEach(pl => { const T = pl.tally; if (T.earned > 0) seen.earned++; if (T.hero) seen.hero++; if (T.maxStack) seen.maxStack++; if (T.interestCap) seen.interestCap++; if (T.low < 100) seen.low++;
+    g.players.forEach(pl => { const T = pl.tally; if (T.earned > 0) seen.earned++; if (T.hero) seen.hero++; if (T.maxStack) seen.maxStack++; if (T.low < 100) seen.low++;
       if (pl.fort && pl.fort.hp > 0 && T.low < Math.floor(pl.fort.hp * 100 / pl.fort.max)) sums = false; }); }
-  check('v0.115: each seat keeps a tally: Gold earned, Heroes played, Stacks brought to Max Stack, turns at the full Interest cap and the lowest its Trading Post stood (bots in 6 games touch every one)',
-    Object.values(seen).every(n => n > 0) && sums && JSON.stringify(V.newTally()) === JSON.stringify({ earned: 0, hero: 0, maxStack: 0, interestCap: 0, low: 100 }), seen);
+  check('v0.115: each seat keeps a tally: Gold earned, Heroes played, Stacks brought to Max Stack, turns at the full Interest cap and the lowest its Trading Post stood (bots in 6 games touch the others; a seat holding 200 Gold counts one full cap turn and a seat holding none counts none)',
+    Object.values(seen).every(n => n > 0) && seen.interestCap === 1 && capTurns(0) === 0 && sums && JSON.stringify(V.newTally()) === JSON.stringify({ earned: 0, hero: 0, maxStack: 0, interestCap: 0, low: 100 }), seen);
   { const s = e.newGame({ seed: 5 }), pl = s.players[0], before = pl.tally.earned;
     check('v0.115: Gold earned counts every Ledger row above 0 except a sale (a sale gives back what was paid)', /if \(gold > 0 && k !== 'sell'\) tallyOf\(pl\)\.earned \+= gold;/.test(eng)
       && before === pl.ledger.filter(r => r.gold > 0 && r.k !== 'sell').reduce((n, r) => n + r.gold, 0), [before, pl.ledger]); }
@@ -3820,9 +3825,9 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
       const r = V.runBattle([[L], [{ key: 'big', atk: 10, hp: 5000, armor: 0, ward: 0, spd: 1, subtype: 'Soldier', slot: { c: 3, r: 0 } }]], { seed: 1, fightCap: 12 });
       return [(r.events.find(x => x.k === 'hit' && x.u === 'big') || {}).t, (r.events.find(x => x.k === 'hit' && x.u === L.key && x.to === 'big' && x.t === r.events.find(y => y.k === 'ability' && y.u === L.key).t) || {}).dmg]; };
     const th = [P - 1, P].map(lv => blow('prince-thibault', lv)), gs = [P - 1, P].map(lv => blow('gorblash-of-the-mountain', lv));
-    check('v0.163 (Q-347 item 13): the levels the Leader level card names do what it says: King Dom\'s Royal Aura ticks 2 s faster from auraHasteLevel and is 50% stronger from auraPowerLevel (10 Armor to 15); every Leader\'s Ability is 50% stronger from auraPowerLevel (Ground Slam 10 to 15), a timed effect lasts 50% longer (Bought Loyalty holds the enemy 0.5 s more) and a stun keeps its time',
+    check('v0.163 (Q-347 item 13): the levels the Leader level card names do what it says: King Dom\'s Royal Aura ticks 2 s faster from auraHasteLevel and is 50% stronger from auraPowerLevel (10 Armor to 15); every Leader\'s Ability is 50% stronger from auraPowerLevel (Ground Slam 15 to 23, 22.5 rounded up), a timed effect lasts 50% longer (Bought Loyalty holds the enemy 0.5 s more) and a stun keeps its time',
       H === 3 && P === 5 && aura[0].every - aura[1].every === 2 && aura[2].every === aura[1].every && aura[2].armor === 10 && aura[3].armor === 15 && pw.join() === '1,1.5'
-      && Math.abs(th[1][0] - th[0][0] - 0.5) < 1e-9 && gs[0][0] === gs[1][0] && gs[0][1] === 10 && gs[1][1] === 15,
+      && Math.abs(th[1][0] - th[0][0] - 0.5) < 1e-9 && gs[0][0] === gs[1][0] && gs[0][1] === 15 && gs[1][1] === 23,
       { aura: aura.map(a => a.armor + ' every ' + a.every), power: pw, loyalty: th, slam: gs });
   }
 }
@@ -3831,8 +3836,8 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   const a0 = round(cfgOf('hk-4'), 'assault'), a1 = round(cfgOf('hk-4', { company: 'hk-3' }), 'assault');
   check('v0.131 (Q-328 item 4), v0.137 (Q-333), v0.154 (Q-343): with a company marched in, chapter 4\'s assault is Corvin 1.05 and Silas 0.8 (0.45 and 0.55 with none on record; Corvin 0.7 and Silas 0.65 before the half take, Corvin 0.55 before the Purse)', a0.boss.atk === 0.45 && a0.foes[0].atk === 0.55 && a1.boss.atk === 1.05 && a1.boss.hp === 1.05 && a1.foes[0].card === 'silas-two-penny-graves' && a1.foes[0].hp === 0.8 && !a1.company);
   const h0 = round(cfgOf('hk-6'), 'hopeless'), h1 = round(cfgOf('hk-6', { company: 'hk-5' }), 'hopeless');
-  check('v0.131 (Q-328 item 5), v0.137 (Q-333): with a company marched in, chapter 6\'s hold-out Monsters are at 3.8 (1.7 with none on record; 2.9 before the Sellswords stayed), the survive rule kept', h0.scale === 1.7 && h1.scale === 3.8 && h1.survive && h1.survive.ally === 'aldric-the-lightsworn');
-  check('v0.131 (Q-328 items 6 to 8): chapter 7\'s camp Post 70, chapter 8\'s rounds x1.85 (Vorrakh 4.5 since v0.157; 4.32 in v0.154), the expect XP 115 and 165', V.campaignLevel('hk-7').overrides.fortHealth === 70 && round(cfgOf('hk-8'), 'vorrakh').scale === 4.5 && V.chapterStart(db, null, 'hk-7').leads[0].xp === 115 && V.chapterStart(db, null, 'hk-8').leads[0].xp === 165);
+  check('v0.131 (Q-328 item 5), v0.137 (Q-333), v0.166 (Q-349 item 14): with a company marched in, chapter 6\'s hold-out Monsters are at 3.9 (1.7 with none on record; 3.8 in v0.137, 2.9 before the Sellswords stayed), the survive rule kept', h0.scale === 1.7 && h1.scale === 3.9 && h1.survive && h1.survive.ally === 'aldric-the-lightsworn');
+  check('v0.131 (Q-328 items 6 to 8): chapter 7\'s camp Post 70, chapter 8\'s rounds x1.85 (Vorrakh 4.6 since v0.166; 4.5 in v0.157), the expect XP 115 and 165', V.campaignLevel('hk-7').overrides.fortHealth === 70 && round(cfgOf('hk-8'), 'vorrakh').scale === 4.6 && V.chapterStart(db, null, 'hk-7').leads[0].xp === 115 && V.chapterStart(db, null, 'hk-8').leads[0].xp === 165);
   check('v0.131: a won chapter\'s flags come from one place (V.chapterFlags: Debt, the carry, the toll, the marks)', V.chapterFlags({ debtTurn: 3, toll: 'fought', marks: ['left-wrenna-the-moonbow'] }, { carry: { id: 'starmetal' } }).join() === 'debt,starmetal,toll-fought,left-wrenna-the-moonbow');
   const sims = require('../tools/campaign-sims.js'), run = sims.playChain(1, { style: 'eco' });
   check('v0.131: the chained sims play hk-1 to hk-8 as one save, carrying the Leader\'s XP from chapter to chapter', run.map(r => r.id).join() === 'hk-1,hk-2,hk-3,hk-4,hk-5,hk-6,hk-7,hk-8' && run.every((r, i) => !i || r.xp0 >= run[i - 1].xp0) && run[7].lvl0 >= 8, run.map(r => r.id + ':' + r.xp0));
@@ -4093,11 +4098,11 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   const game = (cfg, s0) => V.createEngine(db, cfg).newGame({ seed: 1, leaders: [lv('hk-2').player, lv('hk-2').boss], route: 'sunscorch-trail', decks: V.levelDecks(db, lv('hk-2'), []) || undefined, company: s0.company || undefined });
   const gRest = game(cfgRest, sRest), gNone = game(cfgNone, sNone), gTrade = game(V.campaignConfig(lv('hk-2'), undefined, sTrade.flags, sTrade.purse, sTrade.road), sTrade);
   const c2 = V.campaignWon(c1, 'hk-2', [], 40, [{ id: 'sellsword', n: 4 }], { gold: 15, camp: [] }), s3 = V.chapterStart(db, V.campaignRoad(c2, 'hk-3', 'rest'), 'hk-3'), cfg3 = V.campaignConfig(lv('hk-3'), undefined, s3.flags, s3.purse, s3.road);
-  check('v0.144: Rest raises the player\'s Trading Post alone: a camp that stands from turn 1 opens at 50, the boss\'s as before; into a chapter the Caravan crosses whole (chapter 3) Rest is Caravan Health instead (v0.157, no fortHealth); Trade is 8 more Gold on turn 1 with its Ledger row',
-    cfgRest.players[0].postHealth === 50 && gRest.players[0].fort.hp === 50 && gRest.players[0].fort.max === 50 && gNone.players[0].fort.hp === 40 && (gRest.players[1].fort || {}).hp === (gNone.players[1].fort || {}).hp && !cfg3.players[0].fortHealth && !cfg3.players[0].postHealth && !cfg3.startWithPost && s3.road.caravan === cfg0.roadRestCaravan && cfg3.players[0].caravanHealth === cfg0.caravanHealth + cfg0.roadRestCaravan
+  check('v0.144: Rest raises the player\'s Trading Post alone: a camp that stands from turn 1 opens at 70 (v0.166: 60 and the 10 of a Rest), the boss\'s as before; into a chapter the Caravan crosses whole (chapter 3) Rest is Caravan Health instead (v0.157, no fortHealth); Trade is 8 more Gold on turn 1 with its Ledger row',
+    cfgRest.players[0].postHealth === 70 && gRest.players[0].fort.hp === 70 && gRest.players[0].fort.max === 70 && gNone.players[0].fort.hp === 60 && (gRest.players[1].fort || {}).hp === (gNone.players[1].fort || {}).hp && !cfg3.players[0].fortHealth && !cfg3.players[0].postHealth && !cfg3.startWithPost && s3.road.caravan === cfg0.roadRestCaravan && cfg3.players[0].caravanHealth === cfg0.caravanHealth + cfg0.roadRestCaravan
     && gTrade.players[0].gold === gNone.players[0].gold + TG && gTrade.players[0].ledger.some(l => l.label === 'Traded on the road: Salt' && l.gold === TG));
   const rec = V.gameRecord(gRest, [], { level: 'hk-2', mode: 'campaign', road: sRest.road, purse: sRest.purse });
-  check('v0.144: the record keeps the road\'s choice and the record engine starts from it; the sims take --road', rec.road && rec.road.post === 10 && /rec\.road \|\| null\)/.test(sv) && V.recordEngine(db, rec).cfg.players[0].postHealth === 50 && /--road rest\|recruit\|trade\|none\|rand/.test(sims) && /V\.campaignRoad\(camp, L\.id/.test(sims) && /cs\.purse \|\| undefined, cs\.road \|\| undefined\)/.test(sims));
+  check('v0.144: the record keeps the road\'s choice and the record engine starts from it; the sims take --road', rec.road && rec.road.post === 10 && /rec\.road \|\| null\)/.test(sv) && V.recordEngine(db, rec).cfg.players[0].postHealth === 70 && /--road rest\|recruit\|trade\|none\|rand/.test(sims) && /V\.campaignRoad\(camp, L\.id/.test(sims) && /cs\.purse \|\| undefined, cs\.road \|\| undefined\)/.test(sims));
   // the screen in node: a phone-sized window and the save after chapter 1
   const K = { V, app: { db, camp: c1, settings: {}, leaderPick: null }, art: (x, px) => `<img width="${px}" src="art/${x.id}.png">`, esc: s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), ICON: { gold: '<img class="ui16">' }, render: () => {}, sfx: () => {}, params: new URLSearchParams(''), FAST: true, calm: () => false };
   const UI = M.ui21Road(K), out0 = UI.road('human-kingdoms', 'hk-2', { w: 390, h: 844, dpr: 3 }); UI.tap(); // the first draw walks; a tap (no grace under FAST) ends the walk and opens the sheet
@@ -4493,6 +4498,55 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     /achievements: 'Achievements', skins: 'Skins' \}/.test(menus) && /coll\(\)\.skinsTab\(\)/.test(menus) && /function skinsTab\(\)/.test(collSrc) && /if \(k === 'skin'\)/.test(collSrc)
     && /\.skrow21:not\(\.got\):not\(:first-child\) \.skswatch21 \{ filter: brightness\(\.\d+\); \}/.test(css) && !/skswatch21[^}]*(saturate|grayscale)/.test(css)
     && /Unlocks the \$\{esc\(sk\.name\)\} skin/.test(collSrc) && /New Field of Play skin/.test(ui));
+}
+
+// ---------- v0.166 (Q-349): Jacob's balance list ----------
+{
+  const cfg = V.defaultConfig(), U = (key, x) => Object.assign({ key, atk: 0, hp: 1000, armor: 0, ward: 0, spd: 1, subtype: 'Soldier', fx: {} }, x);
+  // A Leader in front takes the foe's hits from 0.1 s; its Retainer shoots from behind for 7 a second.
+  const side = (ret, lead) => [U('L', Object.assign({ isLeader: true, slot: { c: 3, r: 0 } }, lead)), U('R', Object.assign({ atk: 7, range: 4, isRetainer: true, slot: { c: 3, r: 2 } }, ret))];
+  const foe = x => [U('x', Object.assign({ atk: 10, spd: 5, hp: 5000, slot: { c: 3, r: 0 } }, x))];
+  const run = (ret, o, lead, x) => V.runBattle([side(ret, lead), foe(x)], Object.assign({ seed: 1, fightCap: 20, retainerHeal: cfg.leaderRetainerHeal }, o));
+  const shares = r => r.events.filter(x => x.k === 'heal' && x.to === 'L'), sum = r => shares(r).reduce((n, x) => n + x.amt, 0), dealt = r => r.stats.find(x => x.key === 'R').dealt;
+  const on = run({ healsLeader: true }), off = run({ healsLeader: true }, { retainerHeal: 0 }), token = run({}), late = run({ healsLeader: true }, { overtime: 0.01, overtimeHeal: 0.5, overtimeDamage: 1 });
+  check('v0.166 (Q-349): a Leader heals for 10% of the damage its Retainer deals (rules leaderRetainerHeal): the shares add up and are paid in whole Health, every heal is marked share and credited to the Retainer; off, or from a unit that is not a Retainer card (a Leader\'s Token), nothing; Overtime halves it',
+    verAtLeast('0.166') && cfg.leaderRetainerHeal === 0.1 && dealt(on) >= 100 && sum(on) === Math.floor(dealt(on) * 0.1 + 1e-9) && shares(on).every(x => x.share === true && x.u === 'R' && !x.drain)
+    && shares(off).length === 0 && shares(token).length === 0 && sum(late) === Math.floor(dealt(late) * 0.05 + 1e-9) && sum(late) > 0, [dealt(on), sum(on), shares(off).length, shares(token).length, dealt(late), sum(late)]);
+  // What cuts every heal in a fight cuts the share: Foul Water and Withering Hymn halve it. Oathmark, a healer's bonus, adds nothing to it. The Leader has
+  // Health to spare here, so no share is lost to a full bar or a dead Leader.
+  const big = { hp: 3000 }, foul = run({ healsLeader: true }, { effect: 'foul-water' }, big), hymn = run({ healsLeader: true }, null, big, { fx: { witherHeal: { radius: 1, cut: 0.5 } } });
+  const oath = run({ healsLeader: true }, null, { hp: 3000, fx: { oathmark: { bonus: 5, radius: 2, races: ['Human'] } } }), tenth = (r, k) => Math.floor(dealt(r) * k + 1e-9);
+  check('v0.166 (Q-349): Foul Water and Withering Hymn halve the Leader\'s share as they halve every heal, and Oathmark adds nothing to it',
+    sum(foul) > 0 && sum(foul) === tenth(foul, 0.05) && sum(hymn) > 0 && sum(hymn) === tenth(hymn, 0.05) && sum(oath) === tenth(oath, 0.1) && shares(oath).every(x => x.amt <= 2), [dealt(foul), sum(foul), dealt(hymn), sum(hymn), dealt(oath), sum(oath)]);
+  // Nothing banks at full Health: the foe's one hit of 2 lands late, after the Retainer has dealt enough for several points. Were they banked, the
+  // Leader would be whole again on the Retainer's next hit; he gains 1 only once the hits after the wound add up to it.
+  const full = run({ healsLeader: true }, { fightCap: 13 }, null, { atk: 2, spd: 0.1 }), wound = full.events.find(x => x.k === 'hit' && x.to === 'L' && x.dmg > 0);
+  const after = full.events.filter(x => wound && x.t > wound.t && x.k === 'hit' && x.u === 'R'), healed = shares(full);
+  check('v0.166 (Q-349): nothing banks while the Leader is at full Health (no heal lands before the first wound, and none waits for it: the first point comes from the hits after it)',
+    !!wound && wound.dmg === 2 && full.events.filter(x => x.k === 'hit' && x.u === 'R' && x.t < wound.t).length >= 3 && healed.length > 0 && healed.every(x => x.t > wound.t && x.amt === 1)
+    && healed[0].t === after[1].t && sum(full) === Math.min(2, Math.floor(after.reduce((n, x) => n + x.dmg, 0) * 0.1 + 1e-9)), [wound && wound.t, healed.map(x => x.t + ':' + x.amt).join(' '), after.slice(0, 3).map(x => x.t).join()]);
+  const g = e.newGame({ seed: 5, leaders: ['priestess-kari', 'gorblash-of-the-mountain'] });
+  g.players[0].field.push({ uid: 'tp', id: 'templar', n: 3, turn: 1 });
+  const built = e.buildSide(g, 0), heals = built.filter(u => u.healsLeader).map(u => u.id).join(), templar = built.find(u => u.id === 'templar');
+  check('v0.166 (Q-349): the engine marks Retainer cards as the Leader\'s healers and never a Leader\'s Token (Kari\'s Templars still Enrage with the Retainers), and passes the share to every fight',
+    heals === 'sister-of-the-dawn' && templar && templar.isRetainer && !templar.healsLeader && e.buildSide(g, 1).filter(u => u.healsLeader).map(u => u.id).join() === 'orc-boss'
+    && /retainerHeal: cfg\.leaderRetainerHeal/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'v21', 'engine.js'), 'utf8')), [heals, templar && templar.isRetainer]);
+  const gb = db.leaders['gorblash-of-the-mountain'], far = gold => { const s = e.newGame({ seed: 5, leaders: ['merchant-king-farhollow', 'king-dom'] }); s.players[0].gold = gold; return e.buildSide(s, 0).find(u => u.isLeader); };
+  check('v0.166: Gorblash has 36 Attack and Ground Slam deals 15; Borguth\'s and the Pathfinder\'s slams are as they were', gb.attack === 36 && V.ABILITIES['gorblash-of-the-mountain'].amount === 15 && V.ABILITIES['gorblash-of-the-mountain'].stun === 1 && V.ABILITIES.borguth.amount === 8 && V.ABILITIES['dwarven-pathfinder'].amount === 6);
+  check('v0.166 (Q-349): Golden Dagger Flourish has no cap on its Gold (200 Gold: 15 + 100) and Gilded Edge keeps its own (10 more Attack); only Farhollow\'s Flourish makes its caster immune, for the time of a step as his text says, and Shield Wall names 3 allies',
+    far(200).ability.amount === 115 && far(0).ability.amount === 15 && far(200).atk === far(0).atk + 10
+    && V.ABILITIES['merchant-king-farhollow'].immune === V.NUMBERS.find(r => r[0] === 'moveTime')[1] && db.leaders['merchant-king-farhollow'].ability.includes('takes no damage for ' + V.ABILITIES['merchant-king-farhollow'].immune + ' s') && ['bandit-king-theratrix', 'wraith-knife', 'kingsblade'].every(id => V.ABILITIES[id].kind === 'ambush' && !V.ABILITIES[id].immune)
+    && V.ABILITIES['symbrollic-the-strong'].targets === 3, [far(200).ability.amount, far(200).atk, far(0).atk]);
+  const pr = id => db.cards[id].attack, sb = id => V.STACK_BONUS[id].attack;
+  check('v0.166 (Q-349): siege units deal double damage: Trebuchet 24, Ballista 18, Goblin Mortar 20, Ashfang War Wagon 40, and a full Stack\'s bonus doubles with it (12, 8, 10 more Attack); Shrapnel Shell stays 50 and 25',
+    [pr('trebuchet'), pr('ballista'), pr('goblin-mortar'), pr('ashfang-war-wagon')].join() === '24,18,20,40' && ['trebuchet', 'ballista', 'goblin-mortar'].map(sb).join() === '12,8,10' && ['trebuchet', 'ballista', 'goblin-mortar'].every(id => db.cards[id].maxStackBonus === sb(id) + ' more Attack.')
+    && V.ABILITIES['ashfang-war-wagon'].amount === 50 && V.ABILITIES['ashfang-war-wagon'].splash === 25);
+  check('v0.166 (Q-349): every Artillery card prints the range and dead zone it plays (the War Wagon\'s dead zone is 2, as the Goblin Mortar\'s)',
+    Object.values(db.cards).filter(c => c.subtype === 'Artillery' && c.status !== 'Retired').every(c => { const r = V.RANGE[c.id] || V.SUBTYPES.Artillery.range, dz = V.UNIT_FX[c.id].minRange - 1;
+      return c.effects.Passive.includes('range ' + r + ',') && c.effects.Passive.includes('within ' + dz + ' hex' + (dz > 1 ? 'es' : '') + ','); }));
+  const TU = V.BOT_TUNE;
+  check('v0.166: the bots\' Interest tiers stop at the cap the rules give (no fixed 3), so a higher cap is a tier they can hold', (() => { const eng = V.createEngine(db, Object.assign(V.defaultConfig(), { interestMax: 9 })); let s = eng.newGame({ seed: 3, leaders: ['king-dom', 'bandit-king-theratrix'] });
+    s.turn = 5; s.players[0].gold = 200; const old = TU.tiers.eco; TU.tiers.eco = 9; const r = V.botReserve(eng, s, 0, 'eco', { upkeep: 0 }, null); TU.tiers.eco = old; return r.tier === 90; })());
 }
 
 // ---------- the Stack count on a Field of Play card and the Leader level on a board Chip (screen only, no rules change) ----------

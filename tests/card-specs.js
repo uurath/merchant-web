@@ -220,11 +220,11 @@ module.exports = function (T) {
     const start = (db.leaders['gorblash-of-the-mountain'].startingCards || []).map(r => r.id);
     return all(is(o['Warband Blacksmith'], 2), is(o['Gold Mine'], 2), is(ledger(s, 0, /^Warband Blacksmith$/)[0].gold, 2), is(start.includes('warband-blacksmith') && !start.includes('gold-mine'), true, start), is(db.cards['gold-mine'].races[0], 'Neutral'), ign());
   }, { also: [['gold-mine', 'Start of Turn'], ['warband-blacksmith', 'Start of Turn']] });
-  spec('gorblash-of-the-mountain', 'Ability', 'Ground Slam: 10 to every adjacent enemy and they are stunned for 1 s (no attacks)', () => {
+  spec('gorblash-of-the-mountain', 'Ability', 'Ground Slam: 15 to every adjacent enemy and they are stunned for 1 s (no attacks); v0.166 (Q-349): his printed Attack is 36', () => {
     const [k] = leaderSide('gorblash-of-the-mountain', front), r = fight([k], [D('n', Object.assign({ atk: 1 }, front)), D('m', Object.assign({ atk: 1 }, front2))], QUICK), tc = cast(r, k.key)[0].t;
-    const hit = ev(r, 'hit', x => x.u === k.key && x.t === tc && x.dmg === 10).map(x => x.to).sort().join();
+    const hit = ev(r, 'hit', x => x.u === k.key && x.t === tc && x.dmg === 15).map(x => x.to).sort().join();
     const swings = hitsBy(r, 'n').concat(hitsBy(r, 'm')).filter(h => h.t > tc && h.t <= tc + 1);
-    return all(is(hit, 'm,n'), is(swings.length, 0), is(hitsBy(r, 'n').some(h => h.t > tc + 1), true));
+    return all(is(hit, 'm,n'), is(db.leaders['gorblash-of-the-mountain'].attack, 36), is(swings.length, 0), is(hitsBy(r, 'n').some(h => h.t > tc + 1), true));
   });
   // v0.104 campaign framework: Borguth, the prologue's boss-only Ogre Leader (Q-306), his Retainer Snik the Lookout and the Sellsword.
   spec('borguth', 'Passive', 'Club Sweep is his boss twist: with it every melee hit he lands also hits each other enemy next to him for the same damage; without it (no twist) only his target', () => {
@@ -274,11 +274,21 @@ module.exports = function (T) {
       return is(got, Math.min(2, Math.floor(pl(s, 0).held0 / 10)), pl(s, 0).held0); }; // held0: the Gold held at the Start of Turn, before income (fight rewards land before it)
     return all(is(at(0), 19), is(at(14), 21), is(at(80), 29), is(ar(25) - ar(0), 2), sr(0), sr(9), sr(60)); // v0.92 (from Jacob, Dec 7 2026, Q-288): base Attack 19, was 22
   }, { also: [['gilded-strongroom', 'Start of Turn']] });
-  spec('merchant-king-farhollow', 'Ability', 'Golden Dagger Flourish: leaps to the lowest-Health enemy for 15, plus 1 per 2 Gold held (max 15 more): 15 at 0 Gold, 25 at 20, 30 at 60', () => {
+  spec('merchant-king-farhollow', 'Ability', 'Golden Dagger Flourish: leaps to the lowest-Health enemy for 15, plus 1 per 2 Gold held with no cap (v0.166, Q-349): 15 at 0 Gold, 25 at 20, 45 at 60, 65 at 100', () => {
     const dmg = g => { const k = e.buildSide(game({ leaders: ['merchant-king-farhollow', 'king-dom'], gold: g }), 0)[0]; Object.assign(k, front);
       const r = fight([k], [D('big', Object.assign({ hp: 500 }, front)), D('weak', { hp: 100, slot: { c: 0, r: 2 } })], QUICK), tc = cast(r, k.key)[0].t;
       const h = ev(r, 'hit', x => x.u === k.key && x.t === tc)[0]; return h && h.to === 'weak' ? h.dmg : ['to', h && h.to]; };
-    return all(is(dmg(0), 15), is(dmg(20), 25), is(dmg(60), 30));
+    return all(is(dmg(0), 15), is(dmg(20), 25), is(dmg(60), 45), is(dmg(100), 65));
+  });
+  spec('merchant-king-farhollow', 'Ability', 'v0.166 (Q-349): no damage lands on him for 0.8 s from every Flourish, leap or not (an archer\'s shots read 0, marked immune; then they hurt again): on a leap to a far mark, on a mark beside him and in Thick Fog, where he does not leap; Theratrix\'s Ambush gives her none', () => {
+    // The mark is the lowest Health: the far archer (a real leap) or, with near set, the dummy in front of him.
+    const CT = 0.8, run = (id, o, near) => { const [k] = leaderSide(id, front), r = fight([k], [D('arch', { atk: 3, spd: 5, range: 12, hp: near ? 5000 : 600, slot: { c: 3, r: 3 } }), D('wall', Object.assign({ hp: near ? 600 : 5000 }, front))], Object.assign({ moveTime: CT, focusPerAttack: 30 }, o));
+      const tc = cast(r, k.key)[0].t, on = hitsOn(r, k.key), tn = (cast(r, k.key)[1] || { t: 99 }).t, mark = ev(r, 'hit', x => x.u === k.key && x.t === tc)[0].to;
+      return { mark, leapt: ev(r, 'move', x => x.u === k.key && x.t === tc).length, air: on.filter(h => h.t > tc + 1e-6 && h.t < tc + CT - 1e-6), after: on.filter(h => h.t > tc + CT + 1e-6 && h.t < tn - 1e-6) }; };
+    const F = run('merchant-king-farhollow'), N = run('merchant-king-farhollow', {}, true), T = run('bandit-king-theratrix'), fog = run('merchant-king-farhollow', { effect: 'thick-fog' });
+    const hurt = a => a.length > 0 && a.every(h => h.dmg > 0 && !h.im), safe = a => a.length > 0 && a.every(h => h.dmg === 0 && h.im === 1), say = a => a.map(h => h.dmg).join();
+    return all(is(F.mark, 'arch'), is(F.leapt, 1), is(safe(F.air), true, say(F.air)), is(hurt(F.after), true, say(F.after)), is(N.mark, 'wall'), is(safe(N.air), true, say(N.air)), is(hurt(N.after), true, say(N.after)),
+      is(fog.leapt, 0), is(safe(fog.air), true, say(fog.air)), is(hurt(fog.after), true, say(fog.after)), is(hurt(T.air), true, say(T.air)));
   });
   spec('gilded-coinguard', 'Ability', 'Bought Shield: its target must attack it for 2.5 s, then goes back to the bait', () => {
     const u = e.buildSide(game({ leaders: ['merchant-king-farhollow', 'king-dom'], gold: 0 }), 0).find(x => x.id === 'gilded-coinguard'); Object.assign(u, { slot: { c: 4, r: 0 } });
@@ -313,10 +323,20 @@ module.exports = function (T) {
     const o = x => Object.fromEntries(e.economyOf(x, 0).other)['Dwarven Mountain Vault'];
     return all(is(o(s), 1), is(o(a), 2), is(o(b), 2), is(db.cards['dwarven-mountain-vault'].cost, 0));
   }, { also: [['dwarven-mountain-vault', 'Passive']] });
-  spec('symbrollic-the-strong', 'Ability', 'Shield Wall: allies take half damage for 3 s (a 10 hit lands for 5)', () => {
+  spec('symbrollic-the-strong', 'Ability', 'Shield Wall: an ally the wall covers takes half damage for 3 s (a 10 hit lands for 5)', () => {
     const [k] = leaderSide('symbrollic-the-strong', back), r = fight([k, D('a', front)], [D('x', Object.assign({ atk: 10 }, front))], Object.assign({ fightCap: 8 }, QUICK)), tc = cast(r, k.key)[0].t;
     const h = hitsOn(r, 'a'), c = fight([Object.assign({}, k, { ability: undefined }), D('a', front)], [D('x', Object.assign({ atk: 10 }, front))], { fightCap: 8 }); // control: no wall
     return all(is(h.filter(x => x.t > tc && x.t <= tc + 3).every(x => x.dmg === 5), true), is(h.some(x => x.t > tc && x.t <= tc + 3), true), is(hitsOn(c, 'a').every(x => x.dmg === 10), true));
+  });
+  spec('symbrollic-the-strong', 'Ability', 'v0.166 (Q-349): the wall covers Symbrollic and 3 allies, melee before ranged and the closest first: with four melee allies the three closest are covered, not the farthest and not the three archers standing closer; with one melee ally the two closest archers fill in, and the far archer left out takes the full 10 while Symbrollic, covered, takes half of what the same enemy dealt him before the wall', () => {
+    // Every ally is pinned (immobile), so the hexes at the cast are the ones set here; the archers are listed first, so list order cannot pick the melee.
+    const lead = c => leaderSide('symbrollic-the-strong', { slot: { c, r: 0 } })[0], pin = (key, c, r, x) => D(key, Object.assign({ slot: { c, r }, fx: { immobile: true } }, x)), a = (key, c, r) => pin(key, c, r, { range: 4 });
+    const on = (r, k) => (cast(r, k.key)[0].on || []).slice().sort().join(), keys = (k, ...ks) => [k.key].concat(ks).sort().join(), O = Object.assign({ fightCap: 8 }, QUICK);
+    const k1 = lead(3), r1 = fight([k1, a('a1', 2, 0), a('a2', 4, 0), a('a3', 3, 1), pin('mFar', 0, 3), pin('mMid', 5, 1), pin('mNear', 2, 1), pin('mNext', 4, 1)], [D('x', Object.assign({ hp: 5000 }, front))], O);
+    const k2 = lead(0), r2 = fight([k2, a('a3', 6, 0), a('a1', 0, 1), a('a2', 1, 1), pin('m1', 1, 0)],
+      [D('x', { atk: 10, hp: 5000, slot: { c: 0, r: 0 } }), D('sh', { atk: 10, spd: 5, range: 12, hp: 5000, slot: { c: 6, r: 0 }, fx: { immobile: true } })], O);
+    const tc = cast(r2, k2.key)[0].t, late = key => hitsOn(r2, key).filter(h => h.t > tc && h.t <= tc + 3).map(h => h.dmg), cov = late(k2.key), bare = (hitsOn(r2, k2.key).find(h => h.t < tc) || {}).dmg;
+    return all(is(on(r1, k1), keys(k1, 'mMid', 'mNear', 'mNext')), is(on(r2, k2), keys(k2, 'a1', 'a2', 'm1')), is(late('a3').length > 0 && late('a3').every(d => d === 10), true, late('a3').join()), is(bare > 1 && cov.length > 0 && cov.every(d => d === Math.round(bare / 2)), true, [bare, cov.join()]));
   });
   spec('blackpurse-knife', 'Passive', 'v0.77 (doc 5c Q-254 A, Q-255 A): Corvin is a fixed Human, so he and his Knife are Human; a race pick is ignored and the seed rolls none', () => {
     const s = e.newGame({ seed: 7, leaders: ['corvin-blackpurse', 'king-dom'], races: ['Dwarf'] }); const side = e.buildSide(s, 0), k = side.find(u => u.id === 'blackpurse-knife');
@@ -443,7 +463,7 @@ module.exports = function (T) {
     return all(is(full[stat], base * MAX(id) + amt), is(short[stat], base * (MAX(id) - 1)));
   }, { keywords: ['Max Stack'] });
   [['town-militia', 10], ['orc-warrior', 10], ['templar', 5], ['mercenary-knight', 5], ['free-company-pikeman', 5], ['pavise-guard', 5], ['sellsword', 5] /* v0.104 (Q-306) */, ['harrow-knight', 5] /* v0.152 (Q-341) */].forEach(([id, n]) => flatBonus(id, 'armor', n, 'Armor'));
-  [['man-at-arms', 5], ['goblin-rabble', 5], ['orc-brawler', 5], ['ogre-bruiser', 5], ['trebuchet', 6], ['ballista', 4], ['goblin-mortar', 5], ['harrow-blight', 5] /* v0.152 (Q-341) */].forEach(([id, n]) => flatBonus(id, 'atk', n, 'Attack'));
+  [['man-at-arms', 5], ['goblin-rabble', 5], ['orc-brawler', 5], ['ogre-bruiser', 5], ['trebuchet', 12], ['ballista', 8], ['goblin-mortar', 10] /* v0.166 (Q-349): doubled with the printed Attack */, ['harrow-blight', 5] /* v0.152 (Q-341) */].forEach(([id, n]) => flatBonus(id, 'atk', n, 'Attack'));
   ['royal-scout', 'elven-bladedancer', 'goblin-sneak', 'ghoul-stalker', 'blight-spectre' /* v0.152 (Q-341) */].forEach(id => spec(id, 'Max Stack', 'a full Stack attacks 20% faster (0.75 s becomes 0.63 s)', () => {
     const full = real(id, 5), one = real(id, 1); return all(is(Math.round(full.spd * 100), Math.round(one.spd * 1.2 * 100)), is(Math.round(1 / full.spd * 100) / 100, 0.63));
   }, { keywords: ['Max Stack'] }));
@@ -694,16 +714,21 @@ module.exports = function (T) {
   });
   reachSpec('free-company-pikeman', 2, 0); reachSpec('sellsword-crossbowman', 4, 2); reachSpec('camp-surgeon', 3, 2); reachSpec('dorran-halfpenny', 4, 2);
   // Artillery: never moves, a dead zone, splash or a line.
-  const artillery = (id, range, minRange, kind) => spec(id, 'Passive', 'Artillery: range ' + range + ', holds fire inside ' + minRange + ' hexes, never moves, ' + (kind === 'splash' ? 'half damage to enemies next to its target' : 'the bolt hits every enemy on a line of 4'), () => {
-    const u = real(id, 1), slot = V.defaultSlot(u.subtype, new Set(), id);
+  // v0.166 (Q-349): the range is proved on pinned dummies in the piece's own column (an enemy on slot row r stands 4 + r hexes up it): one at the
+  // range is hit, one a hex further never is. The splash and the line are proved as one shot: two hits at the same instant.
+  const artillery = (id, range, minRange, kind) => spec(id, 'Passive', 'Artillery: range ' + range + ' (hits an enemy ' + range + ' hexes away, never one ' + (range + 1) + ' away), holds fire inside ' + minRange + ' hexes, never moves, ' + (kind === 'splash' ? 'half damage to enemies next to its target' : 'the bolt hits every enemy on a line of 4, past its range') + ' in the same shot', () => {
+    const u = real(id, 1), slot = V.defaultSlot(u.subtype, new Set(), id), still = (key, c, r) => D(key, { hp: 5000, slot: { c, r }, fx: { immobile: true } }), at = range - 4;
     const far = { slot: { c: slot.c, r: 3 } }, nb = { slot: { c: slot.c === 0 ? 1 : 5, r: 3 } }, lineHex = { slot: { c: slot.c, r: 2 } };
     const r = fight([u], [D('tg', Object.assign({ hp: 5000 }, far)), D(kind === 'splash' ? 'nb' : 'ln', Object.assign({ hp: 5000 }, kind === 'splash' ? nb : lineHex))], { fightCap: 8 });
     const mine = hitsBy(r, u.key), onTg = mine.filter(h => h.to === 'tg'), other = mine.filter(h => h.to !== 'tg');
     const close = fight([Object.assign({}, u, { slot: { c: slot.c, r: 0 } })], [D('near', { slot: { c: slot.c, r: 0 } })], { fightCap: 4 }); // 1 hex apart: inside the dead zone
+    const shot = hitsBy(fight([u], kind === 'splash' ? [still('tg', slot.c, at), still('nb', slot.c === 0 ? 1 : 5, at)] : [still('tg', slot.c, 0), still('ln', slot.c, 2)], { fightCap: 8 }), u.key);
+    const first = shot.filter(h => h.t === shot[0].t).map(h => h.dmg).sort((x, y) => x - y).join(), edge = fight([u], [still('edge', slot.c, at)], { fightCap: 8 }), past = fight([u], [still('past', slot.c, at + 1)], { fightCap: 8 });
     return all(is(reachOf(u), range), is(u.fx.minRange, minRange), is(u.fx.immobile, true), is(slot.r, 3), is(ev(r, 'move', x => x.u === u.key).length, 0), is(onTg.length > 0, true),
-      is(other.length > 0 && other.every(h => h.dmg === (kind === 'splash' ? Math.round(onTg[0].dmg * 0.5) : onTg[0].dmg)), true, other.map(h => h.dmg)), is(hitsBy(close, u.key).length, 0));
+      is(other.length > 0 && other.every(h => h.dmg === (kind === 'splash' ? Math.round(onTg[0].dmg * 0.5) : onTg[0].dmg)), true, other.map(h => h.dmg)), is(hitsBy(close, u.key).length, 0),
+      is(first, kind === 'splash' ? Math.round(u.atk * 0.5) + ',' + u.atk : u.atk + ',' + u.atk), is(hitsBy(edge, u.key).length > 0, true), is(hitsBy(past, u.key).length, 0));
   }, { keywords: ['Artillery'] });
-  artillery('trebuchet', 5, 4, 'splash'); artillery('goblin-mortar', 5, 3, 'splash'); artillery('ballista', 4, 2, 'line');
+  artillery('trebuchet', 6, 4, 'splash'); artillery('goblin-mortar', 6, 3, 'splash'); artillery('ballista', 5, 2, 'line'); // v0.166 (Q-349): ranges 6, 6 and 5
   // Heroes
   const heroReal = id => real(id, 1);
   spec('aldric-the-lightsworn', 'Passive', 'Seal of Wrath (v0.70, 25%, Q-229): some melee hits strike again for their Attack as Light damage; spell damage on him heals him 5, at most once every 0.5 s (Q-234)', () => {
@@ -893,10 +918,10 @@ module.exports = function (T) {
     const s = field(game(), 0, [['grand-harbor', 1], ['wall', 2], ['market', 1]]), L = e.upkeepLines(s, 0);
     return all(is(L.lines.find(l => /Grand Harbor saves/.test(l[0]))[1], -3), is(L.total, 1));
   });
-  spec('counting-house', 'Passive', 'max Interest 1 higher per Counting House (3 becomes 4 at 40 Gold); only one Stack', () => {
-    const s = field(game({ gold: 40 }), 0, [['counting-house', 1]]), t = field(game({ gold: 40 }), 0, []);
+  spec('counting-house', 'Passive', 'max Interest 1 higher per Counting House (5 becomes 6 at 60 Gold); only one Stack', () => {
+    const s = field(game({ gold: 60 }), 0, [['counting-house', 1]]), t = field(game({ gold: 60 }), 0, []);
     let u = hand(field(game(), 0, [['counting-house', 3]]), 0, ['counting-house']);
-    return all(is(e.incomeOf(s, 0).interest, 4), is(e.incomeOf(t, 0).interest, 3), is(canPlay(u, 0), false), is(e.legalActions(hand(field(game(), 0, [['counting-house', 1]]), 0, ['counting-house']), 0).filter(a => a.type === 'play').map(a => a.into).join(), 'f00'));
+    return all(is(e.incomeOf(s, 0).interest, 6), is(e.incomeOf(t, 0).interest, 5), is(canPlay(u, 0), false), is(e.legalActions(hand(field(game(), 0, [['counting-house', 1]]), 0, ['counting-house']), 0).filter(a => a.type === 'play').map(a => a.into).join(), 'f00'));
   });
   spec('counting-house', 'Max Stack', 'a full Stack of 3 saves 1 Upkeep', () => { const s = field(game(), 0, [['counting-house', 3], ['man-at-arms', 1]]); return all(is(e.upkeepOf(s, 0), 0), is(e.upkeepOf(field(game(), 0, [['counting-house', 2], ['man-at-arms', 1]]), 0), 1)); }, { keywords: ['Max Stack'] });
   spec('battering-ram', 'Passive', 'a won player fight hurts the rival\'s Trading Post 1 more per Ram', () => {
@@ -1150,9 +1175,9 @@ module.exports = function (T) {
     return all(is(run(3), 3), is(run(7), 5), is(run(7, 4), 9));
   });
   // The two new Legendary Structures (one Stack each).
-  spec('royal-mint', 'Passive', 'max Interest 2 higher (3 becomes 5 at 60 Gold); only one Mint', () => {
-    const s = field(game({ gold: 60 }), 0, [['royal-mint', 1]]), t = field(game({ gold: 60 }), 0, []);
-    return all(is(e.incomeOf(s, 0).interest, 5), is(e.incomeOf(t, 0).interest, 3), is(canPlay(hand(field(game(), 0, [['royal-mint', 1]]), 0, ['royal-mint']), 0), false));
+  spec('royal-mint', 'Passive', 'max Interest 2 higher (5 becomes 7 at 70 Gold); only one Mint', () => {
+    const s = field(game({ gold: 70 }), 0, [['royal-mint', 1]]), t = field(game({ gold: 70 }), 0, []);
+    return all(is(e.incomeOf(s, 0).interest, 7), is(e.incomeOf(t, 0).interest, 5), is(canPlay(hand(field(game(), 0, [['royal-mint', 1]]), 0, ['royal-mint']), 0), false));
   }, { keywords: ['One per deck'] });
   spec('royal-mint', 'Start of Turn', '1 Gold at Start of Turn', () => { let s = field(game(), 0, [['royal-mint', 1]]); s = endTurn(s); return is(ledger(s, 0, /^Royal Mint$/)[0].gold, 1); });
   spec('hall-of-champions', 'Passive', 'one more Hero slot from the turn it is built (v0.95, doc question 6 A): a second Hero is legal on turn 5 with the Hall, not without; 4 slots on turn 30 (a deck holds 2 Heroes, so that never binds); Field limit 1', () => {
@@ -1215,7 +1240,7 @@ module.exports = function (T) {
     return all(is(v.fires > 30, true, v), is(v.vol > 0 && v.allyHits > 0, true, v), is(v.allyHits <= v.vol, true, v), is(v.wrong, 0, v), is(v.vol / v.fires > 0.06 && v.vol / v.fires < 0.32, true, v), is(t.vol + t.allyHits, 0, t));
   }, { keywords: ['Volatile'] });
   volatileSpec('goblin-mortar', 'Passive', 'a shell\'s splash'); volatileSpec('goblin-pyromancer', 'Ability', 'a Firebomb\'s splash');
-  artillery('ashfang-war-wagon', 5, 3, 'splash'); volatileSpec('ashfang-war-wagon', 'Passive', 'a shell\'s splash');
+  artillery('ashfang-war-wagon', 6, 3, 'splash'); volatileSpec('ashfang-war-wagon', 'Passive', 'a shell\'s splash');
   spec('ashfang-war-wagon', 'Ability', 'Shrapnel Shell: 50 Physical damage to its target and 25 to every enemy next to it', () => {
     const u = real('ashfang-war-wagon', 1, { atk: 1 }), slot = V.defaultSlot(u.subtype, new Set(), u.id);
     const r = fight([u], [D('tg', { hp: 5000, slot: { c: slot.c, r: 3 } }), D('nb', { hp: 5000, slot: { c: slot.c === 0 ? 1 : 5, r: 3 } })], Object.assign({ fightCap: 8 }, QUICK)), tc = cast(r, u.key)[0].t;
@@ -1464,7 +1489,7 @@ module.exports = function (T) {
   spec('battle-hymn', 'Effect', 'your units attack 10% faster', () => { const s = field(withBoon('battle-hymn'), 0, [['man-at-arms', 1]]); return is(Math.round(unit(s, 0, 'man-at-arms').spd * 1000), Math.round(1 / 0.95 * 1.1 * 1000)); });
   spec('trade-charter', 'Effect', 'Base Income is 1 higher', () => is(e.incomeOf(withBoon('trade-charter'), 0).base, 4));
   spec('hidden-cache', 'Effect', 'taking it pays 10 Gold at once', () => { let s = game({ turn: 6 }); s.phase = 'boon'; pl(s, 0).boonOffer = ['hidden-cache']; pl(s, 1).boonOffer = ['war-banner']; const g = pl(s, 0).gold; s = e.apply(s, { type: 'boon', p: 0, id: 'hidden-cache' }); return all(is(pl(s, 0).gold, g + 10), is(ledger(s, 0, /Hidden Cache/)[0].gold, 10), /* the rival's offer keeps the End Phase open, so no Start of Turn income lands */ is(pl(s, 0).boons.includes('hidden-cache'), true)); });
-  spec('treasury-seal', 'Effect', 'max Interest is 1 higher (4 at 40 Gold)', () => is(e.incomeOf(withBoon('treasury-seal', { gold: 40 }), 0).interest, 4));
+  spec('treasury-seal', 'Effect', 'max Interest is 1 higher (v0.166: 6 at 60 Gold, 5 without it)', () => all(is(e.incomeOf(withBoon('treasury-seal', { gold: 60 }), 0).interest, 6), is(e.incomeOf(game({ gold: 60 }), 0).interest, 5)));
   spec('bulk-buyer', 'Effect', 'the first bought draw each turn costs 1 less', () => is(e.drawPrice(withBoon('bulk-buyer'), 0), 1));
   spec('veterans-path', 'Effect', 'taking it gives the Leader 10 XP (level 1 to 2)', () => { let s = game({ turn: 6 }); s.phase = 'boon'; pl(s, 0).boonOffer = ['veterans-path']; pl(s, 1).boonOffer = ['war-banner']; s = e.apply(s, { type: 'boon', p: 0, id: 'veterans-path' }); return all(is(pl(s, 0).lead.xp, 10), is(pl(s, 0).lead.level, 2)); });
   spec('traveling-masons', 'Effect', 'taking it heals the Trading Post 8, never above its max', () => { let s = game({ turn: 6 }); s.phase = 'boon'; pl(s, 0).boonOffer = ['traveling-masons']; pl(s, 1).boonOffer = null; pl(s, 0).fort.hp = 35; s = e.apply(s, { type: 'boon', p: 0, id: 'traveling-masons' }); return is(pl(s, 0).fort.hp, 40); });
@@ -1582,9 +1607,9 @@ module.exports = function (T) {
     return all(is(S, 4.62), is(alone.length > 0 && alone.every(h => h === base), true, alone), is(sealed.length > 0 && sealed.every(h => h === base + more), true, sealed), is(base, 116), is(more, 23));
   });
   // v0.68 Merchants (Q-223, approved by Jacob Dec 5 2026 on the Peasant frame): a Civilian Merchant per race, Max Stack 5, every Stack pays on its own.
-  spec('crown-factor', 'Passive', 'whenever you earn Interest, 1 more per 2 Factors in the Stack (12 Gold, a Stack of 4 and one of 1: 3; 70 Gold: 5; 5 Gold: nothing)', () => {
+  spec('crown-factor', 'Passive', 'whenever you earn Interest, 1 more per 2 Factors in the Stack (12 Gold, a Stack of 4 and one of 1: 3; 70 Gold: 7; 5 Gold: nothing)', () => {
     const run = (gold, list) => e.incomeOf(field(game({ gold }), 0, list), 0).interest;
-    return all(is(run(12, [['crown-factor', 4], ['crown-factor', 1]]), 3), is(run(70, [['crown-factor', 4], ['crown-factor', 1]]), 5), is(run(70, []), 3), is(run(12, []), 1), is(run(5, [['crown-factor', 2]]), 0));
+    return all(is(run(12, [['crown-factor', 4], ['crown-factor', 1]]), 3), is(run(70, [['crown-factor', 4], ['crown-factor', 1]]), 7), is(run(70, []), 5), is(run(12, []), 1), is(run(5, [['crown-factor', 2]]), 0));
   });
   spec('crown-factor', 'Max Stack', 'a full Stack of 5 pays 1 Gold at the Start of Turn (4: nothing)', () => {
     let s = field(game(), 0, [['crown-factor', 5]]); s = endTurn(s);
@@ -1775,10 +1800,10 @@ module.exports = function (T) {
     const took = (lead, foe) => (ev(fight([D('a', Object.assign({ armor: 100 }, front)), lead], [Object.assign({}, foe)], QUICK), 'hit', x => x.to === 'a')[0] || {}).dmg;
     return all(is(took(g, W), 18), is(took(k, W), 20), is(took(g, P), took(k, P)));
   });
-  spec('Deep Vault', 'Keyword', 'Dwarven Mountain Guilds: Interest cap 4 (60 Gold pays 4, King Dom 3); Shakedown can\'t take Goldraham\'s first 10 Gold', () => {
+  spec('Deep Vault', 'Keyword', 'Dwarven Mountain Guilds: Interest cap 6 (60 Gold pays 6, King Dom 5); Shakedown can\'t take Goldraham\'s first 10 Gold', () => {
     const g = game({ leaders: ['goldraham', 'king-dom'], gold: 60 });
     let s = field(game({ leaders: ['corvin-blackpurse', 'goldraham'], gold: 0 }), 0, [['man-at-arms', 5]]); field(s, 1, [['town-militia', 1]]); s = endTurn(s);
-    return all(is(e.incomeOf(g, 0).interest, 4), is(e.incomeOf(g, 1).interest, 3), is(s.battles[0].result.winner, 0), is(ledger(s, 0, /^Shakedown$/).length, 0));
+    return all(is(e.incomeOf(g, 0).interest, 6), is(e.incomeOf(g, 1).interest, 5), is(s.battles[0].result.winner, 0), is(ledger(s, 0, /^Shakedown$/).length, 0));
   });
   spec('Canopy Volley', 'Keyword', 'Elven Forest Kingdoms: when a player fight starts each ranged unit makes one free attack (a 7 Attack archer hits at 0 s); off, no hit at 0 s; Eldewyhen\'s fights fire it', () => {
     const arch = D('a', Object.assign({ atk: 7, range: 4 }, back)), tgt = () => D('x', front);
