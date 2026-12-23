@@ -82,7 +82,8 @@
     upkeep: ic('upkeep', 'Upkeep'), focus: ic('focus', 'Focus'), pop: ic('pop', 'Population'), tcs: ic('tcs', 'TCS'), deck: ic('deck', 'Deck'), crown: ic('crown', 'Leader'),
     star: ic('star', 'Hero'), ret: ic('retainer', 'Retainer'), income: ic('income', 'Income'), stacks: ic('stacks', 'Army Stacks'), boons: ic('boons', 'Boons'),
     effect: ic('effect', 'Roguelike effect'), timer: ic('timer', 'Timer'), chart: ic('chart', 'Highlights'), caravan: ic('caravan', 'Caravan round'),
-    map: ic('map', 'Excursion'), fight: ic('fight', 'Battle'), scry: ic('scry', 'Scry'), fort: ic('fort', 'Trading Post'), skull: ic('skull', 'Death'), res: ic('stacks', 'Resources'), range: ic('range', 'Range'), ops: ic('upkeep', 'Operations') };
+    map: ic('map', 'Excursion'), fight: ic('fight', 'Battle'), scry: ic('scry', 'Scry'), fort: ic('fort', 'Trading Post'), skull: ic('skull', 'Death'), res: ic('stacks', 'Resources'), range: ic('range', 'Range'), ops: ic('upkeep', 'Operations'),
+    'chapter-won': ic('chapter-won'), 'chapter-next': ic('chapter-next'), 'chapter-ahead': ic('chapter-ahead') }; // the Play screen's chapter marks
   try { Object.assign(app.settings, JSON.parse(localStorage.getItem('merchant-settings') || '{}')); } catch (e) { /* private mode */ }
   // v0.69: the Plays & Dice pane is open by default on desktop, one tap away on phones (a new setting key, so an old closed pane opens once).
   if (app.settings.log === undefined) app.settings.log = typeof matchMedia === 'function' && matchMedia('(min-width: 900px)').matches;
@@ -185,7 +186,7 @@
   }
 
   // Menu screens live in src/v21/ui-menus.js; filled in just before startUI21 below.
-  let vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar, chapterPlay;
+  let vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, modes, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar, chapterPlay;
   let coll = null; // v0.101: the Collection's deck screens (src/v21/ui-collection.js), filled in with the menus below
   let trail = null; // v0.104: the scripted trail chapters' scene player (src/v21/ui-trail.js), built with them
   let guide = null; // v0.139: How Versus works (src/v21/ui-guide.js), built with them
@@ -762,7 +763,7 @@
   }, 250);
   // The parts are built after the menus and the other screens ui21.js builds, so those reach the parts' functions through
   // wrappers, (...a) => fn(...a), which look the function up when it is called; a part built before another reaches it the same way.
-  ({ vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar, chapterPlay } = M.ui21Menus({ $, FOE, ICON, ME, V, app, art, cardHTML: (...a) => cardHTML(...a), cfgNow: (...a) => cfgNow(...a), esc, game: (...a) => game(...a), isFFA, leaderName, newGame, render: (...a) => render(...a), resEntry: (...a) => resEntry(...a), settingsHTML: (...a) => settingsHTML(...a), savedGame, get coll() { return coll; } })); // the getter: coll is built on the next line
+  ({ vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, modes, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar, chapterPlay } = M.ui21Menus({ $, FOE, ICON, ME, V, app, art, cardHTML: (...a) => cardHTML(...a), cfgNow: (...a) => cfgNow(...a), esc, game: (...a) => game(...a), isFFA, leaderName, newGame, render: (...a) => render(...a), resEntry: (...a) => resEntry(...a), settingsHTML: (...a) => settingsHTML(...a), savedGame, get coll() { return coll; } })); // the getter: coll is built on the next line
   coll = M.ui21Collection({ $, V, app, art, esc, render: (...a) => render(...a), zoom: (...a) => zoom(...a), closeZoom: (...a) => closeZoom(...a), popup: (...a) => popup(...a), toast, sfx, screenTop, backBar, ffaLeaders, raceBg }); // v0.101
   trail = M.ui21Trail({ $, V, app, esc, act, render: (...a) => render(...a), renderBoardOnly: (...a) => renderBoardOnly(...a), entry, pos: (...a) => pos(...a), previewUnits: (...a) => previewUnits(...a), FAST, params, ICON, saveCoach: (...a) => saveCoach(...a), goldOut: (...a) => goldOut(...a), tileRect: (...a) => tileRect(...a), redeal: (...a) => redeal(...a), bankFlags: (...a) => bankFlags(...a), sfx }); // goldOut: the purse count; tileRect: the tile maps // v0.104 scripted trail chapters
   guide = M.ui21Guide({ V, app, esc, ICON, art, render: (...a) => render(...a) }); // v0.139
@@ -793,7 +794,7 @@
   // clicks, hovers and render (src/v21/ui-wiring.js)
   ({ devContext, onClick, goBack, onHover, fitNames, render } = M.ui21Wiring({ V, app, $, esc, ME, FOE, isFFA, params, FAST, ICON, saveSettings,
     calmNow, SND, sfx, vol, applySound, entry, art, uniq, leaderName, shortName, recordWords, secs, zoom, closeZoom, leaderLevelRows, popup, toast,
-    vsAct, campaigns, menu, versus, startFFA, gallery, rules, lab, runSims, resName, ffaLeaders, screenTop, backBar, coll, trail, guide, roadUI,
+    vsAct, campaigns, menu, modes, versus, startFFA, gallery, rules, lab, runSims, resName, ffaLeaders, screenTop, backBar, coll, trail, guide, roadUI,
     newGame, savedGame, resumeSaved, dropSaved, versusLive, askLeave, leaveVersus, playerHeld, autosave, saveCamp, flushAchievements, copyPlaytest, copyGame, playOut, act, opsInfo, graceDone, blocking, holdTimer, BD, previewUnits,
     mendHTML, campName, standingsInfo, rivalItems, rchip, fitFar, rivalCard, rivalSheet, rivalPile, infoStrip, startCountdown, stepReplay, meterHTML,
     renderBoardOnly, fitTiles, myView, shownTurn, roundKind, ROUND_PIP, trackSpan, gameClock, shownGold, fopChip, fopItems, fitFop, stackOf, needsTurnCard, roadNow, game,
@@ -845,6 +846,7 @@
         // over the board. Nothing of the game is touched meanwhile; the timer and a fight are held from the moment the address changed (playerHeld).
         if (location.hash !== '#play' && versusLive()) { leaveCard(); location.hash = '#play'; return; }
         if (!/^#(versus|ffa)/.test(location.hash)) app.vsPick = null;
+        app.menuSettings = false; if (location.hash !== '#play') app.overlayOpen = null; // a card belongs to the screen it opened on, or the next Escape would close it unseen
         holdTimer(); if (location.hash !== '#play') keepTimer(); // v0.161 (Q-347 item 2): another screen holds the Planning timer until the game screen is back
         if (location.hash !== '#play') { app.sel = null; app.inspect = null; if (app.replay) app.replay.running = false; if (app.countdown) { const b = app.countdown.b; app.countdown = null; if (app.replay === null && b) app.pendingReplay = b; } }
         render();

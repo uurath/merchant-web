@@ -106,7 +106,7 @@ piece('btn-icon', bevel_frame(16, R['cloth'][1], R['cloth'][2], R['cloth'][3], R
 piece('btn-icon-on', bevel_frame(16, R['cloth'][1], R['gold'][2], R['gold'][4], R['gold'][1], inner=R['cloth'][0], cut=1), corner=5)
 
 
-# ---------------- Main menu rows (New Game, Continue, Versus, Collection, Settings) ----------------
+# ---------------- Menu rows (the main menu's Play, Collection, Settings; the Play screen's buttons) ----------------
 def button_tile(body, frame, hi, lo, lip=None, n=24, cut=2):
     """A menu row's nine-slice tile, 8 px a corner. Rings from the outside in: outline, frame, an inner bevel (hi on the top and
     left, lo on the bottom and right), then a flat body that stretches. lip = a tone for the two rows above the bottom outline
@@ -125,7 +125,7 @@ def button_tile(body, frame, hi, lo, lip=None, n=24, cut=2):
             if lip is not None and n - 3 <= y <= n - 2 and d >= 1: c = lip
             put(g, x, y, c)
     return g
-# Primary (New Game or Continue): gold with a gold-dark frame and a dark underside; hover lighter; pressed sinks (bevel swapped, no underside).
+# Primary (Play, and Continue or New Game behind it): gold with a gold-dark frame and a dark underside; hover lighter; pressed sinks (bevel swapped, no underside).
 # Secondary (the other rows): dark leather, a gold-dark frame that turns gold on hover; pressed swaps the bevel.
 # Drafts for Sarah's hand-finished buttons (tools/art-src/hand/menu/); style21.css keys them on html.fr-menu.
 G, W, DK = R['gold'], R['wood'], R['darkwood']

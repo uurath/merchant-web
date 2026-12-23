@@ -6,7 +6,7 @@ Lengths and moods are suggestions, not rules. Each slot's Ableton starting point
 
 ## Music
 
-- **music-menu**: Every menu screen: the main menu, Campaigns, Versus and the Collection.
+- **music-menu**: Every menu screen: the main menu, Play, Campaigns, Versus and the Collection.
   - Loop, 1 to 2 min. Calm, merchant town at rest.
 - **music-market**: Your Planning phase (buying and playing cards).
   - Loop, 1 to 2 min. Thinking music: busy market, low energy so the timer feels like the pressure.
@@ -186,7 +186,7 @@ Lengths and moods are suggestions, not rules. Each slot's Ableton starting point
 
 ## Ambience
 
-- **amb-menu-dusk**: The menus that show the dusk road behind them (the main menu, Versus), under the menu music.
+- **amb-menu-dusk**: The menus that show the dusk road behind them (the main menu, Play, Versus), under the menu music.
   - Loop, about 60 s, stereo: crickets, light wind, a far wagon now and then. Plays on the Ambience slider.
 
 82 slots. This file is written by `node tools/sounds_doc.js` from `src/v21/sound.js`.

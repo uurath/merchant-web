@@ -38,6 +38,12 @@ for (const id of ['home-dusk', 'human-kingdoms', 'blightborne-bandits']) {
   const f = path.join(root, 'art', 'title', id + '.png'), sz = fs.existsSync(f) && png.size(fs.readFileSync(f));
   check(`art/title/${id}.png is a 448x200 scene`, !!sz && sz.width === 448 && sz.height === 200, sz);
 }
+// The Play screen's strips (tools/art-src/strips.py): 256x36, one for Versus and one for every campaign that can be played, named after its scene.
+{ const menusSrc = fs.readFileSync(path.join(root, 'src', 'v21', 'ui-menus.js'), 'utf8'), want = ['strip-versus', ...V.CAMPAIGNS.filter(C => C.status === 'live' && !C.retired).map(C => 'strip-' + C.scene)];
+  for (const id of want) { const f = path.join(root, 'art', 'title', id + '.png'), sz = fs.existsSync(f) && png.size(fs.readFileSync(f));
+    check(`art/title/${id}.png is a 256x36 strip and the Play screen lists it (STRIPS)`, !!sz && sz.width === 256 && sz.height === 36 && new RegExp(`const STRIPS = \\[[^\\]]*'${id}'`).test(menusSrc), sz); }
+  const marks = ['chapter-won', 'chapter-next', 'chapter-ahead'].map(k => { const f = path.join(root, 'art', 'ui', k + '.png'); return fs.existsSync(f) ? png.size(fs.readFileSync(f)) : null; });
+  check('the three chapter marks are 16x16 UI icons', marks.every(z => z && z.width === 16 && z.height === 16), marks); }
 check('ui-menus.js knows the three scenes', /'human-kingdoms': '#131435'/.test(fs.readFileSync(path.join(root, 'src', 'v21', 'ui-menus.js'), 'utf8')));
 const starters = ['town-militia', 'man-at-arms', 'royal-scout', 'barracks', 'wall', 'fire-tome', 'bank-loan', 'caravan-master', 'skeleton-levy', 'blightborne-mercenary', 'ghoul-stalker', 'night-raid', 'king-dom', 'bandit-king-theratrix'];
 check('start deck cards the build loads today all have real art', starters.every(id => (db.cards[id] || db.leaders[id]) && real.includes(id + '.png')), starters.filter(id => !(db.cards[id] || db.leaders[id]) || !real.includes(id + '.png')));

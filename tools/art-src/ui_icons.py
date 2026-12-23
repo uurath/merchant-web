@@ -738,6 +738,66 @@ kGgk..kGgk..kGgk
 ..kkkkkkkkkkkk..
 ................''')
 
+# The campaign's chapter marks: stops on a road, one row of 9 to 12 under the campaign's name on the near-black card (#110c0e).
+# All three stand on the same flat road stone, so the row keeps one base line and one width; what stands on it tells the state by
+# shape and value, not by colour alone. The outline vanishes on that card, so each part is edged in its own mid tone.
+# Won: a gold swallow-tailed flag planted on the stone.
+icon('chapter-won', '''
+...kk...........
+..kGGkkkkk......
+..kTkGGGGGkkkkk.
+..ktkgggggGGGGGk
+..ktkgggggggggk.
+..ktkgggggggok..
+..ktkggggggok...
+..ktkgggggggok..
+..ktkoooogggggk.
+..ktkkkkkoooook.
+..ktk...kkkkkk..
+.kktkkkkkkkkkk..
+kDDDDllllllyyyk.
+kllllllllyyyyyk.
+.kyyyyyyyyyyyk..
+..kkkkkkkkkkk...''')
+
+# The one to play next: the beacon is lit, white-hot in the middle, the brightest thing in the row.
+icon('chapter-next', '''
+.........kk.....
+........khk.....
+.......khhk.....
+..kk..khHhkk....
+..khkkhHHhkhk...
+..khhkhHHhhhkk..
+.kjhHhHXHHhHhjk.
+.kjhHHXXXHHHhjk.
+.kjhHXXXXXHHhjk.
+..kjhHXXXXHhjk..
+...kjhhHHhhjk...
+.kkkkjjjjjjkkk..
+kDDDDllllllyyyk.
+kllllllllyyyyyk.
+.kyyyyyyyyyyyk..
+..kkkkkkkkkkk...''')
+
+# Still ahead: a bare grey signpost that points on down the road.
+icon('chapter-ahead', '''
+................
+......kkkk......
+......kDyk......
+.kkkkkklykkkk...
+.kDDDDDllllykk..
+.kllllllllllyyk.
+.klllllllllllyyk
+.klllllllllyyyk.
+.kyyyyyyyyyykk..
+.kkkkkklykkkk...
+......klyk......
+.kkkkkklykkkkk..
+kDDDDllllllyyyk.
+kllllllllyyyyyk.
+.kyyyyyyyyyyyk..
+..kkkkkkkkkkk...''')
+
 def rgba(rows):
     im = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
     for y, r in enumerate(rows):

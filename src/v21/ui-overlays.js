@@ -401,7 +401,7 @@
       ${isFFA() ? '<button class="btn alt opt" data-a="standings">The table<small>Who is standing, who fell, and this turn\'s pairings</small></button>' : ''}
       ${isFFA() ? '<button class="btn alt opt" data-a="guideopen">How Versus works<small>The turns, the Gold and the fights, page by page</small></button>' : ''}
       ${s.phase !== 'over' && !s.players[ME].out ? '<button class="btn alt opt" data-a="forfeit">Forfeit<small>' + (isFFA() ? 'Leave the table: you take ' + V.ordinal(app.engine.alivePs(s).length) + ' place and the AI play it out' : 'Concede this game to ' + esc(shortName(FOE()))) + '</small></button>' : ''}
-      <button class="btn alt opt" data-a="tomenu">Main menu<small>${s.phase === 'over' || app.mode === 'ffa' ? 'Ends this game' : 'Your game waits; Continue from the main menu'}</small></button>
+      <button class="btn alt opt" data-a="tomenu">Main menu<small>${s.phase === 'over' || app.mode === 'ffa' ? 'Ends this game' : 'Your game waits: tap Play, then Continue'}</small></button>
       ${app.dev ? `<button class="btn alt opt" data-a="console">Developer console<small>${matchMedia('(hover: none)').matches ? 'Or tap the turn label five times' : 'Or press ~ (backtick)'}</small></button>` : ''}</div></div></div>`;
     }
     // v0.161 (Q-347 item 5): the question before a Versus game still going is left (ui21.js askLeave): it is not saved, so Leave ends it. A card over

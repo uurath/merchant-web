@@ -8364,6 +8364,59 @@ def deadheader(ic):
     black_flower(ic, 6.5, 60.5, 4.2)
 
 
+# ---------------- Mode emblems ----------------
+@icon('versus', 'Neutral')
+def versus(ic):
+    # The Versus mode: rival merchants, one prize. Two different blades cross over one gold coin struck with a Trading Post's tower:
+    # yours is straight with a blue grip, the rival's is a broad curved sabre with a violet one, the two colours that face each other
+    # in the picture above it. The hunter-green back sets it apart from Prince Thibault's navy, which holds the same place on the
+    # Campaign card.
+    c45, gold = 0.7071, RAMPS['gold']
+    def taper(pts):  # a stroke through (x, y, radius) points
+        m = np.zeros((N, N), bool)
+        for (x0, y0, r0), (x1, y1, r1) in zip(pts, pts[1:]):
+            t = np.clip(((XX - x0) * (x1 - x0) + (YY - y0) * (y1 - y0)) / ((x1 - x0) ** 2 + (y1 - y0) ** 2), 0, 1)
+            m |= (XX - x0 - t * (x1 - x0)) ** 2 + (YY - y0 - t * (y1 - y0)) ** 2 <= (r0 + t * (r1 - r0)) ** 2
+        return m
+    def hilt(x, y, s, ramp):  # s: which way the pommel points, -1 to the left, 1 to the right
+        g = taper([(x + s * 2, y + 2, 2.7), (x + s * 7.5, y + 7.5, 2.7)])
+        ic.shape(g, ramp, 'flat', k=1, tex=0)
+        ic.paint(g & at(~g, s, -1), (ramp, 3))  # the lit edge
+        for k in (2.5, 5.5): ic.paint(g & (np.abs((XX - x) * s + YY - y - 2 * k) < 1), (ramp, 1))  # two turns of the wrap
+        ic.shape(taper([(x - 6, y + s * 6, 1.7), (x + 6, y - s * 6, 1.7)]), 'gold', 'round', k=1, tex=0)
+        ic.shape(circ(x + s * 9.6, y + 9.6, 3), 'gold', 'round', k=1, tex=0)
+    # the rival's sabre: it bellies up and to the right and is broadest two thirds along
+    pts = []
+    for t in np.linspace(0, 1, 18):
+        b = 7 * np.sin(np.pi * t); w = 2.5 + 2.1 * t if t < 0.7 else 0.5 + 3.5 * (1 - ((t - 0.7) / 0.3) ** 1.4)
+        pts.append((47 - 41 * t + b * c45, 46.5 - 40 * t - b * c45, w))
+    sabre = taper(pts)
+    ic.shape(sabre, 'steel', 'flat', tex=0, hi=False)
+    ic.paint(sabre, ('steel', 3)); ic.paint(sabre & (at(~sabre, 1, -1) | at(~sabre, 2, -2) | at(~sabre, 1, -2)), ('steel', 4))
+    ic.paint(sabre & (at(~sabre, -1, 1) | at(~sabre, -1, 2)), ('steel', 2)); ic.paint(sabre & ~at(sabre, -1, 1), ('steel', 1))
+    hilt(48.5, 47.5, 1, 'violet')
+    # yours: two clean facets, light above and shadow below
+    h = np.array([15.0, 47.5]); u, n, L = unit((15, 47.5), (58.5, 4))
+    P = lambda a, b: tuple(h + u * a + n * b)
+    blade = poly([P(2, 3.5), P(L - 11, 3.5), P(L, 0.4), P(L, -0.4), P(L - 11, -3.5), P(2, -3.5)])
+    t = (XX - 15 + YY - 47.5) * c45  # across the blade, positive toward the lower right
+    ic.shape(blade, 'steel', 'flat', tex=0, hi=False)
+    ic.paint(blade & (t < 0), ('steel', 4)); ic.paint(blade & (t >= 0), ('steel', 2)); ic.paint(blade & (t > 1.6), ('steel', 1))
+    hilt(14.5, 47.5, -1, 'blue')
+    # the coin between them, its thick edge and the shadow at the lower right
+    cx, cy, r = 31.5, 30.5, 12.4
+    c = circ(cx, cy, r); d = np.sqrt((XX - cx) ** 2 + (YY - cy) ** 2); dg = XX - cx + YY - cy
+    thick = (at(c, -1, -1) | at(c, -2, -2)) & ~c
+    ic.paint(grow(c | thick), OUTLINE, solid=True)
+    ic.shape(c | thick, 'gold', 'flat', tex=0, line=False)
+    ic.paint(thick, gold[1]); ic.paint(c, ('gold', 2))
+    ic.paint((d <= r - 2.4) & (dg < -2), ('gold', 3))
+    ic.paint(c & (d > r - 2.4), ('gold', 3)); ic.paint(c & (d > r - 2.4) & (dg < -4), ('gold', 4))
+    ic.paint((d <= r - 2.4) & (d > r - 3.6) & (dg < 2), RAMPS['holy'][1])
+    for y, row in enumerate(('ooo.oo.ooo', 'ooo.oo.ooo', 'oooooooooo', '.oooooooo.', '..oooooo..', '..oooooo..', '..ookkoo..', '..okkkko..', '..okkkko..', '.ookkkkoo.', 'oookkkkooo')):
+        for x, ch in enumerate(row):
+            if ch != '.': ic.paint(rect(27 + x, 24 + y, 27 + x, 24 + y), gold[1 if ch == 'o' else 0])
+
 
 if __name__ == '__main__':
     args = sys.argv[1:]
