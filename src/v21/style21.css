@@ -559,6 +559,15 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .g21 .u.ret .lead { border-color: var(--ret); border-radius: 4px; }
 .g21 .u.foe .lead { border-color: var(--foe); }
 .g21 .u .lead .ui16 { width: 14px; height: 14px; vertical-align: 0; }
+/* A Leader's level on its Chip, read with no tap and no word: a small plate in the crown badge's colours, inside the picture's lower left corner under
+   the crown and just above the Health bar. On a phone that is the one spot the Chips on the hexes around a Leader never paint over: their frames and
+   bars lap its top edge, where the crown sits, and the pennant of the Chip to its left laps its left edge. */
+.g21 .u .lvl21 { position: absolute; left: 4px; bottom: 5px; z-index: 1; min-width: 14px; height: 14px; box-sizing: border-box; padding: 0 2px; display: grid; place-items: center;
+  background: #110c0e; border: 1px solid var(--gold); border-radius: 4px; color: #fff9e8; font: 700 12px/1 'Alegreya Sans', system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.g21 .u:is(.foe, .wild) .lvl21 { border-color: var(--side-foe); }
+@container (min-width: 584px) { /* 64 px units */
+  .g21 .u .lvl21 { left: 6px; bottom: 8px; min-width: 20px; height: 20px; padding: 0 3px; border-width: 2px; border-radius: 6px; font-size: 16px; }
+}
 .g21 .board.noshapes .u .fr, .g21 .board.noshapes .u .fr img { clip-path: none; border-radius: 6px; }
 .g21 .board.noshapes .u .pen { display: none; }
 /* Names show on the unit you tap (UX 2), or always with the setting on */
@@ -2099,7 +2108,7 @@ p.biome.art21 small.bfx, .legs21 small.bfx { display: block; margin-top: 2px; co
 /* v0.144 town scenes: the people of a tile map stand as figures (ui21.js unitSprite force) with no side base, glow, pennant or badge; while the
    player walks (.roam21) everyone slides a tile in one step's time, a gold speech mark floats over anyone with something new to say, and the first
    walk shows how to move. */
-.g21 .board.tiles21 .u.spr .sbase, .g21 .board.tiles21 .u.spr .sglow, .g21 .board.tiles21 .u.spr .pen, .g21 .board.tiles21 .u.spr .lead { display: none; }
+.g21 .board.tiles21 .u.spr .sbase, .g21 .board.tiles21 .u.spr .sglow, .g21 .board.tiles21 .u.spr .pen, .g21 .board.tiles21 .u.spr .lead, .g21 .board.tiles21 .u.spr .lvl21 { display: none; }
 .g21 .board.tiles21.roam21 .u { --mv: .19s; transition-timing-function: linear; }
 /* v0.144 town scenes, the town's life (ui-roam.js alive): a wanderer's strip is idle 1 and 2 then four run or trot frames (sprites.py town); while
    it steps it plays those four, and it stands idle while it rests or the walk pauses for a talk */

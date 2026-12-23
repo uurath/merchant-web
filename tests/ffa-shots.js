@@ -21,6 +21,26 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     page.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/fonts|ERR_/.test(m.text())) problems.push(name + ' console: ' + m.text()); });
     const hscroll = async where => { if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)) problems.push(`${name} ${where}: sideways scroll`); };
     const shot = async n => { await page.waitForTimeout(150); await rawCode(n); await page.screenshot({ path: `${out}/${name}-ffa-${n}.jpg`, quality: 80 }); };
+    // The level plate on each Leader Chip reads with no tap, yours and this turn's rival's (a ghost's too). In the Planning phase yours is your
+    // level now; while a fight plays every Leader shows the level it went into that fight with (the engine has already paid the fight's XP). In the
+    // Planning phase the number also stays on the screen, clear of a nameplate and of the Chip beside it.
+    const leaderLevels = async where => { const r = await page.evaluate(() => { const a = Merchant._app21, s = a.s, pre = a.lifeHold && a.lifeHold.pre, fight = !!(a.replay || a.countdown || a.pendingReplay), bad = [];
+        const rect = el => el.getBoundingClientRect(), hit = (p, q) => p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1;
+        if (!fight && !document.querySelector('.board .u.leader[data-u="p0:leader"]')) bad.push('your Leader Chip is not on the board');
+        for (const u of document.querySelectorAll('.board .u.leader')) { const who = u.dataset.u || '', m = /^p(\d+):leader$/.exec(who), b = u.querySelector('.lvl21'); if (!m) continue;
+          if (!b || !/^([1-9]|10)$/.test(b.textContent)) { bad.push(who + ' shows no level'); continue; }
+          const want = fight ? (pre ? pre.players[+m[1]].lead.level : null) : +m[1] === 0 ? s.players[0].lead.level : null;
+          if (want !== null && b.textContent !== String(want)) bad.push(who + ' shows ' + b.textContent + (fight ? ' and went into the fight at ' : ' at level ') + want);
+          if (fight) continue;
+          const r = rect(b);
+          if (r.width < 4 || r.height < 9 || parseFloat(getComputedStyle(b).fontSize) < 12) bad.push('the level on ' + who + ' is too small to read (' + Math.round(r.width) + ' x ' + Math.round(r.height) + ' px)');
+          if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) bad.push('the level on ' + who + ' is off the screen');
+          const np = [...document.querySelectorAll('.board .u .np')].find(n => n.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && hit(rect(n), r));
+          if (np) bad.push('the nameplate "' + np.textContent + '" covers the level on ' + who);
+          const top = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2), over = top && top.closest('.u');
+          if (over && over !== u) bad.push('the Chip ' + over.dataset.u + ' covers the level on ' + who); }
+        return bad.join('; '); });
+      if (r) problems.push(`${name} ${where}: Leader level on the board (${r})`); };
     // Dec 4 2026 (from Jacob's screenshot): a button once read "Mulligan (${mc} ${ICON.gold})" because a template string sat in plain
     // quotes. Every screenshot also checks that no text on the page, including tooltips, shows a raw ${...}.
     const rawCode = async where => {
@@ -144,7 +164,7 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
       const st = await S();
       if (st.turn > turns || st.phase === 'over' || st.out) break;
       if (st.busy && !st.replay) { await page.waitForTimeout(100); continue; }
-      if (st.replay) { await page.click('[data-a=skip]'); await page.waitForFunction(() => !Merchant._app21.replay, null, { timeout: 5000 }).catch(() => problems.push(name + ': replay did not end after Skip')); continue; }
+      if (st.replay) { await leaderLevels('fight of turn ' + st.turn); await page.click('[data-a=skip]'); await page.waitForFunction(() => !Merchant._app21.replay, null, { timeout: 5000 }).catch(() => problems.push(name + ': replay did not end after Skip')); continue; }
       if (await page.$('[data-a=sceneok]')) { await page.click('[data-a=sceneok]').catch(() => {}); continue; }
       if (await page.$('[data-a=turnok]')) { await page.click('[data-a=turnok]'); continue; }
       if (await page.$('[data-a=closeResult]')) {
@@ -157,7 +177,7 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
       if (await page.$('[data-a=boon]')) { await page.click('[data-a=boon]'); continue; }
       if (await page.$('[data-a=owe], [data-a=sell]') && st.phase === 'upkeep') { await page.click(await page.$('[data-a=owe]') ? '[data-a=owe]' : '[data-a=sell]'); continue; }
       if (st.phase === 'market' && !st.ready) {
-        if (st.turn !== lastTurn) { lastTurn = st.turn; await fits('turn ' + st.turn); await hscroll('turn ' + st.turn); }
+        if (st.turn !== lastTurn) { lastTurn = st.turn; await fits('turn ' + st.turn); await hscroll('turn ' + st.turn); await leaderLevels('turn ' + st.turn); }
         const ok = await page.$('.hand21 .hc.ok');
         if (ok) { await ok.click(); await page.waitForSelector('.zoom'); const btn = await page.$('.zoom [data-a=play]'); if (btn) await btn.click(); else { await page.keyboard.press('Escape'); await page.mouse.click(5, 5); } continue; }
         if (st.turn >= 4 && !shotTable) { shotTable = true; await shot('table-t' + st.turn);

@@ -292,7 +292,9 @@
         const id = f ? f.id : el.dataset.lf || (el.dataset.h !== undefined ? (app.hold ? app.hold.hand : pl.hand)[+el.dataset.h] : null);
         if (!id) return;
         if (!tip) { tip = document.createElement('div'); tip.className = 'tip21'; document.body.appendChild(tip); }
-        tip.innerHTML = cardTip(entry(id), f && f.n > 1 ? 'x' + f.n : stackOf(id));
+        // A Stack on the Field of Play reads its own copies over its Max Stack; a hand card reads the Stack its next copy would join (stackOf).
+        const fmax = f ? app.engine.stackMaxOf(f.id) : 0;
+        tip.innerHTML = cardTip(entry(id), f ? (fmax > 1 ? f.n + '/' + fmax : f.n > 1 ? 'x' + f.n : '') : stackOf(id));
         const b = el.getBoundingClientRect();
         tip.style.left = Math.max(4, Math.min(innerWidth - 230, b.left)) + 'px'; tip.style.top = Math.max(4, b.top - 8) + 'px'; tip.style.transform = 'translateY(-100%)';
         return;

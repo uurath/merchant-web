@@ -4085,4 +4085,30 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     && /Unlocks the \$\{esc\(sk\.name\)\} skin/.test(collSrc) && /New Field of Play skin/.test(ui));
 }
 
+// ---------- the Stack count on a Field of Play card and the Leader level on a board Chip (screen only, no rules change) ----------
+{
+  const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
+  const ui = src('ui21.js'), css = src('style21.css');
+  check('a Stack on your Field of Play counts itself on its card and its hover tip (never the hand card\'s count of the Stack a next copy would join); a rival\'s card says whose Stack it counts',
+    /function fieldStackOf\(f\) \{/.test(ui) && /zoom\(d, b\.join\(''\), why, \{ stack: fieldStackOf\(f\), stackTitle: 'Copies in this Stack \/ Max Stack' \}\)/.test(ui) && !/stack: stackOf\(f\.id\)/.test(ui)
+    && /f \? \(fmax > 1 \? f\.n \+ '\/' \+ fmax : f\.n > 1 \? 'x' \+ f\.n : ''\) : stackOf\(id\)/.test(ui) && /stackTitle: 'Copies in their Stack \/ Max Stack'/.test(ui)
+    && /The Stack this card would join: copies in it \/ Max Stack/.test(ui));
+  check('a Leader\'s unit carries the level it was built at, and a fight\'s snapshots keep it: the level a Chip shows is the level that unit fights at',
+    (() => { const s0 = keepBoth(e.newGame({ seed: 5 })), s1 = clone(s0); s1.players[0].lead.level = 4;
+      const a = e.buildSide(s0, 0).find(u => u.isLeader), b = e.buildSide(s1, 0).find(u => u.isLeader), r = V.runBattle([e.buildSide(s1, 0), e.buildSide(s0, 1)], { fightCap: 0.01, tokens: {} });
+      const snap = k => r.start.find(u => u.key === k);
+      return a.lv === s0.players[0].lead.level && b.lv === 4 && snap('p0:leader').lv === 4 && snap('p1:leader').lv === s0.players[1].lead.level && r.end.find(u => u.key === 'p0:leader').lv === 4
+        && r.start.filter(u => !u.leader).every(u => u.lv === undefined); })());
+  check('a Leader Chip on the board shows that level on a plate with no word: it is part of what the Chip shows (a level gained redraws it) and sits outside the picture frame',
+    /const lv = u\.leader && u\.lv \? u\.lv : 0;/.test(ui) && /aw \? 'a' : '', lv \|\| ''\]\.join\('\|'\)/.test(ui)
+    && /\$\{badge \? `<span class="lead">\$\{badge\}<\/span>` : ''\}\$\{lv \? `<b class="lvl21" aria-label="Leader level \$\{lv\}">\$\{lv\}<\/b>` : ''\}/.test(ui));
+  check('while a fight is on screen the XP strip and the Leader chip on your Field of Play read the table as it went into the fight, so they agree with the plate on your Leader\'s Chip',
+    /const myView = \(\) => \{ const H = app\.lifeHold; return H && H\.pre && fightOnScreen\(\) \? H\.pre : app\.s; \};/.test(ui)
+    && /x = e\.xpInfo\(myView\(\), ME\)/.test(ui) && /tag: 'Lv ' \+ held\.lead\.level/.test(ui));
+  check('the level plate is 12 px type on 32 px Chips and 16 px on 64 px Chips, inside the frame\'s lower left corner above the Health bar, and a town scene hides it with the crown',
+    css.includes(".g21 .u .lvl21 { position: absolute; left: 4px; bottom: 5px;") && /\.g21 \.u \.lvl21 \{[^}]*font: 700 12px\/1 /.test(css)
+    && /@container \(min-width: 584px\) \{[^}]*\n\s*\.g21 \.u \.lvl21 \{ left: 6px; bottom: 8px;[^}]*font-size: 16px; \}/.test(css)
+    && css.includes(".g21 .board.tiles21 .u.spr .lead, .g21 .board.tiles21 .u.spr .lvl21 { display: none; }"));
+}
+
 done();
