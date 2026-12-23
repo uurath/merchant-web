@@ -65,7 +65,7 @@
       const t = ev.t, u = U[ev.u], k = ev.u + '@' + t;
       tag = src[k] && src[k].cast && (ev.k === 'hit' || ev.k === 'move' || ev.k === 'heal' || ev.k === 'armor') ? src[k].cast : null;
       switch (ev.k) {
-        case 'move': if (u) { const C = tag; if (C && C.kind === 'ambush' && C.from) { cue({ at: t, fx: 'dash', u: ev.u, from: C.from, hex: { c: ev.c, r: ev.r }, look: C.id === 'merchant-king-farhollow' ? 'gold' : 'umbral' }); C.from = null; }
+        case 'move': if (u) { const C = tag; if (C && C.kind === 'ambush' && C.from && ev.leap) { cue({ at: t, fx: 'dash', u: ev.u, from: C.from, hex: { c: ev.c, r: ev.r }, look: C.id === 'merchant-king-farhollow' ? 'gold' : 'umbral' }); C.from = null; }
           u.c = ev.c; u.r = ev.r; } return;
         case 'revive': if (u) { u.c = ev.c; u.r = ev.r; } if (raised && raised.t === t) { tag = raised; cue({ at: t, fx: 'pillar', to: ev.u, look: 'grave' }); raised = null; } burst(t, ev.u, 'raise'); return;
         case 'spawn': U[ev.u] = { c: ev.c, r: ev.r, side: ev.side, range: 1, magic: false, sub: '', armor: ev.armor || 0 }; burst(t, ev.u, 'dust'); return;

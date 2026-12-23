@@ -374,7 +374,7 @@ Retired: Bandit, Blast of Light, Bone Cart Driver, Deep Road Trader, Glade Wayfi
 - **Rockslide** (Environment): Effect ok
 - **Sandstorm** (Weather): Effect ok; also in v21.js
 - **Spring Bloom** (Weather): Effect ok
-- **Thick Fog** (Weather): Effect ok
+- **Thick Fog** (Weather): Effect ok; also in v21.js
 - **Wild Magic** (Environment): Effect ok
 
 Retired: Night Raid.
