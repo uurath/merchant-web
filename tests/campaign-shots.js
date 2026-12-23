@@ -715,7 +715,7 @@ const path = require('path'), fs = require('fs');
           const f = await page.evaluate(() => Merchant._app21.s.players[0].field.map(x => x.id + 'x' + x.n).join());
           if (!/elven-wardenx2/.test(f) || !/glade-archerx2/.test(f)) problems.push(name + ': chapter 7 Elves are not on the Field as two Stacks (' + f + ')'); }
         if (/Royal Relief is in your hand/.test(t) && !g7.relief) { g7.relief = 1; await shot('hk7-relief'); }
-        if (/A full game/.test(t) && !g7.full) { g7.full = 1; if (!/30 Health/.test(t)) problems.push(name + ': the full-game prompt does not give Corvin\'s Post Health'); if (!/timer/.test(t)) problems.push(name + ': the full-game prompt does not teach the Planning timer'); await shot('hk7-full-game'); }
+        if (/A full game/.test(t) && !g7.full) { g7.full = 1; if (!/70 Health/.test(t)) problems.push(name + ': the full-game prompt does not give Corvin\'s Post Health'); if (!/timer/.test(t)) problems.push(name + ': the full-game prompt does not teach the Planning timer'); await shot('hk7-full-game'); }
         await page.waitForSelector('[data-a=trailok]', { timeout: 4000 }).catch(() => null); await page.click('[data-a=trailok]').catch(() => {}); continue; }
       if (s7.replay) { if (await page.$('[data-a=skip]')) await page.click('[data-a=skip]').catch(() => {}); await page.waitForTimeout(80); continue; }
       if (s7.result && !s7.busy) { await page.click('[data-a=closeResult]').catch(() => {}); continue; }
