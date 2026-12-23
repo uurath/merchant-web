@@ -383,7 +383,7 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   const upTo = (E, s, style, is) => { const rnd = V.seededRandom(7); for (let i = 0; i < 40000 && s.phase !== 'over'; i++) { const p = E.actor(s); if (p === null) break;
     const act = V.botMove(E, s, p, style(p), rnd), t = E.apply(s, act); if (t.battles.some(is) && !s.battles.some(is)) return { pre: s, act }; s = t; } return null; };
   const SALTS = seeds.slice(0, 200), fought = (E, at) => !at ? [] : [].concat(...SALTS.map(k => { let t = clone(at.pre); t.fightSalt = k; const got = tap(() => { t = E.apply(t, at.act); });
-    return t.battles.filter(b => b.turn === t.battleTurn).map(b => Object.assign({ kind: b.kind, salt: k, recorded: b.result.first }, got.find(x => x.seed === seedOf(t, b)) || { lost: true })); }));
+    return t.battles.filter(b => b.turn === t.battleTurn).map(b => Object.assign({ kind: b.kind, p: b.p, salt: k, recorded: b.result.first }, got.find(x => x.seed === seedOf(t, b)) || { lost: true })); }));
   const tally = list => ({ fights: list.length, seedNames1: list.filter(x => F(x.seed) === 1).length, first1: list.filter(x => x.first === 1).length, notTheSeeds: list.filter(x => x.first !== F(x.seed)).length,
     read: list.filter(x => x.step === 0 || x.step === 1).length, readOther: list.filter(x => x.step !== null && x.step !== x.first).length, lost: list.filter(x => x.lost || x.recorded !== x.first).length });
   const half = (n, of) => n >= 0.4 * of && n <= 0.6 * of;
@@ -404,8 +404,12 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
     foeT.every(T => T.fights >= 200 && T.lost === 0 && half(T.seedNames1, T.fights) && T.first1 === 0 && T.readOther === 0) && foeKinds.every((k, i) => k === 'survive round' || foeT[i].read >= 0.9 * foeT[i].fights)
     && foes['survive round'].some(x => /"ally":true/.test(x.ev)) && foes['boss round'].every(x => x.pair) && foeAll.every(x => !x.lost && again(x, 0) === x.ev) && pickDiffers >= 0.9 * named1.length,
     foeKinds.map((k, i) => Object.assign({ kind: k }, foeT[i])).concat({ seedNames1: named1.length, leftToTheSeedDiffers: pickDiffers }));
-  // Two players' armies: the first player round of a five seat table (two pairs and a ghost fight a turn, each with its own seed) on the same 200 seeds.
+  // The same at a table of more than two seats: the Caravan round of turn 2 at a five seat table, every seat's round on the same 200 seeds.
   const F5 = V.createEngine(db, V.ffaConfig()), five = ['king-dom', 'bandit-king-theratrix', 'forest-king-illendhevar', 'goldraham', 'gorblash-of-the-mountain'];
+  const round5 = fought(F5, upTo(F5, F5.newGame({ seed: 11, leaders: five }), () => 'versus', b => b.kind === 'caravan' && b.turn === 2)), seats5 = [0, 1, 2, 3, 4].map(p => tally(round5.filter(x => x.p === p)));
+  check('v0.162 (Q-347 item 9): at a five seat table every seat\'s Monster round has the player\'s side first whatever the seed (the Caravan round of turn 2 on 200 fight seeds: each seat\'s seed names side 1 about half the time, and none has side 1 first)',
+    round5.length === 1000 && seats5.every(T => T.fights === 200 && T.lost === 0 && half(T.seedNames1, 200) && T.first1 === 0 && T.readOther === 0), seats5);
+  // Two players' armies: the first player round of a five seat table (two pairs and a ghost fight a turn, each with its own seed) on the same 200 seeds.
   const table = fought(F5, upTo(F5, F5.newGame({ seed: 11, leaders: five }), () => 'versus', b => b.kind === 'ghost')), meet = { 'player pair': table.filter(x => x.kind === 'player'), 'ghost fight': table.filter(x => x.kind === 'ghost') };
   const meetKinds = Object.keys(meet), meetT = meetKinds.map(k => tally(meet[k])), sample = table.filter(x => !x.lost && x.salt <= 40);
   // Naming the side the seed picks changes nothing, and naming the other side changes the fight: the order played is the pick's.
@@ -413,6 +417,12 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   check('v0.162 (Q-347 item 9): where two players\' armies meet the fight\'s seed picks the first side: on the same 200 seeds every player pair and every ghost fight of a five seat table reports the side its own seed names, and both sides come up in each',
     meetT[0].fights === 400 && meetT[1].fights === 200 && meetT.every(T => T.lost === 0 && T.notTheSeeds === 0 && half(T.first1, T.fights)) && table.every(x => x.pair) && sameNamed === sample.length && otherDiffers >= 0.9 * sample.length,
     meetKinds.map((k, i) => Object.assign({ kind: k }, meetT[i])).concat({ sample: sample.length, sameNamed, otherDiffers }));
+  // A story chapter is not left to the seed: where the rival Leader plays a seat of his own (chapter 7's first fight with Corvin's own army,
+  // started as the game starts the chapter) the pair names the player's side, on the same 200 seeds.
+  const L7 = lvl('hk-7'), c7 = V.chapterStart(db, null, 'hk-7'), e7 = V.createEngine(db, V.campaignConfig(L7, undefined, c7.flags || undefined, c7.purse || undefined, c7.road || undefined));
+  const rival = fought(e7, upTo(e7, e7.newGame({ seed: 1, leaders: [L7.player, L7.boss], route: 'moonbloom-path', decks: V.levelDecks(db, L7, []) || undefined, leads: c7.leads || undefined, company: c7.company || undefined }), story, b => b.kind === 'player')), rivalT = tally(rival);
+  check('v0.162 (Q-347 item 9): in a story chapter the player\'s side acts first also against a rival Leader\'s own army (chapter 7 on 200 fight seeds: the seed names side 1 about half the time, none has side 1 first, and the side that stepped first is the side reported)',
+    rivalT.fights === 200 && rivalT.lost === 0 && rival.every(x => x.kind === 'player') && half(rivalT.seedNames1, 200) && rivalT.first1 === 0 && rivalT.readOther === 0, rivalT);
   // The result is not taken at its word: in those 600 fights the side that really stepped first is the side reported. A table's pairs and its ghost
   // fight have different seeds on one turn, so a first side picked for the turn, or for seat 0, shows here even if the result still names the seed's.
   const oneTurn = SALTS.map(k => table.filter(x => x.salt === k)), sidesDiffer = oneTurn.filter(L => new Set(L.map(x => x.first)).size === 2).length;

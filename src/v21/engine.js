@@ -1132,8 +1132,10 @@
         return o.concat(shots[p]);
       };
       // v0.162 (Q-347 item 9): who acts first in each tick of a fight. Against Monsters and bosses (a trail fight, a Monster or boss round, the
-      // survive round) the player's side, side 0 of its own fight, always does: those fights name it. Where two players' armies meet (a pair and a
-      // ghost fight) no side is named and the fight's seed picks one (battle.js V.fightFirst), so neither seat is favoured over many fights.
+      // survive round) the player's side, side 0 of its own fight, always does: those fights name it. So does every fight of a story chapter:
+      // where the rival Leader plays a seat of his own (chapter 7) the pair names the player's side too. Where two players' armies meet
+      // anywhere else (a pair and a ghost fight) no side is named and the fight's seed picks one (battle.js V.fightFirst), so neither seat is
+      // favoured over many fights.
       const PLAYER_FIRST = 0;
       if (tollEv(s) && !(s.camp && s.camp.tollPaid === s.turn)) s.players[0].toll = s.players[0].toll || 'fought'; // v0.108: the toll refused, the round is fought
       if (quietNow(s)) { endRewards(s); return; } // v0.105: a quiet turn (make camp) has no fight; a paid toll is not a quiet turn (v0.108)
@@ -1167,7 +1169,7 @@
         (s.pairs || [[0, 1]]).forEach(([pa, pb]) => {
           const a0 = buildSide(s, pa), b0 = buildSide(s, pb), a = evilGlow(s, pa, a0, b0), b = evilGlow(s, pb, b0, a0), weaker = tcsB(s, a) === tcsB(s, b) ? null : tcsB(s, a) < tcsB(s, b) ? 0 : 1;
           const seed = (sd * 31 + s.turn * 7 + (ffa ? pa * 101 + pb * 103 : 0)) >>> 0;
-          const r = V.runBattle([a, b], opts({ seed, opening: [opening(pa), opening(pb)], weaker, twists: [pcfgOf(pa).twist || null, pcfgOf(pb).twist || null], volley: [!!ffx(s.players[pa]).volley, !!ffx(s.players[pb]).volley], avenge: [perk(s.players[pa]).avenge || 0, perk(s.players[pb]).avenge || 0], gold: [s.players[pa].gold, s.players[pb].gold] }));
+          const r = V.runBattle([a, b], opts({ seed, first: CHAPTER ? PLAYER_FIRST : undefined, opening: [opening(pa), opening(pb)], weaker, twists: [pcfgOf(pa).twist || null, pcfgOf(pb).twist || null], volley: [!!ffx(s.players[pa]).volley, !!ffx(s.players[pb]).volley], avenge: [perk(s.players[pa]).avenge || 0, perk(s.players[pb]).avenge || 0], gold: [s.players[pa].gold, s.players[pb].gold] }));
           s.battles.push({ kind: 'player', ps: [pa, pb], turn: s.turn, hpScale, effect: s.effect, tcs: [tcsB(s, a), tcsB(s, b)], result: r });
         });
         // v0.52 ghost fight: the odd player out meets a copy of another standing player's board. Only the live player is affected.
