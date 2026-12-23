@@ -96,8 +96,8 @@
     // spells and auras are unchanged.
     // v0.162 (Q-347 item 10): a unit that walks on without a stop (a drifting or a taunted one, or one passing a foe hidden in smoke) lands and sets
     // off again in the same tick. It stands in the hex it lands in (leftAt, from) for the whole of that tick, so a melee unit whose turn comes after
-    // its step reaches and strikes it there just as one whose turn came before it does. reachTo is that distance: from the hex stood in, or from the
-    // hex stepped into when that is nearer.
+    // its step reaches and strikes it there just as one whose turn came before it does, and its Slam or Whirl (a cast around itself, often filled by
+    // that very swing) finds it there too. reachTo is that distance: from the hex stood in, or from the hex stepped into when that is nearer.
     const landed = o => t >= (o.landAt || 0) - 1e-9, stood = (x, o) => x.range <= 1 && o.leftAt === t ? dist(x, o.from) : Infinity;
     const reachTo = (x, o) => Math.min(dist(x, o), stood(x, o)), strikable = (x, o) => x.range > 1 || landed(o) || stood(x, o) <= 1;
     const occupied = (c, r) => V.walled(B, c, r) || units.some(o => alive(o) && o.c === c && o.r === r); // v0.104: a Siege wall hex is never free
@@ -333,7 +333,7 @@
       // v0.91 Evil Eye (Swamp Hag Srah, Q-289): Umbral damage to the enemy with the most Attack, which attacks slower for a while.
       else if (A.kind === 'hex' && foes.length) { const tg = foes.slice().sort((a, b) => b.atk - a.atk || a.order - b.order)[0]; damage(tg, amt(A.amount), x, 'magic', A.school); if (alive(tg)) { tg.slowUntil = t + A.duration * pw; tg.slow = A.slow; } }
       else if (A.kind === 'roots') foes.forEach(o => { o.slowUntil = t + A.duration * pw; o.slow = A.slow; });
-      else if (A.kind === 'whirl') { foes.filter(o => dist(o, x) <= (A.radius || 1)).forEach(o => { damage(o, amt(A.amount), x, A.magic ? 'magic' : 'phys', A.school);
+      else if (A.kind === 'whirl') { foes.filter(o => reachTo(x, o) <= (A.radius || 1)).forEach(o => { damage(o, amt(A.amount), x, A.magic ? 'magic' : 'phys', A.school);
           if (A.bleed && alive(o)) { o.bleedLeft = amt(A.bleed.amount); o.bleedPer = o.bleedLeft / A.bleed.duration; o.bleedCd = 0; o.bleedFrom = x; } }); // v0.114 Splinter Spin: the splinters bleed (a new spin resets them)
         if (A.selfHeal) heal(x, amt(A.selfHeal), x); } // v0.110: radius, school and selfHeal for Vorrakh's Blight Burst
       else if (A.kind === 'guard') { const ldr = allies.find(o => o.isLeader); [x].concat(ldr && ldr !== x ? [ldr] : []).forEach(o => gainArmor(o, Math.ceil(A.amount * pw))); }
@@ -348,7 +348,7 @@
       else if (A.kind === 'deflect') x.deflectUntil = t + A.duration * pw;
       // Bone Slam (Bone Hulk): the amount split evenly, rounded up, between its target and every enemy next to the target. Physical.
       else if (A.kind === 'split' && foes.length) { const tg = x.target && alive(x.target) ? x.target : foes.slice().sort((a, b) => dist(x, a) - dist(x, b) || a.order - b.order)[0]; const grp = [tg].concat(foes.filter(o => o !== tg && dist(o, tg) <= 1)); const each = Math.ceil(amt(A.amount + (A.perExtra || 0) * ((x.n || 1) - 1)) / grp.length); /* Q-239 B: Bone Slam grows with the Stack */ grp.forEach(o => damage(o, each, x, 'phys')); }
-      else if (A.kind === 'slam') foes.filter(o => dist(o, x) <= 1).forEach(o => { damage(o, amt(A.amount), x, 'phys'); o.stunUntil = t + A.stun; });
+      else if (A.kind === 'slam') foes.filter(o => reachTo(x, o) <= 1).forEach(o => { damage(o, amt(A.amount), x, 'phys'); o.stunUntil = t + A.stun; });
       else if (A.kind === 'rockets' && foes.length) {
         const pool = foes.slice(), tg = [];
         for (let i = 0; i < (x.bonus.rocketCount || A.count); i++) tg.push(pool.length ? pool.splice(Math.floor(rand() * pool.length), 1)[0] : foes[Math.floor(rand() * foes.length)]);

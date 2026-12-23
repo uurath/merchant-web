@@ -271,6 +271,15 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
     r.events.forEach(ev => { if (ev.k === 'move') { been[ev.u] = at[ev.u]; at[ev.u] = { c: ev.c, r: ev.r, t: ev.t }; if (ev.u === 'w') walked++; }
       if (ev.k === 'hit' && ev.b && ev.to === 'w' && ev.t < last - 1e-9) { n++; if (D(at[ev.u], at.w.t === ev.t ? been.w : at.w) > 1) far++; } });
     return { rooted: immobile, cols: cols.join(), seat, own: first === seat, path: r.events.filter(ev => ev.k === 'move' && ev.u === 'w').map(ev => ev.c + ',' + ev.r).join(' '), walked, n, far }; }))))));
+  // The swing that fills the bar casts in the same turn: a Slam around the caster catches the walker that swing just struck, whichever side acts first,
+  // so no full bar is spent on nobody. Ten starting bars, so the Slam comes on different steps of the drift.
+  const slams = [].concat(...[0, 1].map(seat => [0, 1].map(first => { let cast = 0, empty = 0;
+    for (let focus0 = 0; focus0 < 100; focus0 += 10) for (const c of [2, 3, 4]) {
+      const K = unit('k', { c, r: 1 }, { spd: 1.5, hp: 5000, fx: { immobile: true }, focusMax: 100, focus0, ability: { kind: 'slam', amount: 10, stun: 0.1, name: 'Slam' } }), L = [K, unit('back', { c: 3, r: 3 }, { subtype: 'Archer', atk: 0, hp: 5000, fx: { immobile: true } })];
+      const r = V.runBattle(seat ? [L, [ghost]] : [[ghost], L], { seed: 1, first, moveTime: MT, fightCap: 12, focusPerAttack: 25 });
+      r.events.forEach((ev, i) => { if (ev.k === 'ability' && ev.u === 'k') { cast++; if (!r.events.slice(i).some(h => h.k === 'hit' && h.t === ev.t && h.u === 'k' && !h.b)) empty++; } }); }
+    return { seat, own: first === seat, cast, empty }; })));
+  check('v0.162 (Q-347 item 10): a Slam cast on the swing at a walker that never stops hits that walker, whichever side acts first (no bar is spent on nobody)', slams.length === 4 && slams.every(x => x.cast >= 10 && x.empty === 0), slams);
   const flat = [].concat(...drifts);
   check('v0.162 (Q-347 item 10): a melee unit strikes a walker that never stops (Blight Spectre drifting by) in the hex it lands in, whichever side acts first (rooted Soldiers: the same strikes on the same path), and never one that stood out of its reach',
     flat.length === 40 && flat.every(d => d.walked >= 5 && d.far === 0) && drifts.every(([a, b]) => (!a.rooted || (a.path === b.path && a.n === b.n)) && (a.rooted || (a.n > 0 && b.n > 0))) && flat.filter(d => d.rooted && d.n > 0).length >= 10,
