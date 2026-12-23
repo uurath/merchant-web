@@ -485,7 +485,7 @@ const path = require('path'), fs = require('fs');
     if (name !== 'small-phone') await shot('scene-encounter');
     await page.click('.encounter21 [data-a=sceneok]');
     await fits('turn 1'); await hscroll('turn 1');
-    let placed3 = false, trained = false, extras = false, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false, askedMuster = false, shotLedger = false, raided = false, usedShown = false, disableShown = false;
+    let placed3 = false, trained = false, extras = false, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false, askedMuster = false, shotLedger = false, raided = false, usedShown = false, disableShown = false, stackShown = false;
     const seen = new Set();
     for (let step = 0; step < 400; step++) {
       const st = await S();
@@ -493,6 +493,20 @@ const path = require('path'), fs = require('fs');
       seen.add(st.phase);
       if (st.busy && !st.replay) { await page.waitForTimeout(100); continue; }
       if (st.replay) {
+        // The level plate on a Leader Chip: while a fight plays, each Leader shows the level it went into that fight with (the engine has already
+        // settled the fight and paid its XP), and the XP strip and your Field of Play chip agree with your Chip.
+        { const lv = await page.evaluate(() => { const a = Merchant._app21, pre = a.lifeHold && a.lifeHold.pre; if (!a.replay || !pre) return '';
+            const txt = q => { const el = document.querySelector(q); return el ? el.textContent.trim() : null; }, bad = [];
+            for (const el of document.querySelectorAll('.board .u.leader')) { const m = /^p(\d+):leader$/.exec(el.dataset.u || ''), b = el.querySelector('.lvl21'); if (!m) continue;
+              const want = String(pre.players[+m[1]].lead.level); if (!b || b.textContent !== want) bad.push(el.dataset.u + ' shows ' + (b ? b.textContent : 'no level') + ' and went in at ' + want); }
+            const mine = 'Lv ' + pre.players[0].lead.level, xp = txt('.xp21 .xplv b'), tag = txt('.fop .leaderchip .tag');
+            if (xp !== null && xp !== mine) bad.push('the XP strip reads ' + xp + ', not ' + mine);
+            if (tag !== null && tag !== mine) bad.push('the Field of Play chip reads ' + tag + ', not ' + mine);
+            const eco = a.engine.economyOf(pre, 0), cap = eco.fighting + '/' + eco.unitCap, tile = txt('.rail21 .r21[data-a=stacksinfo] b'); // the Stack cap follows the level
+            if (tile !== null && tile !== cap) bad.push('the Stacks tile reads ' + tile + ', not ' + cap);
+            if (a.s.players[0].lead.level !== pre.players[0].lead.level) window.__lvHeld = (window.__lvHeld || 0) + 1; // this fight raised your level: the hold on your strip and chip was on show
+            return bad.join('; '); });
+          if (lv) problems.push(`${name} turn ${st.turn}: a Leader level moved before the fight ended (${lv})`); }
         if (!shotReplay) {
           // v0.24: Chips keep their node through the fight (they slide; no rebuild, no flashing).
           await page.evaluate(() => { window.__chip = document.querySelector('.board .u'); });
@@ -520,6 +534,15 @@ const path = require('path'), fs = require('fs');
         await page.click('[data-a=turnok]'); continue;
       }
       if (await page.$('[data-a=closeResult]')) {
+        // Once the fight has played, its XP shows as paid: under the result card each seat's Leader Chip reads the level its panel shows, yours the
+        // level the game now holds, as the XP strip does, and a rival's the table as the fight left it (what it Trains in the Planning phase that
+        // has opened stays hidden until combat). A fight that raised a level went in one lower, and the plate must not keep that.
+        { const lv = await page.evaluate(() => { const a = Merchant._app21, bad = []; if (a.replay || a.countdown || a.pendingReplay) return '';
+            for (const el of document.querySelectorAll('.board .u.leader')) { const m = /^p(\d+):leader$/.exec(el.dataset.u || ''), b = el.querySelector('.lvl21'); if (!m || !b) continue;
+              const want = String((+m[1] === 0 ? a.s : a.view || a.s).players[+m[1]].lead.level); if (b.textContent !== want) bad.push(el.dataset.u + ' shows ' + b.textContent + ' with its panel at level ' + want); }
+            const xp = document.querySelector('.xp21 .xplv b'); if (xp && xp.textContent.trim() !== 'Lv ' + a.s.players[0].lead.level) bad.push('the XP strip reads ' + xp.textContent.trim());
+            return bad.join('; '); });
+          if (lv) problems.push(`${name} turn ${st.turn}: a Leader level is stale after the fight (${lv})`); }
         if (st.turn <= 2 && name !== 'small-phone') await shot('result-t' + st.turn);
         await page.click('[data-a=closeResult]'); continue;
       }
@@ -661,6 +684,51 @@ const path = require('path'), fs = require('fs');
             const f = await page.evaluate(() => JSON.stringify(Merchant._app21.s.players[0].field.find(x => x.uid === 'dx1')));
             if (!/"armed":true/.test(f) || !/"target":"dy1"/.test(f)) problems.push(name + ': aiming did not arm the Disable card ' + f); }
           await page.evaluate(() => { const a = Merchant._app21; [...document.querySelectorAll('.zoom')].forEach(z => z.remove()); a.s = a._keep.s; a.actions = a._keep.actions; a.view = a._keep.view; delete a._keep; a.rerender(); }); }
+        // A Stack on your Field of Play counts itself on its card: a full Stack of Terrace Farms reads 2/2 and a second Stack of 1 beside it reads 1/2 (the
+        // card once showed the hand card's count, the Stack a next copy would join). And each Leader Chip on the board carries its level on a small plate:
+        // yours the moment you Train, the rival's as the rival panel shows it. Every screen size, the smallest phone included. The game is put back afterwards.
+        if (st.turn === 4 && !stackShown) {
+          stackShown = true;
+          const max = await page.evaluate(() => { const a = Merchant._app21, s = a.s, e = a.engine, max = e.stackMaxOf('terrace-farm'); a._keep = { s: JSON.parse(JSON.stringify(s)), actions: a.actions.slice(), view: a.view };
+            a.view = JSON.parse(JSON.stringify(s)); // the rival's side as the Planning phase opened (app.view)
+            s.players[0].field = s.players[0].field.filter(f => (e.def(f.id) || {}).type === 'Army').slice(0, 1); // a small Field so nothing folds behind +N
+            s.players[0].field.push({ uid: 'sk1', id: 'terrace-farm', n: max, turn: 1, slot: null, bench: false }, { uid: 'sk2', id: 'terrace-farm', n: 1, turn: 1, slot: null, bench: false });
+            s.players[0].lead.level += 1; s.players[1].lead.level += 1; // both Leaders Train this turn: yours shows at once, the rival's stays hidden until the fight
+            a.rerender(); return max; });
+          await page.waitForTimeout(200);
+          if (!(max > 1)) problems.push(name + ': Terrace Farm no longer Stacks, so the Stack count check needs another card');
+          else {
+            for (const [uid, want] of [['sk1', max + '/' + max], ['sk2', '1/' + max]]) {
+              await page.click(`[data-f="${uid}"]`, { force: true }).catch(() => {}); await page.waitForSelector('.zoom .chip.stk', { timeout: 2000 }).catch(() => {});
+              const got = await page.evaluate(() => { const c = document.querySelector('.zoom .chip.stk'); return c ? c.textContent + ' | ' + c.title : 'no Stack chip'; });
+              if (got !== `Stack ${want} | Copies in this Stack / Max Stack`) problems.push(`${name}: a Stack of ${want} on your Field of Play reads "${got}" on its card`);
+              if (uid === 'sk1') { await fits('stack count'); await shot('stack-count'); }
+              await page.evaluate(() => [...document.querySelectorAll('.zoom')].forEach(z => z.remove()));
+            }
+            if (name === 'desktop') for (const [uid, want] of [['sk1', max + '/' + max], ['sk2', '1/' + max]]) { // the hover tip reads the same count
+              await page.hover(`[data-f="${uid}"]`, { force: true }); await page.waitForTimeout(120);
+              const tip = await page.evaluate(() => { const t = document.querySelector('.tip21'); return t ? t.textContent : 'no tip'; });
+              if (!tip.startsWith('Terrace Farm ' + want)) problems.push(`${name}: the hover tip of a Stack of ${want} reads "${tip.slice(0, 40)}"`);
+              await page.mouse.move(2, 2); }
+          }
+          { const lv = await page.evaluate(() => { const a = Merchant._app21, s = a.s, bad = [], rect = el => el.getBoundingClientRect();
+              const hit = (p, q) => p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1;
+              const num = P => { const c = document.querySelector(`.board .u.leader[data-u="p${P}:leader"]`), b = c && c.querySelector('.lvl21'); return b ? b.textContent : c ? 'no level' : 'no Chip'; };
+              if (num(0) !== String(s.players[0].lead.level)) bad.push('your Leader Chip reads ' + num(0) + ' at level ' + s.players[0].lead.level);
+              if (num(1) !== String(a.view.players[1].lead.level)) bad.push('the rival Leader Chip reads ' + num(1) + ' and the rival panel shows level ' + a.view.players[1].lead.level);
+              const tag = document.querySelector('.fop .leaderchip .tag'), xp = document.querySelector('.xp21 .xplv b');
+              for (const el of [tag, xp]) if (el && el.textContent.trim() !== 'Lv ' + s.players[0].lead.level) bad.push((el === tag ? 'your Field of Play chip' : 'the XP strip') + ' reads ' + el.textContent.trim());
+              for (const b of document.querySelectorAll('.board .u.leader .lvl21')) { const r = rect(b), u = b.closest('.u'), who = u.dataset.u;
+                if (r.width < 4 || r.height < 9 || parseFloat(getComputedStyle(b).fontSize) < 12) bad.push('the level on ' + who + ' is too small to read (' + Math.round(r.width) + ' x ' + Math.round(r.height) + ' px)');
+                if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) bad.push('the level on ' + who + ' is off the screen');
+                const np = [...document.querySelectorAll('.board .u .np')].find(n => n.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && hit(rect(n), r));
+                if (np) bad.push('the nameplate "' + np.textContent + '" covers the level on ' + who);
+                const top = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2), over = top && top.closest('.u');
+                if (over && over !== u) bad.push('the Chip ' + over.dataset.u + ' covers the level on ' + who); }
+              return bad.join('; '); });
+            if (lv) problems.push(`${name}: the Leader level on the board (${lv})`); }
+          await shot('leader-levels');
+          await page.evaluate(() => { const a = Merchant._app21; [...document.querySelectorAll('.zoom, .tip21')].forEach(z => z.remove()); a.s = a._keep.s; a.actions = a._keep.actions; a.view = a._keep.view; delete a._keep; a.rerender(); }); }
         // Dec 5 2026 (from Jacob: no notice when Night Raid is used on you): a rival's raid shows as a toast at once, with the dice, and
         // on the fight's result card. The boss gets a Night Raid and plays it through the engine here; the game is put back afterwards.
         if (st.turn === 5 && !raided) {
@@ -854,6 +922,9 @@ const path = require('path'), fs = require('fs');
     }
     const end = await S();
     if (end.turn < Math.min(turns, 4) && end.phase !== 'over') problems.push(`${name}: only reached turn ${end.turn} (${end.phase})`);
+    // The fight hold on the XP strip and the Field of Play chip only shows in a fight that raises a level: the standard run has two (turns 5 and 8).
+    // A run that has none would pass the level check above without ever testing the hold, so it says so.
+    if (turns >= 9 && !LEADER && !ROUTE && end.turn >= 9 && !await page.evaluate(() => window.__lvHeld || 0)) problems.push(name + ': no fight of the run raised a Leader level, so the fight hold on the XP strip was never on show');
     await fits('end'); await hscroll('end'); await shot('end');
     console.log(name, 'reached turn', end.turn, end.phase, 'phases seen:', [...seen].join(' '));
 
