@@ -5,7 +5,7 @@
 (function (M) {
   M.ui21Board = function (K) {
     const { V, app, $, esc, ME, ENR_WHY, enrPct, enrTaken, FOE, dressCls, isFFA, FAST, REVEAL_PAUSE, unitSprite, spriteFig, ICON, calmNow, sfx, entry, art,
-      isLeg, uniq, leaderName, shortName, lines, secs, zoom, popup, trail, arcanaRow, blocking, cardOpen, syncFopFx, combatSecs, miniCard, encounterScene,
+      isLeg, uniq, leaderName, shortName, lines, secs, zoom, popup, trail, arcanaRow, blocking, playerHeld, syncFopFx, combatSecs, miniCard, encounterScene,
       offLeft, offWhy, render } = K;
 
     // ---------- board geometry ----------
@@ -397,12 +397,12 @@
     }
 
     // ---------- replay ----------
-    // v0.161 (Q-347 item 2): what holds a fight on screen: the pause button, or a card open over the board: Paused, Settings, How Versus works and
-    // the Ledger (app.overlayOpen), and a card read large, an info popup or the Plays & Dice drawer, which cardOpen reads from the page each time
-    // it is asked (ui21.js), so a card that leaves the screen by any path stops holding. The 3, 2, 1 and the fight's clock wait, so nothing moves
-    // and no fight sound plays under the card, and both go on from where they were when it closes. Leaving the game screen already stops them
-    // (stepReplay, and the hashchange in ui21.js).
-    const fightHeld = () => !!(app.paused || app.overlayOpen || cardOpen());
+    // v0.161 (Q-347 item 2): a fight on screen is held exactly when the player has set the game aside (playerHeld in ui21.js): the pause button, or
+    // a card open over the board: Paused, Settings, How Versus works, the Ledger, the question on leaving a Versus game, a card read large, an info
+    // popup or the Plays & Dice drawer. It is read from the page each time it is asked, so a card that leaves the screen by any path stops holding.
+    // The 3, 2, 1 and the fight's clock wait, so nothing moves and no fight sound plays under the card, and both go on from where they were when it
+    // closes. Leaving the game screen stops them too (stepReplay, and the hashchange in ui21.js).
+    const fightHeld = () => playerHeld();
     function startCountdown(b) {
       app.pendingReplay = null; if (M.ARRIVE) M.ARRIVE.close(app); // the first round begins: no walk-on is owed after it
       const steps = ['3', '2', '1', 'START'], gap = FAST ? 120 : 650;

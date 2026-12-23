@@ -690,6 +690,13 @@
   const logOver = () => { const l = $('.g21 .log21'); return !!l && getComputedStyle(l).position !== 'static'; };
   const cardOpen = () => !!$('.zoom') || logOver();
   const cardOver = () => cardOpen() || !!$('.ov21');
+  // v0.161 (Q-347 item 2): the one test other code may ask: has the player set the game aside? True under the pause button, under a card the player
+  // opened over the board (Paused, Settings, How Versus works, the Ledger, the question on leaving a Versus game, an info popup, a card read large,
+  // Plays & Dice over the board) and on any other screen. False while the game itself holds the board: the thinking beat, the 3, 2, 1, a fight,
+  // the result card, the Start of Turn card, a scene, a choice such as Scry. A fight on screen is held exactly when this is true (ui-board.js
+  // fightHeld). It reaches the parts through the kit and test pages and other scripts as Merchant.playerHeld.
+  const playerHeld = () => !!(app.paused || app.overlayOpen || cardOpen()) || location.hash !== '#play';
+  M.playerHeld = playerHeld;
   // v0.161 (Q-347 item 2): the Planning timer counts only while the board is open to plan on. Every card over it (cardOver), a scene, the thinking
   // beat or another screen (the main menu) holds it: holdTimer keeps the time left, to the millisecond, when the hold begins (app.heldMs) and sets
   // the deadline again from it when the board is back, so a hold never takes or adds time. It runs before and after every paint of the game screen
@@ -752,7 +759,7 @@
     ROUND_PIP, trackSpan, bar, shownGold, rail, fopChip, syncFopFx, fopItems, fieldHTML, fitFop, combatSecs, stackOf, pipsHTML, handHTML, placeKey,
     handZoom, playAsk, fieldZoom, offLeft, offWhy, perkText, perkLive, heraldryInfo, popInfo, resEntry, resourceInfo, campResInfo, unlockHTML,
     keptHTML, tcsInfo, exportLog, fastForward, togglePause } = M.ui21Cards({ V, app, $, esc, ME, FOE, isFFA, UI, ICON, sfx, entry, art, raceBg, dressCls,
-    isLeg, uniq, shortName, rangeOf, toast, trail, record, autosave, aiBrain, act, blocking, timeLeft, holdTimer, hpScaleNow: (...a) => hpScaleNow(...a),
+    isLeg, uniq, shortName, rangeOf, toast, trail, record, autosave, aiBrain, act, blocking, timeLeft, holdTimer, playerHeld, hpScaleNow: (...a) => hpScaleNow(...a),
     rivalView: (...a) => rivalView(...a), fireMap: (...a) => fireMap(...a), growPct: (...a) => growPct(...a),
     legDotsHTML: (...a) => legDotsHTML(...a), coachDone: (...a) => coachDone(...a), placeCoach: (...a) => placeCoach(...a),
     render: (...a) => render(...a) }));
@@ -761,20 +768,20 @@
     standingsInfo, gaugeHTML, hiddenNow, rivalItems, rchip, rivalHTML, fitFar, growPct, rivalCard, rivalSheet, rivalPile, xpHTML, infoStrip,
     startCountdown, stepReplay, meterHTML, LOGICON, fmtT, renderBoardOnly, fitTiles } = M.ui21Board({ V, app, $, esc, ME, ENR_WHY, enrPct, enrTaken, FOE, dressCls,
     isFFA, FAST, REVEAL_PAUSE, unitSprite, spriteFig, ICON, calmNow, sfx, entry, art, isLeg, uniq, leaderName, shortName, lines, secs, zoom, popup,
-    trail, arcanaRow, blocking, cardOpen, syncFopFx, combatSecs, miniCard: (...a) => miniCard(...a), encounterScene: (...a) => encounterScene(...a), offLeft,
+    trail, arcanaRow, blocking, playerHeld, syncFopFx, combatSecs, miniCard: (...a) => miniCard(...a), encounterScene: (...a) => encounterScene(...a), offLeft,
     offWhy, render: (...a) => render(...a) }));
   // the overlays, results and scenes (src/v21/ui-overlays.js)
   ({ needsTurnCard, miniCard, cfgNow, roadNow, legDotsHTML, encounterScene, settingsHTML, game, saveCoach, coachDone, placeCoach, goldOut, kwTip,
     onKey, marketNudge } = M.ui21Overlays({ V, app, $, esc, ME, FOE, isFFA, params, FAST, ICON, calmNow, sfx, vol, entry, art, raceBg, isLeg,
     leaderName, shortName, myColour, isDark, recordWords, routeFx, GLOSSARY, costMark, cardHTML, closeZoom, toast, vsAct, lineChart, trail, guide,
-    achHTML, act, rollText, raidsOnMe, raidHead, usedOnMe, usedByMe, blocking, syncTimer, boardVars, fightOnScreen, rivalView, shownLife, lifeBar,
+    achHTML, act, rollText, raidsOnMe, raidHead, usedOnMe, usedByMe, blocking, playerHeld, syncTimer, boardVars, fightOnScreen, rivalView, shownLife, lifeBar,
     boardHTML, gaugeHTML, hiddenNow, rivalHTML, xpHTML, infoStrip, meterHTML, LOGICON, fmtT, roundName, bar, rail, fieldHTML, pipsHTML, handHTML,
     handZoom, resEntry, unlockHTML, keptHTML, goBack: (...a) => goBack(...a), render: (...a) => render(...a) }));
   // clicks, hovers and render (src/v21/ui-wiring.js)
   ({ devContext, onClick, goBack, onHover, fitNames, render } = M.ui21Wiring({ V, app, $, esc, ME, FOE, isFFA, params, FAST, ICON, saveSettings,
     calmNow, SND, sfx, vol, applySound, entry, art, uniq, leaderName, shortName, recordWords, secs, zoom, closeZoom, leaderLevelRows, popup, toast,
     vsAct, campaigns, menu, versus, startFFA, gallery, rules, lab, runSims, resName, ffaLeaders, screenTop, backBar, coll, trail, guide, roadUI,
-    newGame, savedGame, resumeSaved, dropSaved, versusLive, askLeave, leaveVersus, autosave, saveCamp, flushAchievements, copyPlaytest, copyGame, playOut, act, opsInfo, graceDone, blocking, holdTimer, BD, previewUnits,
+    newGame, savedGame, resumeSaved, dropSaved, versusLive, askLeave, leaveVersus, playerHeld, autosave, saveCamp, flushAchievements, copyPlaytest, copyGame, playOut, act, opsInfo, graceDone, blocking, holdTimer, BD, previewUnits,
     mendHTML, campName, standingsInfo, rivalItems, rchip, fitFar, rivalCard, rivalSheet, rivalPile, infoStrip, startCountdown, stepReplay, meterHTML,
     renderBoardOnly, fitTiles, shownTurn, roundKind, ROUND_PIP, trackSpan, shownGold, fopChip, fopItems, fitFop, stackOf, needsTurnCard, roadNow, game,
     saveCoach, coachDone, placeCoach, kwTip, marketNudge, placeKey, handZoom, playAsk, fieldZoom, perkText, perkLive, heraldryInfo, popInfo,
@@ -822,7 +829,7 @@
       window.addEventListener('hashchange', () => {
         // v0.161 (Q-347 item 5): a Versus game still going is not saved, so no change of the address leaves it without the question (the browser's
         // Back, a typed address, a link): the game screen's address is put back, which calls this again on the game screen, and the question opens
-        // over the board. Nothing of the game is touched meanwhile; the timer and a fight are held from the moment the address changed.
+        // over the board. Nothing of the game is touched meanwhile; the timer and a fight are held from the moment the address changed (playerHeld).
         if (location.hash !== '#play' && versusLive()) { app.overlayOpen = 'leave'; location.hash = '#play'; return; }
         if (!/^#(versus|ffa)/.test(location.hash)) app.vsPick = null;
         holdTimer(); if (location.hash !== '#play') keepTimer(); // v0.161 (Q-347 item 2): another screen holds the Planning timer until the game screen is back
