@@ -446,7 +446,7 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     // opens over the board (the in-game menu and its sheets, the Ledger, a popup, a card read large, Plays & Dice over the board, the question on
     // leaving), with the game paused, and away from the game screen. It is false in plain play and under a card the game itself brings (a story
     // card, a choice, the Start of Turn card, the result card, the thinking beat, the 3, 2, 1, a fight), so a clock that follows it never stops by
-    // itself. Each state is reached as a player reaches it; the walk must read at least 12 of them.
+    // itself. The walk reaches each state by taps, as a player does, but for a story card, Scry and the knockout, which it sets up; it must read at least 12 of them.
     const heldRows = [], heldRow = async (state, want, got) => { if (got === undefined) got = await page.evaluate(() => Merchant.playerHeld()); heldRows.push(state); if (got !== want) problems.push(`${tag}: playerHeld() is ${got} ${state}: it must be ${want}`); };
     const menuCard = async () => { await page.click('[data-a=options]', quick); await page.waitForSelector('.ov21 .paused21', quick); };
     const toQuestion = async () => { await menuCard(); await page.click('.ov21 [data-a=tomenu]', quick); await page.waitForSelector('.ov21 .leave21', quick); };

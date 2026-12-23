@@ -56,7 +56,7 @@
   const ME = 0;
   const num = (x, what) => { if (x === undefined) throw new Error('Give ' + what + '.'); const n = Number(x); if (!Number.isFinite(n)) throw new Error('"' + x + '" is not a number.'); return n; };
   const int = (x, what) => Math.round(num(x, what));
-  const need = ctx => { const s = ctx.state(); if (!s) throw new Error('No game in play. Type play, or newgame.'); return s; };
+  const need = ctx => { const s = ctx.state(); if (!s) throw new Error('No game in play. Continue one from the main menu, or type newgame.'); return s; };
   const live = ctx => { const s = need(ctx); if (s.phase === 'over') throw new Error('The game is over. Type restart, or newgame.'); return s; };
   const seat = (ctx, x) => { const s = need(ctx); if (x === undefined) return ME; const p = int(x, 'a player number'); if (!s.players[p]) throw new Error('Players are 0 (you) to ' + (s.players.length - 1) + '.'); return p; };
   const tables = ['cards', 'leaders', 'routes', 'monsters', 'effects', 'biomes'];
@@ -108,7 +108,7 @@
       ctx.devOff(); return ['Console off. Add ?dev to the address to open it again.']; }, complete: () => ['off'] },
     // ---- pages ----
     { name: 'menu', args: '', group: 'pages', help: 'Main menu.', close: true, run: ctx => ctx.go('#') },
-    { name: 'play', args: '', group: 'pages', help: 'The game screen (the main menu if no game waits; a ?seed page starts one).', close: true, run: ctx => ctx.go('#play') },
+    { name: 'play', args: '', group: 'pages', help: 'The game screen, with the game on the table (the main menu when there is none; a ?seed page starts one).', close: true, run: ctx => ctx.go('#play') },
     { name: 'versus', args: '', group: 'pages', help: 'The Versus Leader pick.', close: true, alias: ['ffa'], run: ctx => ctx.go('#versus') }, // v0.98: Versus
     { name: 'campaigns', args: '', group: 'pages', help: 'The Campaigns screen and chapter list.', close: true, alias: ['map'], run: ctx => ctx.go('#campaigns') }, // v0.98: Campaigns
     { name: 'gallery', args: '[tab]', group: 'pages', help: 'The Collection: decks, all, leaders, routes, monsters, effects, biomes.', close: true, run: (ctx, a) => ctx.go('#gallery/' + (a[0] || 'all')), complete: () => ['decks', 'all', 'leaders', 'routes', 'monsters', 'effects', 'biomes'] },

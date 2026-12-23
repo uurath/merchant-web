@@ -358,7 +358,11 @@
         if (!app.s) { history.replaceState(null, '', location.pathname + location.search + '#'); return render(); }
         if (isFFA() && app.s.players[ME].out && app.s.phase !== 'over' && !app.result && !app.pendingReplay && !app.replay && !app.countdown) playOut();
         trail.prime(); // a chapter's title card or loading screen is in the first paint (ui-trail.js)
+        const onLeave = app.overlayOpen === 'leave' && !!document.activeElement && document.activeElement.dataset.a === 'leavego';
         root.innerHTML = game();
+        // v0.161 (Q-347 item 5): the question on leaving a Versus game keeps the keyboard through every repaint under it (the walk-on's end, a
+        // rival's thinking beat): on Keep playing when it comes, and on Leave once the player moved there.
+        if (app.overlayOpen === 'leave') { const b = $(`.leave21 button[data-a=${onLeave ? 'leavego' : 'leavekeep'}]`); if (b) b.focus(); }
         holdTimer(); // v0.161 (Q-347 item 2): a card this paint put over the board, or took off it, holds or frees the Planning timer at once
         fitFop();
         fitTiles(); // a town board drawn for the box it has (ui-board.js)

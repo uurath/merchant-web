@@ -298,8 +298,12 @@
   }
   // v0.149: the town flags this chapter was dealt with, so a won chapter keeps them for the chapters after it
   const townFlags = () => { const keeps = Object.values((app.level && app.level.towns) || {}).reduce((a, T) => a.concat(T.keeps || []), []); return Object.keys(app.flagsUsed || {}).filter(k => keeps.includes(k) && app.flagsUsed[k] === app.level.id); };
+  // Everything the screen keeps about the game on the table starts afresh with another game: a new one, a saved one that comes back, or none.
+  // v0.161 (Q-347 item 5): the trail's staging, a town walk and the last fight's meter and table go with it, so Continue after a Versus game shows
+  // the chapter as a reload would, with nothing of the game that was on the table in between.
   function resetView() {
-    Object.assign(app, { sel: null, inspect: null, replay: null, pendingReplay: null, countdown: null, result: null, shownBattle: null, deadline: null, timerTurn: null,
+    Object.assign(app, { stage: null, roam: null, played: {}, autoReady: false, lastMeter: null, lastUnits: null, lastFeed: null, view: null, preFight: null, lifeHold: null,
+      sel: null, inspect: null, replay: null, pendingReplay: null, countdown: null, result: null, shownBattle: null, deadline: null, timerTurn: null,
       paused: false, heldMs: null, hold: null, thinking: false, turnShown: 1, warnedTurn: null, finalBoard: false, overlayOpen: null, lifeSeen: [null, null], logOpenAt: 0, overDetails: false,
       achNew: [], achQueue: [], achDone: null }); // v0.115: the achievements this game earned, the ones still to toast, the finished game already counted
     app.scenes = [];
@@ -351,7 +355,7 @@
   // v0.161 (Q-347 item 5): the question takes the place of the card that was open. How Versus works keeps its page apart from that card
   // (ui-guide.js), so it is closed as the question comes: Escape then answers the question, and no page of the guide stays open behind the game.
   const leaveCard = () => { if (guide && guide.isOpen()) guide.close(); app.overlayOpen = 'leave'; };
-  function askLeave() { leaveCard(); render(); const b = $('.leave21 [data-a=leavekeep]'); if (b) b.focus(); }
+  function askLeave() { leaveCard(); render(); }
   function leaveVersus() {
     if (!versusLive()) return;
     app.s = null; resetView(); if (M.ARRIVE) M.ARRIVE.close(app);
@@ -843,7 +847,6 @@
         holdTimer(); if (location.hash !== '#play') keepTimer(); // v0.161 (Q-347 item 2): another screen holds the Planning timer until the game screen is back
         if (location.hash !== '#play') { app.sel = null; app.inspect = null; if (app.replay) app.replay.running = false; if (app.countdown) { const b = app.countdown.b; app.countdown = null; if (app.replay === null && b) app.pendingReplay = b; } }
         render();
-        if (app.overlayOpen === 'leave') { const b = $('.leave21 [data-a=leavekeep]'); if (b) b.focus(); }
       });
       render();
     } catch (err) {

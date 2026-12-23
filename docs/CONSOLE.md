@@ -17,7 +17,7 @@ A command marked **flags** marks the game as a dev game: DEV shows in the top ba
 ## Pages
 
 - `menu`: Main menu.
-- `play`: The game screen (the main menu if no game waits; a ?seed page starts one).
+- `play`: The game screen, with the game on the table (the main menu when there is none; a ?seed page starts one).
 - `versus` (or `ffa`): The Versus Leader pick.
 - `campaigns` (or `map`): The Campaigns screen and chapter list.
 - `gallery [tab]`: The Collection: decks, all, leaders, routes, monsters, effects, biomes.

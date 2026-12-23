@@ -93,15 +93,16 @@
       const label = [V.chapterTitle(ch), where].filter(Boolean).join('. ');
       // v0.161 (Q-347 item 4): with this chapter's game in progress the plate leads with Continue; Start the chapter over, once asked, sets out afresh
       const inPlay = K.chapterPlay ? K.chapterPlay(ch.level, 'data-walked="1"') : null, back = `<button class="btn alt" data-go="#campaigns/${esc(C.id)}">Back</button>`;
+      // The game in progress set out with its company, its camp choice and its Purse: a tap on another choice here would change none of them, so the three
+      // show only once Start the chapter over is tapped, for the setting out they belong to.
+      const riding = !!inPlay && !inPlay.ask;
       return `<div class="rd21${done ? ' open done' : ''}${W.calm ? ' calm' : ''}" style="--ld:${D}ms;--el:-${Math.min(el, D)}ms" data-level="${esc(ch.level)}">
         <header class="ldbanner21"><h2>${esc(V.chapterTitle(ch))}</h2><p>${esc(C.name)}</p></header>
         <div class="rdbody21"><div class="ldmap21" data-a="roadtap" role="img" aria-label="${esc(label)}">${map}${Rt && Rt.lore ? `<p class="rdlore21">${esc(Rt.lore)}</p>` : ''}</div>
         <section class="rdplate21" aria-label="The road"><div>
           ${where ? `<p class="where">${esc(where)}</p>` : ''}
           ${boss ? `<div class="brboss21">${art(boss, 32)}<span><b>${esc(boss.name)}</b>${T ? `<small>Boss rule, ${esc(T.name)}: ${esc(T.text)}</small>` : ''}</span></div>` : ''}${warnHTML(ch.level)}
-          ${companyHTML(co)}
-          ${choiceHTML(road, ch.level)}
-          ${purseHTML(purse, fromName)}
+          ${riding ? '' : companyHTML(co) + choiceHTML(road, ch.level) + purseHTML(purse, fromName)}
           ${inPlay ? inPlay.ask || `<div class="btnrow rdfoot21">${back}${inPlay.main}</div>${inPlay.over}` : `<div class="btnrow rdfoot21">${back}<button class="btn primary" data-a="setout" data-level="${esc(ch.level)}" data-walked="1"${waits(road) ? ' disabled aria-disabled="true"' : ''}>${wins ? 'Play again' : 'Set out'}<small>${waits(road) ? 'Choose ' + esc(orList(road.offered.map(o => o.name))) + ' first' : esc(leader.name || '') + (boss ? ' against ' + esc(boss.name) : '')}</small></button></div>`}
         </div></section></div></div>`;
     }

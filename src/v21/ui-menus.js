@@ -73,8 +73,13 @@
       const line = R.next ? (runs > 1 ? C.name + ', ' : '') + V.chapterTitle(R.next) : C.name + ' finished. Replay it from the start';
       return { go: R.next ? `#campaigns/${C.id}/${R.next.id}` : `#newgame/${C.id}/replay`, line };
     }
-    // v0.161 (Q-347 items 4 and 5): the line under Continue for the campaign's saved game (savedGame in ui21.js): its turn and the rival.
-    const resumeLine = g => `Turn ${g.turn}, against ${esc((app.db.leaders[g.foe] || {}).name || 'a rival')}`;
+    // v0.161 (Q-347 items 4 and 5): the line under Continue for the campaign's saved game (savedGame in ui21.js): its turn and the rival. A chapter
+    // that keeps its boss for the board (Show Boss no) is named by its number instead, as on New Game: no menu gives that boss away.
+    const resumeLine = g => {
+      const at = V.chapterOfLevel(g.level), L = V.campaignLevel(g.level);
+      if (at && L.showBoss === false) return `${esc(V.chapterTitle(at.chapter).split(':')[0])}, turn ${g.turn}`;
+      return `Turn ${g.turn}, against ${esc((app.db.leaders[g.foe] || {}).name || 'a rival')}`;
+    };
     // The speaker in the top left (the sketch): a one-tap mute that mirrors the Sound setting; Settings keeps the sliders.
     const speaker = on => `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>${on ? '<path d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' : '<path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'}</svg>`;
     // A save from an older build that can't resume clears quietly (the console still says why), and the menu shows no box for it.
