@@ -391,7 +391,8 @@
     function leaderUnit(pl, raw) {
       const d = L(pl), lv = pl.lead.level, g = leaderGrowth(lv);
       const u = { key: 'p' + pl.index + ':leader', id: pl.leader, name: d.name, subtype: d.subtype || 'Soldier', isLeader: true, race: pickedRace(pl) || (d.races || [])[0], races: pickedRace(pl) ? [pickedRace(pl)] : (d.races || []).slice() /* v0.124 (Q-321 item 4) */,
-        atk: Math.round((d.attack || 0) * g), hp: Math.round((d.health || 0) * g), armor: d.armor || 0, ward: d.ward || 0, spd: d.attackSpeed || 1, slot: pl.lead.slot };
+        atk: Math.round((d.attack || 0) * g), hp: Math.round((d.health || 0) * g), armor: d.armor || 0, ward: d.ward || 0, spd: d.attackSpeed || 1, slot: pl.lead.slot,
+        lv }; // lv: the level this unit was built at, for the screen (a fight's snapshots carry it, so a Chip shows the level it fights at)
       if (raw) return u;
       const pw = lv >= cfg.auraPowerLevel ? 1.5 : 1;
       if (V.ABILITIES[pl.leader] && d.focus) u.ability = Object.assign({ name: (d.ability || '').split(':')[0], power: pw }, V.ABILITIES[pl.leader]), u.focusMax = d.focus;

@@ -8,7 +8,7 @@
       runSims, resName, ffaLeaders, screenTop, backBar, coll, trail, guide, roadUI, newGame, SAVE_KEY, autosave, saveCamp, flushAchievements,
       copyPlaytest, copyGame, playOut, act, opsInfo, graceDone, blocking, BD, previewUnits, mendHTML, campName, standingsInfo, rivalItems, rchip,
       fitFar, rivalCard, rivalSheet, rivalPile, infoStrip, startCountdown, stepReplay, meterHTML, renderBoardOnly, fitTiles, shownTurn, roundKind, ROUND_PIP,
-      trackSpan, shownGold, fopChip, fopItems, fitFop, stackOf, needsTurnCard, roadNow, game, saveCoach, coachDone, placeCoach, kwTip, marketNudge,
+      trackSpan, myView, shownGold, fopChip, fopItems, fitFop, stackOf, needsTurnCard, roadNow, game, saveCoach, coachDone, placeCoach, kwTip, marketNudge,
       placeKey, handZoom, playAsk, fieldZoom, perkText, perkLive, heraldryInfo, popInfo, resourceInfo, campResInfo, tcsInfo, exportLog, fastForward,
       togglePause } = K;
     // ---------- developer console (src/v21/console.js) ----------
@@ -67,7 +67,7 @@
       if (el.matches('button, [data-a]')) sfx('ui-tap');
       if (el.dataset.h !== undefined) return handZoom(+el.dataset.h);
       if (el.dataset.f !== undefined) return fieldZoom(el.dataset.f);
-      if (el.dataset.lf !== undefined) return zoom(entry(el.dataset.lf), '', el.dataset.lf === s.players[ME].leader ? `Level ${s.players[ME].lead.level}, ${s.players[ME].lead.xp} XP. Leaders and Retainers can't be sold.` : 'Retainer: never Stacks, costs no Upkeep, not a deck card.');
+      if (el.dataset.lf !== undefined) return zoom(entry(el.dataset.lf), '', el.dataset.lf === s.players[ME].leader ? `Level ${myView().players[ME].lead.level}, ${myView().players[ME].lead.xp} XP. Leaders and Retainers can't be sold.` : 'Retainer: never Stacks, costs no Upkeep, not a deck card.');
       if (el.dataset.u !== undefined) {
         const key = el.dataset.u, mine = key.startsWith('p0:');
         const canMove = !app.replay && !app.countdown && s.phase === 'market' && !s.players[ME].ready && !app.finalBoard && !app.scenes.length; // v0.104: not while a trail scene plays
@@ -93,7 +93,7 @@
       else if (a === 'train') act({ type: 'train' });
       // Short phones fold the rival panel to its strength line; a tap opens it over the rival half of the board, another closes it.
       else if (a === 'peek') { app.peek = !app.peek; if (!app.peek && app.scout !== null && app.scout !== undefined) { app.scout = null; render(); return; } const g = $('.g21'); if (g) g.classList.toggle('peek21', app.peek); if (innerWidth >= 900) fitFar(true); }
-      else if (a === 'xpinfo') { const x = app.engine.xpInfo(s, ME), c = app.engine.cfg, X = c.leaderXp;
+      else if (a === 'xpinfo') { const x = app.engine.xpInfo(myView(), ME), c = app.engine.cfg, X = c.leaderXp; // the table the strip itself reads: held while a fight plays
         popup(`<h2>${ICON.crown} Leader level ${x.level}</h2><p>${x.top ? 'Top level.' : x.xp + ' of ' + x.next + ' XP to level ' + (x.level + 1) + '.'}</p>${leaderLevelRows(c, x.level)}<p>XP: +${X.turn} each turn, +${X.combat} each fight, +${X.win} each win. Train: ${x.cost} Gold for ${x.gain} XP.</p>`); }
       else if (a === 'deck') { const A = app.engine.legalActions(s, ME); if (!app.hold && A.some(x => x.type === 'draw') && !blocking()) act({ type: 'draw' }); else popup(`<h2>${ICON.deck} Your deck</h2><p>${s.players[ME].deck.length} cards left. ${s.phase === 'market' ? 'A draw costs ' + app.engine.drawPrice(s, ME) + ' Gold now (2, then 1 more each draw this turn).' : 'Buy draws in the Planning phase.'} An empty deck damages your Trading Post.</p>`); }
       else if (a === 'keep') act({ type: 'keep' }, { beat: true });
@@ -149,7 +149,7 @@
       else if (a === 'route') zoom(entry(s.route), '', roadNow() + (app.engine.peekEffect(s, ME) ? ' Signal Beacons: next turn\'s roguelike effect is ' + entry(app.engine.peekEffect(s, ME)).name + '.' : '')); // v0.60 (Q-200); v0.99: the Leg you are on
       else if (a === 'effect') zoom(entry(s.effect), '', 'Active since turn ' + s.effectTurn + '. It lasts until the next roguelike effect.');
       else if (a === 'boons') popup(`<h2>${ICON.boons} Boons</h2><ul class="ledger">${s.players[ME].boons.map(id => `<li class="boon21">${art(entry(id), 32)}<span><b>${esc(entry(id).name)}</b>: ${esc(entry(id).text || '')}</span></li>`).join('')}</ul>`);
-      else if (a === 'stacksinfo') { const eco = app.engine.economyOf(s, ME); popup(`<h2>${ICON.stacks} Army Stacks ${eco.fighting}/${eco.unitCap}</h2><p>Up to ${eco.unitCap} Army Stacks fight: 3 plus your Leader's level (${s.players[ME].lead.level}).</p><p>Your Leader, Retainer and Heroes don't count. Extra Stacks wait on the bench and pay no Upkeep.</p>`); }
+      else if (a === 'stacksinfo') { const V = myView(), eco = app.engine.economyOf(V, ME); popup(`<h2>${ICON.stacks} Army Stacks ${eco.fighting}/${eco.unitCap}</h2><p>Up to ${eco.unitCap} Army Stacks fight: 3 plus your Leader's level (${V.players[ME].lead.level}).</p><p>Your Leader, Retainer and Heroes don't count. Extra Stacks wait on the bench and pay no Upkeep.</p>`); }
       else if (a === 'heroinfo') { const eco = app.engine.economyOf(s, ME); popup(`<h2>${ICON.star} Hero slots ${eco.heroes}/${eco.heroSlots}</h2><p>One Hero on your Field of Play per slot.</p><p>You start with 1 slot. Each Excursion opens one more, up to ${app.engine.cfg.heroSlotsMax}.</p>`); }
       else if (a === 'goldinfo') { if (!needsTurnCard()) { app.overlayOpen = app.overlayOpen === 'ledger' ? null : 'ledger'; render(); } }
       else if (a === 'closeledger') { app.overlayOpen = null; render(); }
@@ -259,7 +259,7 @@
       const k = el.dataset.a || el.dataset.tip;
       if (el.matches('.gold')) return `<b>${ICON.gold} Gold ${shownGold()}</b><br>${sign(eco.net)} a turn after Upkeep: Base ${eco.income.base}${e.locked(ME, 'interest') ? '' : ', Interest ' + eco.income.interest}${eco.other.length ? ', other ' + sign(eco.other.reduce((a, o) => a + o[1], 0)) : ''}, Upkeep -${eco.upkeep}<br><small>Tap for every line</small>`;
       if (k === 'goldinfo') return `<b>${ICON.income} Income ${sign(eco.net)} a turn</b><br>Base ${eco.income.base}${e.locked(ME, 'interest') ? '' : ' + Interest ' + eco.income.interest}${eco.other.length ? ' + other ' + eco.other.reduce((a, o) => a + o[1], 0) : ''} - Upkeep ${eco.upkeep}<br><small>Paid at the Start of Turn; Upkeep at the End Phase</small>`;
-      if (k === 'stacksinfo') return `<b>${ICON.stacks} Army Stacks ${eco.fighting}/${eco.unitCap}</b><br>Stacks that fight; the cap grows with your Leader's level.`;
+      if (k === 'stacksinfo') { const stk = e.economyOf(myView(), ME); return `<b>${ICON.stacks} Army Stacks ${stk.fighting}/${stk.unitCap}</b><br>Stacks that fight; the cap grows with your Leader's level.`; }
       if (k === 'heroinfo') return `<b>${ICON.star} Hero slots ${eco.heroes}/${eco.heroSlots}</b><br>One Hero on your Field of Play per slot; a slot opens after each of the first two Excursions.`;
       if (k === 'popinfo') return `<b>${ICON.pop} Population ${eco.population}</b><br>+${eco.popGold} Gold a turn: 1 per ${eco.popGoldPer} Civilians you control.<br><small>Tap for everything Population does</small>`;
       if (k === 'ops') { const ops = e.operations(s, ME); return `<b>${ICON.ops} Operations</b><br>${ops.map(o => `${esc(o.name)} (${o.cost} Gold): ${o.ok ? 'ready' : 'used this turn or not affordable'}`).join('<br>')}`; }
@@ -292,7 +292,9 @@
         const id = f ? f.id : el.dataset.lf || (el.dataset.h !== undefined ? (app.hold ? app.hold.hand : pl.hand)[+el.dataset.h] : null);
         if (!id) return;
         if (!tip) { tip = document.createElement('div'); tip.className = 'tip21'; document.body.appendChild(tip); }
-        tip.innerHTML = cardTip(entry(id), f && f.n > 1 ? 'x' + f.n : stackOf(id));
+        // A Stack on the Field of Play reads its own copies over its Max Stack; a hand card reads the Stack its next copy would join (stackOf).
+        const fmax = f ? app.engine.stackMaxOf(f.id) : 0;
+        tip.innerHTML = cardTip(entry(id), f ? (fmax > 1 ? f.n + '/' + fmax : f.n > 1 ? 'x' + f.n : '') : stackOf(id));
         const b = el.getBoundingClientRect();
         tip.style.left = Math.max(4, Math.min(innerWidth - 230, b.left)) + 'px'; tip.style.top = Math.max(4, b.top - 8) + 'px'; tip.style.transform = 'translateY(-100%)';
         return;

@@ -5,7 +5,7 @@
 (function (M) {
   M.ui21Cards = function (K) {
     const { V, app, $, esc, ME, FOE, isFFA, UI, ICON, sfx, entry, art, raceBg, dressCls, isLeg, uniq, shortName, rangeOf, toast, trail, record, autosave,
-      aiBrain, act, blocking, timeLeft, hpScaleNow, rivalView, fireMap, growPct, legDotsHTML, coachDone, placeCoach, render } = K;
+      aiBrain, act, blocking, timeLeft, hpScaleNow, rivalView, myView, fireMap, growPct, legDotsHTML, coachDone, placeCoach, render } = K;
 
     // ---------- card faces ----------
     const routeFx = x => [['Passive', x.passive], ['Start of Turn', x.startOfTurn], ['Combat', x.combat]].filter(l => l[1]);
@@ -119,9 +119,9 @@
       const type = x.kind === 'leader' ? [x.race, 'Leader', x.subtype].filter(Boolean).join(' · ') : x.kind === 'route' ? 'Trade Route · ' + x.race
         : x.kind === 'monster' ? 'Monster' : x.kind === 'effect' ? (x.effectKind === 'Excursion Boon' ? 'Boon' : 'Roguelike effect') : x.kind === 'biome' ? 'Biome' : uniq([x.race, x.typeLabel || x.type, [...(x.tags || []), x.subtype].filter(Boolean).join(' ')]).filter(Boolean).join(' · '); // no "Civilian · Civilian"; v0.76 (Q-260, Q-244): tags before the subtype, Field Tokens print Token
       const leg = isLeg(x);
-      // v0.97: every card that Stacks prints its Max Stack; in a game the chip reads Stack 2/3 (your fullest open Stack of it over its Max
-      // Stack), elsewhere Max Stack 3.
-      const stk = opts.stack ? `<span class="chip stk" title="Copies you have on your Field of Play / Max Stack">Stack ${esc(opts.stack)}</span>`
+      // v0.97: every card that Stacks prints its Max Stack; in a game the chip reads Stack 2/3, elsewhere Max Stack 3. A hand card counts the Stack
+      // its next copy would join (stackOf); a card on a Field of Play counts its own Stack, and says so (opts.stackTitle).
+      const stk = opts.stack ? `<span class="chip stk" title="${esc(opts.stackTitle || 'The Stack this card would join: copies in it / Max Stack')}">Stack ${esc(opts.stack)}</span>`
         : x.kind === 'card' && (x.stackMax || 1) > 1 ? `<span class="chip stk" title="Max Stack: the most copies one Stack can hold">Max Stack ${x.stackMax}</span>` : ''; // v0.145: a waiting Technology or Magic card's Stack counts too
       const chips = (stk ? [stk] : []).concat(leg ? ['<span class="chip leg">Legendary</span>'] : []).concat(x.fieldLimit ? [`<span class="chip lim" title="Field limit: the most copies you may have on your Field of Play">Field limit ${esc(x.fieldLimit)}</span>`] : []) /* v0.95 */.concat(x.rarity === 'Rare' ? ['<span class="chip rare">Rare</span>'] : []).concat(x.rarity === 'Epic' ? ['<span class="chip epic">Epic</span>'] : []).concat(x.rarity === 'Retainer' ? ['<span class="chip">Retainer</span>'] : []); // v0.41: Rare chip // v0.29 (Q6): workbook Status tags (Drafting...) only in the debug panel
       return `<div class="card${leg ? ' legendary' : ''}${x.type === 'Hero' ? ' herocard' : ''}${opts.cls ? ' ' + opts.cls : ''}" style="--race:${raceBg(x)}" data-id="${esc(x.id)}"${opts.tap ? ` data-card="${esc(x.id)}"` : ''}>
@@ -253,6 +253,7 @@
     function shownGold() { const P = trail.purse(); return P !== null ? P : app.hold ? app.hold.gold : app.s.players[ME].gold; } // v0.105: a spend beat's purse while the tavern scene plays
     function rail() {
       const s = app.s, e = app.engine, pl = s.players[ME], eco = e.economyOf(s, ME), R = entry(s.route);
+      const V = myView(), stk = V === s ? eco : e.economyOf(V, ME); // the Stacks tile counts the table the fight on screen was fought on: its cap follows the Leader's level, which is held with the XP strip
       const gold = shownGold(), pending = app.hold ? pl.gold - app.hold.gold : 0;
       const fx = s.effect && s.effect !== 'night-raid' ? entry(s.effect) : null;
       const ops = app.engine.operations(s, ME); // v0.35: an Operations button that lists each one with its cost and effect
@@ -263,7 +264,7 @@
       ${routeTile}
       <button class="r21 gold${gold < 0 ? ' neg' : ''}" data-a="goldinfo" aria-label="Gold: tap for the Ledger"><i>${ICON.gold}</i><b>${gold}</b>${trail.spent() ? `<small class="spent21">${esc(trail.spent())}</small>` : pending && !trail.staging() ? `<small>${pending > 0 ? '+' : ''}${pending} next</small>` : '<small>Gold</small>'}</button>
       <button class="r21${eco.net < 0 ? ' neg' : ''}" data-a="goldinfo" aria-label="Income after Upkeep"><i>${ICON.income}</i><b>${eco.net >= 0 ? '+' : ''}${eco.net}</b><small>Income</small></button>
-      <button class="r21" data-a="stacksinfo" aria-label="Army Stacks on the battlefield"><i>${ICON.stacks}</i><b>${eco.fighting}/${eco.unitCap}</b><small>Stacks</small></button>
+      <button class="r21" data-a="stacksinfo" aria-label="Army Stacks on the battlefield"><i>${ICON.stacks}</i><b>${stk.fighting}/${stk.unitCap}</b><small>Stacks</small></button>
       <button class="r21" data-a="heroinfo" aria-label="Hero slots: Heroes on your Field of Play / slots open"><i>${ICON.star}</i><b>${eco.heroes}/${eco.heroSlots}</b><small>Heroes</small></button>
       <button class="r21" data-a="popinfo" aria-label="Population: Civilians you control. Tap for what it pays"><i>${ICON.pop}</i><b>${eco.population}</b><small>Pop</small></button>
       ${resTile(eco)}
@@ -282,7 +283,8 @@
       const roomy = innerWidth >= 900 || tallPhone(); // A tall phone's 64 px chips have room for the words
       // v0.106: while a chapter locks the Royal Decree, the banner is furled: the chip shows the Guild's emblem.
       if (H) g.lead.push({ kind: 'heraldry', id: app.engine.locked(ME, 'decree') && H.guild ? 'emblem-' + H.guild.id : H.id, tag: decreeOpen ? (roomy ? 'Decree' : '') : pl.bones ? pl.bones + (roomy ? ' Bones' : '') : '', glow: decreeOpen });
-      g.lead.push({ kind: 'leader', id: pl.leader, tag: 'Lv ' + pl.lead.level });
+      // The level is held while a fight is on screen, as on the board and the XP strip (ui-board.js myView): the fight was fought at that level.
+      g.lead.push({ kind: 'leader', id: pl.leader, tag: 'Lv ' + myView().players[ME].lead.level });
       (L.startingCards || []).filter(r => entry(r.id).type === 'Army').forEach(r => g.lead.push({ kind: 'ret', id: r.id }));
       pl.field.forEach(f => {
         const d = entry(f.id);
@@ -357,12 +359,18 @@
       const open = app.s.players[ME].field.filter(f => f.id === id && f.n < max).map(f => f.n);
       return (open.length ? Math.max(...open) : 0) + '/' + max;
     }
+    // A Stack already on your Field of Play counts itself: its own copies over its Max Stack. (stackOf above is a hand card's count: the Stack its
+    // next copy would join, which is another Stack, or none, once this one is full.)
+    function fieldStackOf(f) {
+      const d = entry(f.id), max = app.engine.stackMaxOf(f.id);
+      return d && d.kind === 'card' && max > 1 ? f.n + '/' + max : '';
+    }
     function pipsHTML(id) {
       const st = stackOf(id); if (!st) return '';
       const [n, max] = st.split('/').map(Number);
       if (max > 6) return `<span class="pips txt">${n}/${max}</span>`;
       // v0.97 (card face pick A): the number beside the pips, 2/3.
-      return `<span class="pips" aria-label="On your Field / Max Stack: ${st}">${Array.from({ length: max }, (_, i) => `<i${i < n ? ' class="f"' : ''}></i>`).join('')}<b class="n">${st}</b></span>`;
+      return `<span class="pips" aria-label="The Stack this card would join / Max Stack: ${st}">${Array.from({ length: max }, (_, i) => `<i${i < n ? ' class="f"' : ''}></i>`).join('')}<b class="n">${st}</b></span>`;
     }
     function handHTML() {
       const s = app.s, pl = s.players[ME], A = app.engine.legalActions(s, ME);
@@ -460,7 +468,7 @@
         waitsFight ? 'Another Stack of ' + d.name + ' is armed for this fight. One Stack of each Technology card is used a fight, so this one waits for a later fight.' : '', // v0.145 (Q-337 item 1) d.type === 'Civilian' ? 'Civilians sell for 0 Gold.' : '', offWhy(s, f),
         f.armed && f.target ? 'Aimed at ' + aimName(s, f.target) + ': win this fight and it is Disabled for 3 turns. Lose or tie and this card is spent.' : '',
         (V.CARD_FX[f.id] || {}).use === 'disable' && !f.armed && s.phase === 'market' && e.isNeutralTurn(s.turn) ? 'Use it before a player fight: this turn\'s fight is against Monsters.' : ''].filter(Boolean).join(' ');
-      zoom(d, b.join(''), why, { stack: stackOf(f.id) });
+      zoom(d, b.join(''), why, { stack: fieldStackOf(f), stackTitle: 'Copies in this Stack / Max Stack' });
     }
     // v0.79 Disable (Q-256 A): the line a Disabled card shows, and the name of the card a Disable card is aimed at.
     const offLeft = (s, f) => f && f.off && f.off.until >= s.turn ? f.off.until - Math.max(s.turn, f.off.from || s.turn) + 1 : 0; // turns it is still off, this one included
