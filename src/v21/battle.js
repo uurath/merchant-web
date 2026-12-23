@@ -232,6 +232,40 @@
       }
       return closest(foes);
     }
+    // v0.167: how many steps x must walk before it can hit an enemy. A breadth-first search out from x over the ground pathStep walks (free hexes;
+    // a flying unit passes over others and over walls, but its first step and the hex it stops on must be free). 0 for an enemy already in
+    // reach, Infinity when no free hex in reach of it can be got to. For a walking unit the count is pathStep's own; for a flying unit it can
+    // read one step over when the only free hex beside it leads away (the search never flies back over the hex it set off from).
+    function walkTo(x) {
+      const key = (c, r) => c * 16 + r, occ = new Set(units.filter(o => o !== x && alive(o)).map(o => key(o.c, o.r)));
+      const free = (c, r) => !V.walled(B, c, r) && !occ.has(key(c, r));
+      const far = new Map([[key(x.c, x.r), 0]]), queue = [{ c: x.c, r: x.r }], open = [{ c: x.c, r: x.r, d: 0 }];
+      for (let i = 0; i < queue.length; i++) {
+        const h = queue[i], d = far.get(key(h.c, h.r));
+        neighbors(h.c, h.r).forEach(n => { const k = key(n.c, n.r); if (far.has(k)) return; const f = free(n.c, n.r); if (!f && !(x.fx.flying && d > 0)) return;
+          far.set(k, d + 1); queue.push(n); if (f) open.push({ c: n.c, r: n.r, d: d + 1 }); });
+      }
+      return o => open.reduce((m, h) => h.d < m && dist(h, o) <= x.range ? h.d : m, Infinity);
+    }
+    const cmp = (a, b) => a === b ? 0 : a < b ? -1 : 1; // Infinity sorts last (two Infinities subtracted give NaN)
+    // v0.167 (Q-351, ruled A): whom an Assassin walks at when no enemy is in its reach. 'closest' (the rule, and what a fight with no setting or
+    // an unknown one plays): the closest enemy, as every other unit. The two answers not taken stay one setting away: 'weakest', its own pick
+    // anywhere on the board (the rule before v0.167), and 'leaders', a Leader as every other unit and any other Assassin its own pick. In Thick
+    // Fog nobody hunts: an Assassin there walks as every other unit under every setting.
+    const WALK = ['weakest', 'leaders'].includes(opts.assassinWalk) ? opts.assassinWalk : 'closest';
+    const hunts = x => x.subtype === 'Assassin' && FX !== 'thick-fog' && (WALK === 'weakest' || (WALK === 'leaders' && !x.isLeader));
+    // v0.167: a fresh pick (the fight starts, the target dies or hides). An enemy the unit can already hit comes first, its own taste among those
+    // (an Assassin the lowest-Health one, or a nearer weaker caster), so no unit steps away from an enemy in reach. With none in reach it takes the enemy it can walk into
+    // reach of in the fewest steps (ties: the nearer hex, then the side's unit order), so it never sets off round its own line at an enemy that only looks
+    // close. A flying or drifting unit keeps its own pick whoever is in reach (the back line first), as does a unit that cannot move.
+    function choose(x, foes) {
+      if (x.fx.flying || x.fx.drift || x.fx.immobile) return pick(x, foes);
+      const near = foes.filter(o => dist(x, o) <= x.range);
+      if (near.length) return pick(x, near);
+      if (hunts(x)) return pick(x, foes);
+      const steps = walkTo(x);
+      return foes.map(o => ({ o, s: steps(o) })).sort((a, b) => cmp(a.s, b.s) || dist(x, a.o) - dist(x, b.o) || a.o.order - b.o.order)[0].o;
+    }
     function pulse(x, P) {
       const foes = foesOf(x);
       out.events.push({ t, k: 'ability', u: x.key, name: x.name, kind: P.kind }); // v0.69: kind so the screen can pick a sound
@@ -306,8 +340,10 @@
       } else if (A.kind === 'ambush' && foes.length) {
         // Thick Fog: no leap, the ambush hits the current target instead.
         const tg = FX === 'thick-fog' ? (x.target && alive(x.target) ? x.target : pick(x, foes)) : foes.slice().sort((a, b) => a.hp - b.hp || a.order - b.order)[0]; // v0.70: a cast before any target (Theratrix's opening Focus) takes the closest in fog
-        const spot = FX === 'thick-fog' ? null : neighbors(tg.c, tg.r).filter(h => !occupied(h.c, h.r)).sort((a, b) => dist(a, x) - dist(b, x) || a.c - b.c)[0];
-        if (spot) { x.c = spot.c; x.r = spot.r; x.moveCd = moveTime; x.landAt = t + moveTime; out.events.push({ t, k: 'move', u: x.key, c: x.c, r: x.r }); } // v0.118: the leap is a step, so the next attack waits for it to land
+        // v0.167: a caster already next to its mark strikes from where it stands (its own hex counts as taken, so a leap would only hop it to
+        // another hex beside the same enemy and cost it a step). The leap's move event says so, so the screen draws the dash for a leap alone.
+        const spot = FX === 'thick-fog' || dist(x, tg) <= 1 ? null : neighbors(tg.c, tg.r).filter(h => !occupied(h.c, h.r)).sort((a, b) => dist(a, x) - dist(b, x) || a.c - b.c)[0];
+        if (spot) { x.c = spot.c; x.r = spot.r; x.moveCd = moveTime; x.landAt = t + moveTime; out.events.push({ t, k: 'move', u: x.key, c: x.c, r: x.r, leap: true }); } // v0.118: the leap is a step, so the next attack waits for it to land
         x.target = tg; damage(tg, amt(A.amount), x, 'phys');
       } else if (A.kind === 'raise') {
         const fallen = units.filter(o => o.side === x.side && o !== x && !alive(o) && o.died !== null && !o.isToken && !o.staked /* Stake and Silver: it can't rise again */).sort((a, b) => a.died - b.died || a.order - b.order)[0];
@@ -443,15 +479,21 @@
         let speed = (x.spd || 1) * (1 + (x.haste && x.hasteUntil >= t ? x.haste : 0)) * (x.slowUntil >= t ? 1 - x.slow : 1);
         if (x.fx.berserk) speed *= 1 + x.fx.berserk * Math.floor(4 * (1 - x.hp / x.maxHp));
         x.moveCd -= B.tick; x.atkCd -= B.tick;
-        const foes = foesOf(x);
+        let foes = foesOf(x);
         if (!foes.length) return;
         // v0.118: a bar that fills while the unit walks (struck on the way) waits for the step to land, as an attack does; auto battlers cast
         // standing in a hex, never halfway into one.
-        if (x.ability && x.focusMax && x.focus >= x.focusMax && x.silentUntil < t && x.moveCd <= 1e-9 && !smiteHold(x, foes)) { x.focus = 0; cast(x); if (!alive(x)) return; } // v0.40: a bar filled by being struck casts on the unit's next tick
+        if (x.ability && x.focusMax && x.focus >= x.focusMax && x.silentUntil < t && x.moveCd <= 1e-9 && !smiteHold(x, foes)) { x.focus = 0; cast(x); if (!alive(x)) return; // v0.40: a bar filled by being struck casts on the unit's next tick
+          // v0.167: the cast may have killed or hidden enemies, so the pick below reads the board as it stands now (a caster that struck from
+          // where it stands would otherwise pick, and swing at, the unit it just killed).
+          foes = foesOf(x); if (!foes.length) return; }
         x.tLive = (x.tLive || 0) + B.tick; // pathing meter (v0.36): time with enemies up, split below into in range, walking and stuck
+        // v0.167: the one test for "this unit may step on this tick". The walk-off rule below and the step itself both read it, so the rule runs
+        // once a step, on the tick the step is taken, and the two can never drift apart.
+        const stepNow = x.moveCd <= 0 && !x.fx.immobile;
         // v0.36 targeting. A unit keeps its target while it can hit it; once the target is out of reach it turns on any
-        // enemy already in range, or on a closer one. Assassins and flying units walk to their own pick; Ambush and the like
-        // still set targets.
+        // enemy already in range, or on one fewer steps away (v0.167). Flying units walk to their own pick, as an Assassin does under a setting
+        // that has it hunt (Q-351); Ambush and the like still set targets.
         const byDist = (a, b) => dist(x, a) - dist(x, b) || a.hp - b.hp || a.order - b.order;
         // v0.46 Artillery: a dead zone. A piece with minRange only ever targets enemies that far away or farther; with none out there it
         // holds fire (it never moves).
@@ -460,12 +502,21 @@
         // v0.47 Taunt: a taunted unit attacks its taunter while the taunt lasts (unless the taunter stands inside its dead zone).
         const TB = !x.isLeader && x.tauntUntil >= t && x.tauntedBy && alive(x.tauntedBy) && x.tauntedBy.hiddenUntil < t && !(MR && dist(x, x.tauntedBy) < MR) ? x.tauntedBy : null;
         if (TB) x.target = TB;
-        else if (!x.target || !alive(x.target) || x.target.hiddenUntil >= t || (MR && dist(x, x.target) < MR)) x.target = pick(x, reach);
+        else if (!x.target || !alive(x.target) || x.target.hiddenUntil >= t || (MR && dist(x, x.target) < MR)) x.target = choose(x, reach);
         else if (dist(x, x.target) > x.range) {
           const near = reach.slice().sort(byDist)[0];
           // v0.152 (Q-341): a drifting unit (Blight Spectre) passes through the front line to its own pick instead of turning on a unit in reach.
           if (dist(x, near) <= x.range && !x.fx.drift) x.target = near;
-          else if (!(x.subtype === 'Assassin' || x.fx.flying) && dist(x, near) < dist(x, x.target)) x.target = near;
+          // A unit that cannot move has no walk to weigh: it still turns on a strictly nearer enemy tick by tick, as before v0.167 (a fixed piece's
+          // cast lands on its target whatever the range, so the target must stay fresh).
+          else if (x.fx.immobile) { if (!(x.subtype === 'Assassin' || x.fx.flying) && dist(x, near) < dist(x, x.target)) x.target = near; }
+          // v0.167: on the tick it steps, a walking unit turns on another enemy only when that one can be walked into reach of in strictly fewer
+          // steps (so a target whose ring has filled up, or that sits behind the unit's own line, gives way to one it can get to). A hunting
+          // Assassin (Q-351), a flying unit and a drifting one keep walking at their own pick.
+          else if (stepNow && !(hunts(x) || x.fx.flying || x.fx.drift)) {
+            const steps = walkTo(x), cur = steps(x.target), best = reach.map(o => ({ o, s: steps(o) })).sort((a, b) => cmp(a.s, b.s) || byDist(a.o, b.o))[0];
+            if (best.s < cur) x.target = best.o;
+          }
         }
         let tg = x.target;
         const hold = smiteHold(x, foes); // Q-234: a held Smite walks in instead of attacking
@@ -486,11 +537,15 @@
             x.atkCd = Math.max(x.atkCd, -B.tick) + 1 / Math.max(0.1, speed);
             if (x.ability && x.focusMax) { x.focus += fpaOf(x); if (x.focus >= x.focusMax) { if (smiteHold(x, foes)) x.focus = x.focusMax; else { x.focus = 0; cast(x); } } }
           }
-        } else if (x.moveCd <= 0 && !x.fx.immobile) {
+        } else if (stepNow) {
+          // v0.167 pathing meter: a step taken with an enemy already in reach (a Taunt, a held Smite and a flying or drifting unit aside) is a
+          // wasted one; the targeting above leaves none, and the tests hold it there.
+          const had = !TB && !hold && !x.fx.drift && !x.fx.flying && reach.some(o => dist(x, o) <= x.range);
           let step = pathStep(x, tg);
-          // No way to reach it (its ring is full): walk at the nearest enemy that can be reached instead of standing still.
-          if (!step) for (const o of foes.slice().sort(byDist)) { if (o === tg) continue; const s2 = pathStep(x, o); if (s2) { step = s2; tg = x.target = o; break; } }
-          if (step) { x.c = step.h.c; x.r = step.h.r; x.landAt = t + moveTime; x.blocked = false; x.steps = (x.steps || 0) + 1; out.events.push({ t, k: 'move', u: x.key, c: x.c, r: x.r }); }
+          // No way to reach it (its ring is full): walk at the enemy that can be reached in the fewest steps instead of standing still (v0.167).
+          if (!step) { const steps = walkTo(x), o = foes.filter(f => f !== tg).map(f => ({ o: f, s: steps(f) })).filter(f => f.s < Infinity).sort((a, b) => a.s - b.s || byDist(a.o, b.o))[0];
+            if (o) { const s2 = pathStep(x, o.o); if (s2) { step = s2; tg = x.target = o.o; } } }
+          if (step) { x.c = step.h.c; x.r = step.h.r; x.landAt = t + moveTime; x.blocked = false; x.steps = (x.steps || 0) + 1; if (had) x.wasted = (x.wasted || 0) + 1; out.events.push({ t, k: 'move', u: x.key, c: x.c, r: x.r }); }
           else { x.blocked = true; x.target = null; }
           x.moveCd = moveTime;
         }
@@ -523,7 +578,7 @@
     out.dealt = [0, 1].map(si => units.filter(x => x.side === si).reduce((a, x) => a + (x.dealt || 0), 0));
     out.stats = units.map(x => ({ key: x.key, id: x.id, name: x.name, side: x.side, dealt: x.dealt || 0, taken: x.taken || 0, healed: x.healed || 0, kills: x.kills || 0, died: x.died, leader: !!x.isLeader, hero: !!x.isHero /* v0.78 Ransom */, token: !!x.isToken, crits: x.crits || 0,
       bySchool: x.bySchool || {},
-      live: Math.round((x.tLive || 0) * 10) / 10, inRange: Math.round((x.tIn || 0) * 10) / 10, walk: Math.round((x.tWalk || 0) * 10) / 10, stuck: Math.round((x.tStuck || 0) * 10) / 10, steps: x.steps || 0 }));
+      live: Math.round((x.tLive || 0) * 10) / 10, inRange: Math.round((x.tIn || 0) * 10) / 10, walk: Math.round((x.tWalk || 0) * 10) / 10, stuck: Math.round((x.tStuck || 0) * 10) / 10, steps: x.steps || 0, wasted: x.wasted || 0 }));
     return out;
   };
 })(globalThis.Merchant = globalThis.Merchant || {});

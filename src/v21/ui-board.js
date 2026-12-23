@@ -499,7 +499,9 @@
     const schoolCls = ev => ev.ty === 'magic' ? 'magic sc-' + String(ev.sc || 'arcane').toLowerCase().replace(/\s+/g, '') /* v0.114: Light Flame -> sc-lightflame */ : ev.ty === 'true' ? 'sc-true' : 'sc-physical';
     const EV_SOUND = { heal: 'heal', die: 'death', revive: 'revive', spawn: 'spawn', ability: 'cast', aura: 'aura', effect: 'effect-strike', volatile: 'volatile' };
     // v0.69: the ability's kind (from battle.js) picks the extra sound; a Leader's cast and a Bard's song replace the whoosh.
-    const KIND_SOUND = { guard: 'buff', armorAll: 'buff', payday: 'buff', twin: 'buff', song: 'buff', loyalty: 'debuff', roots: 'debuff', silence: 'debuff', slam: 'stun', ambush: 'leap', wall: 'shield', smoke: 'shield', drain: 'drain' };
+    // v0.167: an Ambush-kind cast has no extra sound of its own; the leap sound plays on the leap's move event (below), so a cast that strikes
+    // from where the caster stands, or in Thick Fog, plays no leap.
+    const KIND_SOUND = { guard: 'buff', armorAll: 'buff', payday: 'buff', twin: 'buff', song: 'buff', loyalty: 'debuff', roots: 'debuff', silence: 'debuff', slam: 'stun', wall: 'shield', smoke: 'shield', drain: 'drain' };
     // v0.84: Wild Card faces 1 Bad Hand, 3 Fast Hands, 4 full Focus, 5 Marked Coin, 6 Jackpot.
     const WILD_SOUND = { 1: 'debuff', 3: 'buff', 4: 'buff', 5: 'gold-gain', 6: 'stack-max' };
     function battleSound(ev) {
@@ -512,6 +514,7 @@
         if (KIND_SOUND[ev.kind]) sfx(KIND_SOUND[ev.kind]);
       }
       else if (ev.k === 'taunt') { if (ev.to) sfx('taunt'); }
+      else if (ev.k === 'move') { if (ev.leap) sfx('leap'); } // v0.167: only a real leap; an ordinary step is silent
       // Enrage has its own slot (buff stands in until it has a file), a Deflect plays the blocked clank, and a heal from a unit's own hits (Mire
       // Leech, Blightborne Mercenary) drain in place of heal.
       else if (ev.k === 'enrage') sfx('enrage');
