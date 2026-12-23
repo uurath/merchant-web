@@ -403,7 +403,7 @@
   };
   // The Gold to keep at Ready, after Upkeep. Interest pays 1 a turn per 10 held up to 30 and a unit on the board fights every turn, so the bot
   // keeps nothing while the next fight is in doubt and sits on a tier only when that fight is safe (TU.safeWin) or, for the eco style, hopeless
-  // (TU.lostWin): the tier under the Gold held, up to the style's cap (TU.tiers: rush none, boss 20, eco 30). The top tier shrinks as the game
+  // (TU.lostWin): the tier under the Gold held, up to the style's cap (TU.tiers) and never past the rules' Interest cap. The top tier shrinks as the game
   // goes on (TU.lateCaps: 20 from turn 12, 10 from 15, nothing from 18, when Interest has no turns left to pay back). Nothing is kept once the
   // Trading Post is within two losses of falling (danger), when the draws are bought down to the last Gold too.
   V.botReserve = function (engine, s, p, style, eco, O) {

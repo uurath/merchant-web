@@ -280,13 +280,13 @@ module.exports = function (T) {
       const h = ev(r, 'hit', x => x.u === k.key && x.t === tc)[0]; return h && h.to === 'weak' ? h.dmg : ['to', h && h.to]; };
     return all(is(dmg(0), 15), is(dmg(20), 25), is(dmg(60), 45), is(dmg(100), 65));
   });
-  spec('merchant-king-farhollow', 'Ability', 'v0.166 (Q-349): no damage lands on him while the Flourish\'s leap is in the air (an archer\'s shots read 0, marked immune, until he lands; then they hurt again); Theratrix\'s Ambush gives her no such cover', () => {
-    const MT = 0.8, run = id => { const [k] = leaderSide(id, front), r = fight([k], [D('arch', { atk: 3, spd: 5, range: 12, hp: 5000, slot: { c: 3, r: 3 } }), D('weak', Object.assign({ hp: 100 }, front))], { moveTime: MT, focusPerAttack: 30 });
+  spec('merchant-king-farhollow', 'Ability', 'v0.166 (Q-349): no damage lands on him while the Flourish\'s leap is in the air (an archer\'s shots read 0, marked immune, until he lands; then they hurt again); with no leap (Thick Fog) there is no cover, and Theratrix\'s Ambush gives her none', () => {
+    const MT = 0.8, run = (id, o) => { const [k] = leaderSide(id, front), r = fight([k], [D('arch', { atk: 3, spd: 5, range: 12, hp: 5000, slot: { c: 3, r: 3 } }), D('weak', Object.assign({ hp: 100 }, front))], Object.assign({ moveTime: MT, focusPerAttack: 30 }, o));
       const tc = cast(r, k.key)[0].t, on = hitsOn(r, k.key), tn = (cast(r, k.key)[1] || { t: 99 }).t;
-      return { air: on.filter(h => h.t > tc + 1e-6 && h.t < tc + MT - 1e-6), after: on.filter(h => h.t > tc + MT + 1e-6 && h.t < tn - 1e-6) }; };
-    const F = run('merchant-king-farhollow'), T = run('bandit-king-theratrix');
-    return all(is(F.air.length > 0 && F.air.every(h => h.dmg === 0 && h.im === 1), true, F.air.map(h => h.dmg).join()), is(F.after.length > 0 && F.after.every(h => h.dmg > 0 && !h.im), true, F.after.map(h => h.dmg).join()),
-      is(T.air.length > 0 && T.air.every(h => h.dmg > 0 && !h.im), true, T.air.map(h => h.dmg).join()));
+      return { leapt: ev(r, 'move', x => x.u === k.key && x.t === tc).length, air: on.filter(h => h.t > tc + 1e-6 && h.t < tc + MT - 1e-6), after: on.filter(h => h.t > tc + MT + 1e-6 && h.t < tn - 1e-6) }; };
+    const F = run('merchant-king-farhollow'), T = run('bandit-king-theratrix'), fog = run('merchant-king-farhollow', { effect: 'thick-fog' }), hurt = a => a.length > 0 && a.every(h => h.dmg > 0 && !h.im);
+    return all(is(F.leapt, 1), is(F.air.length > 0 && F.air.every(h => h.dmg === 0 && h.im === 1), true, F.air.map(h => h.dmg).join()), is(hurt(F.after), true, F.after.map(h => h.dmg).join()),
+      is(hurt(T.air), true, T.air.map(h => h.dmg).join()), is(fog.leapt, 0), is(hurt(fog.air), true, fog.air.map(h => h.dmg).join()));
   });
   spec('gilded-coinguard', 'Ability', 'Bought Shield: its target must attack it for 2.5 s, then goes back to the bait', () => {
     const u = e.buildSide(game({ leaders: ['merchant-king-farhollow', 'king-dom'], gold: 0 }), 0).find(x => x.id === 'gilded-coinguard'); Object.assign(u, { slot: { c: 4, r: 0 } });
@@ -326,14 +326,15 @@ module.exports = function (T) {
     const h = hitsOn(r, 'a'), c = fight([Object.assign({}, k, { ability: undefined }), D('a', front)], [D('x', Object.assign({ atk: 10 }, front))], { fightCap: 8 }); // control: no wall
     return all(is(h.filter(x => x.t > tc && x.t <= tc + 3).every(x => x.dmg === 5), true), is(h.some(x => x.t > tc && x.t <= tc + 3), true), is(hitsOn(c, 'a').every(x => x.dmg === 10), true));
   });
-  spec('symbrollic-the-strong', 'Ability', 'v0.166 (Q-349): the wall covers Symbrollic and 3 allies, melee before ranged and the closest first: three melee allies along the row are covered and the two archers beside him are not; with one melee ally the two closest archers fill in, and the far archer left out takes the full 10 while a covered ally takes 5', () => {
-    const lead = slot => leaderSide('symbrollic-the-strong', { slot })[0], m = (key, c) => D(key, { slot: { c, r: 0 } }), a = (key, c, r) => D(key, { range: 4, slot: { c, r } });
-    const on = (r, k) => (cast(r, k.key)[0].on || []).slice().sort().join(), keys = (k, ...ks) => [k.key].concat(ks).sort().join();
-    const k1 = lead({ c: 3, r: 2 }), r1 = fight([k1, m('m1', 0), m('m2', 6), m('m3', 2), a('a1', 2, 2), a('a2', 4, 2)], [D('x', Object.assign({ hp: 5000 }, front))], Object.assign({ fightCap: 8 }, QUICK));
-    const k2 = lead({ c: 0, r: 2 }), r2 = fight([k2, m('m1', 1), a('a1', 1, 2), a('a2', 0, 3), a('a3', 6, 0)],
-      [D('x', { atk: 10, hp: 5000, slot: { c: 0, r: 0 } }), D('sh', { atk: 10, spd: 5, range: 12, hp: 5000, slot: { c: 6, r: 0 } })], Object.assign({ fightCap: 8 }, QUICK));
-    const tc = cast(r2, k2.key)[0].t, late = key => hitsOn(r2, key).filter(h => h.t > tc && h.t <= tc + 3).map(h => h.dmg), cov = late('m1').concat(late(k2.key));
-    return all(is(on(r1, k1), keys(k1, 'm1', 'm2', 'm3')), is(on(r2, k2), keys(k2, 'a1', 'a2', 'm1')), is(late('a3').length > 0 && late('a3').every(d => d === 10), true, late('a3').join()), is(cov.length > 0 && cov.every(d => d === 5), true, cov.join()));
+  spec('symbrollic-the-strong', 'Ability', 'v0.166 (Q-349): the wall covers Symbrollic and 3 allies, melee before ranged and the closest first: with four melee allies the three closest are covered, not the farthest and not the three archers standing closer; with one melee ally the two closest archers fill in, and the far archer left out takes the full 10 while Symbrollic, covered, takes half of what the same enemy dealt him before the wall', () => {
+    // Every ally is pinned (immobile), so the hexes at the cast are the ones set here; the archers are listed first, so list order cannot pick the melee.
+    const lead = c => leaderSide('symbrollic-the-strong', { slot: { c, r: 0 } })[0], pin = (key, c, r, x) => D(key, Object.assign({ slot: { c, r }, fx: { immobile: true } }, x)), a = (key, c, r) => pin(key, c, r, { range: 4 });
+    const on = (r, k) => (cast(r, k.key)[0].on || []).slice().sort().join(), keys = (k, ...ks) => [k.key].concat(ks).sort().join(), O = Object.assign({ fightCap: 8 }, QUICK);
+    const k1 = lead(3), r1 = fight([k1, a('a1', 2, 0), a('a2', 4, 0), a('a3', 3, 1), pin('mFar', 0, 3), pin('mMid', 5, 1), pin('mNear', 2, 1), pin('mNext', 4, 1)], [D('x', Object.assign({ hp: 5000 }, front))], O);
+    const k2 = lead(0), r2 = fight([k2, a('a3', 6, 0), a('a1', 0, 1), a('a2', 1, 1), pin('m1', 1, 0)],
+      [D('x', { atk: 10, hp: 5000, slot: { c: 0, r: 0 } }), D('sh', { atk: 10, spd: 5, range: 12, hp: 5000, slot: { c: 6, r: 0 }, fx: { immobile: true } })], O);
+    const tc = cast(r2, k2.key)[0].t, late = key => hitsOn(r2, key).filter(h => h.t > tc && h.t <= tc + 3).map(h => h.dmg), cov = late(k2.key), bare = (hitsOn(r2, k2.key).find(h => h.t < tc) || {}).dmg;
+    return all(is(on(r1, k1), keys(k1, 'mMid', 'mNear', 'mNext')), is(on(r2, k2), keys(k2, 'a1', 'a2', 'm1')), is(late('a3').length > 0 && late('a3').every(d => d === 10), true, late('a3').join()), is(bare > 1 && cov.length > 0 && cov.every(d => d === Math.round(bare / 2)), true, [bare, cov.join()]));
   });
   spec('blackpurse-knife', 'Passive', 'v0.77 (doc 5c Q-254 A, Q-255 A): Corvin is a fixed Human, so he and his Knife are Human; a race pick is ignored and the seed rolls none', () => {
     const s = e.newGame({ seed: 7, leaders: ['corvin-blackpurse', 'king-dom'], races: ['Dwarf'] }); const side = e.buildSide(s, 0), k = side.find(u => u.id === 'blackpurse-knife');
@@ -711,14 +712,19 @@ module.exports = function (T) {
   });
   reachSpec('free-company-pikeman', 2, 0); reachSpec('sellsword-crossbowman', 4, 2); reachSpec('camp-surgeon', 3, 2); reachSpec('dorran-halfpenny', 4, 2);
   // Artillery: never moves, a dead zone, splash or a line.
-  const artillery = (id, range, minRange, kind) => spec(id, 'Passive', 'Artillery: range ' + range + ', holds fire inside ' + minRange + ' hexes, never moves, ' + (kind === 'splash' ? 'half damage to enemies next to its target' : 'the bolt hits every enemy on a line as long as its range'), () => {
-    const u = real(id, 1), slot = V.defaultSlot(u.subtype, new Set(), id);
+  // v0.166 (Q-349): the range is proved on pinned dummies in the piece's own column (an enemy on slot row r stands 4 + r hexes up it): one at the
+  // range is hit, one a hex further never is. The splash and the line are proved as one shot: two hits at the same instant.
+  const artillery = (id, range, minRange, kind) => spec(id, 'Passive', 'Artillery: range ' + range + ' (hits an enemy ' + range + ' hexes away, never one ' + (range + 1) + ' away), holds fire inside ' + minRange + ' hexes, never moves, ' + (kind === 'splash' ? 'half damage to enemies next to its target' : 'the bolt hits every enemy on a line of 4, past its range') + ' in the same shot', () => {
+    const u = real(id, 1), slot = V.defaultSlot(u.subtype, new Set(), id), still = (key, c, r) => D(key, { hp: 5000, slot: { c, r }, fx: { immobile: true } }), at = range - 4;
     const far = { slot: { c: slot.c, r: 3 } }, nb = { slot: { c: slot.c === 0 ? 1 : 5, r: 3 } }, lineHex = { slot: { c: slot.c, r: 2 } };
     const r = fight([u], [D('tg', Object.assign({ hp: 5000 }, far)), D(kind === 'splash' ? 'nb' : 'ln', Object.assign({ hp: 5000 }, kind === 'splash' ? nb : lineHex))], { fightCap: 8 });
     const mine = hitsBy(r, u.key), onTg = mine.filter(h => h.to === 'tg'), other = mine.filter(h => h.to !== 'tg');
     const close = fight([Object.assign({}, u, { slot: { c: slot.c, r: 0 } })], [D('near', { slot: { c: slot.c, r: 0 } })], { fightCap: 4 }); // 1 hex apart: inside the dead zone
+    const shot = hitsBy(fight([u], kind === 'splash' ? [still('tg', slot.c, at), still('nb', slot.c === 0 ? 1 : 5, at)] : [still('tg', slot.c, 0), still('ln', slot.c, 2)], { fightCap: 8 }), u.key);
+    const first = shot.filter(h => h.t === shot[0].t).map(h => h.dmg).sort((x, y) => x - y).join(), edge = fight([u], [still('edge', slot.c, at)], { fightCap: 8 }), past = fight([u], [still('past', slot.c, at + 1)], { fightCap: 8 });
     return all(is(reachOf(u), range), is(u.fx.minRange, minRange), is(u.fx.immobile, true), is(slot.r, 3), is(ev(r, 'move', x => x.u === u.key).length, 0), is(onTg.length > 0, true),
-      is(other.length > 0 && other.every(h => h.dmg === (kind === 'splash' ? Math.round(onTg[0].dmg * 0.5) : onTg[0].dmg)), true, other.map(h => h.dmg)), is(hitsBy(close, u.key).length, 0));
+      is(other.length > 0 && other.every(h => h.dmg === (kind === 'splash' ? Math.round(onTg[0].dmg * 0.5) : onTg[0].dmg)), true, other.map(h => h.dmg)), is(hitsBy(close, u.key).length, 0),
+      is(first, kind === 'splash' ? Math.round(u.atk * 0.5) + ',' + u.atk : u.atk + ',' + u.atk), is(hitsBy(edge, u.key).length > 0, true), is(hitsBy(past, u.key).length, 0));
   }, { keywords: ['Artillery'] });
   artillery('trebuchet', 6, 4, 'splash'); artillery('goblin-mortar', 6, 3, 'splash'); artillery('ballista', 5, 2, 'line'); // v0.166 (Q-349): ranges 6, 6 and 5
   // Heroes
@@ -1481,7 +1487,7 @@ module.exports = function (T) {
   spec('battle-hymn', 'Effect', 'your units attack 10% faster', () => { const s = field(withBoon('battle-hymn'), 0, [['man-at-arms', 1]]); return is(Math.round(unit(s, 0, 'man-at-arms').spd * 1000), Math.round(1 / 0.95 * 1.1 * 1000)); });
   spec('trade-charter', 'Effect', 'Base Income is 1 higher', () => is(e.incomeOf(withBoon('trade-charter'), 0).base, 4));
   spec('hidden-cache', 'Effect', 'taking it pays 10 Gold at once', () => { let s = game({ turn: 6 }); s.phase = 'boon'; pl(s, 0).boonOffer = ['hidden-cache']; pl(s, 1).boonOffer = ['war-banner']; const g = pl(s, 0).gold; s = e.apply(s, { type: 'boon', p: 0, id: 'hidden-cache' }); return all(is(pl(s, 0).gold, g + 10), is(ledger(s, 0, /Hidden Cache/)[0].gold, 10), /* the rival's offer keeps the End Phase open, so no Start of Turn income lands */ is(pl(s, 0).boons.includes('hidden-cache'), true)); });
-  spec('treasury-seal', 'Effect', 'max Interest is 1 higher (4 at 40 Gold)', () => is(e.incomeOf(withBoon('treasury-seal', { gold: 40 }), 0).interest, 4));
+  spec('treasury-seal', 'Effect', 'max Interest is 1 higher (v0.166: 6 at 60 Gold, 5 without it)', () => all(is(e.incomeOf(withBoon('treasury-seal', { gold: 60 }), 0).interest, 6), is(e.incomeOf(game({ gold: 60 }), 0).interest, 5)));
   spec('bulk-buyer', 'Effect', 'the first bought draw each turn costs 1 less', () => is(e.drawPrice(withBoon('bulk-buyer'), 0), 1));
   spec('veterans-path', 'Effect', 'taking it gives the Leader 10 XP (level 1 to 2)', () => { let s = game({ turn: 6 }); s.phase = 'boon'; pl(s, 0).boonOffer = ['veterans-path']; pl(s, 1).boonOffer = ['war-banner']; s = e.apply(s, { type: 'boon', p: 0, id: 'veterans-path' }); return all(is(pl(s, 0).lead.xp, 10), is(pl(s, 0).lead.level, 2)); });
   spec('traveling-masons', 'Effect', 'taking it heals the Trading Post 8, never above its max', () => { let s = game({ turn: 6 }); s.phase = 'boon'; pl(s, 0).boonOffer = ['traveling-masons']; pl(s, 1).boonOffer = null; pl(s, 0).fort.hp = 35; s = e.apply(s, { type: 'boon', p: 0, id: 'traveling-masons' }); return is(pl(s, 0).fort.hp, 40); });

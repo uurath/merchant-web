@@ -59,7 +59,7 @@
       Armor: 'Each point cuts Physical damage by 1% (max 75%).',
       Upkeep: 'Gold you pay for this card in every End Phase.',
       // v0.166 (Q-349): the Retainer line also tells the Leader's heal, from the rule number
-      Retainer: 'Your Leader\'s companion: never Stacks, no Upkeep, not a deck card.' + (rule('leaderRetainerHeal') ? ' Your Leader heals for ' + Math.round(rule('leaderRetainerHeal') * 100) + '% of the damage it deals in a fight.' : ''),
+      Retainer: 'Your Leader\'s companion: never Stacks, no Upkeep, not a deck card.' + (rule('leaderRetainerHeal') ? ' Your Leader heals for ' + Math.round(rule('leaderRetainerHeal') * 100) + '% of the damage its Retainers deal in a fight.' : ''),
       Operation: 'Pay to use a Structure\'s effect once a turn in the Planning phase.',
     }, Object.fromEntries((V.KEYWORDS || []).map(([k, t]) => [k, (V.KEYWORD_TEXT || {})[k] || t]))); // The short player line (rules.js KEYWORD_TEXT)
     function kwText(t) {

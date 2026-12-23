@@ -1389,7 +1389,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   // Artillery: Army units with range, a dead zone, splash or a line, never moving, in the back corners.
   const art = ['trebuchet', 'ballista', 'goblin-mortar'];
   check('v0.46 Artillery: three Army units with a dead zone that never move', art.every(id => db.cards[id] && db.cards[id].type === 'Army' && db.cards[id].subtype === 'Artillery' && V.UNIT_FX[id].immobile && V.UNIT_FX[id].minRange > 0 && db.cards[id].status !== 'Retired'));
-  check('v0.46 Artillery: Trebuchet dead zone 3 (Jacob), Ballista 2 or more hexes away (Jacob); v0.166 (Q-349): Artillery range 6, the Ballista 5 with a line as long as its range', V.SUBTYPES.Artillery.range === 6 && V.UNIT_FX.trebuchet.minRange === 4 && V.RANGE.ballista === 5 && V.UNIT_FX.ballista.minRange === 2 && V.UNIT_FX.ballista.line === V.RANGE.ballista);
+  check('v0.46 Artillery: Trebuchet dead zone 3 (Jacob), Ballista 2 or more hexes away (Jacob); the Ballista\'s line is 4 hexes from its target on (Jacob); v0.166 (Q-349): Artillery range 6, the Ballista 5', V.SUBTYPES.Artillery.range === 6 && V.UNIT_FX.trebuchet.minRange === 4 && V.RANGE.ballista === 5 && V.UNIT_FX.ballista.minRange === 2 && V.UNIT_FX.ballista.line === 4);
   const taken = new Set(), s1 = V.defaultSlot('Artillery', taken); taken.add(s1.c + ',' + s1.r); const sl2 = V.defaultSlot('Artillery', taken);
   check('v0.46 Artillery: placed in the back corners', s1.c === 0 && s1.r === 3 && sl2.c === 6 && sl2.r === 3);
   const unit = (id, slot, n) => { const d = db.cards[id]; return { key: id + ':' + slot.c + slot.r, id, name: d.name, subtype: d.subtype, atk: d.attack * (n || 1), hp: d.health * (n || 1), armor: 0, ward: 0, spd: d.attackSpeed, range: V.RANGE[id], slot, fx: Object.assign({}, V.UNIT_FX[id] || {}) }; };
@@ -1401,10 +1401,12 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const tst = tf.stats.find(x => x.id === 'trebuchet'), ta = tf.stats.find(x => x.key === 'solda'), tb = tf.stats.find(x => x.key === 'soldb');
   check('v0.46 Trebuchet (v0.166: Attack 24): one volley hits the target for 24 and splashes 12 on the Soldier next to it, then the dead zone silences it', tst.dealt === 36 && [ta.taken, tb.taken].sort((a, b) => a - b).join() === '12,24', [tst.dealt, ta.taken, tb.taken]);
   check('v0.46 Trebuchet: never moves', !tf.events.some(ev => ev.k === 'move' && ev.u === tst.key) && tf.events.some(ev => ev.k === 'move'));
-  // Ballista: its bolt carries on past the target along the line, 4 hexes long from the target.
-  const bf = V.runBattle([[unit('ballista', { c: 3, r: 3 })], [sold({ c: 3, r: 0 }, 'a'), sold({ c: 4, r: 1 }, 'b')]], { seed: 3, fightCap: 45, moveTime: 5 });
-  const bst = bf.stats.find(x => x.id === 'ballista'), ba = bf.stats.find(x => x.key === 'solda'), bb = bf.stats.find(x => x.key === 'soldb');
-  check('v0.46 Ballista (v0.166: Attack 18): the first bolt hits the target and the Soldier behind it on the line for 18 each', ba.taken >= 18 && bb.taken >= 18 && bst.dealt >= 36, [bst.dealt, ba.taken, bb.taken]);
+  // Ballista: its bolt carries on past the target along the line, 4 hexes long from the target. Two Soldiers who never move stand in its column,
+  // 4 and 6 hexes up it: the near one is its target and the far one, a hex past its range of 5, is hit by the same bolt.
+  const still = (slot, k) => Object.assign(sold(slot, k), { fx: { immobile: true } });
+  const bf = V.runBattle([[unit('ballista', { c: 3, r: 3 })], [still({ c: 3, r: 0 }, 'a'), still({ c: 3, r: 2 }, 'b')]], { seed: 3, fightCap: 45 });
+  const bolts = bf.events.filter(ev => ev.k === 'hit' && ev.u === bf.stats.find(x => x.id === 'ballista').key), bolt1 = bolts.filter(ev => ev.t === bolts[0].t);
+  check('v0.46 Ballista (v0.166: Attack 18): the first bolt hits its target and the Soldier behind it on the line, a hex past its range, for 18 each and nothing else', bolt1.map(ev => ev.to + ' ' + ev.dmg).sort().join() === 'solda 18,soldb 18', bolt1.map(ev => ev.to + ' ' + ev.dmg));
   // Stats: a Tank carries about twice a Soldier's Health at its cost; Artillery is slow on purpose.
   check('v0.46: Artillery Attack Speed 2 s or slower, Trebuchet 3 s', art.every(id => db.cards[id].attackSec >= 2) && db.cards.trebuchet.attackSec === 3);
   check('v0.46: the Tank keyword, the Artillery keyword and the Farm keyword are on the Rules screen', ['Tank', 'Artillery', 'Farm'].every(k => V.KEYWORDS.some(x => x[0] === k)));
@@ -2594,11 +2596,14 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   // The engine's tally (kept in the state, so a resumed or replayed game has it).
   const e = V.createEngine(db), seen = { earned: 0, hero: 0, maxStack: 0, interestCap: 0, low: 0 };
   let sums = true;
+  // The full Interest cap is counted on a seat that holds the Gold for it, not left to the bots (v0.166: whether a bot banks that much is its tuning).
+  const capTurns = gold => { let s = keepBoth(e.newGame({ seed: 2, leaders: ['king-dom', 'bandit-king-theratrix'] })); s.players[0].gold = gold; s = settle(readyBoth(s)); return (s.players[0].tally || {}).interestCap || 0; };
+  seen.interestCap = capTurns(200);
   for (let seed = 1; seed <= 6; seed++) { const g = V.simGame(e, V.newSimTally(), seed, ['eco', 'eco'], 30);
-    g.players.forEach(pl => { const T = pl.tally; if (T.earned > 0) seen.earned++; if (T.hero) seen.hero++; if (T.maxStack) seen.maxStack++; if (T.interestCap) seen.interestCap++; if (T.low < 100) seen.low++;
+    g.players.forEach(pl => { const T = pl.tally; if (T.earned > 0) seen.earned++; if (T.hero) seen.hero++; if (T.maxStack) seen.maxStack++; if (T.low < 100) seen.low++;
       if (pl.fort && pl.fort.hp > 0 && T.low < Math.floor(pl.fort.hp * 100 / pl.fort.max)) sums = false; }); }
-  check('v0.115: each seat keeps a tally: Gold earned, Heroes played, Stacks brought to Max Stack, turns at the full Interest cap and the lowest its Trading Post stood (bots in 6 games touch every one)',
-    Object.values(seen).every(n => n > 0) && sums && JSON.stringify(V.newTally()) === JSON.stringify({ earned: 0, hero: 0, maxStack: 0, interestCap: 0, low: 100 }), seen);
+  check('v0.115: each seat keeps a tally: Gold earned, Heroes played, Stacks brought to Max Stack, turns at the full Interest cap and the lowest its Trading Post stood (bots in 6 games touch the others; a seat holding 200 Gold counts one full cap turn and a seat holding none counts none)',
+    Object.values(seen).every(n => n > 0) && seen.interestCap === 1 && capTurns(0) === 0 && sums && JSON.stringify(V.newTally()) === JSON.stringify({ earned: 0, hero: 0, maxStack: 0, interestCap: 0, low: 100 }), seen);
   { const s = e.newGame({ seed: 5 }), pl = s.players[0], before = pl.tally.earned;
     check('v0.115: Gold earned counts every Ledger row above 0 except a sale (a sale gives back what was paid)', /if \(gold > 0 && k !== 'sell'\) tallyOf\(pl\)\.earned \+= gold;/.test(eng)
       && before === pl.ledger.filter(r => r.gold > 0 && r.k !== 'sell').reduce((n, r) => n + r.gold, 0), [before, pl.ledger]); }
@@ -4089,16 +4094,27 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
 {
   const cfg = V.defaultConfig(), U = (key, x) => Object.assign({ key, atk: 0, hp: 1000, armor: 0, ward: 0, spd: 1, subtype: 'Soldier', fx: {} }, x);
   // A Leader in front takes the foe's hits from 0.1 s; its Retainer shoots from behind for 7 a second.
-  const side = ret => [U('L', { isLeader: true, slot: { c: 3, r: 0 } }), U('R', Object.assign({ atk: 7, range: 4, isRetainer: true, slot: { c: 3, r: 2 } }, ret))];
-  const foe = () => [U('x', { atk: 10, spd: 5, hp: 5000, slot: { c: 3, r: 0 } })];
-  const run = (ret, o) => V.runBattle([side(ret), foe()], Object.assign({ seed: 1, fightCap: 20, retainerHeal: cfg.leaderRetainerHeal }, o));
+  const side = (ret, lead) => [U('L', Object.assign({ isLeader: true, slot: { c: 3, r: 0 } }, lead)), U('R', Object.assign({ atk: 7, range: 4, isRetainer: true, slot: { c: 3, r: 2 } }, ret))];
+  const foe = x => [U('x', Object.assign({ atk: 10, spd: 5, hp: 5000, slot: { c: 3, r: 0 } }, x))];
+  const run = (ret, o, lead, x) => V.runBattle([side(ret, lead), foe(x)], Object.assign({ seed: 1, fightCap: 20, retainerHeal: cfg.leaderRetainerHeal }, o));
   const shares = r => r.events.filter(x => x.k === 'heal' && x.to === 'L'), sum = r => shares(r).reduce((n, x) => n + x.amt, 0), dealt = r => r.stats.find(x => x.key === 'R').dealt;
   const on = run({ healsLeader: true }), off = run({ healsLeader: true }, { retainerHeal: 0 }), token = run({}), late = run({ healsLeader: true }, { overtime: 0.01, overtimeHeal: 0.5, overtimeDamage: 1 });
   check('v0.166 (Q-349): a Leader heals for 10% of the damage its Retainer deals (rules leaderRetainerHeal): the shares add up and are paid in whole Health, every heal is marked share and credited to the Retainer; off, or from a unit that is not a Retainer card (a Leader\'s Token), nothing; Overtime halves it',
     verAtLeast('0.166') && cfg.leaderRetainerHeal === 0.1 && dealt(on) >= 100 && sum(on) === Math.floor(dealt(on) * 0.1 + 1e-9) && shares(on).every(x => x.share === true && x.u === 'R' && !x.drain)
     && shares(off).length === 0 && shares(token).length === 0 && sum(late) === Math.floor(dealt(late) * 0.05 + 1e-9) && sum(late) > 0, [dealt(on), sum(on), shares(off).length, shares(token).length, dealt(late), sum(late)]);
-  const full = V.runBattle([side({ healsLeader: true }), [U('x', { hp: 5000, slot: { c: 3, r: 0 } })]], { seed: 1, fightCap: 8, retainerHeal: 0.1 });
-  check('v0.166 (Q-349): nothing banks while the Leader is at full Health (no heal lands, and none waits for the first wound)', full.events.filter(x => x.k === 'heal').length === 0 && full.stats.find(x => x.key === 'R').dealt > 0);
+  // What cuts every heal in a fight cuts the share: Foul Water and Withering Hymn halve it. Oathmark, a healer's bonus, adds nothing to it. The Leader has
+  // Health to spare here, so no share is lost to a full bar or a dead Leader.
+  const big = { hp: 3000 }, foul = run({ healsLeader: true }, { effect: 'foul-water' }, big), hymn = run({ healsLeader: true }, null, big, { fx: { witherHeal: { radius: 1, cut: 0.5 } } });
+  const oath = run({ healsLeader: true }, null, { hp: 3000, fx: { oathmark: { bonus: 5, radius: 2, races: ['Human'] } } }), tenth = (r, k) => Math.floor(dealt(r) * k + 1e-9);
+  check('v0.166 (Q-349): Foul Water and Withering Hymn halve the Leader\'s share as they halve every heal, and Oathmark adds nothing to it',
+    sum(foul) > 0 && sum(foul) === tenth(foul, 0.05) && sum(hymn) > 0 && sum(hymn) === tenth(hymn, 0.05) && sum(oath) === tenth(oath, 0.1) && shares(oath).every(x => x.amt <= 2), [dealt(foul), sum(foul), dealt(hymn), sum(hymn), dealt(oath), sum(oath)]);
+  // Nothing banks at full Health: the foe's one hit of 2 lands late, after the Retainer has dealt enough for several points. Were they banked, the
+  // Leader would be whole again on the Retainer's next hit; he gains 1 only once the hits after the wound add up to it.
+  const full = run({ healsLeader: true }, { fightCap: 13 }, null, { atk: 2, spd: 0.1 }), wound = full.events.find(x => x.k === 'hit' && x.to === 'L' && x.dmg > 0);
+  const after = full.events.filter(x => wound && x.t > wound.t && x.k === 'hit' && x.u === 'R'), healed = shares(full);
+  check('v0.166 (Q-349): nothing banks while the Leader is at full Health (no heal lands before the first wound, and none waits for it: the first point comes from the hits after it)',
+    !!wound && wound.dmg === 2 && full.events.filter(x => x.k === 'hit' && x.u === 'R' && x.t < wound.t).length >= 3 && healed.length > 0 && healed.every(x => x.t > wound.t && x.amt === 1)
+    && healed[0].t === after[1].t && sum(full) === Math.min(2, Math.floor(after.reduce((n, x) => n + x.dmg, 0) * 0.1 + 1e-9)), [wound && wound.t, healed.map(x => x.t + ':' + x.amt).join(' '), after.slice(0, 3).map(x => x.t).join()]);
   const g = e.newGame({ seed: 5, leaders: ['priestess-kari', 'gorblash-of-the-mountain'] });
   g.players[0].field.push({ uid: 'tp', id: 'templar', n: 3, turn: 1 });
   const built = e.buildSide(g, 0), heals = built.filter(u => u.healsLeader).map(u => u.id).join(), templar = built.find(u => u.id === 'templar');
