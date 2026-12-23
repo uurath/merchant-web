@@ -210,7 +210,7 @@ Corvin,"Corvin Blackpurse, at your service. My boys say you have been generous w
 Hired Sellsword,He knew where we were going.,Dialogue,Ch 1,hk-1.corvin.out01
 Thibault,Everyone in Wellsend watched us buy a Caravan. Make camp. We leave at first light.,Dialogue,Ch 1,hk-1.corvin.out02
 ,Turn 4: make camp: before the fight,Scene,Ch 1,hk-1.t4.in
-,"The Caravan is unloaded: your Trading Post stands, with 40 Health less what the Caravan lost. Everything you build and hire from here defends it.",Tutorial,Ch 1,hk-1.t4.in01
+,"The Caravan is unloaded: your Trading Post stands, with 60 Health less what the Caravan lost. Everything you build and hire from here defends it.",Tutorial,Ch 1,hk-1.t4.in01
 ,"Place your Chips where they will stand, then press Ready to make camp.",Tutorial,Ch 1,hk-1.t4.in02
 ,"Chapter end, after the last win",Scene,Ch 1,hk-1.end
 ,Camp at the desert's edge,Title card,Ch 1,hk-1.end01
@@ -237,7 +237,7 @@ Thibault,Everyone in Wellsend watched us buy a Caravan. Make camp. We leave at f
 ,"Turn 1, Things from the dark: before the fight (opens on the chapter's title card)",Scene,Ch 2,hk-2.shamblers.in
 ,Things from the dark,Fight name,Ch 2,hk-2.shamblers.name
 ,The steppe north-east of Wellsend. Night.,Chapter card line,Ch 2,hk-2.shamblers.in01
-,"The camp stands from the first night: your Trading Post, 40 Health, with the Hiring Hall beside it. Out here something comes for it every turn.",Tutorial,Ch 2,hk-2.shamblers.in02
+,"The camp stands from the first night: your Trading Post, 60 Health, with the Hiring Hall beside it. Out here something comes for it every turn.",Tutorial,Ch 2,hk-2.shamblers.in02
 ,"Your company marched on with you: every Stack that stood on your Field when the last chapter ended stands on it now, and still draws its Upkeep. Their cards left your deck, so nobody is hired twice.",Tutorial,Ch 2,hk-2.shamblers.in06
 ,"Your Purse rides with you too: the Gold you ended the last chapter with opens this Ledger, and the camp you struck sold its buildings for half their cost.",Tutorial,Ch 2,hk-2.shamblers.in07
 Hired Sellsword,Something is walking out there. Walking wrong.,Dialogue,Ch 2,hk-2.shamblers.in03
