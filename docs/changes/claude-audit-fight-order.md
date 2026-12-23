@@ -21,23 +21,25 @@ Why item 9 has two answers. Built as first answered, the seed picked the first s
 
 Numbers. All of them are taken on main v0.167 with the open balance list (PR #300, v0.166) and the Stack rule (PR #301, v0.168) already in, before and after this change, so they are the numbers of the game once all three are merged.
 
-- The ladder, `node tools/leader-sims.js 30` (30 games a seat, 780 games a Leader in each frame). No Leader moved by more than the noise (up to about 5 points between two such runs). The largest move is 2.2 points (Symbrollic, boss v boss); the average is 0.5 in eco v eco and 1.0 in boss v boss. Win % of decided games, before then after:
+- The ladder, `node tools/leader-sims.js 30` (30 games a seat, 780 games a Leader in each frame). No Leader moved by more than the noise (up to about 5 points between two such runs). The largest move is 2.4 points (Corvin Blackpurse, eco v eco); the average is 0.7 in eco v eco and 1.0 in boss v boss. Win % of decided games, before then after:
   - Ancient King: eco 68.1 then 67.5; boss 70.8 then 69.4.
   - Eldewyhen: eco 64.2 then 63.1; boss 64.9 then 66.7.
-  - Symbrollic the Strong: eco 59.7 then 59.3; boss 60.0 then 57.8.
-  - Merchant King Farhollow: eco 58.8 then 58.2; boss 55.3 then 55.4.
+  - Symbrollic the Strong: eco 59.7 then 59.3; boss 60.0 then 58.1.
+  - Merchant King Farhollow: eco 58.8 then 57.9; boss 55.3 then 55.2.
   - Goldraham: eco 57.8 then 57.5; boss 57.1 then 56.8.
-  - Bandit King Theratrix: eco 57.1 then 57.3; boss 61.0 then 60.8.
-  - Gorblash of the Mountain: eco 53.7 then 53.3; boss 50.9 then 51.5.
-  - Priestess Kari: eco 50.5 then 51.4; boss 54.7 then 54.1.
-  - Skreellem de Booma: eco 48.3 then 48.3; boss 50.8 then 48.9.
-  - Rockbomb the Mad: eco 44.2 then 44.2; boss 44.5 then 45.0.
-  - Corvin Blackpurse: eco 41.9 then 42.7; boss 34.8 then 34.7.
-  - King Dom: eco 37.4 then 37.3; boss 37.6 then 38.6.
-  - Prince Thibault: eco 35.0 then 36.5; boss 35.0 then 36.4.
-  - Forest King Illendhevar: eco 23.6 then 23.4; boss 22.8 then 24.0.
+  - Bandit King Theratrix: eco 57.1 then 57.4; boss 61.0 then 60.6.
+  - Gorblash of the Mountain: eco 53.7 then 53.3; boss 50.9 then 51.4.
+  - Priestess Kari: eco 50.5 then 51.2; boss 54.7 then 53.7.
+  - Skreellem de Booma: eco 48.3 then 48.2; boss 50.8 then 48.9.
+  - Corvin Blackpurse: eco 41.9 then 44.3; boss 34.8 then 36.7.
+  - Rockbomb the Mad: eco 44.2 then 43.8; boss 44.5 then 44.5.
+  - King Dom: eco 37.4 then 37.1; boss 37.6 then 38.3.
+  - Prince Thibault: eco 35.0 then 36.5; boss 35.0 then 36.2.
+  - Forest King Illendhevar: eco 23.6 then 23.0; boss 22.8 then 23.7.
   - Outside the 40 to 60 band: 5 Leaders before and after in eco v eco, 7 before and after in boss v boss. Nothing is retuned here.
-- Chained campaigns, 400 runs each, first try wins: chapter 8 294 (73.5%, 69 to 78) then 299 (74.8%, 70 to 79), inside its 40 to 80% band; chapter 4 396 then 400; every other chapter 398 or more of 400 on both. tests/campaign.js passes (77 checks, its own 200 chained runs) with no band touched.
+- Chained campaigns, 400 runs each, first try wins: chapter 8 294 (73.5%, 69 to 78) then 304 (76.0%, 72 to 80), inside its 40 to 80% band; chapter 4 396 then 399; every other chapter 397 or more of 400 on both. tests/campaign.js passes (77 checks, its own 200 chained runs, chapter 8 at 152 of 200) with no band touched.
+- Corvin's assault in chapter 4, 800 runs each, never lost on the first try: 551 (68.9%) then 592 (74.0%), inside its 55 to 85% band.
+- This change is built to merge after the balance list (PR #300). On main v0.167 without it the assault falls from 66.8% to 57.3% over 800 runs, near its floor, and one band of tests/campaign.js fails (The Lakebog rises, 39 of its 40 runs, over the 95% ceiling; 186 of 200 over a longer run, the same as before). With only the balance list in, every band passes and the assault reads 74.0%.
 - The seat edge between players: the same real Versus army on both seats (273 armies, 8 seeds). With one army turned half a turn, the two ways to turn it, seat 0 won 58.1% and 56.0% of decided fights before (intervals 54 to 62 and 52 to 60), 48.5% and 48.2% now (46 to 51 and 46 to 51). As ruled, each single fight still favours the side that acts first (58.7% and 57.1% of decided mirror fights).
 - What is left comes from the board, not from who acts first: with both armies in the very same slots, as the game seats two players, seat 0 won 62.1% before and wins 55.3% now (51 to 60), because hex rows do not mirror.
 - The balance guard: King Dom 53% then 47% (100 games, about 10 points of noise), average turn 16.1 then 16.0, every game finished.
