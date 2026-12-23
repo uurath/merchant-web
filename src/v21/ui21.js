@@ -302,45 +302,56 @@
       achNew: [], achQueue: [], achDone: null }); // v0.115: the achievements this game earned, the ones still to toast, the finished game already counted
     app.scenes = [];
   }
-  // Autosave: the game's record after every move, so a reload or a closed tab on a phone resumes the run. v0.161 (Q-347 item 5): two saved games, the
-  // campaign's and Versus's (V.SAVE_KEYS in save.js), so setting out a game of one mode leaves the other mode's game where it was. Only one is on the
-  // table (in memory) at a time; the other waits in the store and Continue swaps them. A test page (?seed=) never loads a saved game, and (audit F7)
-  // never writes or removes one either.
+  // Autosave: the campaign game's record after every move, so a reload or a closed tab on a phone resumes the run. v0.161 (Q-347 item 5): the one
+  // saved game is the campaign's (V.SAVE_KEYS in save.js). A Versus game is played from start to finish and is never saved: after its moves the
+  // page keeps only the hidden reload copy in the tab's own store (reloadCopy), so a page reload in the middle of the game brings it back, and no
+  // menu shows it. A test page (?seed=) never loads a saved game, and (audit F7) never writes or removes one, nor a reload copy.
   const TEST_PAGE = params.has('seed');
-  const slotNow = () => app.mode === 'ffa' ? 'versus' : 'campaign';
   const record = () => V.gameRecord(app.s, app.actions, { level: app.level.id, mode: app.mode, route: app.routeOpt, debug: app.debug, rndCalls: app.rnd.calls, decks: app.deckLists ? app.deckLists.decks : null, deckNames: app.deckLists ? app.deckLists.deckNames : null, resources: app.startRes || null, flags: app.flagsUsed || null, leads: app.startLeads || null /* v0.125 (Q-322 3 B) */, company: app.startCompany || null /* v0.126 (Q-322 1 A) */, purse: app.startPurse || null /* v0.137 (Q-333) */, road: app.startRoad || null /* v0.144 (Q-336) */, difficulty: app.mode === 'ffa' ? app.engine.cfg.difficulty : null }); // v0.110: the save's flags // v0.101: a seat's deck from the deck builder; v0.108: the campaign's Resources
+  // The hidden reload copy of the Versus game on the table: its record while the game goes on, the over mark once it has ended on the game screen,
+  // and nothing (null) otherwise. A tab store that is missing or throws means the game is simply not kept; the lasting store is never used for it.
+  function reloadCopy(what) {
+    if (TEST_PAGE) return;
+    try { if (!what) V.dropReload(sessionStorage); else if (what === V.RELOAD_OVER) V.endReload(sessionStorage); else V.keepReload(sessionStorage, what); } catch (e) { /* no tab store: the game is not kept */ }
+  }
   function autosave() {
     noteResult();
     noteAchievements(); // v0.115 (Q-315): after noteResult, so a chapter just won is in the campaign save
     if (TEST_PAGE) return;
+    const live = !!app.s && app.s.phase !== 'over';
+    if (app.mode === 'ffa') return reloadCopy(live ? record() : app.s ? V.RELOAD_OVER : null);
+    reloadCopy(null); // a campaign game is on the table: no Versus game is left to bring back
     try {
-      const slot = slotNow(), live = !!app.s && app.s.phase !== 'over';
-      if (!live) localStorage.removeItem(V.SAVE_KEYS[slot]);
-      else localStorage.setItem(V.SAVE_KEYS[slot], JSON.stringify(Object.assign(record(), { standing: app.engine.alivePs(app.s).length }))); // standing: for the menu's line while this game waits in the store
-      localStorage.setItem(V.SAVE_TABLE_KEY, live ? slot : '');
+      if (!live) localStorage.removeItem(V.SAVE_KEYS.campaign);
+      else V.writeSave(localStorage, record());
     } catch (e) { /* private mode or full: play on without a save */ }
   }
-  // v0.161 (Q-347 item 5): what a slot holds, for the menus: the game on the table when it is that slot's and still going (live), else the slot's
-  // stored record. Null when the slot is empty. A test page sees only its own game.
-  function savedGame(slot) {
-    if (app.s && app.s.phase !== 'over' && slotNow() === slot) return { slot, live: true, level: app.level.id, turn: app.s.turn, seats: app.s.players.length, foe: app.s.players[FOE()].leader, standing: app.engine.alivePs(app.s).length };
+  // v0.161 (Q-347 items 4 and 5): the campaign's saved game, for the menus: the game on the table when it is the campaign's and still going (live),
+  // else the stored record, which waits there while a Versus game is played. Null when there is none. A test page sees only its own game.
+  function savedGame() {
+    if (app.s && app.s.phase !== 'over' && app.mode !== 'ffa') return { live: true, level: app.level.id, turn: app.s.turn, foe: app.s.players[FOE()].leader };
     if (TEST_PAGE) return null;
-    let rec = null; try { rec = V.readSave(localStorage, slot); } catch (e) { rec = null; }
+    let rec = null; try { rec = V.readSave(localStorage); } catch (e) { rec = null; }
     if (!rec || rec.phase === 'over') return null;
-    const seats = rec.leaders || [];
-    return { slot, live: false, level: V.newId(rec.level) || 'level-1', turn: rec.turn || 1, seats: seats.length, foe: V.newId(seats[1]), standing: rec.standing || null };
+    return { live: false, level: V.newId(rec.level) || 'level-1', turn: rec.turn || 1, foe: V.newId((rec.leaders || [])[1]) };
   }
-  // Every saved game, the one on the table (or last on it) first.
-  function savedGames() {
-    const list = V.SAVE_SLOTS.map(savedGame).filter(Boolean);
-    let first = null; try { first = TEST_PAGE ? null : V.saveOnTable(localStorage); } catch (e) { first = null; }
-    return list.sort((a, b) => (b.live - a.live) || ((b.slot === first) - (a.slot === first)));
-  }
-  // Discards a slot's game: off the table when it is the one in memory, and out of the store (a test page leaves the store alone).
-  function dropSaved(slot) {
-    if (app.s && app.s.phase !== 'over' && slotNow() === slot) app.s = null;
+  // Discards the campaign's saved game: off the table when it is the one in memory, and out of the store (a test page leaves the store alone).
+  function dropSaved() {
+    if (app.s && app.s.phase !== 'over' && app.mode !== 'ffa') app.s = null;
     if (TEST_PAGE) return;
-    try { localStorage.removeItem(V.SAVE_KEYS[slot]); } catch (e) { /* private mode */ }
+    try { localStorage.removeItem(V.SAVE_KEYS.campaign); } catch (e) { /* private mode */ }
+  }
+  // v0.161 (Q-347 item 5): a Versus game still going. It is not saved, so leaving it asks first (askLeave: the question is a card over the board,
+  // which holds the Planning timer and a running fight like any other), from the in-game menu's Main menu button and from any change of the address
+  // away from the game screen (the hashchange below puts the address back). Leave ends the game where it stands and records nothing: no result, no
+  // achievement; the table, its timers and its fight are cleared, the reload copy is dropped and the main menu opens. Keep playing closes the card.
+  const versusLive = () => !!app.s && app.mode === 'ffa' && app.s.phase !== 'over';
+  function askLeave() { app.overlayOpen = 'leave'; render(); const b = $('.leave21 [data-a=leavekeep]'); if (b) b.focus(); }
+  function leaveVersus() {
+    if (!versusLive()) return;
+    app.s = null; resetView(); if (M.ARRIVE) M.ARRIVE.close(app);
+    reloadCopy(null);
+    if (location.hash === '#play') location.hash = '#'; else render();
   }
   // Campaign progress: wins and games per level. Test pages and debug games don't count.
   function loadCampaign() {
@@ -390,15 +401,9 @@
     const sk = L.map(a => V.skinForAchievement(app.db, a.id)).filter(Boolean); // v0.158 (Q-345): and the Field of Play skins they unlock
     return `<p class="achline21"><small>${L.length > 1 ? 'Achievements earned' : 'Achievement earned'}</small>${L.map(a => `<span>${coll.sealHTML(a, true)}<b>${esc(a.name)}</b></span>`).join('')}`
       + (sk.length ? `<small class="achsk21">New Field of Play skin${sk.length > 1 ? 's' : ''}: ${sk.map(k => `<span class="skdot21 dress21 fsk-${esc(k.id)}"></span>${esc(k.name)}`).join(', ')}. Pick it in the Collection.</small>` : '') + '</p>'; };
-  // v0.161 (Q-347 item 5): puts a slot's stored game on the table, as a reload would: the record is replayed to its last move and the screen opens on
-  // the state it reached. The game it replaces on the table stays in its own slot. A Planning timer keeps its time left across the swap (keepTimer).
-  // True when the game is on the table.
-  function resumeSaved(slot) {
-    if (TEST_PAGE) return false;
-    let rec = null;
-    try { rec = V.readSave(localStorage, slot); } catch (e) { rec = null; }
-    if (!rec) return false;
-    keepTimer();
+  // Puts a game's record on the table, as a reload does: the record is replayed to its last move and the screen opens on the state it reached. True
+  // when a game still going is on the table; a record that ended, or that no longer replays on these rules, leaves the table empty.
+  function putOnTable(rec) {
     V.renameOldIds(rec); // v0.75: a save from before an id rename
     try {
       app.mode = rec.mode === 'ffa' || rec.level === 'ffa' ? 'ffa' : 'campaign';
@@ -419,21 +424,35 @@
       resetView();
       app.shownBattle = app.s.battleTurn; app.turnShown = app.s.turn;
       if (app.s.phase === 'over') { app.s = null; autosave(); }
-      else { try { localStorage.setItem(V.SAVE_TABLE_KEY, slot); } catch (e) { /* private mode */ } timerBack(slot); }
     } catch (err) {
       console.warn('Saved game could not resume:', err.message);
       app.s = null; // No menu box for a lost save any more
-      try { localStorage.removeItem(V.SAVE_KEYS[slot]); } catch (e) { /* ignore */ }
     }
     return !!app.s;
   }
-  // On load: a save from before the two slots goes to its slot (V.migrateSaves), then the game that was last on the table resumes. The other slot's
-  // game, and a game left in the store after the table's own ended, wait for Continue on the main menu.
+  // v0.161 (Q-347 items 4 and 5): Continue on the campaign's saved game while it waits in the store (after a Versus game, or from a chapter's
+  // screens): it comes back as on a reload, with the time left its Planning timer had when it left the game screen in this visit (timerBack). A
+  // record that cannot resume is removed. True when the game is on the table.
+  function resumeSaved() {
+    if (TEST_PAGE) return false;
+    let rec = null; try { rec = V.readSave(localStorage); } catch (e) { rec = null; }
+    if (!rec) return false;
+    reloadCopy(null);
+    if (putOnTable(rec)) timerBack();
+    else { try { localStorage.removeItem(V.SAVE_KEYS.campaign); } catch (e) { /* ignore */ } }
+    return !!app.s;
+  }
+  // On load. v0.161 (Q-347 item 5): a Versus record an earlier build left in the lasting store is removed (V.dropVersusSave). The hidden reload copy
+  // is read only on the game screen: there the Versus game it holds comes back as a reload of a campaign game does; if it holds the over mark, or
+  // a record that no longer resumes, nothing is put on the table and the game screen opens the main menu (ui-wiring.js render), never the campaign's
+  // game. On any other screen the copy is dropped. With no copy the campaign's saved game resumes, as it always did.
   function loadSave() {
     if (TEST_PAGE) return;
-    try { V.migrateSaves(localStorage); } catch (e) { /* private mode */ }
-    let slot = null; try { slot = V.saveOnTable(localStorage); } catch (e) { slot = null; }
-    if (slot) resumeSaved(slot);
+    try { V.dropVersusSave(localStorage); } catch (e) { /* private mode */ }
+    let copy = null; try { copy = V.readReload(sessionStorage); } catch (e) { copy = null; }
+    if (copy && location.hash === '#play') { if (!copy.rec || !putOnTable(copy.rec)) reloadCopy(null); return; }
+    reloadCopy(null);
+    resumeSaved();
   }
   // v0.69: a short plain-text summary of the game for sharing, one line per turn from the engine's history and log. Copy replay stays the exact record.
   function playtestLog() {
@@ -513,7 +532,7 @@
     requestAnimationFrame(() => setTimeout(() => {
       if (app.s !== s0 || !app.thinking) { app.thinking = false; return; } // a new game or a dev jump took the table meanwhile
       heavy();
-      setTimeout(() => { app.thinking = false; tail(); }, Math.max(0, BEAT_MS - (Date.now() - t0)));
+      setTimeout(() => { app.thinking = false; if (app.s) tail(); }, Math.max(0, BEAT_MS - (Date.now() - t0))); // v0.161 (Q-347 item 5): unless the game was left meanwhile
     }, 0));
   }
   const rivalsWaiting = () => app.s.phase !== 'over' && app.s.players.some(x => x.index !== ME && !x.out && app.engine.legalActions(app.s, x.index).length);
@@ -699,16 +718,17 @@
     holdTimer();
   }
   function timeLeft() { return app.paused ? app.left : !app.deadline ? null : Math.max(0, Math.ceil((app.heldMs !== null ? app.heldMs : app.deadline - Date.now()) / 1000)); }
-  // v0.161 (Q-347 items 2 and 5): Continue on the other saved game takes this one off the table and brings it back later as a reload would, which
-  // deals a turn's timer afresh. So the time left of a game that leaves the table mid-Planning is kept here (for this visit) and given back when
-  // that game returns to the same turn: swapping games never refills a timer.
-  const timerKept = {};
+  // v0.161 (Q-347 items 2 and 5): a campaign game left on the main menu keeps its Planning timer's time left (holdTimer). If a Versus game is then
+  // played, the campaign's game leaves the table and Continue brings it back from the store as a reload would, which deals the turn's timer
+  // afresh. So its time left is kept here when it leaves the game screen (for this visit) and given back when it returns to the same turn: a
+  // Versus game in between never refills a chapter's timer.
+  let timerKept = null;
   function keepTimer() {
-    const s = app.s; if (!s || s.phase !== 'market' || app.timerTurn !== s.turn || (!app.deadline && !app.paused)) return;
-    timerKept[slotNow()] = { seed: s.seed, turn: s.turn, ms: app.paused ? (app.left || 0) * 1000 : app.heldMs !== null ? app.heldMs : Math.max(0, app.deadline - Date.now()) };
+    const s = app.s; if (!s || app.mode === 'ffa' || s.phase !== 'market' || app.timerTurn !== s.turn || (!app.deadline && !app.paused)) return;
+    timerKept = { seed: s.seed, turn: s.turn, ms: app.paused ? (app.left || 0) * 1000 : app.heldMs !== null ? app.heldMs : Math.max(0, app.deadline - Date.now()) };
   }
-  function timerBack(slot) {
-    const k = timerKept[slot], s = app.s; delete timerKept[slot];
+  function timerBack() {
+    const k = timerKept, s = app.s; timerKept = null;
     if (!k || !s || k.seed !== s.seed || k.turn !== s.turn || s.phase !== 'market' || s.players[ME].ready || !app.engine.timerFor(s)) return;
     app.timerTurn = s.turn; app.left = Math.ceil(k.ms / 1000); app.deadline = Date.now() + k.ms; app.heldMs = k.ms; // held until the game screen is back (holdTimer)
   }
@@ -722,7 +742,7 @@
   }, 250);
   // The parts are built after the menus and the other screens ui21.js builds, so those reach the parts' functions through
   // wrappers, (...a) => fn(...a), which look the function up when it is called; a part built before another reaches it the same way.
-  ({ vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar, chapterPlay } = M.ui21Menus({ $, FOE, ICON, ME, V, app, art, cardHTML: (...a) => cardHTML(...a), cfgNow: (...a) => cfgNow(...a), esc, game: (...a) => game(...a), isFFA, leaderName, newGame, render: (...a) => render(...a), resEntry: (...a) => resEntry(...a), settingsHTML: (...a) => settingsHTML(...a), savedGame, savedGames, get coll() { return coll; } })); // the getter: coll is built on the next line
+  ({ vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar, chapterPlay } = M.ui21Menus({ $, FOE, ICON, ME, V, app, art, cardHTML: (...a) => cardHTML(...a), cfgNow: (...a) => cfgNow(...a), esc, game: (...a) => game(...a), isFFA, leaderName, newGame, render: (...a) => render(...a), resEntry: (...a) => resEntry(...a), settingsHTML: (...a) => settingsHTML(...a), savedGame, get coll() { return coll; } })); // the getter: coll is built on the next line
   coll = M.ui21Collection({ $, V, app, art, esc, render: (...a) => render(...a), zoom: (...a) => zoom(...a), closeZoom: (...a) => closeZoom(...a), popup: (...a) => popup(...a), toast, sfx, screenTop, backBar, ffaLeaders, raceBg }); // v0.101
   trail = M.ui21Trail({ $, V, app, esc, act, render: (...a) => render(...a), renderBoardOnly: (...a) => renderBoardOnly(...a), entry, pos: (...a) => pos(...a), previewUnits: (...a) => previewUnits(...a), FAST, params, ICON, saveCoach: (...a) => saveCoach(...a), goldOut: (...a) => goldOut(...a), tileRect: (...a) => tileRect(...a), redeal: (...a) => redeal(...a), bankFlags: (...a) => bankFlags(...a), sfx }); // goldOut: the purse count; tileRect: the tile maps // v0.104 scripted trail chapters
   guide = M.ui21Guide({ V, app, esc, ICON, art, render: (...a) => render(...a) }); // v0.139
@@ -754,7 +774,7 @@
   ({ devContext, onClick, goBack, onHover, fitNames, render } = M.ui21Wiring({ V, app, $, esc, ME, FOE, isFFA, params, FAST, ICON, saveSettings,
     calmNow, SND, sfx, vol, applySound, entry, art, uniq, leaderName, shortName, recordWords, secs, zoom, closeZoom, leaderLevelRows, popup, toast,
     vsAct, campaigns, menu, versus, startFFA, gallery, rules, lab, runSims, resName, ffaLeaders, screenTop, backBar, coll, trail, guide, roadUI,
-    newGame, savedGame, resumeSaved, dropSaved, autosave, saveCamp, flushAchievements, copyPlaytest, copyGame, playOut, act, opsInfo, graceDone, blocking, holdTimer, BD, previewUnits,
+    newGame, savedGame, resumeSaved, dropSaved, versusLive, askLeave, leaveVersus, autosave, saveCamp, flushAchievements, copyPlaytest, copyGame, playOut, act, opsInfo, graceDone, blocking, holdTimer, BD, previewUnits,
     mendHTML, campName, standingsInfo, rivalItems, rchip, fitFar, rivalCard, rivalSheet, rivalPile, infoStrip, startCountdown, stepReplay, meterHTML,
     renderBoardOnly, fitTiles, shownTurn, roundKind, ROUND_PIP, trackSpan, shownGold, fopChip, fopItems, fitFop, stackOf, needsTurnCard, roadNow, game,
     saveCoach, coachDone, placeCoach, kwTip, marketNudge, placeKey, handZoom, playAsk, fieldZoom, perkText, perkLive, heraldryInfo, popInfo,
@@ -800,10 +820,15 @@
       // Desktop: a hand too wide for its share of the bottom row scrolls sideways, so the mouse wheel over it scrolls the cards.
       document.addEventListener('wheel', ev => { const h = ev.target.closest && ev.target.closest('.g21 .hand21'); if (!h || innerWidth < 900 || ev.deltaX || h.scrollWidth <= h.clientWidth + 1) return; h.scrollLeft += ev.deltaY; ev.preventDefault(); }, { passive: false });
       window.addEventListener('hashchange', () => {
+        // v0.161 (Q-347 item 5): a Versus game still going is not saved, so no change of the address leaves it without the question (the browser's
+        // Back, a typed address, a link): the game screen's address is put back, which calls this again on the game screen, and the question opens
+        // over the board. Nothing of the game is touched meanwhile; the timer and a fight are held from the moment the address changed.
+        if (location.hash !== '#play' && versusLive()) { app.overlayOpen = 'leave'; location.hash = '#play'; return; }
         if (!/^#(versus|ffa)/.test(location.hash)) app.vsPick = null;
         holdTimer(); if (location.hash !== '#play') keepTimer(); // v0.161 (Q-347 item 2): another screen holds the Planning timer until the game screen is back
         if (location.hash !== '#play') { app.sel = null; app.inspect = null; if (app.replay) app.replay.running = false; if (app.countdown) { const b = app.countdown.b; app.countdown = null; if (app.replay === null && b) app.pendingReplay = b; } }
         render();
+        if (app.overlayOpen === 'leave') { const b = $('.leave21 [data-a=leavekeep]'); if (b) b.focus(); }
       });
       render();
     } catch (err) {

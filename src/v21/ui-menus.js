@@ -2,7 +2,7 @@
 // ui21.js builds these with M.ui21Menus(K), handing over the shared helpers in K, and gets the screen functions back.
 (function (M) {
   M.ui21Menus = function (K) {
-    const { $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, resEntry, settingsHTML, savedGame, savedGames } = K;
+    const { $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, resEntry, settingsHTML, savedGame } = K;
     // v0.153 (Q-342): the forewarning, when the save has its flag (the Hermit fed a Field Ration): the chapter's rules before you set out
     const warnHTML = lv => { const F = app.camp && V.chapterForewarn ? V.chapterForewarn(app.camp, lv) : null; if (!F) return '';
       const who = F.who ? (app.db.monsters || {})[F.who] || { id: F.who, name: '' } : null;
@@ -73,21 +73,20 @@
       const line = R.next ? (runs > 1 ? C.name + ', ' : '') + V.chapterTitle(R.next) : C.name + ' finished. Replay it from the start';
       return { go: R.next ? `#campaigns/${C.id}/${R.next.id}` : `#newgame/${C.id}/replay`, line };
     }
-    // v0.161 (Q-347 item 5): a saved game's line, from the table or from its slot (savedGame in ui21.js): the turn, then the rival or the Versus table.
-    const resumeLine = g => `Turn ${g.turn}, ${g.seats > 2 ? 'Versus' + (g.standing ? ', ' + g.standing + ' standing' : '') : (g.slot === 'versus' ? 'Versus against ' : 'against ') + esc((app.db.leaders[g.foe] || {}).name || 'a rival')}`; // v0.112: a Versus table of two
+    // v0.161 (Q-347 items 4 and 5): the line under Continue for the campaign's saved game (savedGame in ui21.js): its turn and the rival.
+    const resumeLine = g => `Turn ${g.turn}, against ${esc((app.db.leaders[g.foe] || {}).name || 'a rival')}`;
     // The speaker in the top left (the sketch): a one-tap mute that mirrors the Sound setting; Settings keeps the sliders.
     const speaker = on => `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>${on ? '<path d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' : '<path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'}</svg>`;
     // A save from an older build that can't resume clears quietly (the console still says why), and the menu shows no box for it.
-    // v0.161 (Q-347 item 5): one Continue row for each saved game, the campaign's and Versus's, the game on the table first and in gold; the other is
-    // brought from its slot when tapped. The campaign's row is its saved game, else the run's next chapter as before, so a Versus game in play never
-    // hides the way back into the campaign.
+    // v0.161 (Q-347 item 5): Continue is the campaign only: its saved game (the one on the table, or the stored one once a Versus game was played
+    // in between, which Continue brings back), else the run's next chapter. No row names a Versus game: one is never saved.
     function menu() {
-      const games = savedGames(), live = games.length > 0, set = app.settings || {}, soundOn = set.sound !== false, run = games.some(g => g.slot === 'campaign') ? null : continueRun();
+      const g = savedGame(), live = !!g, set = app.settings || {}, soundOn = set.sound !== false, run = live ? null : continueRun();
       const row = (go, label, line, cls) => `<button class="btn mrow21${cls ? ' ' + cls : ''}" data-go="${go}">${label}${line ? `<small>${line}</small>` : ''}</button>`;
       const newGame = row('#newgame', 'New Game', 'A campaign from its first chapter', live ? '' : 'primary');
-      const cont = games.map((g, i) => g.live ? `<button class="btn mrow21${i ? '' : ' primary'}" data-go="#play">Continue<small>${resumeLine(g)}</small></button>`
-        : `<button class="btn mrow21${i ? '' : ' primary'}" data-a="resume" data-slot="${g.slot}">Continue<small>${resumeLine(g)}</small></button>`).join('')
-        + (run ? row(run.go, 'Continue', esc(run.line)) : '');
+      const cont = !live ? (run ? row(run.go, 'Continue', esc(run.line)) : '')
+        : g.live ? `<button class="btn mrow21 primary" data-go="#play">Continue<small>${resumeLine(g)}</small></button>`
+        : `<button class="btn mrow21 primary" data-a="resume">Continue<small>${resumeLine(g)}</small></button>`;
       return `${duskLayer()}${ambience()}<div class="wrap menu21"><div class="hero">
         <div class="title21"><button class="speaker21" data-a="toggle" data-k="sound" aria-label="${soundOn ? 'Sound on. Tap to mute' : 'Sound off. Tap to turn it on'}" aria-pressed="${soundOn}">${speaker(soundOn)}</button>
         <h1 class="logo21">${titleBanner()}</h1></div>
@@ -215,18 +214,18 @@
     // over asks first, in place, the way New Game's Start over does (Start over or Keep my game). The pieces, or null when no game of that chapter is
     // saved; go: what the asked Start over carries besides the level (data-to a screen to open, data-walked from the Road screen), else it sets out.
     function chapterPlay(levelId, go) {
-      const g = savedGame('campaign'); if (!g || g.level !== levelId) return null;
+      const g = savedGame(); if (!g || g.level !== levelId) return null;
       return { game: g,
         ask: app.overAsk !== levelId ? null : `<div class="ngask21 chask21" role="group" aria-label="Start the chapter over?"><p>Start over clears the game in play, on turn ${g.turn}. Your campaign run stays.</p>
           <div class="btnrow"><button class="btn primary" data-a="chapterovergo" data-level="${esc(levelId)}" ${go || ''}>Start over</button><button class="btn alt" data-a="chapterkeep">Keep my game</button></div></div>`,
-        main: `<button class="btn primary" data-a="resume" data-slot="campaign">Continue<small>${resumeLine(g)}</small></button>`,
+        main: `<button class="btn primary" data-a="resume">Continue<small>${resumeLine(g)}</small></button>`,
         over: `<button class="lnk chover21" data-a="chapterover" data-level="${esc(levelId)}">Start the chapter over</button>` };
     }
 
     // ---------- New Game (v0.127, Q-325) ----------
     // A campaign's panel on the New Game screen, read like a Ledger: what a fresh run starts with, the run under way and what Start over clears, or what
     // unlocks the campaign. Start over asks once, in the panel; a finished run says Replay instead (Q-325 item 5).
-    const gameIn = C => { const g = savedGame('campaign'); return g && (V.chapterOfLevel(g.level) || {}).campaign === C ? g : null; }; // v0.161 (Q-347 item 5): the campaign's saved game, on the table or in its slot
+    const gameIn = C => { const g = savedGame(); return g && (V.chapterOfLevel(g.level) || {}).campaign === C ? g : null; }; // v0.161 (Q-347 item 5): the campaign's saved game, on the table or waiting in the store
     function freshPanel(C) {
       const band = bandOf(C), ch0 = C.chapters[0], R = C.status === 'live' ? V.campaignRun(app.camp, C) : null, onTable = gameIn(C), ask = app.freshAsk === C.id;
       const head = `${band ? `<div class="soon21">${band}</div>` : ''}<header><h3>${esc(C.name)}</h3><p>${esc(C.tagline || '')}</p></header>${unlockLine(C)}`;
