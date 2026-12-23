@@ -1030,6 +1030,37 @@ module.exports = function (T) {
     const none = hand(game(), 0, ['rally']); none.players[0].deck = ['man-at-arms'];
     return all(is(pl(s, 0).field.filter(f => db.cards[f.id].subtype === 'Militia').length, 2), is(pl(s, 0).deck.filter(id => db.cards[id].subtype === 'Militia').length, 1), is(g - pl(s, 0).gold, 3), is(canPlay(none, 0), false));
   });
+  // v0.168 (Q-350, ruled B by Jacob, Dec 23 2026): a copy an effect puts into play joins your fullest Stack of that card that still has room (a
+  // fighting Stack before a benched one when two are as full), and starts a new Stack only when none has. Before it, each such copy started a Stack
+  // of its own. The sizes of the card's Stacks after the effect, in Field order:
+  const stacksOf = (s, id) => pl(s, 0).field.filter(f => f.id === id).map(f => f.n + (f.bench ? 'b' : '')).join();
+  spec('almanac', 'On Play', 'the found Farm joins your fullest Stack of that Farm with room (Q-350 B): a Glade Farm Stack of 1 becomes a full Stack of 2 with its Max Stack bonus; beside a full Stack, or with none, it starts a new Stack', () => {
+    const go = stacks => { let s = hand(field(game(), 0, stacks), 0, ['almanac']); pl(s, 0).deck = ['man-at-arms', 'glade-farm', 'town-militia']; return play(s, 0); };
+    const one = go([['glade-farm', 1]]), full = go([['glade-farm', 2]]), none = go([]);
+    return all(is(e.stackMaxOf('glade-farm'), 2), is(stacksOf(one, 'glade-farm'), '2'), is(pl(one, 0).field.length, 2, 'the Farm Stack and the Almanac'), is(stacksOf(full, 'glade-farm'), '2,1'), is(stacksOf(none, 'glade-farm'), '1'),
+      is(e.effectStack(field(game(), 0, [['glade-farm', 1]]), 0, 'glade-farm').uid, 'f00'), is(e.effectStack(field(game(), 0, [['glade-farm', 2]]), 0, 'glade-farm'), null));
+  }, { keywords: ['Farm'] });
+  spec('rally', 'On Play', 'each Militia found joins your fullest Stack of that card with room (Q-350 B): two Town Militia make one Stack of 2, fill a Stack of 3 to 5 and leave a smaller Stack alone, and past a Stack of 4 the second starts a new Stack; on a tie a fighting Stack is joined before a benched one', () => {
+    const go = (stacks, deck) => { let s = hand(field(game(), 0, stacks), 0, ['rally']); pl(s, 0).deck = deck || ['town-militia', 'man-at-arms', 'town-militia', 'peasant']; return play(s, 0); };
+    return all(is(stacksOf(go([]), 'town-militia'), '2'), is(stacksOf(go([['town-militia', 1], ['town-militia', 3]]), 'town-militia'), '1,5'), is(stacksOf(go([['town-militia', 4]]), 'town-militia'), '5,1'),
+      is(stacksOf(go([['town-militia', 2, { bench: true }], ['town-militia', 2]]), 'town-militia'), '2b,4'), is(stacksOf(go([['town-militia', 2], ['town-militia', 2]]), 'town-militia'), '4,2', 'the older Stack on a tie'),
+      is(stacksOf(go([['town-militia', 5]], ['town-militia', 'goblin-rabble']), 'town-militia'), '5,1'), is(stacksOf(go([['town-militia', 5]], ['town-militia', 'goblin-rabble']), 'goblin-rabble'), '1'));
+  });
+  spec('emergency-muster', 'On Play', 'behind, the Militia found join your fullest Stack of that card with room (Q-350 B): beside a Town Militia Stack of 1 the two make one Stack of 3', () => {
+    let a = behind(hand(field(game(), 0, [['town-militia', 1]]), 0, ['emergency-muster']), 9); pl(a, 0).deck = ['town-militia', 'man-at-arms', 'town-militia', 'goblin-rabble']; a = play(a, 0);
+    return all(is(stacksOf(a, 'town-militia'), '3'), is(pl(a, 0).field.length, 1));
+  });
+  spec('tabby-cat', 'On Play', 'the Civilian picked joins your fullest Stack of that card with room (Q-350 B): a Peasant beside a Stack of 2 makes 3 and still draws; beside a Stack of 4 it fills the Stack, which musters into 5 Town Militia; a card with no Stack that has room starts a new one', () => {
+    const go = (stacks, pick) => { let s = hand(field(game(), 0, stacks), 0, ['tabby-cat']); pl(s, 0).deck = ['man-at-arms', 'peasant', 'crown-factor', 'town-militia']; s = play(s, 0); return e.apply(s, { type: 'tutor', p: 0, pick }); };
+    const a = go([['peasant', 2]], 'peasant'), b = go([['peasant', 4]], 'peasant'), c = go([['peasant', 2]], 'crown-factor');
+    return all(is(stacksOf(a, 'peasant'), '3'), is(pl(a, 0).hand.length, 2, 'the Peasant draws 1, then the Cat draws 1'),
+      is(stacksOf(b, 'peasant'), ''), is(stacksOf(b, 'town-militia'), '5'), is(pl(b, 0).field.find(f => f.id === 'town-militia').mustered, 5, 'mustered from free Civilians (Q-347 item 15)'),
+      is(stacksOf(c, 'crown-factor'), '1'), is(stacksOf(c, 'peasant'), '2'));
+  });
+  spec('tabby-cat', 'On Play', 'a Civilian at its Field limit is not offered (Field limit, v0.95: an effect that would bring a copy past it is refused): with a Village Reeve standing the search lists the Peasant alone, without one it lists both', () => {
+    const go = stacks => { let s = hand(field(game(), 0, stacks), 0, ['tabby-cat']); pl(s, 0).deck = ['man-at-arms', 'village-reeve', 'peasant']; s = play(s, 0); return pl(s, 0).tutor.picks.join(); };
+    return all(is(go([['village-reeve', 1]]), 'peasant'), is(go([]), 'village-reeve,peasant'));
+  });
   spec('hiring-hall', 'Start of Turn', 'Contracts: 1 Gold per 2 Mercenary Stacks (5 Stacks: 2), max 3', () => {
     const o = n => Object.fromEntries(e.economyOf(field(game({ leaders: ['prince-thibault', 'king-dom'] }), 0, [['hiring-hall', 1]].concat(Array(n).fill(['raider', 1]))), 0).other)['Hiring Hall'];
     return all(is(o(5), 2), is(o(8), 3), is(o(1), undefined));
@@ -2109,6 +2140,10 @@ module.exports = function (T) {
     let c = field(game({ leaders: ['king-dom', 'priestess-kari'] }), 0, [['village-reeve', 1], ['peasant', 4]]); c = endTurn(c);
     return all(is((pl(a, 0).field.find(f => f.id === 'peasant') || {}).n, 3), is((pl(b, 0).field.find(f => f.id === 'ore-hauler') || {}).n, 1), is(ledger(b, 0, /^Village Reeve: an Ore Hauler joins/).length, 1),
       is((pl(c, 0).field.find(f => f.id === 'town-militia') || {}).n, 5), is(db.cards['village-reeve'].cost, 4), is(db.cards['village-reeve'].fieldLimit, 1));
+  });
+  spec('village-reeve', 'Start of Turn', 'the Worker token joins the fullest Worker Stack with room (Q-350 B): beside Stacks of 1 and 3 Peasants it makes the 3 a 4; with no Peasant it starts a Stack', () => {
+    const go = ns => pl(endTurn(field(game({ leaders: ['king-dom', 'priestess-kari'] }), 0, [['village-reeve', 1]].concat(ns.map(n => ['peasant', n])))), 0).field.filter(f => f.id === 'peasant').map(f => f.n).join();
+    return all(is(go([1, 3]), '1,4'), is(go([3, 1]), '4,1'), is(go([]), '1'));
   });
   // v0.163 (Q-347 item 15): the Reeve's Worker token is a token wherever it goes. Sold, it leaves the game; mustered, it stays a token.
   spec('village-reeve', 'Start of Turn', 'its Worker token counts as Population and pays like its card; sold for 0 Gold it leaves the game (no Discard Pile, so the Resin Seal finds nothing), and in a Stack with real Peasants the token is sold first', () => {

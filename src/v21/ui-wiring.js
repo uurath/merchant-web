@@ -11,6 +11,7 @@
       trackSpan, myView, shownGold, fopChip, fopItems, fitFop, stackOf, needsTurnCard, roadNow, game, saveCoach, coachDone, placeCoach, kwTip, marketNudge,
       placeKey, handZoom, playAsk, fieldZoom, perkText, perkLive, heraldryInfo, popInfo, resourceInfo, campResInfo, tcsInfo, exportLog, fastForward,
       togglePause } = K;
+    const CARD_GRACE_MS = 400; // v0.168: a tap on a search's card this soon after the card over it opened or closed (app.cardAt, playAsk) is the second tap of a double tap
     // ---------- developer console (src/v21/console.js) ----------
     // Five quick taps on the turn label (in a game) or the rules version (on the menu) open it on a phone; ~ opens it on a keyboard.
     function devTap() {
@@ -89,6 +90,7 @@
         return;
       }
       const a = el.dataset.a;
+      if ((a === 'tutor' || (a === 'playask' && el.dataset.id)) && Date.now() - (app.cardAt || 0) < CARD_GRACE_MS) return; // v0.168: the second tap of a double tap (playAsk)
       if (a === 'ready') act({ type: 'ready' }, { beat: true }); // the thinking beat (ui21.js think), as on every tap that hands the rivals their turns
       else if (a === 'train') act({ type: 'train' });
       // Short phones fold the rival panel to its strength line; a tap opens it over the rival half of the board, another closes it.
@@ -118,7 +120,7 @@
       else if (a === 'meterk') { app.meterKind = el.dataset.k; app.meterOpen = null; const l = $('.log21 .lines'); if (l) l.innerHTML = meterHTML(); }
       else if (a === 'meterrow') { app.meterOpen = app.meterOpen === el.dataset.k ? null : el.dataset.k; const l = $('.log21 .lines'); if (l) l.innerHTML = meterHTML(); }
       else if (a === 'play') act({ type: 'play', idx: +el.dataset.idx, into: el.dataset.into === '' ? undefined : el.dataset.into });
-      else if (a === 'playask') playAsk(+el.dataset.idx, el.dataset.into); // v0.57: Are you sure? before a muster
+      else if (a === 'playask') playAsk(+el.dataset.idx, el.dataset.into, el.dataset.id); // v0.57: Are you sure? before a muster; v0.168: a Tabby Cat pick sends its card id
       else if (a === 'closezoom') closeZoom();
       else if (a === 'pause') { togglePause(); render(); }
       else if (a === 'skip') { const R = app.replay; if (R) { R.t = R.b.result.duration + 1; R.speed = 99; R.hold = 0; } }

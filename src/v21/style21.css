@@ -645,6 +645,10 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .ov21 .opt:has(img) { display: block; }
 .ov21 .opt img { width: auto; height: auto; grid-row: auto; }
 .ov21 .opt .bname { display: flex; align-items: center; gap: 6px; }
+/* v0.168 (Q-350): where a found card lands, at the right of its name; a pick that musters its Stack says so in the Health red */
+.ov21 .opt .bname .lands21 { margin-left: auto; padding: 1px 6px; border-radius: 6px; font-style: normal; font-size: 12px; font-weight: 400; white-space: nowrap; background: #2c1a0c1c; color: var(--ink); }
+.ov21 .opt .bname .lands21.mu, .ov21 .opt small.muster21 { color: var(--hp); }
+.ov21 .opt small.muster21 { margin-top: 2px; font-weight: 700; }
 /* Upkeep: sell tiles and a live total */
 .sellgrid21 { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
 .sell21 { display: grid; grid-template-columns: 32px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 6px; align-items: center; padding: 5px 6px; border-radius: 8px;

@@ -91,8 +91,12 @@
       }
       if (s.phase === 'market' && pl.tutor && !pl.ready) {
         const by = entry(pl.tutor.by), civ = id => { const x = entry(id); return (x.effects && x.effects['On Play'] ? 'On Play: ' + x.effects['On Play'] + ' ' : '') + (x.effects && x.effects['Start of Turn'] ? 'Start of Turn: ' + x.effects['Start of Turn'] : ''); };
+        // v0.168 (Q-350 B): each pick says where it lands, in the words of a play from hand: the Stack it joins (your fullest with room) or a
+        // new Stack. A pick that fills a Stack that musters says what the Stack becomes and asks "Are you sure?" first, as that play does.
+        const lands = id => { const f = e.effectStack(s, ME, id), mu = f && e.musterOnPlay(s, ME, id, f.uid), n = f ? f.n + 1 : 1;
+          return { chip: f ? 'Stack ' + f.n + ' → ' + n : 'New Stack', mu: mu ? `Fills the Stack: it becomes ${n} ${mu.name}.` : '' }; };
         return `<div class="ov21"><div class="box"><h2>${art(by, 32)} ${esc(by.name)}: find a Civilian</h2><p>Play up to one Civilian card from your deck for free. Then your deck shuffles and you draw 1 card.</p>
-        <div class="opts">${pl.tutor.picks.map(id => { const x = entry(id); return `<button class="btn alt opt" data-a="tutor" data-id="${esc(id)}"><span class="bname">${art(x, 32)} ${esc(x.name)}</span><small>${esc(civ(id) || x.typeLabel + (x.subtype ? ' · ' + x.subtype : ''))}</small></button>`; }).join('')}</div>
+        <div class="opts">${pl.tutor.picks.map(id => { const x = entry(id), L = lands(id); return `<button class="btn alt opt" data-a="${L.mu ? 'playask' : 'tutor'}" data-id="${esc(id)}"><span class="bname">${art(x, 32)} ${esc(x.name)}<i class="lands21${L.mu ? ' mu' : ''}">${esc(L.chip)}</i></span><small>${esc(civ(id) || x.typeLabel + (x.subtype ? ' · ' + x.subtype : ''))}</small>${L.mu ? `<small class="muster21">${esc(L.mu)}</small>` : ''}</button>`; }).join('')}</div>
         <div class="btnrow foot21"><button class="btn alt" data-a="tutor">Take none</button></div></div></div>`;
       }
       // v0.28 Scry (Lens Crafter; Q-129): look at the top card, keep it or bottom it.

@@ -880,7 +880,8 @@
           if (g.to === 'hand') { if (g.fromDeck) { const k = P.deck.indexOf(id); if (k < 0) return; P.deck.splice(k, 1); } P.hand.push(id); ledger(P, 'draw', why, 0, { card: id }); log(s, why, gp); }
           // v0.149 (Q-339): deck shuffles the card in on the game's dice, under turn 1's opening hand (the chapter's scripted hand stays on top)
           else if (g.to === 'deck') { const top = s.turn === 1 ? Math.min(P.deck.length, cfg.openingHand) : 0; P.deck.splice(top + randInt(s, P.deck.length - top + 1), 0, id); ledger(P, 'draw', why, 0, { card: id }); log(s, why, gp); }
-          else if (made[id] && P.field.some(f => f.uid === made[id])) { const f = addToField(s, gp, id, made[id]); if (f) { paidNote(s, f, gp); made[id] = f.uid; } }
+          // v0.168 (Q-350 B): a later copy lands by the same rule as the first (effectStack), which is the first copy's Stack while it has room
+          else if (made[id] && P.field.some(f => f.uid === made[id])) { const open = effectStack(s, gp, id), f = addToField(s, gp, id, open ? open.uid : 'new'); if (f) { paidNote(s, f, gp); made[id] = f.uid; } }
           else { const f = placeByEffect(s, gp, id, why); if (f) made[id] = f.uid; } });
         if (g.gold) { const why = g.why || (g.gold > 0 ? 'Gold found' : 'Gold spent'), d = Math.max(-P.gold, g.gold); if (d) { P.gold += d; ledger(P, 'event', why, d); log(s, why + ': ' + (d > 0 ? '+' : '') + d + ' Gold', gp); } } // v0.105: a negative grant is a spend (Wellsend's tavern); v0.110: never below 0
         if (g.resources) Object.entries(g.resources).forEach(([id, n]) => { if (V.RESOURCES[id] && n > 0) P.resources[id] = (P.resources[id] || 0) + n; });
@@ -1001,9 +1002,10 @@
           if (b.goldPerTurn) add(b.goldPerTurn, 'structure', nm + ' (Max Stack)');
           if (fx.sotXp) { const xp = Math.floor(f.n / fx.sotXp.per) * fx.sotXp.xp + (b.xpPerTurn || 0); if (xp) gainXp(s, p, xp); if (xp) ledger(pl, 'civilian', nm + ': ' + xp + ' Leader XP', 0); } // v0.152 (Q-341) Poet
         });
-        // v0.152 (Q-341) Village Reeve: each turn after it is played, a Worker token of the Leader's race joins that Worker's Stack (a new Stack when none has room).
+        // v0.152 (Q-341) Village Reeve: each turn after it is played, a Worker token of the Leader's race joins that Worker's Stack (a new Stack when none has room);
+        // v0.168 (Q-350 B): of several Stacks, the fullest with room, as every copy an effect puts into play (effectStack).
         builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).workerToken && s.turn > f.turn && (s.turn - f.turn) % V.CARD_FX[f.id].workerToken === 0).forEach(f => {
-          const wid = V.WORKER_OF[racesOf(pl)[0]] || 'peasant', own = pl.field.find(x => x.id === wid && x.n < stackMaxOf(wid));
+          const wid = V.WORKER_OF[racesOf(pl)[0]] || 'peasant', own = effectStack(s, p, wid);
           const wn = (def(wid) || {}).name || wid, line = (def(f.id) || {}).name + ': ' + (/^[AEIOU]/.test(wn) ? 'an ' : 'a ') + wn + ' joins';
           addToField(s, p, wid, own ? own.uid : 'new', true); ledger(pl, 'token', line, 0); log(s, line, p); // v0.163 (Q-347 item 15): the copy is a token wherever it goes
         });
@@ -1591,9 +1593,15 @@
     const windfallOffer = (s, p) => { const pl = s.players[p]; if (pl.kept || pl.windfallDone || !pl.hand.some(id => (V.CARD_FX[id] || {}).opening === 'caravanSearch')) return null; return { search: pl.deck.some(opener) }; };
     // v0.41 (Almanac and the like put cards into play): one shared path for a card an effect puts into the Field of Play. It still gets
     // its On Play (a Peasant found this way still draws), unlike before, when only plays from hand did.
+    // v0.168 (Q-350 B): the Stack a copy joins when an effect puts it into play: the seat's fullest Stack of that card that still has room, a
+    // Stack that fights before a benched one and the older one first when two are as full; null when none has room and the copy starts a new Stack.
+    function effectStack(s, p, id) {
+      const max = stackMaxOf(id);
+      return s.players[p].field.filter(f => f.id === id && f.n < max).reduce((best, f) => !best || f.n > best.n || f.n === best.n && best.bench && !f.bench ? f : best, null);
+    }
     function placeByEffect(s, p, id, why) {
-      const d = def(id) || {}, fx = V.CARD_FX[id] || {};
-      const f = addToField(s, p, id);
+      const d = def(id) || {}, fx = V.CARD_FX[id] || {}, open = effectStack(s, p, id);
+      const f = addToField(s, p, id, open ? open.uid : 'new');
       if (!f) return null; // v0.70: a full Token Stack
       paidNote(s, f, 0); // v0.95 (Q-293 A): a free copy sold this turn sells for 0
       if (fx.playDraw) draw(s, p, fx.playDraw, d.name);
@@ -1655,7 +1663,8 @@
       // v0.46 Almanac: on play, find a card with Farm in its name in the deck and play it for free, then shuffle.
       if (fx.farmTutor) { const fm = pl.deck.find(x => /Farm/.test((def(x) || {}).name || '')); if (fm) { pl.deck.splice(pl.deck.indexOf(fm), 1); pl.deck = shuffle(s, pl.deck); placeByEffect(s, p, fm, d.name + ': ' + def(fm).name + ' is found and joins for free'); } else log(s, d.name + ' finds no Farm in the deck', p); }
       // v0.96 Tabby Cat (Q-296): the search is a pick from the Civilians in the deck (one entry per card), or none; the pick resolves it (tutor action).
-      if (fx.civilianTutor) { const picks = []; pl.deck.forEach(x => { if ((def(x) || {}).type === 'Civilian' && !picks.includes(x)) picks.push(x); });
+      // v0.168: never a card already at its Field limit (v0.95: the limit holds for effect plays too), so with a Village Reeve standing a second one is not offered.
+      if (fx.civilianTutor) { const picks = []; pl.deck.forEach(x => { if ((def(x) || {}).type === 'Civilian' && !picks.includes(x) && !atFieldLimit(pl, x)) picks.push(x); });
         if (picks.length) pl.tutor = { by: id, picks }; else { pl.deck = shuffle(s, pl.deck); draw(s, p, 1, d.name); log(s, d.name + ' finds no Civilian in the deck; the deck shuffles and you draw 1', p); } }
       // v0.94 Dwarven Steam Drill (Q-297 C): with no Gold Mine or Mountain Home standing, it plays a Gold Mine from the deck for free, then shuffles.
       if (fx.mineTutor && !pl.field.some(f => fx.mineTutor.unless.includes(f.id))) { const m = pl.deck.find(x => x === fx.mineTutor.card); if (m) { pl.deck.splice(pl.deck.indexOf(m), 1); pl.deck = shuffle(s, pl.deck); placeByEffect(s, p, m, d.name + ': ' + def(m).name + ' is found and joins for free'); } else log(s, d.name + ' finds no ' + (def(fx.mineTutor.card) || { name: fx.mineTutor.card }).name + ' in the deck', p); }
@@ -2038,7 +2047,7 @@
 
     return { cfg, db, def, locked, lockOf: (p, k) => (LOCKS[p] || {})[k] || null, fortHit, operations, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, mulliganPrice, sellPrice,
       tcsOf, buildSide, biomeUnits, evilGlow, encounter, disableTargets, aimable, isOff, deckFor, themesFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, debtDamageFor, mustSell, biomeOf, effectPool, unitCap, stackGrowthOf, perk, heroCard, deckProblems, poolProblem, windfallOffer, placeByEffect,
-      heroSlots, resourceInfo, canUseResource, guildPerk: (s, p) => perk(s.players[p]), perkLabel: (s, p) => perkLabel(s.players[p]), mendRoom, raidCost, stackMaxOf, musterOnPlay, fieldCount, tcsBreakdown, xpInfo, canTrain, leaderGrowth, bossTurn: BOSS, lastExcursion: LAST,
+      heroSlots, resourceInfo, canUseResource, guildPerk: (s, p) => perk(s.players[p]), perkLabel: (s, p) => perkLabel(s.players[p]), mendRoom, raidCost, stackMaxOf, musterOnPlay, effectStack, fieldCount, tcsBreakdown, xpInfo, canTrain, leaderGrowth, bossTurn: BOSS, lastExcursion: LAST,
       fieldLimitOf, atFieldLimit, salePrice, // v0.95: Field limit keyword, same-turn sale price (Q-293)
       foeOf, alivePs, isOut, standingsOf, // v0.52 free-for-all
       peekEffect, pickedRace, isEffectTurn, // v0.60 Signal Beacons and Corvin's race pick
