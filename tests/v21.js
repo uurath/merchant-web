@@ -4212,6 +4212,69 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     ui.includes('function trackSpan(t)') && ui.includes("class=\"pip ${k}${i < t ? ' done' : i === t ? ' now' : ''}\"") && ui.includes('me ? art(foeL, 16) : ROUND_PIP[k][0]') && ui.includes('<span class="leg21">Leg ${legNo}<small>of ${legs}</small></span>') && css.includes('.g21 .track21 .pip.done { opacity: .28; }') && ui.includes("a === 'track') { const t = shownTurn(), SP = trackSpan(t)"));
 }
 
+// ---------- The Versus game clock in the round tracker (from Jacob, Dec 23 2026; no version) ----------
+{
+  const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
+  const ui = src('ui21.js'), css = src('style21.css');
+  // The clock's own code, run as it is written: everything from its storage key to the line that starts its ticks, with a stand-in page around it.
+  const from = ui.indexOf("const GCLOCK_KEY = 'merchant-vs-clock';"), to = ui.indexOf('setInterval(() => tickGameClock(Date.now()), 250);');
+  const build = from > 0 && to > from ? new Function('app', 'playerHeld', 'document', 'sessionStorage', ui.slice(from, to) + '\nreturn { fmtClock, gameClock, tickGameClock };') : null;
+  const page = (over = {}) => { const kept = {}, els = { digits: [{ textContent: '' }], label: [{ a: 'Round tracker: turn 1, Excursion in 5, game time 0:00', getAttribute() { return this.a; }, setAttribute(k, v) { this.a = v; } }] };
+    const app = Object.assign({ mode: 'ffa', scenes: [], s: { seed: 5, phase: 'market', players: [{ leader: 'king-dom' }, { leader: 'gorblash' }] } }, over.app || {}), held = { on: false };
+    const doc = { hidden: false, querySelectorAll: q => /gclock21 b/.test(q) ? els.digits : /track21/.test(q) ? els.label : [] };
+    const store = { getItem: k => (k in kept ? kept[k] : null), setItem: (k, v) => { kept[k] = String(v); }, removeItem: k => { delete kept[k]; } };
+    if (over.kept) kept['merchant-vs-clock'] = JSON.stringify(over.kept);
+    return Object.assign({ app, held, doc, kept, els }, build ? build(app, () => held.on, doc, store) : {}); };
+  const ID = '5:king-dom,gorblash', run = (P, t0, n, step = 250) => { for (let i = 0; i <= n; i++) P.tickGameClock(t0 + i * step); return P.app.gclock; };
+  const fmt = build ? page().fmtClock : () => '';
+  check('game clock: minutes and seconds, the seconds always two digits, hours only once there is one',
+    [[0, '0:00'], [999, '0:00'], [59999, '0:59'], [60000, '1:00'], [754000, '12:34'], [3599999, '59:59'], [3600000, '1:00:00'], [3754000, '1:02:34'], [36000000, '10:00:00']].every(([ms, t]) => fmt(ms) === t), [0, 59999, 754000, 3754000].map(fmt));
+  { const P = page(), C = build ? run(P, 1000, 8) : {}, camp = page({ app: { mode: 'campaign' } }); // 8 ticks a quarter second apart: two seconds
+    const H = page(); if (build) { run(H, 1000, 4); H.held.on = true; run(H, 2250, 40); H.held.on = false; run(H, 12500, 4); }       // held ten seconds in the middle
+    const T = page(); if (build) { run(T, 1000, 4); T.doc.hidden = true; run(T, 2250, 40); T.doc.hidden = false; run(T, 12500, 4); }   // out of sight ten seconds
+    const S = page(); if (build) { run(S, 1000, 4); S.tickGameClock(602000); }                                                         // one tick ten minutes late
+    const B = page(); if (build) { run(B, 1000, 4); B.tickGameClock(4400); }                                                           // a move that held the screen 2.4 s
+    check('game clock: a Versus game only; it counts the time between its ticks, stands still while the player has stopped the game or the tab is out of sight, and one late tick adds five seconds at most',
+      !!build && C.ms === 2000 && C.txt === '0:02' && camp.gameClock() === null && (camp.tickGameClock(5000), !camp.app.gclock)
+      && H.app.gclock.ms === 2000 && T.app.gclock.ms === 2000 && S.app.gclock.ms === 6000 && B.app.gclock.ms === 3400,
+      build ? [C.ms, H.app.gclock.ms, T.app.gclock.ms, S.app.gclock.ms, B.app.gclock.ms] : 'the clock code was not found');
+    check('game clock: the tick rewrites the digits on screen and the time in the round tracker\'s spoken name, and keeps the time for a reload',
+      !!build && P.els.digits[0].textContent === '0:02' && P.els.label[0].a === 'Round tracker: turn 1, Excursion in 5, game time 0:02'
+      && JSON.parse(P.kept['merchant-vs-clock'] || '{}').id === ID && JSON.parse(P.kept['merchant-vs-clock'] || '{}').ms === 2000, build ? [P.els.digits[0].textContent, P.els.label[0].a, P.kept] : ''); }
+  { // The game's last fight: the engine has the game over at Ready, and the countdown, the fight and its result card are still to be shown.
+    const P = page(); let mid = 0, end = 0, late = 0;
+    if (build) { run(P, 1000, 4); P.app.s.phase = 'over'; P.app.pendingReplay = {}; run(P, 2250, 4); P.app.pendingReplay = null; P.app.replay = {}; run(P, 3500, 4); P.app.replay = null; P.app.result = {}; run(P, 4750, 4); mid = P.app.gclock.ms;
+      const keptMid = 'merchant-vs-clock' in P.kept; P.app.result = null; run(P, 6000, 4); end = P.app.gclock.ms; P.app.replay = {}; run(P, 7250, 8); late = P.app.gclock.ms; P.keptMid = keptMid; }
+    check('game clock: the game\'s last fight and its result card are game time; the clock stops for good once the end card can show, and the kept time goes then',
+      !!build && mid === 4750 && P.keptMid && end === 4750 && late === 4750 && P.app.gclock.done === true && !('merchant-vs-clock' in P.kept) && P.els.digits[0].textContent === '0:04', [mid, end, late, P.kept]); }
+  { const back = page({ kept: { id: ID, ms: 125000 } }), other = page({ kept: { id: '9:king-dom,gorblash', ms: 125000 } }), fresh = page({ kept: { id: ID, ms: 125000 }, app: { gclock: {} } });
+    const b = build ? back.gameClock() : {}, o = build ? other.gameClock() : {}, f = build ? fresh.gameClock() : {};
+    check('game clock: only a page that has had no clock yet picks up a kept time, and only for the same seed and table; a new game starts at 0:00 and drops the kept time',
+      !!build && b.ms === 125000 && b.txt === '2:05' && o.ms === 0 && f.ms === 0 && f.txt === '0:00' && !('merchant-vs-clock' in fresh.kept) && 'merchant-vs-clock' in back.kept
+      && /function newGame\(opts\) \{[^]{0,400}?\bapp\.gclock = \{\};/.test(ui), build ? [b.ms, o.ms, f.ms, Object.keys(fresh.kept)] : ''); }
+  check('game clock: it closes the tracker\'s line (a phone folds the Leg count away for it, desktop gives it a cell), in even-width digits, and is never styled or read as the Planning timer',
+    ui.includes("<em class=\"legp21${clk && nxt ? ' fold21' : ''}\">") && ui.includes("${nxt}${clk}</small>") && ui.includes("<b>${C.txt}</b><em>game time</em></span>")
+    && css.includes('.g21 .track21 small em.fold21 { display: none; }') && css.includes('.g21 .track21 .gclock21 b { font-weight: 700; color: var(--parch); font-variant-numeric: tabular-nums; }')
+    && css.includes('.g21 .track21 .gclock21 { display: grid; justify-items: center; gap: 1px; padding-left: 8px; border-left: 1px solid #fff9e822; }')
+    && !/class="[^"]*\bgclock21\b[^"]*\b(timer|clock21)\b|class="[^"]*\b(timer|clock21)\b[^"]*\bgclock21\b/.test(ui) && !/\.(timer|clock21)[^{]*\.gclock21|\.gclock21[^{]*\.(timer|clock21)\b/.test(css));
+  check('game clock: on a road with no Leg cell the desktop cell is one line, so the bar is no taller; the time alone under a phone\'s pips adds no width to the tracker',
+    ui.includes("<span class=\"gclock21${legNo ? '' : ' flat21'}\"") && css.includes('.g21 .track21 .gclock21.flat21 { display: flex; align-items: baseline; gap: 5px; }')
+    && ui.includes("<small class=\"nxt21${leg || nxt ? '' : ' solo21'}\">") && css.includes('.g21 .track21 small.solo21 { width: 0; min-width: 100%; }') && css.includes('.g21 .track21 small.nxt21 { width: auto; min-width: 0; display: flex;'));
+  check('game clock: the Versus end card stamps the game\'s time in its corner, out of the card\'s flow (on a tall narrow phone, on a line under the heading), and the round tracker\'s card names it',
+    ui.includes('<h2 class="big">${head}</h2>${G ? `<span class="gstamp21" aria-label="Game time ${G.txt}"><b>${G.txt}</b>game time</span>` : \'\'}<p>') && css.includes('.over21 .gstamp21 { position: absolute; top: 12px; right: 14px;')
+    && css.includes('.ov21 .box.over21 { position: relative; }') && css.includes('@media (max-width: 420px) and (min-height: 701px) {\n  .over21 .gstamp21 { position: static;') && ui.includes('<p class="gtime21">Game time <b>${gameClock().txt}</b>.'));
+  { // Across the hour the spoken name follows the digits: a stand-in page two seconds short of the hour, ticked five seconds on.
+    const P = page({ kept: { id: ID, ms: 3598000 } }); if (build) { P.gameClock(); P.els.label[0].a = 'Round tracker: turn 9, Excursion in 2, game time 59:58'; run(P, 1000, 20); }
+    check('game clock: past the hour the round tracker\'s spoken name still ends with the digits on screen',
+      !!build && P.els.digits[0].textContent === '1:00:03' && P.els.label[0].a === 'Round tracker: turn 9, Excursion in 2, game time 1:00:03', build ? [P.els.digits[0].textContent, P.els.label[0].a] : ''); }
+  check('game clock: a tab going out of sight ticks the clock at once, so it is stopped before the page can be frozen with it running',
+    ui.includes("document.addEventListener('visibilitychange', () => tickGameClock(Date.now()));"));
+  check('game clock: the end card is no taller for a stamp on its own line (the line takes its height back from the space around it), a phone under 341 px wide keeps the heading clear of the corner stamp, a screen 420 px tall or less leaves the time off the tracker\'s card, and a desktop bar under 1120 px wide shows the short title beside the clock',
+    css.includes('.over21 .gstamp21 { position: static; display: flex; justify-content: center; align-items: baseline; gap: 6px; margin: -5px 0 0; }') && css.includes('.over21:has(.gstamp21) ol.standings21.final { margin-block: 0; }')
+    && css.includes('@media (max-width: 359px) and (max-height: 700px) { .over21:has(.gstamp21) .big { font-size: 24px; } }') && css.includes('@media (max-width: 344px) and (max-height: 700px) { .over21:has(.gstamp21) .big { font-size: 20px; } }') && css.includes('@media (max-height: 420px) { .pop21 .gtime21 { display: none; } }')
+    && css.includes('@media (min-width: 900px) and (max-width: 1119px) { .g21 .bar:has(.gclock21) .title .tl { display: none; } .g21 .bar:has(.gclock21) .title .ts { display: inline; } }'));
+}
+
 // ---------- UI fixes from the full audit (no version): result card lines, the Ready slot in a fight, Versus pick text, small-phone rail captions, text nits ----------
 {
   const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');

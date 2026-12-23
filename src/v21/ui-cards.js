@@ -5,7 +5,7 @@
 (function (M) {
   M.ui21Cards = function (K) {
     const { V, app, $, esc, ME, FOE, isFFA, UI, ICON, sfx, entry, art, raceBg, dressCls, isLeg, uniq, shortName, rangeOf, toast, trail, record, autosave,
-      aiBrain, act, blocking, timeLeft, holdTimer, hpScaleNow, rivalView, myView, fireMap, growPct, legDotsHTML, coachDone, placeCoach, render } = K;
+      aiBrain, act, blocking, timeLeft, holdTimer, playerHeld, hpScaleNow, rivalView, myView, fireMap, growPct, legDotsHTML, coachDone, placeCoach, render } = K;
 
     // ---------- card faces ----------
     const routeFx = x => [['Passive', x.passive], ['Start of Turn', x.startOfTurn], ['Combat', x.combat]].filter(l => l[1]);
@@ -220,10 +220,46 @@
       const next = EX.find(x => x > t && (!last || x <= last)) || null;
       return { from, to: Math.max(to, t), next, last };
     }
+    // The Versus game clock: how long this game has run, in minutes and seconds, in the round tracker. It runs through the Planning phase, the fights
+    // and the cards between turns, and stands still while the player has stopped the game (playerHeld), while the tab is hidden and once the game is
+    // over. The game is over for the clock when its end card can show: the engine settles the last fight at Ready, and that fight and its result
+    // card are still game time. A tick adds at most five seconds: a move that holds the screen for a second or two counts in full, and a device
+    // that slept adds next to nothing when it wakes. app.gclock holds it: id (the seed and the Leaders at the table), ms, at (the last tick's time,
+    // 0 while it stands still), txt (what the screen shows; the end card and the tracker's card read it) and done (stopped for good).
+    // It is kept for the tab beside the reload copy of the game, so a reload carries on from the same time. Only a page that has had no clock yet
+    // picks a kept time up: newGame leaves an empty clock, so a new game starts at 0:00 even at the same seed and table, and drops the kept time.
+    const GCLOCK_KEY = 'merchant-vs-clock';
+    const fmtClock = ms => { const t = Math.floor(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, pad = n => String(n).padStart(2, '0'); return (h ? h + ':' + pad(m) : m) + ':' + pad(t % 60); };
+    function gameClock() {
+      const s = app.s; if (app.mode !== 'ffa' || !s) return null;
+      const id = s.seed + ':' + s.players.map(p => p.leader).join(',');
+      if (!app.gclock || app.gclock.id !== id) {
+        let ms = 0;
+        try { if (app.gclock) sessionStorage.removeItem(GCLOCK_KEY); else { const k = JSON.parse(sessionStorage.getItem(GCLOCK_KEY) || 'null'); if (k && k.id === id && k.ms > 0) ms = +k.ms; } } catch (e) { /* private mode: the clock starts again */ }
+        app.gclock = { id, ms, at: 0, txt: fmtClock(ms) };
+      }
+      return app.gclock;
+    }
+    function tickGameClock(now) {
+      const C = gameClock(); if (!C) return;
+      const over = C.done || (app.s.phase === 'over' && !(app.replay || app.countdown || app.pendingReplay || app.result || app.scenes.length));
+      const run = !over && !playerHeld() && !document.hidden;
+      if (run && C.at) C.ms += Math.max(0, Math.min(5000, now - C.at));
+      C.at = run ? now : 0;
+      const txt = fmtClock(C.ms); if (txt === C.txt && !(over && !C.done)) return;
+      C.txt = txt; C.done = over;
+      document.querySelectorAll('.g21 .gclock21 b').forEach(b => { b.textContent = txt; });
+      document.querySelectorAll('.g21 .track21[aria-label]').forEach(t => { t.setAttribute('aria-label', t.getAttribute('aria-label').replace(/game time [\d:]+$/, 'game time ' + txt)); }); // the button's spoken name carries the time
+      try { if (over) sessionStorage.removeItem(GCLOCK_KEY); else sessionStorage.setItem(GCLOCK_KEY, JSON.stringify({ id: C.id, ms: C.ms })); } catch (e) { /* private mode */ }
+    }
+    setInterval(() => tickGameClock(Date.now()), 250);
+    document.addEventListener('visibilitychange', () => tickGameClock(Date.now())); // a tab going out of sight stops the clock at once, before the page can be frozen with it still running
     // The round tracker: one icon per turn of the current Leg (trackSpan), past turns dimmed, the current one lit, the rival's portrait on this
     // turn's fight once the pairing is known, the Leg's count at the left as TFT's stage label (a phone folds it into the line under), and how far the
     // next Excursion is. Desktop centres it in the bar and hangs the phase strip under it, as TFT's timer sits under its stage tracker; a phone
     // keeps the strip under the title and hides this copy.
+    // In Versus the game clock closes the line: a phone shows the next Excursion and the clock (the Leg count, which the rail's Leg dots also show,
+    // makes room for it), desktop gives the clock a cell of its own at the right, as the Leg count has at the left.
     function trackHTML(t, strip) {
       if (trail.on()) return ''; // v0.104: no round tracker on a scripted trail
       const e = app.engine, s = app.s, SP = trackSpan(t), pips = [];
@@ -232,7 +268,8 @@
       for (let i = SP.from; i <= SP.to; i++) { const k = roundKind(i), me = i === t && k === 'pvp' && foeL;
         pips.push(`<i class="pip ${k}${i < t ? ' done' : i === t ? ' now' : ''}" title="Turn ${i}: ${me ? 'Battle vs ' + esc(foeL.name) : ROUND_PIP[k][1]}">${me ? art(foeL, 16) : ROUND_PIP[k][0]}</i>`); }
       const leg = legNo ? `Leg ${legNo} of ${legs}` : '', nxt = SP.next ? `Excursion in ${SP.next - t}` : '';
-      return `<button class="track21" data-a="track" aria-label="Round tracker: turn ${t}${leg ? ', ' + leg : ''}${nxt ? ', ' + nxt : ''}"><span class="trow21">${legNo ? `<span class="leg21">Leg ${legNo}<small>of ${legs}</small></span>` : ''}<span class="pips21">${pips.join('')}</span>${leg || nxt ? `<small class="nxt21">${leg ? `<em class="legp21">${leg}${nxt ? ' · ' : ''}</em>` : ''}${nxt}</small>` : ''}</span>${strip ? `<span class="phase21" aria-hidden="true">${strip}</span>` : ''}</button>`;
+      const C = gameClock(), clk = C ? `<span class="gclock21${legNo ? '' : ' flat21'}" title="Game time. It stands still while the game is paused or you have Settings, the Ledger or a card open.">${leg || nxt ? '<i> · </i>' : ''}<b>${C.txt}</b><em>game time</em></span>` : '';
+      return `<button class="track21" data-a="track" aria-label="Round tracker: turn ${t}${leg ? ', ' + leg : ''}${nxt ? ', ' + nxt : ''}${C ? ', game time ' + C.txt : ''}"><span class="trow21">${legNo ? `<span class="leg21">Leg ${legNo}<small>of ${legs}</small></span>` : ''}<span class="pips21">${pips.join('')}</span>${leg || nxt || clk ? `<small class="nxt21${leg || nxt ? '' : ' solo21'}">${leg ? `<em class="legp21${clk && nxt ? ' fold21' : ''}">${leg}${nxt ? ' · ' : ''}</em>` : ''}${nxt}${clk}</small>` : ''}</span>${strip ? `<span class="phase21" aria-hidden="true">${strip}</span>` : ''}</button>`;
     }
     // The phone title: the turn and the round's short name, or a chapter's scripted round name alone when the two would not fit the bar (the panel
     // and the Start of Turn card carry the turn).
@@ -637,7 +674,7 @@
       return app.paused;
     }
     return { routeFx, lines, GLOSSARY, secs, costMark, cardHTML, zoom, closeZoom, leaderLevelRows, popup, roundName, shownTurn, SHORT_PHASE,
-      roundKind, ROUND_PIP, trackSpan, bar, shownGold, rail, fopChip, syncFopFx, fopItems, fieldHTML, fitFop, combatSecs, stackOf, pipsHTML,
+      roundKind, ROUND_PIP, trackSpan, gameClock, bar, shownGold, rail, fopChip, syncFopFx, fopItems, fieldHTML, fitFop, combatSecs, stackOf, pipsHTML,
       handHTML, placeKey, handZoom, playAsk, fieldZoom, offLeft, offWhy, perkText, perkLive, heraldryInfo, popInfo, resEntry, resourceInfo,
       campResInfo, unlockHTML, keptHTML, tcsInfo, exportLog, fastForward, togglePause };
   };

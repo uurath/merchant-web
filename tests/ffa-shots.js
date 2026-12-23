@@ -165,6 +165,76 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     await page.click('[data-a=sceneok]');
     await page.waitForSelector('.encounter21');
     await page.click('.encounter21 [data-a=sceneok]');
+    // The Versus game clock, on the round tracker's line: minutes and seconds inside the tracker with the bar no taller for it; it runs on its own,
+    // fights included (the game's last one too); it stands still while the game is paused or the tab is hidden; a tick that slept adds five seconds
+    // at most; the tracker's card names it; the end card stamps the game's time clear of its heading, and Play again starts at 0:00.
+    // The clock is judged against the page's own time: "live" counts the tick under way, so a late tick on a busy runner does not read as a slow
+    // clock, and the kept milliseconds must still have moved by a tick. A window's two readings are taken in the page, around the page's own
+    // timer: after a stall the tick that fell due runs before the later timer, so a second reading never comes in ahead of it.
+    const clockAt = (pg = page) => pg.evaluate(() => { const C = Merchant._app21.gclock, b = document.querySelector('.g21 .track21 .gclock21 b'), now = Date.now();
+      return { ms: C ? C.ms : -1, txt: C ? C.txt : '', shown: b ? b.textContent : '', now, live: C ? C.ms + (C.at ? now - C.at : 0) : -1 }; });
+    const clockStill = async (why, ms = 700, pg = page) => { await pg.waitForTimeout(300); const a = (await clockAt(pg)).ms; await pg.waitForTimeout(ms); const b = (await clockAt(pg)).ms; if (b !== a) problems.push(`${name}: the game clock ran ${Math.round(b - a)} ms ${why}`); };
+    const clockRuns = async (why, ms = 1200, pg = page) => { const d = await pg.evaluate(ms => new Promise(res => { const C = Merchant._app21.gclock, read = () => { const now = Date.now(); return { now, ms: C.ms, live: C.ms + (C.at ? now - C.at : 0) }; }, a = read();
+        setTimeout(() => { const b = read(); res({ real: b.now - a.now, moved: b.ms - a.ms, live: b.live - a.live }); }, ms); }), ms);
+      if (d.moved < 200 || Math.abs(d.live - d.real) > 300) problems.push(`${name}: the game clock moved ${Math.round(d.moved)} ms (${Math.round(d.live)} ms with the tick under way) in ${d.real} ms ${why}`); };
+    const TIME = '(\\d+:[0-5]\\d|\\d+:[0-5]\\d:[0-5]\\d)'; // m:ss, or h:mm:ss past the hour
+    const gameClockChecks = async () => {
+      const geo = () => page.evaluate(() => { const el = document.querySelector('.g21 .track21 .gclock21 b'), t = document.querySelector('.g21 .track21'), bar = document.querySelector('.g21 .bar'), cap = document.querySelector('.g21 .track21 .nxt21');
+        if (!el) return null; const r = el.getBoundingClientRect(), q = t.getBoundingClientRect(), B = bar.getBoundingClientRect(), inside = (x, y) => x.left >= y.left - 0.5 && x.right <= y.right + 0.5 && x.top >= y.top - 0.5 && x.bottom <= y.bottom + 0.5;
+        const cell = el.closest('.gclock21'); cell.style.display = 'none'; const bare = Math.round(bar.getBoundingClientRect().height); cell.style.display = ''; // the bar without the clock
+        return { txt: el.textContent, seen: el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && r.width > 8, inTrack: inside(r, q), inBar: inside(q, B), px: parseFloat(getComputedStyle(el).fontSize), nums: getComputedStyle(el).fontVariantNumeric, bar: Math.round(B.height), bare, cap: Math.round(cap.getBoundingClientRect().height),
+          label: t.getAttribute('aria-label') || '', timers: document.querySelectorAll('.g21 .timer .gclock21, .g21 .gclock21.timer, .g21 .clock21 .gclock21').length }; });
+      const g = await geo();
+      if (!g) { problems.push(name + ': a Versus game shows no game clock in the round tracker'); return; }
+      if (!/^\d+:[0-5]\d$/.test(g.txt) || !g.seen || !g.inTrack || !g.inBar || g.px < 11 || !/tabular-nums/.test(g.nums) || g.timers || !new RegExp(', game time ' + TIME + '$').test(g.label)) problems.push(name + ': the game clock is off ' + JSON.stringify(g));
+      if (g.bar > (name === 'desktop' ? 52 : 54) || g.bar !== g.bare || (name !== 'desktop' && g.cap > 14)) problems.push(`${name}: the game clock makes the top bar taller (bar ${g.bar} px, ${g.bare} px without the clock, the tracker's line ${g.cap} px)`);
+      await clockRuns('with the game going');
+      { const c = await clockAt(), l = await page.evaluate(() => document.querySelector('.g21 .track21').getAttribute('aria-label') || '');
+        if (c.shown !== c.txt) problems.push(`${name}: the game clock on screen reads ${c.shown}, the clock holds ${c.txt}`);
+        if (!l.endsWith(', game time ' + c.shown)) problems.push(`${name}: the round tracker's spoken name reads "${l}" with the clock at ${c.shown}`); }
+      // A game past the hour, once a tick has moved it on: the longer reading still fits the tracker and the bar, and the spoken name has kept up.
+      { const keep = await page.evaluate(() => { const C = Merchant._app21.gclock, k = C.ms; C.ms = 3754000; return k; });
+        await page.waitForFunction(() => /^1:02:3[5-9]$/.test(document.querySelector('.g21 .track21 .gclock21 b').textContent), null, { timeout: 3000 }).catch(() => problems.push(name + ': the game clock did not turn to hours and minutes past the hour'));
+        const L = await geo(); if (!L || !/^1:02:3\d$/.test(L.txt) || !L.inTrack || !L.inBar || L.bar !== g.bar || !L.label.endsWith(', game time ' + L.txt)) problems.push(name + ': past the hour the game clock does not fit, or the round tracker\'s spoken name is behind it ' + JSON.stringify(L));
+        await page.evaluate(k => { Merchant._app21.gclock.ms = k; }, keep); await page.waitForFunction(() => !/^1:/.test(document.querySelector('.g21 .track21 .gclock21 b').textContent), null, { timeout: 3000 }).catch(() => {}); }
+      await page.click('.g21 .clock21 [data-a=pause]'); if (!await page.evaluate(() => !!Merchant._app21.paused)) problems.push(name + ': the pause button did not pause');
+      await clockStill('while the game was paused');
+      await page.click('.g21 .clock21 [data-a=pause]').catch(() => problems.push(name + ': the pause button could not be pressed a second time'));
+      await page.waitForFunction(() => Merchant._app21.gclock.at > 0, null, { timeout: 3000 }).catch(() => {}); await clockRuns('after the pause ended', 900);
+      { const at = await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); return Merchant._app21.gclock.at; });
+        if (at !== 0) problems.push(name + ': the game clock was still running the moment the tab went out of sight (it waited for its next tick)'); }
+      await clockStill('while the tab was hidden');
+      await page.evaluate(() => { delete document.hidden; }); if (await page.evaluate(() => document.hidden)) problems.push(name + ': the test could not show the tab again');
+      { const d = await page.evaluate(() => new Promise(res => { const C = Merchant._app21.gclock, t0 = Date.now(), m0 = C.ms; C.at = t0 - 600000; setTimeout(() => res({ added: C.ms - m0, real: Date.now() - t0 }), 500); }));
+        if (d.added < 5000 || d.added > 5000 + d.real) problems.push(`${name}: a tick that slept ten minutes added ${Math.round(d.added)} ms to the game clock in ${d.real} ms (five seconds and the time since, no more and no less)`); }
+      await page.click('.g21 .track21'); await page.waitForSelector('.gtime21 b');
+      { const c = await clockAt(), t = await page.textContent('.gtime21'); if (!/^Game time \d+:[0-5]\d\. /.test(t) || Math.abs((+t.match(/(\d+):(\d\d)/)[1] * 60 + +t.match(/(\d+):(\d\d)/)[2]) * 1000 - Math.floor(c.ms / 1000) * 1000) > 2000) problems.push(`${name}: the round tracker's card reads "${t}" with the clock at ${c.txt}`); }
+      if (name !== 'small-phone') await shot('game-clock');
+      if (name === 'phone') { // a phone on its side: the card is full without the time's line, so the line stays off and the card scrolls no further for it
+        await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(150);
+        const c = await page.evaluate(() => { const el = document.querySelector('.pop21 .gtime21'), box = el && el.closest('.pop21'); if (!box) return null; const over = box.scrollHeight - box.clientHeight, off = getComputedStyle(el).display === 'none'; const up = el.parentNode, next = el.nextSibling; up.removeChild(el); const bare = box.scrollHeight - box.clientHeight; up.insertBefore(el, next); return { over, bare, off }; });
+        if (!c || !c.off || c.over > c.bare) problems.push(`${name}: on its side (844 x 390) the round tracker's card scrolls for the game time line ${JSON.stringify(c)}`);
+        await page.setViewportSize(opts.viewport); await page.waitForTimeout(150); }
+      if (name === 'desktop') { // a narrow desktop window: the clock's cell takes the long title's room, so the bar shows the short one, whole
+        for (const w of [900, 1024, 1119]) { await page.setViewportSize({ width: w, height: 800 }); await page.waitForTimeout(150);
+          const t = await page.evaluate(() => { const b = document.querySelector('.g21 .bar .title b'), v = b && [...b.querySelectorAll('span')].filter(x => getComputedStyle(x).display !== 'none'); return b ? { cut: b.scrollWidth - b.clientWidth, shown: v.map(x => x.className + ':' + x.textContent).join('|'), bar: Math.round(document.querySelector('.g21 .bar').getBoundingClientRect().height) } : null; });
+          if (!t || t.cut > 0 || !/^ts:[^|]+$/.test(t.shown) || t.bar > 52) problems.push(`${name}: at ${w} px wide the Versus title does not fit beside the game clock ${JSON.stringify(t)}`); }
+        await page.setViewportSize(opts.viewport); await page.waitForTimeout(150); }
+      await page.keyboard.press('Escape'); { const z = await page.$('.pop21 [data-a=closepop]'); if (z) await z.click(); } await page.waitForTimeout(100);
+      if (await page.$('.gtime21')) problems.push(name + ': the round tracker\'s card did not close');
+      // Every card you open over the board holds the clock, on the test that holds the Planning timer (playerHeld), and it runs on once the card closes.
+      const tap = { timeout: 3000 }, HOLDS = [
+        ['the Paused card', async () => { await page.click('[data-a=options]', tap); await page.waitForSelector('.ov21 .paused21', tap); }, () => page.click('[data-a=closeopts]', tap)],
+        ['Settings', async () => { await page.click('[data-a=options]', tap); await page.click('.ov21 [data-a=settings]', tap); await page.waitForFunction(() => Merchant._app21.overlayOpen === 'settings', null, tap); }, () => page.evaluate(() => { Merchant._app21.overlayOpen = null; Merchant._app21.rerender(); })],
+        ['the Ledger', async () => { await page.click('.g21 [data-a=goldinfo]', tap); await page.waitForSelector('.ov21 [data-a=closeledger]', tap); }, () => page.click('.ov21 [data-a=closeledger]', tap)],
+        ['the round tracker\'s card', async () => { await page.click('.g21 .track21', tap); await page.waitForSelector('.zoom .pop21', tap); }, () => page.click('.zoom [data-a=closepop]', tap)],
+        ['a card read large', async () => { await page.click('[data-a=route]', tap); await page.waitForSelector('.zoom .zoombox', tap); }, () => page.keyboard.press('Escape')]];
+      for (const [card, open, close] of HOLDS) {
+        try { await open(); await clockStill('under ' + card, 400); await close(); await page.waitForFunction(() => Merchant._app21.gclock.at > 0, null, tap); }
+        catch (e) { problems.push(`${name}: the game clock could not be tried under ${card}, or did not run on after it (${e.message.split('\n')[0]})`); await page.keyboard.press('Escape').catch(() => {}); }
+      }
+    };
+    let clockDone = false, clockFight = false, clockTurn = false, clockResult = false;
     let shotTable = false, shotGhost = false, shotStand = false, shotScout = false, shotResult = false, shotOut = false, shotThink = false, shotHold = false, lastTurn = 0;
     // v0.161 (Q-347 item 2 A): the cards a running fight is tried under, one after the other (the checks are in the walk below). Plays & Dice is a
     // drawer over the board on a phone; on desktop it is a column beside the board, where the fight must play on.
@@ -179,6 +249,7 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     for (let step = 0; step < 600; step++) {
       const st = await S();
       if (st.turn > turns || st.phase === 'over' || st.out) { if (FIGHTS.length && st.turn > 6) problems.push(`${name}: no running fight was left to try under ${FIGHTS.map(f => f[0]).join(', ')}`); break; }
+      if (st.replay && !clockFight) { clockFight = true; await clockRuns('while a fight played', 700); }
       if (st.busy && !st.replay) { await page.waitForTimeout(100); continue; }
       // v0.161 (Q-347 item 2 A): a card open over the board holds a running fight: its clock stands still and no sound plays under the card, and the
       // fight goes on from there when the card closes. Every kind of card is tried: Paused, an info popup, a card read large and Plays & Dice. (A
@@ -203,8 +274,9 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
       }
       if (st.replay) { await leaderLevels('fight of turn ' + st.turn); await page.click('[data-a=skip]'); await page.waitForFunction(() => !Merchant._app21.replay, null, { timeout: 5000 }).catch(() => problems.push(name + ': replay did not end after Skip')); continue; }
       if (await page.$('[data-a=sceneok]')) { await page.click('[data-a=sceneok]').catch(() => {}); continue; }
-      if (await page.$('[data-a=turnok]')) { await page.click('[data-a=turnok]'); continue; }
+      if (await page.$('[data-a=turnok]')) { if (!clockTurn) { clockTurn = true; await clockRuns('on a Start of Turn card', 500); } await page.click('[data-a=turnok]'); continue; }
       if (await page.$('[data-a=closeResult]')) {
+        if (!clockResult) { clockResult = true; await clockRuns('on a result card', 500); }
         { const lv = await page.evaluate(() => { const a = Merchant._app21, bad = []; if (a.replay || a.countdown || a.pendingReplay) return ''; // the fight has played: its XP shows as paid on the Chips it left
             for (const el of document.querySelectorAll('.board .u.leader')) { const m = /^p(\d+):leader$/.exec(el.dataset.u || ''), b = el.querySelector('.lvl21'); if (!m || !b) continue;
               const want = String((+m[1] === 0 ? a.s : a.view || a.s).players[+m[1]].lead.level); if (b.textContent !== want) bad.push(el.dataset.u + ' shows ' + b.textContent + ' with the table at level ' + want); }
@@ -222,6 +294,7 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
         if (st.turn !== lastTurn) { lastTurn = st.turn; await fits('turn ' + st.turn); await hscroll('turn ' + st.turn); await leaderLevels('turn ' + st.turn); }
         const ok = await page.$('.hand21 .hc.ok');
         if (ok) { await ok.click(); await page.waitForSelector('.zoom'); const btn = await page.$('.zoom [data-a=play]'); if (btn) await btn.click(); else { await page.keyboard.press('Escape'); await page.mouse.click(5, 5); } continue; }
+        if (st.turn >= 2 && !clockDone) { clockDone = true; await gameClockChecks(); continue; }
         if (st.turn >= 4 && !shotTable) { shotTable = true; await shot('table-t' + st.turn);
           // the strip marks you and this turn's rival; the rival panel names the same Leader
           const chk = await page.evaluate(() => { const me = document.querySelector('.table21 .tseat.me'), vs = document.querySelector('.table21 .tseat.vs, .table21 .tseat.ghost'), rh = document.querySelector('.rival21 .rh b');
@@ -320,6 +393,91 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     const rows = await page.$$('.standings21.final li');
     if (rows.length !== 5) problems.push(`${name}: the standings screen lists ${rows.length} merchants`);
     await hscroll('standings'); await shot('over');
+    if (!clockDone || !clockFight || !clockTurn || !clockResult) problems.push(`${name}: the game clock checks did not run (Planning ${clockDone}, fight ${clockFight}, Start of Turn card ${clockTurn}, result card ${clockResult})`);
+    // The stamp against the card's own heading and against the widest one a table can end on ("2nd place"): in the corner it is out of the card's
+    // flow; a narrow phone tall enough to keep the big heading puts it on a line under the heading, and takes that line's height back from the
+    // space around it. Either way the card is no taller than the same card with the stamp taken out, and its Details button sits where it did.
+    const stampAt = (head, time) => page.evaluate(([head, time]) => { const box = document.querySelector('.over21'), el = box && box.querySelector('.gstamp21'), h = box && box.querySelector('h2'); if (!el || !h) return null;
+      const was = h.textContent, num = el.querySelector('b'), read = num.textContent; if (head) h.textContent = head; if (time) num.textContent = time;
+      const rg = document.createRange(); rg.selectNodeContents(h); const t = rg.getBoundingClientRect(), r = el.getBoundingClientRect(), b = box.getBoundingClientRect(), tall = box.scrollHeight, over = tall - box.clientHeight, det = box.querySelector('.details21'), dy = det ? det.getBoundingClientRect().bottom : 0;
+      const up = el.parentNode, next = el.nextSibling; up.removeChild(el); const bare = box.scrollHeight, bareOver = bare - box.clientHeight, bareDy = det ? det.getBoundingClientRect().bottom : 0; up.insertBefore(el, next);
+      const o = { head: h.textContent, scrolls: over - bareOver, details: Math.round((dy - bareDy) * 10) / 10, txt: el.querySelector('b').textContent, flow: getComputedStyle(el).position === 'static', inBox: r.left >= b.left && r.right <= b.right && r.top >= b.top && r.bottom <= b.bottom, onHead: r.left < t.right + 4 && t.left < r.right && r.top < t.bottom && t.top < r.bottom, grew: tall - bare, px: parseFloat(getComputedStyle(el).fontSize) };
+      h.textContent = was; num.textContent = read; return o; }, [head, time]);
+    { const c = await clockAt();
+      for (const head of ['', '2nd place']) { const g = await stampAt(head);
+        if (!g || !c.txt || g.txt !== c.txt || !g.inBox || g.onHead || g.px < 11 || g.flow !== (name === 'phone') || g.grew || g.scrolls || g.details) problems.push(`${name}: the Versus end card's game time stamp is off (clock ${c.txt}, ${JSON.stringify(g)})`); }
+      if (name === 'small-phone') { // the same card on taller narrow phones, where the heading keeps its full size
+        for (const [w, h] of [[360, 701], [360, 800], [375, 812]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(150); const g = await stampAt('2nd place');
+          if (!g || !g.inBox || g.onHead || !g.flow || g.grew || g.scrolls || g.details) problems.push(`${name}: at ${w} x ${h} the Versus end card's game time stamp is off (${JSON.stringify(g)})`); }
+        for (const [w, h] of [[320, 568], [344, 640], [345, 640], [359, 640]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(150); // the narrowest phones: the heading gives the corner stamp its room, past the hour too
+          for (const time of ['', '1:02:34']) { const g = await stampAt('2nd place', time);
+            if (!g || !g.inBox || g.onHead || g.flow || g.grew > 0 || g.scrolls > 0) problems.push(`${name}: at ${w} x ${h} the Versus end card's game time stamp is off (${JSON.stringify(g)})`); } }
+        await page.setViewportSize({ width: 360, height: 640 }); await page.waitForTimeout(150); }
+      await clockStill('after the game ended', 500);
+      if (await page.evaluate(() => sessionStorage.getItem('merchant-vs-clock') !== null)) problems.push(name + ': the game clock\'s kept time was not dropped when the game ended');
+      await page.evaluate(() => { const C = Merchant._app21.gclock; sessionStorage.setItem('merchant-vs-clock', JSON.stringify({ id: C.id, ms: 900000 })); }); // a kept time for this very seed and table
+      await page.click('.over21 [data-a=again]'); await page.waitForFunction(() => Merchant._app21.s && Merchant._app21.s.phase !== 'over' && Merchant._app21.s.turn === 1, null, { timeout: 5000 }).catch(() => problems.push(name + ': Play again did not deal a new game'));
+      await page.waitForTimeout(400); const n = await clockAt();
+      if (n.ms < 0 || n.ms > 3000 || !/^0:0\d$/.test(n.shown)) problems.push(`${name}: Play again did not start the game clock at 0:00 (it reads ${n.shown}, ${Math.round(n.ms)} ms, after a game of ${c.txt})`); }
+    // A reload once the player has made a move brings the game back, and its clock with it; the logic is the same on every screen, so one screen
+    // plays it. The page has no ?seed: a test page with one never resumes a game.
+    if (name === 'phone') {
+      const p2 = await browser.newPage(opts); p2.on('pageerror', e => problems.push(name + ' reload: ' + e.message));
+      await p2.goto(url + '?fast&nocoach&noscenes'); await p2.waitForSelector('img.logo21'); // without a ?seed the game screen deals nothing by itself, so the game starts from the Versus menu
+      await p2.evaluate(() => { localStorage.setItem('merchant-vs-guide', 'seen'); location.hash = '#versus'; }); await p2.waitForSelector('.picks21');
+      await p2.click('.lpick21[data-id="king-dom"]'); await p2.click('.vsconfirm21 [data-a=ffastart]'); await p2.waitForSelector('.g21 .track21 .gclock21 b');
+      const stepOn = pg => async () => { const b = await pg.$('[data-a=keep], [data-a=sceneok], [data-a=turnok], [data-a=skip], [data-a=closeResult], [data-a=windfall], [data-a=boon]'); if (b) await b.click().catch(() => {}); await pg.waitForTimeout(100); };
+      const step2 = stepOn(p2);
+      for (let i = 0; i < 100 && !await p2.evaluate(() => Merchant._app21.actions.some(x => x.p === 0)); i++) await step2();
+      const before = await p2.evaluate(() => { const a = Merchant._app21; a.gclock.ms = 125000; return { seed: a.s.seed, acts: a.actions.some(x => x.p === 0) ? a.actions.length : 0 }; });
+      await p2.waitForFunction(() => { try { return JSON.parse(sessionStorage.getItem('merchant-vs-clock')).ms >= 125000; } catch (e) { return false; } }, null, { timeout: 3000 }).catch(() => problems.push(name + ': the game clock was not kept for a reload'));
+      await p2.reload(); await p2.waitForSelector('.g21 .track21 .gclock21 b'); await p2.waitForTimeout(300);
+      const after = await p2.evaluate(() => { const a = Merchant._app21; return { seed: a.s.seed, acts: a.actions.length, ms: a.gclock.ms, shown: document.querySelector('.g21 .track21 .gclock21 b').textContent }; });
+      if (!before.acts || after.seed !== before.seed || after.acts < before.acts) problems.push(`${name}: the reload did not bring the Versus game back, so its clock could not be checked (${JSON.stringify([before, after])})`);
+      else if (after.ms < 125000 || after.ms > 135000 || !/^2:(0[5-9]|1[0-5])$/.test(after.shown)) problems.push(`${name}: after a reload at 2:05 the game clock reads ${after.shown} (${Math.round(after.ms)} ms)`);
+      await p2.close();
+      // The game's last fight is game time too. The engine has the game over at Ready, while the countdown, the fight and its result card are
+      // still to be shown: the clock runs through them, stops when the end card shows, and the card stamps that time. The page has a seed, so
+      // the staged fight is the same one every run. The time from Ready to the end card is read in the page: an observer notes the clock in
+      // the very turn the stamp is drawn, so a slow runner adds nothing between the card and its reading.
+      const pf = await browser.newPage(opts); pf.on('pageerror', e => problems.push(name + ' last fight: ' + e.message));
+      await pf.goto(url + '?fast&nocoach&noscenes&mode=ffa&rivals=1&leader=king-dom&seed=7#play'); await pf.waitForSelector('.g21 .track21 .gclock21 b');
+      const stepF = stepOn(pf);
+      await pf.evaluate(() => { const a = Merchant._app21; a.dev.run('turn 7'); a.scenes = []; a.replay = null; a.countdown = null; a.pendingReplay = null; a.result = null; a.overlayOpen = null; a.rerender(); }); // a turn with Trading Posts up: only a fallen Post ends a game
+      const planning = () => pf.evaluate(() => { const a = Merchant._app21, s = a.s; return s.phase === 'market' && !s.players[0].ready && !a.replay && !a.countdown && !a.pendingReplay && !a.result && !a.thinking && !!document.querySelector('[data-a=ready]') && !document.querySelector('[data-a=turnok], [data-a=sceneok], [data-a=keep]'); });
+      for (let i = 0; i < 100 && !await planning(); i++) await stepF();
+      // Your seat plays the bot's moves and the rival is left one Health and no fighters (the knockout check's rig), so this fight fells its Post.
+      await pf.evaluate(() => { const a = Merchant._app21, V = Merchant.V21, rnd = V.seededRandom(a.s.turn * 7 + 1);
+        for (let i = 0; i < 40; i++) { const m = V.botMove(a.engine, a.s, 0, 'eco', rnd); if (!m || m.type === 'ready' || a.s.phase !== 'market') break; a.act(m); }
+        const R = a.s.players[1]; if (R.fort) R.fort.hp = 1; R.field = R.field.filter(f => !['Army', 'Hero'].includes(a.engine.def(f.id).type)); a.preFight = null; a.rerender(); });
+      const ready = await pf.evaluate(() => { const a = Merchant._app21, C = a.gclock, now = Date.now(); window.gclockEnd = null;
+        new MutationObserver((list, ob) => { if (!document.querySelector('.over21 .gstamp21 b')) return; const n = Date.now(), G = Merchant._app21.gclock; window.gclockEnd = { now: n, ms: G.ms, live: G.ms + (G.at ? n - G.at : 0) }; ob.disconnect(); }).observe(document.body, { childList: true, subtree: true });
+        return { now, live: C.ms + (C.at ? now - C.at : 0), seed: a.s.seed }; });
+      const at = ` (seed ${ready.seed})`;
+      await pf.click('[data-a=ready]').catch(() => problems.push(name + ': the last fight could not be started (no Ready button)' + at));
+      await pf.waitForFunction(() => { const a = Merchant._app21; return a.s.phase === 'over' && (a.replay || a.countdown || a.pendingReplay); }, null, { timeout: 8000 }).catch(() => problems.push(name + ': the game\'s last fight did not come on screen with the game already settled' + at));
+      await clockRuns('while the game\'s last fight played' + at, 700, pf);
+      let onCard = false;
+      for (let i = 0; i < 100 && !await pf.$('.over21 .gstamp21 b'); i++) { if (!onCard && await pf.evaluate(() => !!document.querySelector('[data-a=closeResult]') && !Merchant._app21.replay)) { onCard = true; await clockRuns('on the last fight\'s result card' + at, 500, pf); } await stepF(); }
+      if (!onCard) problems.push(name + ': the game clock was not read on the last fight\'s result card' + at);
+      { const end = await clockAt(pf), got = await pf.evaluate(() => { const b = document.querySelector('.over21 .gstamp21 b'); return { stamp: b ? b.textContent : null, E: window.gclockEnd }; }), E = got.E, real = E ? E.now - ready.now : 0, counted = E ? E.live - ready.live : 0;
+        if (got.stamp === null || !E) problems.push(name + ': no end card after the game\'s last fight' + at);
+        else if (got.stamp !== end.txt || Math.abs(real - counted) > 50 || end.ms !== E.ms) problems.push(`${name}: the end card stamps ${got.stamp} with the clock at ${end.txt}${at}; of the ${real} ms from the last Ready to the end card the clock counted ${Math.round(counted)}, and it stands at ${Math.round(end.ms)} ms against ${Math.round(E.ms)} when the card showed`);
+        await clockStill('once the end card showed' + at, 500, pf); }
+      await pf.close();
+    }
+    // A road with no Leg cell (Wild Roads): the desktop bar is no taller for the clock, and past the last Excursion, where the time stands alone
+    // under a phone's pips, the tracker is no wider for it, so the title keeps its room.
+    { const p3 = await browser.newPage(opts); p3.on('pageerror', e => problems.push(name + ' wild roads: ' + e.message));
+      await p3.goto(url + '?fast&nocoach&noscenes&mode=ffa&rivals=1&leader=king-dom&seed=7&route=wild-roads#play'); await p3.waitForSelector('.g21 .track21 .gclock21 b');
+      const W = await p3.evaluate(() => { const a = Merchant._app21, q = s => document.querySelector(s), box = s => { const e = q(s); return e ? e.getBoundingClientRect() : null; }, o = { leg: !!q('.g21 .track21 .leg21') };
+        const cell = q('.g21 .track21 .gclock21'); o.bar = Math.round(box('.g21 .bar').height); cell.style.display = 'none'; o.bare = Math.round(box('.g21 .bar').height); cell.style.display = '';
+        const ex = a.engine.cfg.excursionTurns || [], late = (ex.length ? Math.max.apply(null, ex) : 18) + 1; a.scenes = []; a.replay = null; a.countdown = null; a.pendingReplay = null; a.result = null; a.s.turn = late; a.turnShown = late; a.rerender(); // past the last Excursion: nothing but the time under the pips (this page is thrown away)
+        const sm = q('.g21 .track21 small.nxt21'); o.cap = sm ? sm.textContent : null; o.solo = !!sm && sm.classList.contains('solo21'); o.late = Math.round(box('.g21 .bar').height); o.wide = box('.g21 .track21').width;
+        if (sm) { sm.style.display = 'none'; o.wideBare = box('.g21 .track21').width; sm.style.display = ''; } return o; });
+      if (W.leg || W.bar !== W.bare || W.late > W.bar || !W.solo || !/^\d+:[0-5]\dgame time$/.test(W.cap || '') || (name !== 'desktop' && W.wide > W.wideBare + 1.5)) problems.push(`${name}: on Wild Roads the game clock changes the bar or widens the tracker ${JSON.stringify(W)}`);
+      await p3.close();
+    }
 
     // v0.112 Versus seats (scope question 24 A, from Jacob, Dec 10 2026: 1 to 7 rivals, 4 by default; menu ruling 10 B: a seat is Random
     // unless you pick its Leader). The Rivals block starts at 4 Random seats; + goes to 7 and stops; a seat opens the seat sheet, where
@@ -348,6 +506,13 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
       if (t.n !== 8 || t.seat2 !== 'gorblash-of-the-mountain' || t.distinct !== 8) problems.push(name + ': the 7-rival table is wrong ' + JSON.stringify(t)); }
     await page.evaluate(() => { const a = Merchant._app21; a.dev.run('turn 7'); a.scenes = []; a.replay = null; a.countdown = null; a.pendingReplay = null; a.result = null; a.overlayOpen = null; a.rerender(); });
     await page.waitForTimeout(200); await fits('8 seats'); await hscroll('8 seats'); await shot('table-8');
+    // The 8 seat table's end card is the tallest a game can end on: the game time stamp adds nothing to it, so it scrolls no further than the same
+    // card with the stamp taken out, and its Details button sits where it did.
+    { let over = false; for (let n = 8; n <= 120 && !over; n += 4) over = await page.evaluate(n => { const a = Merchant._app21; if (a.s.phase !== 'over') a.dev.run('turn ' + n); return a.s.phase === 'over'; }, n);
+      await page.evaluate(() => { const a = Merchant._app21; a.scenes = []; a.replay = null; a.countdown = null; a.pendingReplay = null; a.result = null; a.overlayOpen = null; a.rerender(); });
+      const g = over ? await page.waitForSelector('.over21 .gstamp21', { timeout: 5000 }).then(() => page.waitForTimeout(200)).then(() => stampAt(''), () => null) : null;
+      if (!g || !g.inBox || g.onHead || g.grew || g.scrolls || g.details) problems.push(`${name}: the 8 seat end card is taller for its game time stamp, or the stamp is off (${over ? JSON.stringify(g) : 'the game did not end'})`);
+      if (name !== 'small-phone') await shot('over-8'); }
     await page.evaluate(() => { localStorage.removeItem('merchant-vs-seats'); });
     await page.goto(url + '?seed=7&fast&nocoach&mode=ffa&rivals=1&leader=king-dom#play'); await page.waitForSelector('.scene21.story');
     if (!/Prince Thibault has come for the same land\. Every battle turn you fight Prince Thibault/.test(await page.textContent('.scene21.story'))) problems.push(name + ': the one-rival story card reads wrong');

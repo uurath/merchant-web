@@ -552,6 +552,7 @@ const MAIN_VERSUS_SAVE = JSON.stringify(require('./records/main-versus-save.json
             const xp = document.querySelector('.xp21 .xplv b'); if (xp && xp.textContent.trim() !== 'Lv ' + a.s.players[0].lead.level) bad.push('the XP strip reads ' + xp.textContent.trim());
             return bad.join('; '); });
           if (lv) problems.push(`${name} turn ${st.turn}: a Leader level is stale after the fight (${lv})`); }
+        if (await page.$('.g21 .gclock21') || await page.evaluate(() => !!(Merchant._app21.gclock && Merchant._app21.gclock.id))) problems.push(`${name} turn ${st.turn}: a campaign game shows or runs the Versus game clock`);
         if (st.turn <= 2 && name !== 'small-phone') await shot('result-t' + st.turn);
         await page.click('[data-a=closeResult]'); continue;
       }

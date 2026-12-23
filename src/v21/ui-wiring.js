@@ -8,7 +8,7 @@
       runSims, resName, ffaLeaders, screenTop, backBar, coll, trail, guide, roadUI, newGame, savedGame, resumeSaved, dropSaved, versusLive, askLeave, leaveVersus, autosave, saveCamp, flushAchievements,
       copyPlaytest, copyGame, playOut, act, opsInfo, graceDone, blocking, holdTimer, BD, previewUnits, mendHTML, campName, standingsInfo, rivalItems, rchip,
       fitFar, rivalCard, rivalSheet, rivalPile, infoStrip, startCountdown, stepReplay, meterHTML, renderBoardOnly, fitTiles, shownTurn, roundKind, ROUND_PIP,
-      trackSpan, myView, shownGold, fopChip, fopItems, fitFop, stackOf, needsTurnCard, roadNow, game, saveCoach, coachDone, placeCoach, kwTip, marketNudge,
+      trackSpan, myView, gameClock, shownGold, fopChip, fopItems, fitFop, stackOf, needsTurnCard, roadNow, game, saveCoach, coachDone, placeCoach, kwTip, marketNudge,
       placeKey, handZoom, playAsk, fieldZoom, perkText, perkLive, heraldryInfo, popInfo, resourceInfo, campResInfo, tcsInfo, exportLog, fastForward,
       togglePause } = K;
     const CARD_GRACE_MS = 400; // v0.168: a tap on a search's card this soon after the card over it opened or closed (app.cardAt, playAsk) is the second tap of a double tap
@@ -115,7 +115,7 @@
       else if (a === 'split') act({ type: 'split', uid: el.dataset.uid });
       else if (a === 'heraldry') heraldryInfo();
       else if (a === 'decree') { closeZoom(); act({ type: 'decree', pick: el.dataset.id }); }
-      else if (a === 'track') { const t = shownTurn(), SP = trackSpan(t), rows = []; for (let i = SP.from; i <= (SP.next || SP.to); i++) { if (SP.last && i > SP.last) break; const k = roundKind(i); rows.push(`<li${i < t ? ' class="done"' : ''}><span>${ROUND_PIP[k][0]} Turn ${i}${i === t ? ' (now)' : i < t ? ' (played)' : ''}</span><b>${ROUND_PIP[k][1]}</b></li>`); } popup(`<h2>Round tracker</h2><ul class="ledger">${rows.join('')}</ul><p>Excursions on turns ${app.engine.cfg.excursionTurns.join(', ')}. Each one opens a Hero slot.</p>`); }
+      else if (a === 'track') { const t = shownTurn(), SP = trackSpan(t), rows = []; for (let i = SP.from; i <= (SP.next || SP.to); i++) { if (SP.last && i > SP.last) break; const k = roundKind(i); rows.push(`<li${i < t ? ' class="done"' : ''}><span>${ROUND_PIP[k][0]} Turn ${i}${i === t ? ' (now)' : i < t ? ' (played)' : ''}</span><b>${ROUND_PIP[k][1]}</b></li>`); } popup(`<h2>Round tracker</h2><ul class="ledger">${rows.join('')}</ul><p>Excursions on turns ${app.engine.cfg.excursionTurns.join(', ')}. Each one opens a Hero slot.</p>${gameClock() ? `<p class="gtime21">Game time <b>${gameClock().txt}</b>. It stands still while the game is paused or a card like this one is open.</p>` : ''}`); }
       else if (a === 'logtab') { app.logTab = el.dataset.k; render(); }
       else if (a === 'meterk') { app.meterKind = el.dataset.k; app.meterOpen = null; const l = $('.log21 .lines'); if (l) l.innerHTML = meterHTML(); }
       else if (a === 'meterrow') { app.meterOpen = app.meterOpen === el.dataset.k ? null : el.dataset.k; const l = $('.log21 .lines'); if (l) l.innerHTML = meterHTML(); }

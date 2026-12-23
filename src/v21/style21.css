@@ -283,6 +283,20 @@
 .vs span { font-size: 13px; color: var(--parch-2); }
 .result21 .hurt { color: var(--hp-light); }
 .over21 { width: min(760px, 100%) !important; text-align: center; }
+/* The Versus end card stamps the game's time in its top right corner, beside the heading, so the card is no taller for it. */
+.ov21 .box.over21 { position: relative; }
+.over21 .gstamp21 { position: absolute; top: 12px; right: 14px; display: grid; justify-items: center; gap: 2px; font-size: 11px; line-height: 1; color: var(--cream-muted); }
+.over21 .gstamp21 b { font-size: 15px; color: var(--gold-light); font-variant-numeric: tabular-nums; }
+/* A narrow phone tall enough to keep the big heading has no room in the corner beside a long one: the time takes a line of its own under the
+   heading, and the standings give back the line's height from their own margins, so a long table is no taller and scrolls no sooner. */
+@media (max-width: 420px) and (min-height: 701px) {
+  .over21 .gstamp21 { position: static; display: flex; justify-content: center; align-items: baseline; gap: 6px; margin: -5px 0 0; }
+  .over21:has(.gstamp21) ol.standings21.final { margin-block: 0; }
+}
+/* Under 360 px wide a place heading in the card's own size would reach the corner stamp: it steps down a size there and once more under 345 px, which
+   keeps the two apart even when a phone has only one of the two fonts. */
+@media (max-width: 359px) and (max-height: 700px) { .over21:has(.gstamp21) .big { font-size: 24px; } }
+@media (max-width: 344px) and (max-height: 700px) { .over21:has(.gstamp21) .big { font-size: 20px; } }
 .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
 .chart21 { margin: 0; padding: 6px; border-radius: 8px; background: #110c0e33; }
 .chart21 figcaption { font-size: 12px; color: var(--gold-light); text-align: left; }
@@ -446,6 +460,15 @@
 .g21 .track21 .phase21 { display: none; } /* desktop's copy of the phase strip, under the pips */
 .g21 .track21 small { width: 100%; text-align: center; font-size: 9px; color: var(--gold-light); line-height: 1; }
 .g21 .track21 small em { font-style: normal; color: var(--parch-2); }
+/* The Versus game clock closes the tracker's line: the time in even-width digits, so the line does not shift as the seconds turn. On a phone it takes
+   the Leg count's room (the rail's Leg dots show the Leg); desktop gives it a cell at the right with its name under it. */
+.g21 .track21 small em.fold21 { display: none; }
+.g21 .track21 .gclock21 i { font-style: normal; }
+.g21 .track21 .gclock21 b { font-weight: 700; color: var(--parch); font-variant-numeric: tabular-nums; }
+.g21 .track21 .gclock21 em { display: none; }
+.g21 .track21 small.solo21 { width: 0; min-width: 100%; } /* the time alone under the pips adds no width to the tracker, so the title keeps its room */
+/* A phone on its side has no height for the tracker card's time line (the card would scroll and its OK row cut the line): the bar's clock stays in view behind the card. */
+@media (max-height: 420px) { .pop21 .gtime21 { display: none; } }
 /* Highlights and the damage meter */
 .g21 .log21 .lh.sub { border-bottom: 0; padding-top: 2px; }
 .fchip.sub { min-height: 24px; font-size: 11px; padding: 1px 8px; }
@@ -487,7 +510,12 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
   .g21 .track21 .pips21 { gap: 3px; }
   .g21 .track21 .pip { width: 22px; font-size: 13px; }
   .g21 .track21 .pip.now { transform: scale(1.15); }
-  .g21 .track21 small.nxt21 { width: auto; }
+  .g21 .track21 small.nxt21 { width: auto; min-width: 0; display: flex; align-items: center; gap: 8px; }
+  .g21 .track21 .gclock21 { display: grid; justify-items: center; gap: 1px; padding-left: 8px; border-left: 1px solid #fff9e822; }
+  .g21 .track21 .gclock21.flat21 { display: flex; align-items: baseline; gap: 5px; } /* a road with no Leg cell has a one-line row: the time and its name share it, and the bar is no taller */
+  .g21 .track21 .gclock21 i { display: none; }
+  .g21 .track21 .gclock21 b { font-size: 13px; color: var(--gold-light); }
+  .g21 .track21 .gclock21 em { display: block; font-size: 9px; color: var(--cream-muted); }
   .g21 .track21 small em.legp21 { display: none; }
 }
 
@@ -1061,6 +1089,8 @@ details.tiny { text-align: left; }
 /* Turn title: the long form on desktop, a short one on phones so it is never cut ("T9 · vs Theratrix") */
 .g21 .bar .title .ts { display: none; }
 @media (max-width: 899px) { .g21 .bar .title .tl { display: none; } .g21 .bar .title .ts { display: inline; } }
+/* A narrow desktop bar with the Versus clock in its tracker has no room for a long title: it shows the phone's short one, so no title is cut. */
+@media (min-width: 900px) and (max-width: 1119px) { .g21 .bar:has(.gclock21) .title .tl { display: none; } .g21 .bar:has(.gclock21) .title .ts { display: inline; } }
 
 /* Your side colour (plan Q1 A): set on .g21 from your race; the glow under your units follows it */
 .g21 .u.mine::before { background: radial-gradient(color-mix(in srgb, var(--side-me) 55%, transparent), transparent 70%); }
