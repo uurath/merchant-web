@@ -293,8 +293,10 @@
   .over21 .gstamp21 { position: static; display: flex; justify-content: center; align-items: baseline; gap: 6px; margin: -5px 0 0; }
   .over21:has(.gstamp21) ol.standings21.final { margin-block: 0; }
 }
-/* Under the narrowest phone the suites cover, a place heading would reach the corner stamp: the heading steps down a size there. */
-@media (max-width: 340px) and (max-height: 700px) { .over21:has(.gstamp21) .big { font-size: 24px; } }
+/* Under 360 px wide a place heading in the card's own size would reach the corner stamp: it steps down a size there and once more under 345 px, which
+   keeps the two apart even when a phone has only one of the two fonts. */
+@media (max-width: 359px) and (max-height: 700px) { .over21:has(.gstamp21) .big { font-size: 24px; } }
+@media (max-width: 344px) and (max-height: 700px) { .over21:has(.gstamp21) .big { font-size: 20px; } }
 .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
 .chart21 { margin: 0; padding: 6px; border-radius: 8px; background: #110c0e33; }
 .chart21 figcaption { font-size: 12px; color: var(--gold-light); text-align: left; }

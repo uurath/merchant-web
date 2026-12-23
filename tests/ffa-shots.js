@@ -397,20 +397,21 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     // The stamp against the card's own heading and against the widest one a table can end on ("2nd place"): in the corner it is out of the card's
     // flow; a narrow phone tall enough to keep the big heading puts it on a line under the heading, and takes that line's height back from the
     // space around it. Either way the card is no taller than the same card with the stamp taken out, and its Details button sits where it did.
-    const stampAt = head => page.evaluate(head => { const box = document.querySelector('.over21'), el = box && box.querySelector('.gstamp21'), h = box && box.querySelector('h2'); if (!el || !h) return null;
-      const was = h.textContent; if (head) h.textContent = head;
+    const stampAt = (head, time) => page.evaluate(([head, time]) => { const box = document.querySelector('.over21'), el = box && box.querySelector('.gstamp21'), h = box && box.querySelector('h2'); if (!el || !h) return null;
+      const was = h.textContent, num = el.querySelector('b'), read = num.textContent; if (head) h.textContent = head; if (time) num.textContent = time;
       const rg = document.createRange(); rg.selectNodeContents(h); const t = rg.getBoundingClientRect(), r = el.getBoundingClientRect(), b = box.getBoundingClientRect(), tall = box.scrollHeight, over = tall - box.clientHeight, det = box.querySelector('.details21'), dy = det ? det.getBoundingClientRect().bottom : 0;
       const up = el.parentNode, next = el.nextSibling; up.removeChild(el); const bare = box.scrollHeight, bareOver = bare - box.clientHeight, bareDy = det ? det.getBoundingClientRect().bottom : 0; up.insertBefore(el, next);
       const o = { head: h.textContent, scrolls: over - bareOver, details: Math.round((dy - bareDy) * 10) / 10, txt: el.querySelector('b').textContent, flow: getComputedStyle(el).position === 'static', inBox: r.left >= b.left && r.right <= b.right && r.top >= b.top && r.bottom <= b.bottom, onHead: r.left < t.right + 4 && t.left < r.right && r.top < t.bottom && t.top < r.bottom, grew: tall - bare, px: parseFloat(getComputedStyle(el).fontSize) };
-      h.textContent = was; return o; }, head);
+      h.textContent = was; num.textContent = read; return o; }, [head, time]);
     { const c = await clockAt();
       for (const head of ['', '2nd place']) { const g = await stampAt(head);
         if (!g || !c.txt || g.txt !== c.txt || !g.inBox || g.onHead || g.px < 11 || g.flow !== (name === 'phone') || g.grew || g.scrolls || g.details) problems.push(`${name}: the Versus end card's game time stamp is off (clock ${c.txt}, ${JSON.stringify(g)})`); }
       if (name === 'small-phone') { // the same card on taller narrow phones, where the heading keeps its full size
         for (const [w, h] of [[360, 701], [360, 800], [375, 812]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(150); const g = await stampAt('2nd place');
           if (!g || !g.inBox || g.onHead || !g.flow || g.grew || g.scrolls || g.details) problems.push(`${name}: at ${w} x ${h} the Versus end card's game time stamp is off (${JSON.stringify(g)})`); }
-        { await page.setViewportSize({ width: 320, height: 568 }); await page.waitForTimeout(150); const g = await stampAt('2nd place'); // the narrowest phone: the heading gives the corner stamp its room
-          if (!g || !g.inBox || g.onHead || g.flow || g.grew > 0 || g.scrolls > 0) problems.push(`${name}: at 320 x 568 the Versus end card's game time stamp is off (${JSON.stringify(g)})`); }
+        for (const [w, h] of [[320, 568], [344, 640], [345, 640], [359, 640]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(150); // the narrowest phones: the heading gives the corner stamp its room, past the hour too
+          for (const time of ['', '1:02:34']) { const g = await stampAt('2nd place', time);
+            if (!g || !g.inBox || g.onHead || g.flow || g.grew > 0 || g.scrolls > 0) problems.push(`${name}: at ${w} x ${h} the Versus end card's game time stamp is off (${JSON.stringify(g)})`); } }
         await page.setViewportSize({ width: 360, height: 640 }); await page.waitForTimeout(150); }
       await clockStill('after the game ended', 500);
       if (await page.evaluate(() => sessionStorage.getItem('merchant-vs-clock') !== null)) problems.push(name + ': the game clock\'s kept time was not dropped when the game ended');

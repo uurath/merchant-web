@@ -4030,7 +4030,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     ui.includes("document.addEventListener('visibilitychange', () => tickGameClock(Date.now()));"));
   check('game clock: the end card is no taller for a stamp on its own line (the line takes its height back from the space around it), a phone under 341 px wide keeps the heading clear of the corner stamp, a screen 420 px tall or less leaves the time off the tracker\'s card, and a desktop bar under 1120 px wide shows the short title beside the clock',
     css.includes('.over21 .gstamp21 { position: static; display: flex; justify-content: center; align-items: baseline; gap: 6px; margin: -5px 0 0; }') && css.includes('.over21:has(.gstamp21) ol.standings21.final { margin-block: 0; }')
-    && css.includes('@media (max-width: 340px) and (max-height: 700px) { .over21:has(.gstamp21) .big { font-size: 24px; } }') && css.includes('@media (max-height: 420px) { .pop21 .gtime21 { display: none; } }')
+    && css.includes('@media (max-width: 359px) and (max-height: 700px) { .over21:has(.gstamp21) .big { font-size: 24px; } }') && css.includes('@media (max-width: 344px) and (max-height: 700px) { .over21:has(.gstamp21) .big { font-size: 20px; } }') && css.includes('@media (max-height: 420px) { .pop21 .gtime21 { display: none; } }')
     && css.includes('@media (min-width: 900px) and (max-width: 1119px) { .g21 .bar:has(.gclock21) .title .tl { display: none; } .g21 .bar:has(.gclock21) .title .ts { display: inline; } }'));
 }
 
