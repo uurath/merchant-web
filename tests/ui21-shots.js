@@ -1268,8 +1268,8 @@ const MAIN_VERSUS_SAVE = JSON.stringify(require('./records/main-versus-save.json
       { const r = await rows(), k = await stores();
         if (!/^New Game.*\[first\]$/.test(r[0]) || r.some(x => /^Continue/.test(x)) || k.games.length || k.versus.length || k.tab || await look() !== 'no game') say('with nothing saved, a Versus game that was left is still somewhere', { rows: r.slice(0, 2), k, game: await look() });
         await hscroll('menu, nothing saved'); await shot('menu-nothing-saved'); }
-      for (const at of ['#play', '']) { await page.goto(url + '?fast&nocoach' + at); await page.reload(); await page.waitForSelector('.menucol21, .g21'); // the game screen first: a load on the menu drops any copy
-        if (await look() !== 'no game' || await page.$('.g21')) say(`a reload at "${at || 'the menu'}" after a Versus game was left shows a game`, await look()); }
+      for (const at of ['#play', '']) { await page.goto('about:blank'); await page.goto(url + '?fast&nocoach' + at); await page.waitForSelector('.menucol21, .g21'); await page.waitForTimeout(150); // one fresh load at each address, the game screen first: a load on the menu drops any copy
+        if (await look() !== 'no game' || await page.$('.g21')) say(`a load at "${at || 'the menu'}" after a Versus game was left shows a game`, await look()); }
       // A browser whose tab store cannot be used (reading it throws, as when a browser blocks storage): the Versus game is simply not kept. It plays
       // on with no error, nothing of it is written to the lasting store in the copy's place, and a reload shows no game. The script that blocks the
       // tab store touches nothing else: a script that reads or writes the lasting store at the start of a page makes this test browser forget, on
