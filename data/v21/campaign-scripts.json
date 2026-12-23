@@ -676,9 +676,12 @@
             { "show": "mine" },
             { "say": ["me:ret", "hk-6.dead.in06"] },
             { "say": ["me:ret", "hk-6.dead.in07"] },
+            { "if": "purse-taken", "say": ["me:ret", "hk-6.dead.in12"] },
+            { "unless": "purse-taken", "say": ["me:ret", "hk-6.dead.in13"] },
             { "say": ["me:leader", "hk-6.dead.in08"] },
             { "say": ["me:leader", "hk-6.dead.in09"] },
-            { "prompt": "hk-6.dead.in10", "at": "caravan" },
+            { "if": "purse-taken", "prompt": "hk-6.dead.in10", "at": "caravan" },
+            { "unless": "purse-taken", "prompt": "hk-6.dead.in14", "at": "caravan" },
             { "show": "foes" },
             { "say": ["me:ret", "hk-6.dead.in11"] }
           ]

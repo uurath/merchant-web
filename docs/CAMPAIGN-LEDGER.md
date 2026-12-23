@@ -109,14 +109,14 @@ Written by `node tests/continuity.js --write` from the chapter tables (data/v21/
 - Leader: starts at level 2 or higher (he keeps the level he ended the chapter before at, v0.125)
 - Purse: 5 Gold at the start with nothing on record; otherwise the Purse carried from the chapter before (v0.137)
 - Camp: none, lost
-- The Purse: half taken by the story ("Half the purse, gone with Odile")
+- The Purse: all over 10 Gold taken by the story, nothing at 10 or less ("All but 10 Gold, gone with Odile")
 - On the Field at the start: nobody but the Leader
 - Company: marches on from the chapter before: every Army and Hero Stack on its Field at the end stands on this Field from turn 1, less the cut below
 - With him by the story: wellsend-swords, wellsend-pikeman, battle-mages, temple-priests
 - Joins: aldric (Aldric the Lightsworn): "The Light showed me an omen in the stars: a falling star, and a prince beneath it. I rode the same night."
 - Joins: lightwood-elves (Elven Warden x2, Glade Archer x2): "They are. My hawks will find your captain, and my wardens will ride with you."
-- Leaves (desert): wellsend-swords: "The Starmetal is gone with her. Half the purse too, and {cut}."
-- Leaves (desert): wellsend-pikeman: "The Starmetal is gone with her. Half the purse too, and {cut}."
+- Leaves (desert): wellsend-swords: "The Starmetal is gone with her, and {cut}."
+- Leaves (desert): wellsend-pikeman: "The Starmetal is gone with her, and {cut}."
 - Leaves (cut): odile: "Sire. Odile is gone."
 - Grant, turn 1: Tabby Cat to the Field, "The Hermit's Tabby Cat, on the Field" (only with tabby-joined)
 - Event, turn 1: the weakest Army Stack walks, "Taken by Odile"

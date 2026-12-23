@@ -131,7 +131,8 @@
       if (out.strike) { rows.push({ label: P.camp.ledger || 'Camp struck', gold: out.strike }); gold += out.strike; }
     }
     (add || []).forEach(r => { if (!r || !Number.isFinite(r.gold) || !r.gold) return; rows.push({ label: r.label, gold: r.gold }); gold = Math.max(0, gold + r.gold); out.added = (out.added || 0) + r.gold; });
-    if (!before && (L.takes || []).includes('purse') && gold > 0) { const t = Math.floor(gold * (L.purseShare || 1)); if (t) { rows.push({ label: (L.purse && L.purse.ledger) || 'The purse, taken', gold: -t }); out.taken = t; gold -= t; } } // v0.157: or the share the level names
+    if (!before && (L.takes || []).includes('purse') && gold > 0) { // v0.157: or the share the level names; v0.165 (Q-348): or all but the Gold it leaves
+      const t = L.purseLeave !== undefined ? Math.max(0, gold - L.purseLeave) : Math.floor(gold * (L.purseShare || 1)); if (t) { rows.push({ label: (L.purse && L.purse.ledger) || 'The purse, taken', gold: -t }); out.taken = t; gold -= t; } }
     if (L.purse && L.purse.cap !== undefined && gold > L.purse.cap) { out.left = gold - L.purse.cap; rows.push({ label: L.purse.ledger || 'Left behind', gold: -out.left }); gold = L.purse.cap; }
     // v0.140 (Q-334): Take Nothing on the chapter before pays after any take or cap, so the story never takes it back
     const light = camp.picks && camp.picks[prev.level] === V.NO_PICK ? V.defaultConfig().takeNothingGold || 0 : 0;
@@ -371,8 +372,10 @@
       yesNo(r['Caravan Boon'], where, 'Caravan Boon'); if (cellNo(r['Caravan Boon'])) cfg.caravanBoon = false;
       if (Object.keys(cfg).length) L.config = cfg;
       if (r.Carry) { if (!(db.resources || {})[r.Carry] && !V.STORY_RESOURCES[r.Carry]) bad(where + ' carries unknown Resource ' + r.Carry); L.carry = { id: r.Carry }; if (r['Carry From']) L.carry.from = r['Carry From']; }
-      // v0.157 (Q-344): Takes "purse 0.5" takes that share of the Purse, rounded down (chapter 6: Odile takes half); "purse" alone takes it all
-      if (r.Takes) L.takes = cellList(r.Takes).map(t => { const m = /^purse\s+([\d.]+)$/.exec(t); if (!m) return t; const share = Number(m[1]); if (!(share > 0 && share < 1)) bad(where + ': a Takes purse share is above 0 and below 1 (' + t + ')'); else L.purseShare = share; return 'purse'; });
+      // v0.157 (Q-344): Takes "purse 0.5" takes that share of the Purse, rounded down; "purse" alone takes it all. v0.165 (Q-348): "purse leave 10"
+      // takes everything over that many Gold and nothing at or below it (chapter 6: Odile always leaves the company 10 Gold)
+      if (r.Takes) L.takes = cellList(r.Takes).map(t => { const lv = /^purse\s+leave\s+(\d+)$/.exec(t); if (lv) { L.purseLeave = Number(lv[1]); return 'purse'; }
+        const m = /^purse\s+([\d.]+)$/.exec(t); if (!m) return t; const share = Number(m[1]); if (!(share > 0 && share < 1)) bad(where + ': a Takes purse share is above 0 and below 1 (' + t + ')'); else L.purseShare = share; return 'purse'; });
       // v0.137 (Q-333): the chapter's camp (its name on the board and what its end does to it) and the Purse's cap
       if (r.Camp || r['Camp End'] || r['Camp Ledger']) { L.camp = { name: r.Camp || '', end: r['Camp End'] || '' }; if (r['Camp Ledger']) L.camp.ledger = r['Camp Ledger'];
         if (r['Camp End'] && !CAMP_ENDS.includes(r['Camp End'])) bad(where + ': Camp End is ' + CAMP_ENDS.join(', ') + ' or blank');
