@@ -6,9 +6,9 @@
 //
 // unit: { key, side, id, name, subtype, isLeader, isRetainer, healsLeader, isToken, race, atk, hp, armor, ward, spd, range
 //         focusMax, ability, aura, bonus, fx, slot: { c, r }, lv (a Leader's level: the fight never reads it, its snapshots carry it for the screen) }
-// opts: { seed, overtime, overtimeDamage, overtimeHeal, fightCap, focusPerAttack, moveTime
-//         opening: [[{ amount, target: 'all' | 'mostHealth' | 'mostAttack' }], [...]], tokens: { id: unitTemplate } }
-// Returns { winner: 0 | 1 | null, timedOut, survivors: [n0, n1], kills: [n0, n1], events, duration, start, end }.
+// opts: { seed, first: the side that acts first (0 or 1; the seed picks when none is named), overtime, overtimeDamage, overtimeHeal, fightCap,
+//         focusPerAttack, moveTime, opening: [[{ amount, target: 'all' | 'mostHealth' | 'mostAttack' }], [...]], tokens: { id: unitTemplate } }
+// Returns { winner: 0 | 1 | null, timedOut, survivors: [n0, n1], kills: [n0, n1], events, duration, start, end, first: the side whose starting units acted first }.
 (function (M) {
   const V = M.V21 = M.V21 || {};
   // v0.104 boards (Standard, Large, Gauntlet, Siege): cols x rows with depth rows a side. Siege has a wall row with a gate between the halves: wall hexes
@@ -49,6 +49,10 @@
     }
     return { c: 0, r: 0 };
   };
+  // v0.162 (Q-347 item 9): the side whose starting units act first in every tick of a fight, 0 or 1, where the caller names none (opts.first): a
+  // fight between two players' armies. It is a hash of the fight's seed and rolls none of the fight's dice, so every other roll keeps its place,
+  // the same seed always names the same side (a replay, a fight run twice) and a bot's preview reads its own side from its own salted seed.
+  V.fightFirst = seed => { let h = ((seed >>> 0) || 1) ^ 0x2f6b7c3d; h = Math.imul(h ^ (h >>> 16), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return (h ^ (h >>> 16)) >>> 31; };
 
   V.runBattle = function (sides, opts) {
     opts = opts || {};
@@ -71,18 +75,31 @@
     const moveTime = opts.moveTime || B.moveTime;
     let rs = (opts.seed >>> 0) || 1;
     const rand = () => { rs = (rs + 0x6D2B79F5) >>> 0; let z = rs; z = Math.imul(z ^ (z >>> 15), z | 1); z ^= z + Math.imul(z ^ (z >>> 7), z | 61); return ((z ^ (z >>> 14)) >>> 0) / 4294967296; };
+    // v0.162 (Q-347 item 9): the turn order of a tick. The units that start the fight go first: every one of the side that acts first (the same
+    // side from the first tick to the last), then every one of the other side, each side in its own order. The caller names that side (opts.first,
+    // 0 or 1) where the fight has a fixed order: the engine names the player's side against Monsters and bosses. With none named the seed picks
+    // (V.fightFirst): a fight between two players' armies, where a fixed order would favour one seat. A unit that joins once the two sides are
+    // set up (order 1000 and up: a Token made as the fight starts or during it, the ally of a survive round) goes after all of them, in the order
+    // it joined, whichever side it is on. The pick is between the two sides' starting units and nothing else, so a Token's turn never depends on it.
+    const FIRST = opts.first === 0 || opts.first === 1 ? opts.first : V.fightFirst(opts.seed);
+    const turnOrder = list => { const starting = list.filter(x => x.order < 1000); return starting.filter(x => x.side === FIRST).concat(starting.filter(x => x.side !== FIRST), list.filter(x => x.order >= 1000)); };
     const units = [];
     let t = 0, tokenN = 0, biomeOn = false; // biomeOn: the Biome line is laid on the units standing, so spawn lays it on each new Token
     // v0.71 Enrage (Q-237): an Enraged unit deals ENRAGE.damage more for the rest of the fight, never stacking. Triggers: 'leader' (its Leader dies; every
     // Retainer), 'half' (half Health or less), 'ally' (any ally dies); cards add them through UNIT_FX enrage.
     const ENR = V.ENRAGE || {}, ENRAGE = ENR.damage || 0;
     function enrage(o, why) { if (!ENRAGE || o.enraged || !alive(o)) return; o.enraged = true; out.events.push({ t, k: 'enrage', u: o.key, why }); }
-    const out = { events: [], bounty: [0, 0], loot: [0, 0] }; // v0.88: loot = Gold a Monster drops when it dies (Kobold Digger), paid to the side that beat it // v0.51: Gold earned in the fight (Bounty Shot), paid out by the engine
+    const out = { events: [], bounty: [0, 0], loot: [0, 0], first: FIRST }; // v0.88: loot = Gold a Monster drops when it dies (Kobold Digger), paid to the side that beat it // v0.51: Gold earned in the fight (Bounty Shot), paid out by the engine
     const alive = x => x.hp > 0;
     // v0.142: a unit stands in its hex once its last step (or leap) has landed, moveTime after it began, the time its Chip takes to slide in.
     // A melee strike (range 1) lands only on a foe standing in its hex; a foe still sliding in can't be struck until it arrives. Ranged attacks,
     // spells and auras are unchanged.
-    const landed = o => t >= (o.landAt || 0) - 1e-9, strikable = (x, o) => x.range > 1 || landed(o);
+    // v0.162 (Q-347 item 10): a unit that walks on without a stop (a drifting or a taunted one, or one passing a foe hidden in smoke) lands and sets
+    // off again in the same tick. It stands in the hex it lands in (leftAt, from) for the whole of that tick, so a melee unit whose turn comes after
+    // its step reaches and strikes it there just as one whose turn came before it does, and its Slam or Whirl (a cast around itself, often filled by
+    // that very swing) finds it there too. reachTo is that distance: from the hex stood in, or from the hex stepped into when that is nearer.
+    const landed = o => t >= (o.landAt || 0) - 1e-9, stood = (x, o) => x.range <= 1 && o.leftAt === t ? dist(x, o.from) : Infinity;
+    const reachTo = (x, o) => Math.min(dist(x, o), stood(x, o)), strikable = (x, o) => x.range > 1 || landed(o) || stood(x, o) <= 1;
     const occupied = (c, r) => V.walled(B, c, r) || units.some(o => alive(o) && o.c === c && o.r === r); // v0.104: a Siege wall hex is never free
     function add(u, side, slot, order) {
       const st = Object.assign({}, V.SUBTYPES[u.subtype] || V.SUBTYPES.Soldier, (V.PLACEMENT || {})[u.id] || {}); // v0.51: per-card row (back-line Mercenaries)
@@ -90,7 +107,7 @@
       const x = Object.assign({}, u, {
         side, order, c: slot.c, r: slot.r, hp, maxHp: hp, armor: u.armor || 0, ward: u.ward || 0, spd: (u.spd || 1) * SP,
         magic: magicSub.includes(u.subtype), range: (u.range || st.range) + ((u.range || st.range) > 1 ? u.rangePlus || 0 : 0), caster: !!st.caster, row: st.row,
-        moveCd: 0, landAt: 0, atkCd: 0, focus: u.focus0 || 0, target: null, stunUntil: -1, silentUntil: -1, slowUntil: -1, slow: 0, halfUntil: -1,
+        moveCd: 0, landAt: 0, leftAt: -1, from: null, atkCd: 0, focus: u.focus0 || 0, target: null, stunUntil: -1, silentUntil: -1, slowUntil: -1, slow: 0, halfUntil: -1,
         hasteUntil: -1, haste: 0, hiddenUntil: -1, doubleNext: false, charged: false, revived: false, lowHealed: false,
         freeHit: !!(u.fx && u.fx.firstHitFree), regenCd: 0, died: null, bonus: u.bonus || {}, fx: u.fx || {},
       });
@@ -283,7 +300,7 @@
     // close. A flying or drifting unit keeps its own pick whoever is in reach (the back line first), as does a unit that cannot move.
     function choose(x, foes) {
       if (x.fx.flying || x.fx.drift || x.fx.immobile) return pick(x, foes);
-      const near = foes.filter(o => dist(x, o) <= x.range);
+      const near = foes.filter(o => reachTo(x, o) <= x.range);
       if (near.length) return pick(x, near);
       if (hunts(x)) return pick(x, foes);
       const steps = walkTo(x);
@@ -339,7 +356,7 @@
       // v0.91 Evil Eye (Swamp Hag Srah, Q-289): Umbral damage to the enemy with the most Attack, which attacks slower for a while.
       else if (A.kind === 'hex' && foes.length) { const tg = foes.slice().sort((a, b) => b.atk - a.atk || a.order - b.order)[0]; damage(tg, amt(A.amount), x, 'magic', A.school); if (alive(tg)) { tg.slowUntil = t + A.duration * pw; tg.slow = A.slow; } }
       else if (A.kind === 'roots') foes.forEach(o => { o.slowUntil = t + A.duration * pw; o.slow = A.slow; });
-      else if (A.kind === 'whirl') { foes.filter(o => dist(o, x) <= (A.radius || 1)).forEach(o => { damage(o, amt(A.amount), x, A.magic ? 'magic' : 'phys', A.school);
+      else if (A.kind === 'whirl') { foes.filter(o => reachTo(x, o) <= (A.radius || 1)).forEach(o => { damage(o, amt(A.amount), x, A.magic ? 'magic' : 'phys', A.school);
           if (A.bleed && alive(o)) { o.bleedLeft = amt(A.bleed.amount); o.bleedPer = o.bleedLeft / A.bleed.duration; o.bleedCd = 0; o.bleedFrom = x; } }); // v0.114 Splinter Spin: the splinters bleed (a new spin resets them)
         if (A.selfHeal) heal(x, amt(A.selfHeal), x); } // v0.110: radius, school and selfHeal for Vorrakh's Blight Burst
       else if (A.kind === 'guard') { const ldr = allies.find(o => o.isLeader); [x].concat(ldr && ldr !== x ? [ldr] : []).forEach(o => gainArmor(o, Math.ceil(A.amount * pw))); }
@@ -354,7 +371,7 @@
       else if (A.kind === 'deflect') x.deflectUntil = t + A.duration * pw;
       // Bone Slam (Bone Hulk): the amount split evenly, rounded up, between its target and every enemy next to the target. Physical.
       else if (A.kind === 'split' && foes.length) { const tg = x.target && alive(x.target) ? x.target : foes.slice().sort((a, b) => dist(x, a) - dist(x, b) || a.order - b.order)[0]; const grp = [tg].concat(foes.filter(o => o !== tg && dist(o, tg) <= 1)); const each = Math.ceil(amt(A.amount + (A.perExtra || 0) * ((x.n || 1) - 1)) / grp.length); /* Q-239 B: Bone Slam grows with the Stack */ grp.forEach(o => damage(o, each, x, 'phys')); }
-      else if (A.kind === 'slam') foes.filter(o => dist(o, x) <= 1).forEach(o => { damage(o, amt(A.amount), x, 'phys'); o.stunUntil = t + A.stun; });
+      else if (A.kind === 'slam') foes.filter(o => reachTo(x, o) <= 1).forEach(o => { damage(o, amt(A.amount), x, 'phys'); o.stunUntil = t + A.stun; });
       else if (A.kind === 'rockets' && foes.length) {
         const pool = foes.slice(), tg = [];
         for (let i = 0; i < (x.bonus.rocketCount || A.count); i++) tg.push(pool.length ? pool.splice(Math.floor(rand() * pool.length), 1)[0] : foes[Math.floor(rand() * foes.length)]);
@@ -458,6 +475,7 @@
     const auras = units.filter(x => x.aura);
     const inAura = (x, o) => !x.aura.radius || dist(o, x) <= x.aura.radius;
     auras.forEach(x => { if (!x.aura.noStart) alliesOf(x).filter(o => inAura(x, o)).forEach(o => { o.armor += x.aura.armor || 0; o.atk += x.aura.attack || 0; }); x.auraNext = x.aura.every; });
+    const pulses = turnOrder(auras); // v0.162 (Q-347 item 9): in a tick the auras pulse in the turn order, the starting units of the side that acts first ahead of the other side's
     const timed = FX === 'rockslide' ? [{ at: 5, run: () => [0, 1].forEach(si => { const pool = units.filter(x => x.side === si && alive(x)); for (let k = 0; k < 3 && pool.length; k++) damage(pool.splice(Math.floor(rnd() * pool.length), 1)[0], sc(8), null, 'phys'); }) }]
       : FX === 'eruption' ? [{ at: 6, run: () => units.filter(x => alive(x) && (x.r === Math.ceil(B.rows / 2) - 1 || x.r === Math.floor(B.rows / 2))).forEach(x => damage(x, sc(10), null, 'phys')) }] : [];
     // v0.108 a survive round (Q-309): opts.survive { secs, ally, slot, burst } holds side 0 until its Leader has stood for secs; then the ally joins beside it
@@ -481,7 +499,7 @@
       if (SV && svLead && !alive(svLead)) { out.surviveLost = true; break; }
       if (SV && !SV.done && t >= SV.secs - 1e-9) { SV.done = true; charge(); continue; }
       t = Math.round((i + 1) * B.tick * 10) / 10;
-      auras.forEach(x => { if (alive(x) && t >= x.auraNext) {
+      pulses.forEach(x => { if (alive(x) && t >= x.auraNext) {
         out.events.push({ t, k: 'aura', u: x.key, name: x.aura.name, amt: x.aura.armor || 0, atk: x.aura.attack || 0, heal: x.aura.heal || 0, dmg: x.aura.damage || 0 });
         alliesOf(x).filter(o => inAura(x, o)).forEach(o => { if (x.aura.armor) gainArmor(o, x.aura.armor); if (x.aura.attack) o.atk += x.aura.attack; if (x.aura.heal) heal(o, sc(x.aura.heal), x); });
         // v0.41 Hallowed Ground: the Paladins' aura burns enemies within its radius instead of healing allies.
@@ -489,7 +507,10 @@
         x.auraNext += x.aura.every; } });
       timed.forEach(ev => { if (!ev.done && t >= ev.at) { ev.done = true; out.events.push({ t, k: 'effect', id: FX }); ev.run(); } });
       const hits = [];
-      units.slice().forEach(x => {
+      // v0.162 (Q-347 item 9): the units take their turns in the turn order (turnOrder above): the starting units of the side that acts first, the
+      // other side's starting units, then the Tokens of both sides as they were made. The queued hits land in that order at the end of the tick. A
+      // Token made in this tick waits for the next one.
+      turnOrder(units).forEach(x => {
         if (!alive(x)) return;
         // The splinters keep bleeding while the unit is stunned (a stun stops what it does, not what is done to it), and a unit its bleed kills does nothing
         // more this tick.
@@ -519,11 +540,13 @@
         x.tLive = (x.tLive || 0) + B.tick; // pathing meter (v0.36): time with enemies up, split below into in range, walking and stuck
         // v0.167: the one test for "this unit may step on this tick". The walk-off rule below and the step itself both read it, so the rule runs
         // once a step, on the tick the step is taken, and the two can never drift apart.
-        const stepNow = x.moveCd <= 0 && !x.fx.immobile;
+        // v0.162 (Q-347 item 10): the walk timer is counted down a tick at a time, which leaves a float crumb above 0 on the tick the step ends; it is
+        // read with the same allowance as the attack and cast gates, so the next step starts moveTime after the last, not a tick later.
+        const stepNow = x.moveCd <= 1e-9 && !x.fx.immobile;
         // v0.36 targeting. A unit keeps its target while it can hit it; once the target is out of reach it turns on any
         // enemy already in range, or on one fewer steps away (v0.167). Flying units walk to their own pick, as an Assassin does under a setting
         // that has it hunt (Q-351); Ambush and the like still set targets.
-        const byDist = (a, b) => dist(x, a) - dist(x, b) || a.hp - b.hp || a.order - b.order;
+        const byDist = (a, b) => reachTo(x, a) - reachTo(x, b) || a.hp - b.hp || a.order - b.order;
         // v0.46 Artillery: a dead zone. A piece with minRange only ever targets enemies that far away or farther; with none out there it
         // holds fire (it never moves).
         const MR = x.fx.minRange || 0, reach = MR ? foes.filter(o => dist(x, o) >= MR) : foes;
@@ -532,10 +555,10 @@
         const TB = !x.isLeader && x.tauntUntil >= t && x.tauntedBy && alive(x.tauntedBy) && x.tauntedBy.hiddenUntil < t && !(MR && dist(x, x.tauntedBy) < MR) ? x.tauntedBy : null;
         if (TB) x.target = TB;
         else if (!x.target || !alive(x.target) || x.target.hiddenUntil >= t || (MR && dist(x, x.target) < MR)) x.target = choose(x, reach);
-        else if (dist(x, x.target) > x.range) {
+        else if (reachTo(x, x.target) > x.range) {
           const near = reach.slice().sort(byDist)[0];
           // v0.152 (Q-341): a drifting unit (Blight Spectre) passes through the front line to its own pick instead of turning on a unit in reach.
-          if (dist(x, near) <= x.range && !x.fx.drift) x.target = near;
+          if (reachTo(x, near) <= x.range && !x.fx.drift) x.target = near;
           // A unit that cannot move has no walk to weigh: it still turns on a strictly nearer enemy tick by tick, as before v0.167 (a fixed piece's
           // cast lands on its target whatever the range, so the target must stay fresh).
           else if (x.fx.immobile) { if (!(x.subtype === 'Assassin' || x.fx.flying) && dist(x, near) < dist(x, x.target)) x.target = near; }
@@ -549,14 +572,14 @@
         }
         let tg = x.target;
         const hold = smiteHold(x, foes); // Q-234: a held Smite walks in instead of attacking
-        if (!hold && dist(x, tg) <= x.range) {
+        if (!hold && reachTo(x, tg) <= x.range) {
           x.tIn = (x.tIn || 0) + B.tick;
           // v0.118: a unit that has just stepped attacks only once the step is done (moveTime, the time its Chip takes to slide one hex). Its attack timer keeps
           // running while it walks, so it swings the moment it arrives. v0.142: a melee unit also waits for its target to land, so when two melee
           // units step in next to each other neither strikes until both have arrived; its timer runs on and it swings the moment the target lands.
           if (x.atkCd <= 0 && x.silentUntil < t && x.moveCd <= 1e-9 && strikable(x, tg)) {
             let dmg = x.atk;
-            if (!x.charged && ((V.SUBTYPES[x.subtype] || {}).charge || x.fx.charge)) { /* v0.51: UNIT_FX charge too (Hired Lancer) */ x.charged = true; x.chargeAt = t; dmg *= 2; if (x.bonus.chargeAll) foes.filter(o => o !== tg && dist(o, x) <= 1 && strikable(x, o)).forEach(o => hits.push({ x, tg: o, dmg })); }
+            if (!x.charged && ((V.SUBTYPES[x.subtype] || {}).charge || x.fx.charge)) { /* v0.51: UNIT_FX charge too (Hired Lancer) */ x.charged = true; x.chargeAt = t; dmg *= 2; if (x.bonus.chargeAll) foes.filter(o => o !== tg && reachTo(x, o) <= 1 && strikable(x, o)).forEach(o => hits.push({ x, tg: o, dmg })); }
             if (x.fx.woundedBonus && tg.hp < tg.maxHp) dmg += x.fx.woundedBonus * (x.n || 1);
             if (x.fx.firstHitBonus && !x.firstHitDone) { x.firstHitDone = true; dmg += x.fx.firstHitBonus; }
             if (x.doubleNext) { x.doubleNext = false; dmg *= 2; }
@@ -569,23 +592,23 @@
         } else if (stepNow) {
           // v0.167 pathing meter: a step taken with an enemy already in reach (a Taunt, a held Smite and a flying or drifting unit aside) is a
           // wasted one; the targeting above leaves none, and the tests hold it there.
-          const had = !TB && !hold && !x.fx.drift && !x.fx.flying && reach.some(o => dist(x, o) <= x.range);
+          const had = !TB && !hold && !x.fx.drift && !x.fx.flying && reach.some(o => reachTo(x, o) <= x.range);
           let step = pathStep(x, tg);
           // No way to reach it (its ring is full): walk at the enemy that can be reached in the fewest steps instead of standing still (v0.167).
           if (!step) { const steps = walkTo(x), o = foes.filter(f => f !== tg).map(f => ({ o: f, s: steps(f) })).filter(f => f.s < Infinity).sort((a, b) => a.s - b.s || byDist(a.o, b.o))[0];
             if (o) { const s2 = pathStep(x, o.o); if (s2) { step = s2; tg = x.target = o.o; } } }
-          if (step) { x.c = step.h.c; x.r = step.h.r; x.landAt = t + moveTime; x.blocked = false; x.steps = (x.steps || 0) + 1; if (had) x.wasted = (x.wasted || 0) + 1; out.events.push({ t, k: 'move', u: x.key, c: x.c, r: x.r }); }
+          if (step) { if (x.landAt && landed(x) && t - x.landAt < B.tick - 1e-9) { x.leftAt = t; x.from = { c: x.c, r: x.r }; } x.c = step.h.c; x.r = step.h.r; x.landAt = t + moveTime; x.blocked = false; x.steps = (x.steps || 0) + 1; if (had) x.wasted = (x.wasted || 0) + 1; out.events.push({ t, k: 'move', u: x.key, c: x.c, r: x.r }); }
           else { x.blocked = true; x.target = null; }
           x.moveCd = moveTime;
         }
-        if (dist(x, tg) > x.range) { if (x.blocked) x.tStuck = (x.tStuck || 0) + B.tick; else x.tWalk = (x.tWalk || 0) + B.tick; }
+        if (reachTo(x, tg) > x.range) { if (x.blocked) x.tStuck = (x.tStuck || 0) + B.tick; else x.tWalk = (x.tWalk || 0) + B.tick; }
       });
       hits.forEach(h => { if (alive(h.x) || h.x.died === t) {
         if (h.tg.deflectUntil >= t && h.x.range > 1 && alive(h.tg)) { h.tg.deflectUntil = -1; out.events.push({ t, k: 'deflect', u: h.tg.key, by: h.x.key }); return; } // v0.70 Deflect
         if (h.x.fx.weave) { const wv = h.x.fx.weave; h.x.weaveN = h.x.weaveN || 0; h.x.school = wv[h.x.weaveN++ % wv.length]; } // v0.114 Pure Weave (Saelith Twinfire): her attacks take Fire and Light in turn
         const d = damage(h.tg, h.dmg, h.x, undefined, undefined, h.crit, true);
         if (d > 0 && h.x.fx.sealOfWrath && h.x.range <= 1 && alive(h.tg) && rand() < h.x.fx.sealOfWrath) { out.events.push({ t, k: 'proc', u: h.x.key, name: 'Seal of Wrath' }); damage(h.tg, h.dmg, h.x, 'magic', 'Light'); } // v0.70 Seal of Wrath (25%, Q-229)
-        { const cl = sweepOf(h.x); if (d > 0 && cl && h.x.range <= 1) foesOf(h.x).filter(o => o !== h.tg && alive(o) && dist(o, h.x) <= 1 && landed(o)).forEach(o => damage(o, Math.round(h.dmg * cl), h.x)); } // v0.104 Club Sweep (v0.142: only foes standing in their hex)
+        { const cl = sweepOf(h.x); if (d > 0 && cl && h.x.range <= 1) foesOf(h.x).filter(o => o !== h.tg && alive(o) && reachTo(h.x, o) <= 1 && strikable(h.x, o)).forEach(o => damage(o, Math.round(h.dmg * cl), h.x)); } // v0.104 Club Sweep (v0.142: only foes standing in their hex)
         if (d > 0 && h.x.bonus.lifeOnHit) heal(h.x, sc(h.x.bonus.lifeOnHit), null, true); if (d > 0 && h.x.fx.lifesteal) heal(h.x, Math.round(d * h.x.fx.lifesteal), h.x, true); // v0.54 Mire Leech (Q-195): heals a share of the damage it dealt
         if (h.x.fireHit) damage(h.tg, h.x.fireHit, h.x, 'magic', 'Fire');
         if (h.x.shadowHit && alive(h.tg)) damage(h.tg, h.x.shadowHit, h.x, 'magic', 'Umbral'); // v0.91 Swamp Hag Srah: Witches' attacks deal more Umbral damage

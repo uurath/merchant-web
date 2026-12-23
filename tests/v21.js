@@ -196,6 +196,17 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   const moves = r.events.filter(ev => ev.k === 'move' && ev.u === 'a'), first = r.events.find(ev => ev.k === 'hit' && ev.u === 'a');
   check('v0.118: a Soldier that walks up to its target attacks only once its last step is done (moveTime after it), not while its Chip still slides',
     moves.length >= 2 && first && first.t - moves[moves.length - 1].t >= MT - 1e-9 && first.t - moves[moves.length - 1].t < MT + 0.1 + 1e-9, { moves: moves.map(m => m.t), first: first && first.t });
+  // v0.162 (Q-347 item 10 A, from Jacob, Dec 22 2026: "Fix the code so a step is 0.8 as written"): every step takes moveTime. Until v0.162 the walk
+  // timer's float remainder made each step after a step wait one tick more (0.9 s a hex against the rule's 0.8).
+  const walk = (mt, board) => { const w = V.runBattle([[Object.assign({ key: 'a' }, T, { slot: { c: 0, r: 3 } })], [Object.assign({ key: 'b' }, T, { atk: 0, hp: 100000, slot: { c: board ? 0 : 6, r: 3 }, fx: { immobile: true } })]], { seed: 1, fightCap: 40, moveTime: mt, board });
+    const at = w.events.filter(ev => ev.k === 'move' && ev.u === 'a').map(ev => ev.t), hit = w.events.find(ev => ev.k === 'hit' && ev.u === 'a');
+    return { n: at.length, first: at[0], gaps: [...new Set(at.slice(1).map((t, i) => Math.round((t - at[i]) * 10) / 10))], arrive: hit ? Math.round((hit.t - at[at.length - 1]) * 10) / 10 : null }; };
+  const w8 = walk(MT);
+  check('v0.162 (Q-347 10 A): a Soldier walking 8 hexes starts each step moveTime (0.8 s) after the one before, from its first step on the first tick, and swings moveTime after its last step',
+    MT === 0.8 && w8.n === 8 && w8.first === 0.1 && w8.gaps.length === 1 && w8.gaps[0] === MT && w8.arrive === MT && verAtLeast('0.162'), w8);
+  check('v0.162: a step takes the fight\'s moveTime whatever it is set to (0.5, 0.6, 1 and 5 s a hex) and on the Large, Gauntlet and Siege boards',
+    [0.5, 0.6, 1, 5].every(mt => { const w = walk(mt); return w.n >= 4 && w.gaps.length === 1 && w.gaps[0] === mt; }) && ['large', 'gauntlet', 'siege'].every(b => { const w = walk(MT, b); return w.n >= 4 && w.gaps.length === 1 && w.gaps[0] === MT; }),
+    [0.5, 0.6, 1, 5].map(mt => walk(mt).gaps).concat(['large', 'gauntlet', 'siege'].map(b => walk(MT, b).gaps)));
   // In real fights: no unit's attack lands within a step of its own move (a spell cast as its Focus fills, or its aura, may still go off).
   let n = 0, early = [], casts = 0, castEarly = [], melee = 0, onSliding = []; const ee = V.createEngine(db);
   [['gorblash-of-the-mountain', 'king-dom', 3], ['eldewyhen', 'bandit-king-theratrix', 4]].forEach(([A, B, seed]) => {
@@ -218,7 +229,8 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   // Jacob, Dec 13 2026: "look into how TFT and other auto battlers do it": none of them casts halfway into a hex.
   const sm = V.runBattle([[Object.assign({ key: 's', subtype: 'Paladin', focusMax: 20, focus0: 20, ability: { kind: 'smite', radius: 3, amount: 10, name: 'Smite Heretic', school: 'Light' } }, T, { atk: 1, slot: { c: 3, r: 3 } })],
     [Object.assign({ key: 'b' }, T, { atk: 1, slot: { c: 3, r: 3 }, fx: { immobile: true } })]], { seed: 1, moveTime: MT });
-  const sc = sm.events.find(ev => ev.k === 'ability' && ev.u === 's'), before = sm.events.filter(ev => ev.k === 'move' && ev.u === 's' && ev.t <= (sc ? sc.t : 0)).pop();
+  // v0.162: the Paladin casts as a step lands and starts its next step in the same tick, so read the step taken before the cast in the fight's events.
+  const sc = sm.events.find(ev => ev.k === 'ability' && ev.u === 's'), before = sm.events.slice(0, sm.events.indexOf(sc)).filter(ev => ev.k === 'move' && ev.u === 's').pop();
   check('v0.118: a held Smite whose step brings a foe into reach casts when that step lands (moveTime after it; v0.117 cast 0.1 s into the step), and no spell in two real games goes off mid-step',
     sc && before && Math.abs(sc.t - before.t - MT) < 1e-6 && casts > 20 && !castEarly.length, { cast: sc && sc.t, step: before && before.t, casts, early: castEarly.slice(0, 3) });
 }
@@ -244,6 +256,232 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   const r3 = V.runBattle([[unit('a', { c: 3, r: 3 }, { subtype: 'Archer', range: 3, fx: { immobile: true } })], [unit('b', { c: 3, r: 3 })]], { seed: 1, moveTime: MT });
   const midStep = r3.events.filter(ev => ev.k === 'hit' && ev.u === 'a').some(h => { const s = steps(r3, 'b').filter(x => x <= h.t).pop(); return s !== undefined && h.t - s < MT - 1e-6; });
   check('v0.142: a ranged unit still hits a foe mid-step (range 2 and more unchanged)', midStep);
+  // v0.162 (Q-347 item 10): steps run back to back, so a unit that walks on past its enemies (Blight Spectre's drift, a taunted unit, one walking by
+  // a foe hidden in smoke) lands and sets off again in the same tick. It stands in the hex it lands in for that whole tick: a melee enemy strikes it
+  // there whether its turn comes before the walker's step or after it. Here a Spectre drifts past two Soldiers to an Archer at the back, on either
+  // seat and with either side first, past rooted Soldiers and past Soldiers that give chase.
+  const ghost = { key: 'w', atk: 6, hp: 900, armor: 0, spd: 1, subtype: 'Assassin', fx: V.UNIT_FX['blight-spectre'], slot: { c: 3, r: 3 } };
+  const line = (cols, fx) => cols.map((c, i) => unit('s' + i, { c, r: 1 }, { spd: 1.5, hp: 5000, fx })).concat([unit('back', { c: 3, r: 3 }, { subtype: 'Archer', atk: 0, hp: 5000, fx: { immobile: true } })]);
+  const drifts = [].concat(...[true, false].map(immobile => [].concat(...[[2, 4], [1, 5], [2], [4], [2, 3, 4]].map(cols => [0, 1].map(seat => [0, 1].map(first => {
+    const L = line(cols, { immobile }), r = V.runBattle(seat ? [L, [ghost]] : [[ghost], L], { seed: 1, first, moveTime: MT, fightCap: 12 }), at = {}, been = {};
+    r.start.forEach(u => { at[u.key] = been[u.key] = { c: u.c, r: u.r, t: -9 }; });
+    // Each strike on the walker while it still drifts, with where the striker and the walker stood: the hex a walker left this tick is the one it stood in.
+    let walked = 0, far = 0, n = 0; const last = r.events.filter(ev => ev.k === 'move' && ev.u === 'w').pop().t + MT, cube = h => { const x = h.c - (h.r - (h.r & 1)) / 2; return [x, h.r, -x - h.r]; };
+    const D = (a, b) => { const p = cube(a), q = cube(b); return Math.max(...p.map((v, i) => Math.abs(v - q[i]))); };
+    r.events.forEach(ev => { if (ev.k === 'move') { been[ev.u] = at[ev.u]; at[ev.u] = { c: ev.c, r: ev.r, t: ev.t }; if (ev.u === 'w') walked++; }
+      if (ev.k === 'hit' && ev.b && ev.to === 'w' && ev.t < last - 1e-9) { n++; if (D(at[ev.u], at.w.t === ev.t ? been.w : at.w) > 1) far++; } });
+    return { rooted: immobile, cols: cols.join(), seat, own: first === seat, path: r.events.filter(ev => ev.k === 'move' && ev.u === 'w').map(ev => ev.c + ',' + ev.r).join(' '), walked, n, far }; }))))));
+  // The swing that fills the bar casts in the same turn: a Slam around the caster catches the walker that swing just struck, whichever side acts first,
+  // so no full bar is spent on nobody. Ten starting bars, so the Slam comes on different steps of the drift.
+  const slams = [].concat(...[0, 1].map(seat => [0, 1].map(first => { let cast = 0, empty = 0;
+    for (let focus0 = 0; focus0 < 100; focus0 += 10) for (const c of [2, 3, 4]) {
+      const K = unit('k', { c, r: 1 }, { spd: 1.5, hp: 5000, fx: { immobile: true }, focusMax: 100, focus0, ability: { kind: 'slam', amount: 10, stun: 0.1, name: 'Slam' } }), L = [K, unit('back', { c: 3, r: 3 }, { subtype: 'Archer', atk: 0, hp: 5000, fx: { immobile: true } })];
+      const r = V.runBattle(seat ? [L, [ghost]] : [[ghost], L], { seed: 1, first, moveTime: MT, fightCap: 12, focusPerAttack: 25 });
+      r.events.forEach((ev, i) => { if (ev.k === 'ability' && ev.u === 'k') { cast++; if (!r.events.slice(i).some(h => h.k === 'hit' && h.t === ev.t && h.u === 'k' && !h.b)) empty++; } }); }
+    return { seat, own: first === seat, cast, empty }; })));
+  check('v0.162 (Q-347 item 10): a Slam cast on the swing at a walker that never stops hits that walker, whichever side acts first (no bar is spent on nobody)', slams.length === 4 && slams.every(x => x.cast >= 10 && x.empty === 0), slams);
+  const flat = [].concat(...drifts);
+  check('v0.162 (Q-347 item 10): a melee unit strikes a walker that never stops (Blight Spectre drifting by) in the hex it lands in, whichever side acts first (rooted Soldiers: the same strikes on the same path), and never one that stood out of its reach',
+    flat.length === 40 && flat.every(d => d.walked >= 5 && d.far === 0) && drifts.every(([a, b]) => (!a.rooted || (a.path === b.path && a.n === b.n)) && (a.rooted || (a.n > 0 && b.n > 0))) && flat.filter(d => d.rooted && d.n > 0).length >= 10,
+    flat.map(d => (d.rooted ? 'rooted ' : 'walking ') + d.cols + ' seat ' + d.seat + (d.own ? ', walker first ' : ', Soldiers first ') + d.n + ' of ' + d.walked + (d.far ? ' FAR ' + d.far : '')));
+}
+
+// ---------- v0.162 the side that acts first comes from the fight's seed (Q-347 item 9 C, from Jacob, Dec 22 2026) ----------
+{
+  // "Pick the first side for each fight from the fight seed. Fair on average, but each fight still has a favoured seat." (Jacob, Dec 22 2026.) Until
+  // v0.162 every unit of side 0 acted before side 1's in every tick, so side 0 (you, in your own Versus fight) won 57 to 61% of true mirror fights.
+  const seeds = Array.from({ length: 400 }, (_, i) => i + 1), F = V.fightFirst || (() => -1);
+  // Two of the same duellist, each with a full bar and a killing strike: whoever acts first in the first tick wins before the other acts.
+  const D = key => ({ key, atk: 0, hp: 50, armor: 0, spd: 1, subtype: 'Soldier', fx: { immobile: true }, focusMax: 10, focus0: 10, ability: { kind: 'strike', amount: 999, name: 'Draw' } });
+  const duel = seed => V.runBattle([[D('a')], [D('b')]], { seed, fightCap: 5 }), duels = seeds.map(duel), won0 = duels.filter(r => r.winner === 0).length;
+  check('v0.162 (Q-347 9 C): in a duel that only the first to act can win, the winner is the side the fight\'s seed names (V.fightFirst), and the result says which side acted first',
+    duels.every((r, i) => r.winner === F(seeds[i]) && r.first === r.winner && r.duration === 0.1) && verAtLeast('0.162'), duels.slice(0, 8).map((r, i) => [r.winner, F(seeds[i])]));
+  check('v0.162: over 400 seeds each side acts first about half the time (180 to 220 each), so neither seat is favoured on average', won0 >= 180 && won0 <= 220 && duels.every(r => r.winner === 0 || r.winner === 1), won0);
+  // The side stays the same from the first tick to the last: the ruling is one side a fight, not a turn each tick. Two duellists with an empty bar fill
+  // it on the same swing, so the tick that decides the duel comes late in the fight; one duel ends on an odd tick and one on an even tick.
+  const L = (key, focusMax) => ({ key, atk: 0, hp: 50, armor: 0, spd: 2, subtype: 'Soldier', fx: { immobile: true }, focusMax, ability: { kind: 'strike', amount: 999, name: 'Draw' } });
+  const late = focusMax => seeds.slice(0, 100).map(seed => V.runBattle([[L('a', focusMax)], [L('b', focusMax)]], { seed, fightCap: 8, focusPerAttack: 10 })), late3 = late(30), late4 = late(40);
+  const tickOf = list => { const d = [...new Set(list.map(r => Math.round(r.duration * 10)))]; return d.length === 1 ? d[0] : -1; };
+  check('v0.162: the same side acts first in every tick of a fight, not only the first (a duel decided on a later tick, an odd one and an even one, still goes to the side the seed names)',
+    tickOf(late3) > 1 && tickOf(late4) > 1 && (tickOf(late3) + tickOf(late4)) % 2 === 1 && [late3, late4].every(list => list.every((r, i) => r.winner === F(seeds[i]) && r.first === r.winner) && list.some(r => r.winner === 0) && list.some(r => r.winner === 1)),
+    { ticks: [tickOf(late3), tickOf(late4)], winners: late3.slice(0, 8).map((r, i) => [r.winner, F(seeds[i])]) });
+  // Fair on the seeds a game really gives its fights (engine.js battlePhase: the game's seed * 31 + the turn * 7), not only on seeds 1 to 400: about
+  // half each way, and one turn's side says nothing about the next turn's.
+  const own = []; for (let gs = 1; gs <= 200; gs++) for (let turn = 1; turn <= 30; turn++) own.push([F((gs * 31 + turn * 7) >>> 0), turn > 1 ? F((gs * 31 + (turn - 1) * 7) >>> 0) : null]);
+  const own0 = own.filter(x => x[0] === 0).length, linked = own.filter(x => x[1] !== null), sameAsLast = linked.filter(x => x[0] === x[1]).length;
+  check('v0.162: on a game\'s own fight seeds (game seed and turn) each side is first about half the time, and one turn\'s side does not set the next turn\'s (45 to 55% each)',
+    own0 >= 0.45 * own.length && own0 <= 0.55 * own.length && sameAsLast >= 0.45 * linked.length && sameAsLast <= 0.55 * linked.length, { first0: own0, of: own.length, sameAsLast, pairs: linked.length });
+  check('v0.162: the same seed names the same side every time (a fight run twice, a replay), and a fight with no seed is the fight on seed 1',
+    seeds.slice(0, 40).every((seed, i) => JSON.stringify(duel(seed).events) === JSON.stringify(duels[i].events)) && F(undefined) === F(1) && F(0) === F(1) && V.runBattle([[D('a')], [D('b')]], { fightCap: 5 }).winner === F(1));
+  // The auras pulse in the same order: two burning auras that each kill the other bearer on the first pulse.
+  const P = key => ({ key, atk: 0, hp: 20, armor: 0, ward: 0, spd: 1, subtype: 'Soldier', fx: { immobile: true }, aura: { name: 'Burn', damage: 50, every: 1, noStart: true } });
+  const burns = seeds.slice(0, 60).map(seed => V.runBattle([[P('a')], [P('b')]], { seed, fightCap: 5 }));
+  check('v0.162: aura pulses follow the same order (of two auras that each kill the other bearer, only the first side\'s pulses)', burns.every((r, i) => r.winner === F(seeds[i]) && r.duration === 1) && burns.some(r => r.winner === 0) && burns.some(r => r.winner === 1), burns.slice(0, 8).map(r => r.winner));
+  // Tokens act last. The ruling names the two sides' turn and says nothing of Tokens, so the narrow reading stands: a unit made as the fight starts or
+  // during it (Bonebound, the Hawk, Skeleton Levy) takes its turn after both sides' starting units, and the Tokens go in the order they were made,
+  // whichever side the seed names. That is where they acted before v0.162; only the starting units' turn follows the seed.
+  // A Hawk (a start Token with the same killing strike) never dives before the other side's duellist draws, who kills it on the first tick.
+  const TK = { hawk: { name: 'Hawk', atk: 0, hp: 10, armor: 0, spd: 1, subtype: 'Soldier', fx: { immobile: true }, focusMax: 10, focus0: 10, ability: { kind: 'strike', amount: 999, name: 'Dive' } } };
+  const H = key => ({ key, atk: 0, hp: 1000, armor: 0, spd: 1, subtype: 'Soldier', fx: { immobile: true, startToken: 'hawk' } });
+  const s60 = seeds.slice(0, 60), hawk0 = s60.map(seed => V.runBattle([[H('s')], [D('d')]], { seed, fightCap: 3, tokens: TK })), hawk1 = s60.map(seed => V.runBattle([[D('d')], [H('s')]], { seed, fightCap: 3, tokens: TK }));
+  const dives = r => r.events.filter(ev => ev.k === 'ability' && ev.name === 'Dive').length, firstDeath = r => r.events.find(ev => ev.k === 'die') || {};
+  check('v0.162: a Token made in a fight acts after both sides\' starting units, whichever side the seed names (a Hawk with a killing strike never dives before the other side\'s duellist draws, on either seat)',
+    [hawk0, hawk1].every(list => list.every(r => dives(r) === 0 && firstDeath(r).t === 0.1 && firstDeath(r).u === 's:hawk1' && firstDeath(r).by === 'd')) && hawk0.every(r => r.winner === 1) && hawk1.every(r => r.winner === 0) && s60.some(s => F(s) === 0) && s60.some(s => F(s) === 1),
+    [hawk0, hawk1].map(list => ({ dived: list.filter(r => dives(r) > 0).length, of: list.length, winners: [...new Set(list.map(r => r.winner))] })));
+  // Tokens of both sides: two keepers with a Hawk each. The lower seat's Hawk is made first as the fight starts, so it dives first on every seed.
+  const hawks = s60.map(seed => V.runBattle([[H('s')], [H('z')]], { seed, fightCap: 1, tokens: TK }));
+  check('v0.162: the Tokens of both sides act in the order they were made, not by the side the seed names (of two Hawks made as the fight starts, the lower seat\'s dives first on every seed)',
+    hawks.every(r => dives(r) === 1 && firstDeath(r).t === 0.1 && firstDeath(r).u === 'z:hawk2' && firstDeath(r).by === 's:hawk1'), hawks.slice(0, 8).map((r, i) => [F(seeds[i]), firstDeath(r).u, firstDeath(r).by]));
+  // An aura on a Token pulses in the same place, after the auras of both sides' starting units: a Wisp with the burning aura above is burnt down by
+  // the other side's bearer on the first pulse and never pulses itself.
+  const WISP = { wisp: { name: 'Wisp', atk: 0, hp: 20, armor: 0, ward: 0, spd: 1, subtype: 'Soldier', fx: { immobile: true }, aura: { name: 'Burn', damage: 50, every: 1, noStart: true } } };
+  const K = key => ({ key, atk: 0, hp: 1000, armor: 0, ward: 0, spd: 1, subtype: 'Soldier', fx: { immobile: true, startToken: 'wisp' } });
+  const wisps = [[K('k'), P('b')], [P('b'), K('k')]].map(([a, b]) => s60.map(seed => V.runBattle([[a], [b]], { seed, fightCap: 2, tokens: WISP })));
+  check('v0.162: an aura on a Token pulses after the auras of both sides\' starting units, whichever side the seed names and on either seat',
+    wisps.every(list => list.every(r => firstDeath(r).t === 1 && firstDeath(r).u === 'k:wisp1' && firstDeath(r).by === 'b' && !r.events.some(ev => ev.k === 'aura' && ev.u === 'k:wisp1'))), wisps.map(list => list.filter(r => r.events.some(ev => ev.k === 'aura' && ev.u === 'k:wisp1')).length));
+  // The same order tick by tick, in a fight with Tokens on both sides: each side keeps a Pup from the start, leaves one when its second Soldier dies and
+  // whistles one up on every second swing of its third. A step is written as the unit takes its turn and attacks land at the end of the tick in the order
+  // the turns were taken, so the events of a tick give the turn order.
+  const PUP = { pup: { name: 'Pup', atk: 6, hp: 60, armor: 0, spd: 1.25, subtype: 'Soldier' } };
+  const pack = tag => [
+    { key: tag + '1', atk: 12, hp: 150, armor: 0, spd: 1, subtype: 'Soldier', slot: { c: 2, r: 0 }, fx: { startToken: 'pup' } },
+    { key: tag + '2', atk: 12, hp: 90, armor: 0, spd: 1, subtype: 'Soldier', slot: { c: 4, r: 0 }, fx: { deathSummon: { token: 'pup', count: 1 } } },
+    { key: tag + '3', atk: 8, hp: 150, armor: 0, spd: 1, subtype: 'Soldier', slot: { c: 3, r: 1 }, focusMax: 20, ability: { kind: 'summon', token: 'pup', count: 1, name: 'Whistle' } },
+    { key: tag + '4', atk: 9, hp: 80, armor: 0, spd: 1, subtype: 'Archer', range: 3, slot: { c: 3, r: 3 } },
+  ];
+  const bare = tag => pack(tag).map(u => ({ key: u.key, atk: u.atk, hp: u.hp, armor: 0, spd: u.spd, subtype: u.subtype, range: u.range, slot: u.slot })); // the same four with no Pup
+  const packFight = (seed, a, b) => V.runBattle([(a || pack)('a'), (b || pack)('b')], { seed, fightCap: 40, moveTime: 0.8, tokens: PUP, crit: { chance: 0.1, assassin: 0.2, hero: 0.2, mult: 1.5 } });
+  const turns = (r, first) => { const rank = {}, side = {}, tok = {}, byTick = {}; let made = 0;
+    r.start.forEach(u => { side[u.key] = u.side; if (!u.token) rank[u.key] = (u.side === first ? 0 : 100) + r.start.filter(o => o.side === u.side && !o.token).indexOf(u); });
+    r.events.forEach(ev => { if (ev.k === 'spawn') { rank[ev.u] = 1000 + made++; side[ev.u] = ev.side; tok[ev.u] = true; } });
+    r.events.forEach(ev => { if (ev.t > 0 && (ev.k === 'move' || (ev.k === 'hit' && ev.b))) (byTick[ev.t + ev.k] = byTick[ev.t + ev.k] || []).push(ev.u); });
+    // outOfOrder: a tick whose units did not act in the order above. tokenAfterOther: a tick where a Token of the first side and a starting unit of the
+    // other side both acted. olderTokenFirst: a tick where a Token of the other side acted before a Token of the first side.
+    const T = { ticks: 0, outOfOrder: 0, tokenAfterOther: 0, olderTokenFirst: 0, tokenSides: new Set(Object.keys(tok).map(u => side[u])).size };
+    Object.values(byTick).forEach(L => { T.ticks++; if (L.some((u, i) => i > 0 && rank[u] < rank[L[i - 1]])) T.outOfOrder++;
+      if (L.some(u => tok[u] && side[u] === first) && L.some(u => !tok[u] && side[u] !== first)) T.tokenAfterOther++;
+      const mine = L.findIndex(u => tok[u] && side[u] === first), theirs = L.findIndex(u => tok[u] && side[u] !== first); if (theirs >= 0 && mine > theirs) T.olderTokenFirst++; });
+    return T; };
+  const named = side => seeds.filter(s => F(s) === side), sum = (list, k) => list.reduce((a, x) => a + x[k], 0);
+  const order1 = named(1).slice(0, 12).map(seed => turns(packFight(seed), 1)), order0 = named(0).slice(0, 12).map(seed => turns(packFight(seed), 0));
+  check('v0.162: with side 1 named first and Tokens on both sides, in every tick side 1\'s starting units act, then side 0\'s, then the Tokens of both sides in the order they were made (12 fights, every tick with a step or an attack; the same with side 0 named, 12 fights)',
+    order1.length === 12 && order0.length === 12 && [order1, order0].every(list => list.every(T => T.outOfOrder === 0 && T.tokenSides === 2 && T.ticks > 50) && sum(list, 'tokenAfterOther') >= 20 && sum(list, 'olderTokenFirst') >= 20),
+    [order1, order0].map(list => ({ fights: list.length, ticks: sum(list, 'ticks'), outOfOrder: sum(list, 'outOfOrder'), tokenAfterOther: sum(list, 'tokenAfterOther'), olderTokenFirst: sum(list, 'olderTokenFirst') })));
+  // A fight whose seed names side 0 plays event for event as it did before v0.162 with the step fix in: then every unit of side 0 acted, then side 1's,
+  // then the Tokens. The digests below (a hash of each fight's whole event list) were taken from that engine (main v0.167, with only the
+  // 0.8 s step applied): 24 fights with Tokens on both sides, 8 with Tokens on side 0 only, 8 on side 1 only and 8 with none, on the first seeds that
+  // name side 0. A later change to what happens in a fight (not to who acts first) moves them: take them again then.
+  const fnv = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193); return (h >>> 0).toString(36); };
+  const digests = (list, a, b) => list.map(seed => fnv(JSON.stringify(packFight(seed, a, b).events))).join(' ');
+  const AS_BEFORE = { both: 'b7hkze 1haj9kj 1srupnf 1kjk0pw ijmep3 1i9r9r5 13ulkha 70sy1z 1w4rlai 1fiazyr uq3o1m kj8n7e yfez70 8ooey7 yjfmvh d9mmcv 1nxiap3 1j8nn3q 126lbz7 1tpcwqm 15dm868 1yb1rs7 1fwk115 kl56kg',
+    side0: '4w6l3m 181hn2a k30c30 5eis3k 8uzlck phumyg 113fc4l 1s3i6sw', side1: 'fytuff 1xo74dy a05ke9 j0h6j7 tu8ng1 gy4yq3 rkxits mbdgb1', none: 'x8ks0c 1xy0rkk csj0q7 1vtm9q0 1l9tacg 171gdte yapz5s wd7jq4' };
+  const now = { both: digests(named(0).slice(0, 24)), side0: digests(named(0).slice(0, 8), pack, bare), side1: digests(named(0).slice(0, 8), bare, pack), none: digests(named(0).slice(0, 8), bare, bare) };
+  const moved = Object.keys(AS_BEFORE).map(k => [k, now[k].split(' ').filter((d, i) => d !== AS_BEFORE[k].split(' ')[i]).length, AS_BEFORE[k].split(' ').length]);
+  check('v0.162: a fight whose seed names side 0 plays event for event as before v0.162 with the step fix (side 0\'s starting units, side 1\'s, then the Tokens): 48 fights, 24 of them with Tokens on both sides',
+    moved.every(m => m[1] === 0) && Object.keys(AS_BEFORE).every(k => now[k].split(' ').length === AS_BEFORE[k].split(' ').length) && new Set(now.both.split(' ')).size === 24, moved.map(m => m[0] + ': ' + m[1] + ' of ' + m[2] + ' differ'));
+  // The pick rolls none of the fight's dice: a lone roller (an Archer out of a rooted Soldier's reach) crits on the same hits as before v0.162, on
+  // either seat, under a seed that names side 0 (1) and one that names side 1 (3).
+  const CR = e.cfg.crit, critHits = (seed, seat) => { const A = { key: 'a', atk: 10, hp: 100000, armor: 0, spd: 1, subtype: 'Archer', range: 9, fx: { immobile: true }, slot: { c: 3, r: 3 } }, R = { key: 'b', atk: 5, hp: 100000, armor: 0, spd: 1, subtype: 'Soldier', fx: { immobile: true }, slot: { c: 3, r: 3 } };
+    return V.runBattle(seat ? [[R], [A]] : [[A], [R]], { seed, fightCap: 40, overtime: 1000, crit: CR }).events.filter(ev => ev.k === 'hit').map((ev, i) => ev.crit ? i : -1).filter(i => i >= 0).join(); };
+  check('v0.162: picking the first side rolls none of the fight\'s dice (seeds 1 and 3 name different sides; a lone roller\'s Critical Strikes land on the same hits as before, on either seat)',
+    F(1) === 0 && F(3) === 1 && critHits(1, 0) === '1,17,22' && critHits(1, 1) === '1,17,22' && critHits(3, 0) === '1,3,11,23,33,34' && critHits(3, 1) === '1,3,11,23,33,34', [critHits(1, 0), critHits(3, 0)]);
+  // In a game. Who acts first is named by the engine where the order is fixed and picked by the seed where it is not: the seat edge the ruling answers
+  // is between two players' armies. Against Monsters and bosses (a Monster round, a boss round, the survive round, a trail fight) the engine names
+  // the player's side, side 0 of its own fight, so there the seed has no say; where two players' armies meet (a pair and a ghost fight) it names
+  // none and the fight's seed picks.
+  // stepped: the side that really acted first, read from the fight's events and not from its result: in the first tick where starting units of both
+  // sides take a turn that shows (a step or a plain attack; each is written as the unit takes its turn), the side written first. null where no tick
+  // has both, 'mixed' if the two sides are interleaved, which no order allows.
+  const stepped = r => { const side = {}, ticks = new Map(); r.start.forEach(u => { if (!u.token) side[u.key] = u.side; });
+    r.events.forEach(ev => { if ((ev.k === 'move' || (ev.k === 'hit' && ev.b)) && ev.t > 0 && side[ev.u] !== undefined) ticks.set(ev.t, (ticks.get(ev.t) || []).concat(side[ev.u])); });
+    for (const L of ticks.values()) if (L.includes(0) && L.includes(1)) return L.filter((x, i) => i > 0 && x !== L[i - 1]).length === 1 ? L[0] : 'mixed';
+    return null; };
+  // tap: every fight started while run() plays, with its input as it was handed over (a survive round marks its option as it goes). again: that
+  // fight once more with the first side named (0 or 1) or left to the seed (null), as its event list.
+  const tap = run => { const rb = V.runBattle, got = [];
+    V.runBattle = function (sides, o) { const input = JSON.stringify([sides, o]), r = rb.call(this, sides, o); if (o && o.fightCap > 1) got.push({ input, seed: o.seed, first: r.first, step: stepped(r), ev: JSON.stringify(r.events), pair: sides[1].some(u => /^p\d+:/.test(u.key)) }); return r; };
+    try { run(); } finally { V.runBattle = rb; } return got; };
+  const again = (x, first) => { const [sides, o] = JSON.parse(x.input); if (first === null) delete o.first; else o.first = first; return JSON.stringify(V.runBattle(sides, o).events); };
+  // The seed the engine gives each fight (engine.js battlePhase): the game's seed (mixed with the salt on a bot's lookahead clone) and the turn, plus
+  // the seat in a Monster round, both seats in a pair of a table of three or more, and the seat and the copied seat in a ghost fight.
+  const seedOf = (g, b) => { const sd = g.fightSalt ? (g.seed ^ g.fightSalt) >>> 0 : g.seed;
+    return (sd * 31 + b.turn * 7 + (b.kind === 'ghost' ? b.p * 107 + b.of * 109 : b.kind === 'player' ? (g.players.length > 2 ? b.ps[0] * 101 + b.ps[1] * 103 : 0) : b.kind === 'trail' ? 0 : b.p)) >>> 0; };
+  // upTo: a game played by the bots (style: each seat's) up to the move that starts the fight `is` picks out. fought: that round fought on 200 fight seeds, each fight
+  // with its kind from the game's own record. The salt a bot's lookahead gives its clone moves the seed of the round's fights and nothing else.
+  const upTo = (E, s, style, is) => { const rnd = V.seededRandom(7); for (let i = 0; i < 40000 && s.phase !== 'over'; i++) { const p = E.actor(s); if (p === null) break;
+    const act = V.botMove(E, s, p, style(p), rnd), t = E.apply(s, act); if (t.battles.some(is) && !s.battles.some(is)) return { pre: s, act }; s = t; } return null; };
+  const SALTS = seeds.slice(0, 200), fought = (E, at) => !at ? [] : [].concat(...SALTS.map(k => { let t = clone(at.pre); t.fightSalt = k; const got = tap(() => { t = E.apply(t, at.act); });
+    return t.battles.filter(b => b.turn === t.battleTurn).map(b => Object.assign({ kind: b.kind, p: b.p, salt: k, recorded: b.result.first }, got.find(x => x.seed === seedOf(t, b)) || { lost: true })); }));
+  const tally = list => ({ fights: list.length, seedNames1: list.filter(x => F(x.seed) === 1).length, first1: list.filter(x => x.first === 1).length, notTheSeeds: list.filter(x => x.first !== F(x.seed)).length,
+    read: list.filter(x => x.step === 0 || x.step === 1).length, readOther: list.filter(x => x.step !== null && x.step !== x.first).length, lost: list.filter(x => x.lost || x.recorded !== x.first).length });
+  const half = (n, of) => n >= 0.4 * of && n <= 0.6 * of;
+  const two = ['king-dom', 'bandit-king-theratrix'], lvl = id => V.campaignLevel(id), chapter = id => V.createEngine(db, V.campaignConfig(lvl(id)));
+  // Against Monsters and bosses: the Caravan round of turn 2, the boss round and an Excursion of a two seat game, chapter 1's boss round, chapter 6's
+  // survive round and the prologue's first trail fight, each on the 200 seeds.
+  const e1 = chapter('hk-1'), e6 = chapter('hk-6'), e0 = chapter('hk-0'), story = p => p === 0 ? 'eco' : 'boss';
+  // Most two seat games end before their boss round, so it is met in the first game, by seed, that lasts to it.
+  const atBoss = () => { for (const seed of seeds.slice(0, 80)) { const at = upTo(e, e.newGame({ seed, leaders: two }), () => 'eco', b => !!(b.enc && b.enc.boss)); if (at) return at; } return null; };
+  const foes = {
+    'Monster round': fought(e, upTo(e, e.newGame({ seed: 9, leaders: two }), () => 'eco', b => b.kind === 'caravan' && b.turn === 2)),
+    'boss round of a two seat game': fought(e, atBoss()),
+    'Excursion': fought(e, upTo(e, e.newGame({ seed: 9, leaders: two }), () => 'eco', b => b.kind === 'excursion')),
+    'boss round': fought(e1, upTo(e1, e1.newGame({ seed: 1, leaders: [lvl('hk-1').player, lvl('hk-1').boss], decks: V.levelDecks(db, lvl('hk-1'), []) }), story, b => !!(b.enc && b.enc.boss))),
+    'survive round': fought(e6, upTo(e6, e6.newGame({ seed: 1, leaders: [lvl('hk-6').player, lvl('hk-6').boss], route: 'greywater-road', decks: V.levelDecks(db, lvl('hk-6'), []) }), story, b => b.round === 'hopeless')),
+    'trail fight': fought(e0, { pre: e0.newGame({ seed: 1, leaders: [lvl('hk-0').player, lvl('hk-0').boss], decks: lvl('hk-0').decks }), act: { type: 'ready', p: 0 } }),
+  };
+  const foeKinds = Object.keys(foes), foeT = foeKinds.map(k => tally(foes[k])), foeAll = [].concat(...foeKinds.map(k => foes[k]));
+  // Left to its seed, a fight whose seed names side 1 plays differently, so side 0 was named and not picked.
+  const named1 = foeAll.filter(x => !x.lost && F(x.seed) === 1), pickDiffers = named1.filter(x => again(x, null) !== x.ev).length;
+  check('v0.162 (Q-347 item 9): against Monsters and bosses the player\'s side acts first whatever the seed: a Monster round, an Excursion, a boss round (in a two seat game and in a chapter), the survive round and a trail fight, each on 200 fight seeds of which about half name side 1, all report side 0, step side 0 first and play event for event as the same fight with side 0 named',
+    foeT.every(T => T.fights >= 200 && T.lost === 0 && half(T.seedNames1, T.fights) && T.first1 === 0 && T.readOther === 0) && foeKinds.every((k, i) => k === 'survive round' || foeT[i].read >= 0.9 * foeT[i].fights)
+    && foes['survive round'].some(x => /"ally":true/.test(x.ev)) && foes['boss round'].every(x => x.pair) && foeAll.every(x => !x.lost && again(x, 0) === x.ev) && pickDiffers >= 0.9 * named1.length,
+    foeKinds.map((k, i) => Object.assign({ kind: k }, foeT[i])).concat({ seedNames1: named1.length, leftToTheSeedDiffers: pickDiffers }));
+  // The same at a table of more than two seats: the Caravan round of turn 2 at a five seat table, every seat's round on the same 200 seeds.
+  const F5 = V.createEngine(db, V.ffaConfig()), five = ['king-dom', 'bandit-king-theratrix', 'forest-king-illendhevar', 'goldraham', 'gorblash-of-the-mountain'];
+  const round5 = fought(F5, upTo(F5, F5.newGame({ seed: 11, leaders: five }), () => 'versus', b => b.kind === 'caravan' && b.turn === 2)), seats5 = [0, 1, 2, 3, 4].map(p => tally(round5.filter(x => x.p === p)));
+  check('v0.162 (Q-347 item 9): at a five seat table every seat\'s Monster round has the player\'s side first whatever the seed (the Caravan round of turn 2 on 200 fight seeds: each seat\'s seed names side 1 about half the time, and none has side 1 first)',
+    round5.length === 1000 && seats5.every(T => T.fights === 200 && T.lost === 0 && half(T.seedNames1, 200) && T.first1 === 0 && T.readOther === 0), seats5);
+  // Two players' armies: the first player round of a five seat table (two pairs and a ghost fight a turn, each with its own seed) on the same 200 seeds.
+  const table = fought(F5, upTo(F5, F5.newGame({ seed: 11, leaders: five }), () => 'versus', b => b.kind === 'ghost')), meet = { 'player pair': table.filter(x => x.kind === 'player'), 'ghost fight': table.filter(x => x.kind === 'ghost') };
+  const meetKinds = Object.keys(meet), meetT = meetKinds.map(k => tally(meet[k])), sample = table.filter(x => !x.lost && x.salt <= 40);
+  // Naming the side the seed picks changes nothing, and naming the other side changes the fight: the order played is the pick's.
+  const sameNamed = sample.filter(x => again(x, x.first) === x.ev).length, otherDiffers = sample.filter(x => again(x, 1 - x.first) !== x.ev).length;
+  check('v0.162 (Q-347 item 9): where two players\' armies meet the fight\'s seed picks the first side: on the same 200 seeds every player pair and every ghost fight of a five seat table reports the side its own seed names, and both sides come up in each',
+    meetT[0].fights === 400 && meetT[1].fights === 200 && meetT.every(T => T.lost === 0 && T.notTheSeeds === 0 && half(T.first1, T.fights)) && table.every(x => x.pair) && sameNamed === sample.length && otherDiffers >= 0.9 * sample.length,
+    meetKinds.map((k, i) => Object.assign({ kind: k }, meetT[i])).concat({ sample: sample.length, sameNamed, otherDiffers }));
+  // A story chapter is not left to the seed: where the rival Leader plays a seat of his own (chapter 7's first fight with Corvin's own army,
+  // started as the game starts the chapter) the pair names the player's side, on the same 200 seeds.
+  const L7 = lvl('hk-7'), c7 = V.chapterStart(db, null, 'hk-7'), e7 = V.createEngine(db, V.campaignConfig(L7, undefined, c7.flags || undefined, c7.purse || undefined, c7.road || undefined));
+  const rival = fought(e7, upTo(e7, e7.newGame({ seed: 1, leaders: [L7.player, L7.boss], route: 'moonbloom-path', decks: V.levelDecks(db, L7, []) || undefined, leads: c7.leads || undefined, company: c7.company || undefined }), story, b => b.kind === 'player')), rivalT = tally(rival);
+  check('v0.162 (Q-347 item 9): in a story chapter the player\'s side acts first also against a rival Leader\'s own army (chapter 7 on 200 fight seeds: the seed names side 1 about half the time, none has side 1 first, and the side that stepped first is the side reported)',
+    rivalT.fights === 200 && rivalT.lost === 0 && rival.every(x => x.kind === 'player') && half(rivalT.seedNames1, 200) && rivalT.first1 === 0 && rivalT.readOther === 0, rivalT);
+  // The result is not taken at its word: in those 600 fights the side that really stepped first is the side reported. A table's pairs and its ghost
+  // fight have different seeds on one turn, so a first side picked for the turn, or for seat 0, shows here even if the result still names the seed's.
+  const oneTurn = SALTS.map(k => table.filter(x => x.salt === k)), sidesDiffer = oneTurn.filter(L => new Set(L.map(x => x.first)).size === 2).length;
+  check('v0.162: the side a fight reports is the side that really acted first, read from its events (every pair and ghost fight above with a tick where both sides step or strike), and the fights of one turn do not share a side',
+    meetT.every(T => T.readOther === 0 && T.read >= 0.9 * T.fights) && sidesDiffer >= 0.5 * SALTS.length, { read: meetT.map(T => T.read), readOther: meetT.map(T => T.readOther), turnsWithBothSides: sidesDiffer });
+  // A whole two seat game on its real seeds, the bots' previews running as they do in play: every Monster round has side 0 first and every player
+  // fight the side its seed names. The game plays on a preview cache of its own, so no other check's game is read or touched.
+  const cache = V.BOT_FIGHT_CACHE; V.BOT_FIGHT_CACHE = new Map();
+  let g = e.newGame({ seed: 9, leaders: two }); const rnd = V.seededRandom(9), seen = {}, plans = {};
+  const ran = tap(() => { for (let i = 0; i < 20000 && g.phase !== 'over'; i++) {
+    g.battles.forEach(b => { seen[b.kind + b.turn + (b.p === undefined ? '' : b.p)] = { player: b.kind === 'player', first: b.result.first, step: stepped(b.result), seed: seedOf(g, b) }; });
+    if (g.phase === 'market' && !plans[g.turn]) plans[g.turn] = g;
+    const p = e.actor(g); if (p === null) break; g = e.apply(g, V.botMove(e, g, p, 'eco', rnd)); } });
+  const fights = Object.values(seen), rounds = fights.filter(x => !x.player), pairs = fights.filter(x => x.player), both = list => list.some(x => x.first === 0) && list.some(x => x.first === 1);
+  check('v0.162: in a game every Monster round has the player\'s side first, also where its seed names side 1, and every player fight the side its own seed names, both sides coming up over the game (read from the result and from the events)',
+    rounds.length >= 6 && pairs.length >= 4 && rounds.every(x => x.first === 0 && x.step !== 1 && x.step !== 'mixed') && rounds.some(x => F(x.seed) === 1) && pairs.every(x => x.first === F(x.seed) && (x.step === null || x.step === x.first)) && both(pairs)
+    && ran.every(x => x.first === (x.pair ? F(x.seed) : 0)), fights.map(x => [x.player ? 'pair' : 'round', x.first, F(x.seed)]));
+  // A bot's estimate (V.botFightSim, four samples) plays the kind of fight it reads, on its own salted seeds: side 0 first against the Monsters of
+  // turns 2 and 3 (both seats' rounds), the seed's side in the player fights of turns 4 and 5. Each estimate runs on a fresh cache and leaves the
+  // game as it was.
+  const estimate = (turn, foe) => { const at = plans[turn]; if (!at) return { runs: [], same: false }; const was = JSON.stringify(at); V.BOT_FIGHT_CACHE = new Map(); const runs = tap(() => V.botFightSim(e, at, 0, foe, { samples: 4 }));
+    const real = [0, 1].map(p => seedOf(at, { kind: foe === null ? 'caravan' : 'player', turn, p, ps: [0, 1] })); return { runs: runs.map(x => ({ seed: x.seed, first: x.first, step: x.step, pair: x.pair, real: real.includes(x.seed) })), same: JSON.stringify(at) === was }; };
+  const estRounds = [2, 3].map(turn => estimate(turn, null)), estPairs = [4, 5].map(turn => estimate(turn, 1)); V.BOT_FIGHT_CACHE = cache;
+  const runsOf = list => [].concat(...list.map(E => E.runs)), estOk = (list, n) => list.every(E => E.same) && runsOf(list).length === n && runsOf(list).every(x => !x.real && x.step !== 'mixed' && (x.step === null || x.step === x.first));
+  check('v0.162: a bot\'s estimate of a fight uses the first side the real fight of that kind will: side 0 against Monsters, also on a salted seed that names side 1, and the side its own salted seed names in a player fight, both sides coming up; never the real fight\'s seed, and the game is left untouched',
+    estOk(estRounds, 16) && runsOf(estRounds).every(x => !x.pair && x.first === 0) && runsOf(estRounds).some(x => F(x.seed) === 1) && estOk(estPairs, 8) && runsOf(estPairs).every(x => x.pair && x.first === F(x.seed)) && both(runsOf(estPairs)),
+    { rounds: runsOf(estRounds).map(x => [x.first, F(x.seed), x.step]), pairs: runsOf(estPairs).map(x => [x.first, F(x.seed), x.step]), untouched: estRounds.concat(estPairs).map(E => E.same) });
 }
 
 // ---------- v0.167 pathing: no step away from an enemy in reach, no leap beside the mark, the closest enemy is the one fewest steps away (from Jacob, Dec 23 2026; Q-351) ----------
@@ -319,8 +557,8 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   const rkt = V.runBattle([[U('P', 'Soldier', 400, 0, { c: 5, r: 2 }), U('A', 'Soldier', 400, 10, { c: 3, r: 2 })], [U('T', 'Soldier', 400, 0, { c: 4, r: 2 }, still), U('E', 'Soldier', 300, 0, { c: 3, r: 2 }, still), U('F', 'Soldier', 200, 0, { c: 2, r: 2 }, still)]], { seed: 3, fightCap: 8 });
   check('pathing (c): a switch between enemies the same fewest steps away goes by the nearer hex, then the lower Health', first(rkt, 'A') === 'F' && stepsOf(rkt, 'A') === 4, { first: hitsBy(rkt, 'A')[0], steps: stepsOf(rkt, 'A'), path: movesOf(rkt, 'A').map(m => m.c + ',' + m.r) });
   // The rule runs on the tick the unit steps, not on every tick of a step: E walks past and is fewer steps away for a moment between A's steps,
-  // which must not pull A off T.
-  const rk16 = V.runBattle([[U('P', 'Soldier', 400, 0, { c: 2, r: 0 }), U('A', 'Soldier', 400, 10, { c: 0, r: 0 })], [U('T', 'Soldier', 400, 0, { c: 0, r: 3 }, still), U('E', 'Soldier', 300, 0, { c: 1, r: 3 })]], { seed: 3, fightCap: 8 });
+  // which must not pull A off T. Side 0 is named first (v0.162): A weighs on its step tick before E has walked in that tick.
+  const rk16 = V.runBattle([[U('P', 'Soldier', 400, 0, { c: 2, r: 0 }), U('A', 'Soldier', 400, 10, { c: 0, r: 0 })], [U('T', 'Soldier', 400, 0, { c: 0, r: 3 }, still), U('E', 'Soldier', 300, 0, { c: 1, r: 3 })]], { seed: 3, first: 0, fightCap: 8 });
   check('pathing (c): the switch is weighed only on the tick a unit steps, never between its steps', first(rk16, 'A') === 'T' && stepsOf(rk16, 'A') === 3, { first: hitsBy(rk16, 'A')[0], steps: stepsOf(rk16, 'A'), path: movesOf(rk16, 'A').map(m => m.c + ',' + m.r) });
   // Steps are counted to a hex the unit can hit from, not to the hex beside the enemy: an Archer (range 2) is 1 step from a shot at X or at Y,
   // though walking next to X would take 3 steps round its own b0 and b1 and next to Y 2. Equal steps and hexes, so X, first in the side's order.
@@ -414,7 +652,8 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   check('pathing (g): a taunted unit\'s steps at its taunter and a held Smite\'s walk-in, each past an enemy in reach, are not counted as wasted', rta.events.some(ev => ev.k === 'taunt' && ev.to === 'V') && sva.steps === 2 && sva.wasted === 0 && ssm.steps === 2 && ssm.wasted === 0, { taunted: { steps: sva.steps, wasted: sva.wasted }, smite: { steps: ssm.steps, wasted: ssm.wasted } });
   // The standing rule that a walking unit turns at once on an enemy that comes into its reach holds for an Assassin that no longer hunts, card
   // or Leader: M leaps beside A just after A's first step at T, and A strikes M on the tick that step lands, the same tick a Soldier does.
-  const turn = more => { const r = V.runBattle([[U('A', more ? 'Assassin' : 'Soldier', 400, 10, { c: 3, r: 1 }, more)], [U('T', 'Soldier', 400, 0, { c: 3, r: 1 }, still), U('M', 'Assassin', 300, 1, { c: 6, r: 3 }, { focusMax: 10, focus0: 10, ability: { kind: 'ambush', amount: 5 } })]], { seed: 3, fightCap: 4 });
+  // Side 0 is named first (v0.162), so A takes that step before M leaps in the same tick.
+  const turn = more => { const r = V.runBattle([[U('A', more ? 'Assassin' : 'Soldier', 400, 10, { c: 3, r: 1 }, more)], [U('T', 'Soldier', 400, 0, { c: 3, r: 1 }, still), U('M', 'Assassin', 300, 1, { c: 6, r: 3 }, { focusMax: 10, focus0: 10, ability: { kind: 'ambush', amount: 5 } })]], { seed: 3, first: 0, fightCap: 4 });
     const h = hitsBy(r, 'A')[0] || {}; return h.to + ' at ' + h.t + ' after ' + stepsOf(r, 'A'); };
   const gt = { soldier: turn(null), card: turn({}), leader: turn({ isLeader: true }) };
   check('pathing (g): a walking Assassin, card or Leader, turns at once on an enemy that comes into its reach, on the same tick as any other unit', /^M at [\d.]+ after 1$/.test(gt.soldier) && gt.card === gt.soldier && gt.leader === gt.soldier, gt);
@@ -1281,7 +1520,9 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('v0.35: in Jacob\'s replay a dead Fort always means the game is over (no sell screen)', deadMeansOver && played >= 30, [played, s.phase, s.turn]);
   // The same in a built state: a player with 1 Fort Health and no army loses the fight and the game at once.
   let d = clone(s2); for (let i = 0; i < 4 && !d.players[0].fort; i++) d = settle(readyBoth(d));
-  d.players[0].fort.hp = 1; d.players[0].gold = -9; d.players[0].field = d.players[0].field.filter(f => db.cards[f.id].type !== 'Army'); d.players[0].lead.hp = 1;
+  // The rival's Leader is level 10, so player 0 loses the fight whichever side its seed names to act first (v0.162): two bare Leaders alone are an
+  // even duel that the first side wins.
+  d.players[0].fort.hp = 1; d.players[0].gold = -9; d.players[0].field = d.players[0].field.filter(f => db.cards[f.id].type !== 'Army'); d.players[0].lead.hp = 1; d.players[1].lead.level = 10;
   d = readyBoth(d);
   check('v0.35: the game is over the moment a fight leaves a Fort at 0 or below', d.phase === 'over' && d.winner === 1 && d.players[0].fort.hp <= 0, [d.phase, d.winner, d.players[0].fort]);
   check('v0.35: no sell action is legal on a dead Fort', re.legalActions(d, 0).length === 0 && e.legalActions(d, 0).length === 0);
