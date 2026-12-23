@@ -143,12 +143,15 @@
       if (out.strike) { rows.push({ label: P.camp.ledger || 'Camp struck', gold: out.strike }); gold += out.strike; }
     }
     (add || []).forEach(r => { if (!r || !Number.isFinite(r.gold) || !r.gold) return; rows.push({ label: r.label, gold: r.gold }); gold = Math.max(0, gold + r.gold); out.added = (out.added || 0) + r.gold; });
-    if (!before && (L.takes || []).includes('purse') && gold > 0) { // v0.157: or the share the level names; v0.165 (Q-348): or all but the Gold it leaves
+    // v0.140 (Q-334): Take Nothing on the chapter before pays its row. v0.169 (Q-348 item 2): before a story's take, so the take counts it in (chapter
+    // 6 opens at 10 Gold at most); after a Purse Cap, which never leaves it behind (chapter 8)
+    const light = camp.picks && camp.picks[prev.level] === V.NO_PICK ? V.defaultConfig().takeNothingGold || 0 : 0, takes = (L.takes || []).includes('purse');
+    const payLight = () => { if (light) { rows.push({ label: 'Take Nothing', gold: light }); gold += light; out.light = light; } };
+    if (takes) payLight();
+    if (!before && takes && gold > 0) { // v0.157: or the share the level names; v0.165 (Q-348): or all but the Gold it leaves
       const t = L.purseLeave !== undefined ? Math.max(0, gold - L.purseLeave) : Math.floor(gold * (L.purseShare || 1)); if (t) { rows.push({ label: (L.purse && L.purse.ledger) || 'The purse, taken', gold: -t }); out.taken = t; gold -= t; } }
     if (L.purse && L.purse.cap !== undefined && gold > L.purse.cap) { out.left = gold - L.purse.cap; rows.push({ label: L.purse.ledger || 'Left behind', gold: -out.left }); gold = L.purse.cap; }
-    // v0.140 (Q-334): Take Nothing on the chapter before pays after any take or cap, so the story never takes it back
-    const light = camp.picks && camp.picks[prev.level] === V.NO_PICK ? V.defaultConfig().takeNothingGold || 0 : 0;
-    if (light) { rows.push({ label: 'Take Nothing', gold: light }); gold += light; out.light = light; }
+    if (!takes) payLight();
     out.gold = gold;
     return out;
   };
