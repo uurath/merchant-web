@@ -6,8 +6,8 @@
 //
 // unit: { key, side, id, name, subtype, isLeader, isRetainer, isToken, race, atk, hp, armor, ward, spd, range
 //         focusMax, ability, aura, bonus, fx, slot: { c, r } }
-// opts: { seed, overtime, overtimeDamage, overtimeHeal, fightCap, focusPerAttack, moveTime
-//         opening: [[{ amount, target: 'all' | 'mostHealth' | 'mostAttack' }], [...]], tokens: { id: unitTemplate } }
+// opts: { seed, first: the side that acts first (0 or 1; the seed picks when none is named), overtime, overtimeDamage, overtimeHeal, fightCap,
+//         focusPerAttack, moveTime, opening: [[{ amount, target: 'all' | 'mostHealth' | 'mostAttack' }], [...]], tokens: { id: unitTemplate } }
 // Returns { winner: 0 | 1 | null, timedOut, survivors: [n0, n1], kills: [n0, n1], events, duration, start, end, first: the side whose starting units acted first }.
 (function (M) {
   const V = M.V21 = M.V21 || {};
@@ -49,9 +49,9 @@
     }
     return { c: 0, r: 0 };
   };
-  // v0.162 (Q-347 item 9): the side whose starting units act first in every tick of a fight, 0 or 1. It is a hash of the fight's seed and rolls none of the
-  // fight's dice, so every other roll keeps its place, the same seed always names the same side (a replay, a fight run twice) and a bot's preview
-  // reads its own side from its own salted seed.
+  // v0.162 (Q-347 item 9): the side whose starting units act first in every tick of a fight, 0 or 1, where the caller names none (opts.first): a
+  // fight between two players' armies. It is a hash of the fight's seed and rolls none of the fight's dice, so every other roll keeps its place,
+  // the same seed always names the same side (a replay, a fight run twice) and a bot's preview reads its own side from its own salted seed.
   V.fightFirst = seed => { let h = ((seed >>> 0) || 1) ^ 0x2f6b7c3d; h = Math.imul(h ^ (h >>> 16), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return (h ^ (h >>> 16)) >>> 31; };
 
   V.runBattle = function (sides, opts) {
@@ -75,12 +75,13 @@
     const moveTime = opts.moveTime || B.moveTime;
     let rs = (opts.seed >>> 0) || 1;
     const rand = () => { rs = (rs + 0x6D2B79F5) >>> 0; let z = rs; z = Math.imul(z ^ (z >>> 15), z | 1); z ^= z + Math.imul(z ^ (z >>> 7), z | 61); return ((z ^ (z >>> 14)) >>> 0) / 4294967296; };
-    // v0.162 (Q-347 item 9): the turn order of a tick. The units that start the fight go first: every one of the side the seed names (V.fightFirst,
-    // the same side from the first tick to the last), then every one of the other side, each side in its own order. A unit that joins once the two
-    // sides are set up (order 1000 and up: a Token made as the fight starts or during it, the ally of a survive round) goes after all of them, in
-    // the order it joined, whichever side it is on. The seed picks between the two sides' starting units and nothing else, so a Token's turn never
-    // depends on the pick.
-    const FIRST = V.fightFirst(opts.seed);
+    // v0.162 (Q-347 item 9): the turn order of a tick. The units that start the fight go first: every one of the side that acts first (the same
+    // side from the first tick to the last), then every one of the other side, each side in its own order. The caller names that side (opts.first,
+    // 0 or 1) where the fight has a fixed order: the engine names the player's side against Monsters and bosses. With none named the seed picks
+    // (V.fightFirst): a fight between two players' armies, where a fixed order would favour one seat. A unit that joins once the two sides are
+    // set up (order 1000 and up: a Token made as the fight starts or during it, the ally of a survive round) goes after all of them, in the order
+    // it joined, whichever side it is on. The pick is between the two sides' starting units and nothing else, so a Token's turn never depends on it.
+    const FIRST = opts.first === 0 || opts.first === 1 ? opts.first : V.fightFirst(opts.seed);
     const turnOrder = list => { const starting = list.filter(x => x.order < 1000); return starting.filter(x => x.side === FIRST).concat(starting.filter(x => x.side !== FIRST), list.filter(x => x.order >= 1000)); };
     const units = [];
     let t = 0, tokenN = 0, biomeOn = false; // biomeOn: the Biome line is laid on the units standing, so spawn lays it on each new Token

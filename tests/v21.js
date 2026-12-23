@@ -357,24 +357,89 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
     return V.runBattle(seat ? [[R], [A]] : [[A], [R]], { seed, fightCap: 40, overtime: 1000, crit: CR }).events.filter(ev => ev.k === 'hit').map((ev, i) => ev.crit ? i : -1).filter(i => i >= 0).join(); };
   check('v0.162: picking the first side rolls none of the fight\'s dice (seeds 1 and 3 name different sides; a lone roller\'s Critical Strikes land on the same hits as before, on either seat)',
     F(1) === 0 && F(3) === 1 && critHits(1, 0) === '1,17,22' && critHits(1, 1) === '1,17,22' && critHits(3, 0) === '1,3,11,23,33,34' && critHits(3, 1) === '1,3,11,23,33,34', [critHits(1, 0), critHits(3, 0)]);
-  // In a game: every fight (Monster rounds and player fights) reads its side from its own seed, and a bot's preview reads its own from its salted seed.
-  // The game plays on a preview cache of its own (and the one preview below on a fresh one), so no other check's game is read or touched. Seed 9 names
-  // side 1 for the turn 4 player fight and side 0 for turn 5's, and both sides among the Monster rounds of turns 1 to 3.
-  const rb = V.runBattle, cache = V.BOT_FIGHT_CACHE, ran = []; V.runBattle = function (sides, o) { const r = rb.call(this, sides, o); if (o && o.fightCap > 1) ran.push({ seed: o.seed, first: r.first }); return r; };
-  V.BOT_FIGHT_CACHE = new Map();
-  let g = e.newGame({ seed: 9, leaders: ['king-dom', 'bandit-king-theratrix'] }), preview = null; const rnd = V.seededRandom(9), seen = {};
-  for (let i = 0; i < 20000 && g.phase !== 'over'; i++) {
-    g.battles.forEach(b => { seen[b.kind + b.turn + (b.p === undefined ? '' : b.p)] = { player: b.kind === 'player', first: b.result.first, want: F((g.seed * 31 + b.turn * 7 + (b.kind === 'player' ? 0 : b.p)) >>> 0) }; });
-    if (!preview && g.phase === 'market' && g.turn === 5) { const was = JSON.stringify(g), n0 = ran.length, mine = V.BOT_FIGHT_CACHE; V.BOT_FIGHT_CACHE = new Map(); V.botFightSim(e, g, 0, 1, null); V.BOT_FIGHT_CACHE = mine;
-      preview = { runs: ran.slice(n0), same: JSON.stringify(g) === was, real: (g.seed * 31 + 5 * 7) >>> 0 }; }
-    const p = e.actor(g); if (p === null) break; g = e.apply(g, V.botMove(e, g, p, 'eco', rnd));
-  }
-  V.runBattle = rb; V.BOT_FIGHT_CACHE = cache;
-  const fights = Object.values(seen), both = list => list.some(x => x.first === 0) && list.some(x => x.first === 1);
-  check('v0.162: in a game every fight reads its first side from its own seed, Monster rounds and player fights alike, and both sides get to act first over the game',
-    fights.length >= 10 && fights.every(x => x.first === x.want) && both(fights.filter(x => x.player)) && both(fights.filter(x => !x.player)), fights.map(x => [x.first, x.want]));
-  check('v0.162: a bot\'s fight preview picks its first side the same way from its own salted seed, never the real fight\'s seed, and leaves the game untouched',
-    !!preview && preview.runs.length >= 1 && preview.same && preview.runs.every(x => x.seed !== preview.real && x.first === F(x.seed)) && ran.every(x => x.first === F(x.seed)), preview);
+  // In a game. Who acts first is named by the engine where the order is fixed and picked by the seed where it is not: the seat edge the ruling answers
+  // is between two players' armies. Against Monsters and bosses (a Monster round, a boss round, the survive round, a trail fight) the engine names
+  // the player's side, side 0 of its own fight, so there the seed has no say; where two players' armies meet (a pair and a ghost fight) it names
+  // none and the fight's seed picks.
+  // stepped: the side that really acted first, read from the fight's events and not from its result: in the first tick where starting units of both
+  // sides step, the side whose steps are written first (a step is written as the unit takes its turn). null where no tick has both, 'mixed' if the
+  // two sides' steps are interleaved, which no order allows.
+  const stepped = r => { const side = {}, ticks = new Map(); r.start.forEach(u => { if (!u.token) side[u.key] = u.side; });
+    r.events.forEach(ev => { if (ev.k === 'move' && ev.t > 0 && side[ev.u] !== undefined) ticks.set(ev.t, (ticks.get(ev.t) || []).concat(side[ev.u])); });
+    for (const L of ticks.values()) if (L.includes(0) && L.includes(1)) return L.filter((x, i) => i > 0 && x !== L[i - 1]).length === 1 ? L[0] : 'mixed';
+    return null; };
+  // tap: every fight started while run() plays, with its input as it was handed over (a survive round marks its option as it goes). again: that
+  // fight once more with the first side named (0 or 1) or left to the seed (null), as its event list.
+  const tap = run => { const rb = V.runBattle, got = [];
+    V.runBattle = function (sides, o) { const input = JSON.stringify([sides, o]), r = rb.call(this, sides, o); if (o && o.fightCap > 1) got.push({ input, seed: o.seed, first: r.first, step: stepped(r), ev: JSON.stringify(r.events), pair: sides[1].some(u => /^p\d+:/.test(u.key)) }); return r; };
+    try { run(); } finally { V.runBattle = rb; } return got; };
+  const again = (x, first) => { const [sides, o] = JSON.parse(x.input); if (first === null) delete o.first; else o.first = first; return JSON.stringify(V.runBattle(sides, o).events); };
+  // The seed the engine gives each fight (engine.js battlePhase): the game's seed (mixed with the salt on a bot's lookahead clone) and the turn, plus
+  // the seat in a Monster round, both seats in a pair of a table of three or more, and the seat and the copied seat in a ghost fight.
+  const seedOf = (g, b) => { const sd = g.fightSalt ? (g.seed ^ g.fightSalt) >>> 0 : g.seed;
+    return (sd * 31 + b.turn * 7 + (b.kind === 'ghost' ? b.p * 107 + b.of * 109 : b.kind === 'player' ? (g.players.length > 2 ? b.ps[0] * 101 + b.ps[1] * 103 : 0) : b.kind === 'trail' ? 0 : b.p)) >>> 0; };
+  // upTo: a game played by the bots (style: each seat's) up to the move that starts the fight `is` picks out. fought: that round fought on 200 fight seeds, each fight
+  // with its kind from the game's own record. The salt a bot's lookahead gives its clone moves the seed of the round's fights and nothing else.
+  const upTo = (E, s, style, is) => { const rnd = V.seededRandom(7); for (let i = 0; i < 40000 && s.phase !== 'over'; i++) { const p = E.actor(s); if (p === null) break;
+    const act = V.botMove(E, s, p, style(p), rnd), t = E.apply(s, act); if (t.battles.some(is) && !s.battles.some(is)) return { pre: s, act }; s = t; } return null; };
+  const SALTS = seeds.slice(0, 200), fought = (E, at) => !at ? [] : [].concat(...SALTS.map(k => { let t = clone(at.pre); t.fightSalt = k; const got = tap(() => { t = E.apply(t, at.act); });
+    return t.battles.filter(b => b.turn === t.battleTurn).map(b => Object.assign({ kind: b.kind, salt: k, recorded: b.result.first }, got.find(x => x.seed === seedOf(t, b)) || { lost: true })); }));
+  const tally = list => ({ fights: list.length, seedNames1: list.filter(x => F(x.seed) === 1).length, first1: list.filter(x => x.first === 1).length, notTheSeeds: list.filter(x => x.first !== F(x.seed)).length,
+    read: list.filter(x => x.step === 0 || x.step === 1).length, readOther: list.filter(x => x.step !== null && x.step !== x.first).length, lost: list.filter(x => x.lost || x.recorded !== x.first).length });
+  const half = (n, of) => n >= 0.4 * of && n <= 0.6 * of;
+  const two = ['king-dom', 'bandit-king-theratrix'], lvl = id => V.campaignLevel(id), chapter = id => V.createEngine(db, V.campaignConfig(lvl(id)));
+  // Against Monsters and bosses: the Caravan round of turn 2 (both seats of a two seat game), chapter 1's boss round, chapter 6's survive round
+  // and the prologue's first trail fight, each on the 200 seeds.
+  const e1 = chapter('hk-1'), e6 = chapter('hk-6'), e0 = chapter('hk-0'), story = p => p === 0 ? 'eco' : 'boss';
+  const foes = {
+    'Monster round': fought(e, upTo(e, e.newGame({ seed: 9, leaders: two }), () => 'eco', b => b.kind === 'caravan' && b.turn === 2)),
+    'boss round': fought(e1, upTo(e1, e1.newGame({ seed: 1, leaders: [lvl('hk-1').player, lvl('hk-1').boss], decks: V.levelDecks(db, lvl('hk-1'), []) }), story, b => !!(b.enc && b.enc.boss))),
+    'survive round': fought(e6, upTo(e6, e6.newGame({ seed: 1, leaders: [lvl('hk-6').player, lvl('hk-6').boss], route: 'greywater-road', decks: V.levelDecks(db, lvl('hk-6'), []) }), story, b => b.round === 'hopeless')),
+    'trail fight': fought(e0, { pre: e0.newGame({ seed: 1, leaders: [lvl('hk-0').player, lvl('hk-0').boss], decks: lvl('hk-0').decks }), act: { type: 'ready', p: 0 } }),
+  };
+  const foeKinds = Object.keys(foes), foeT = foeKinds.map(k => tally(foes[k])), foeAll = [].concat(...foeKinds.map(k => foes[k]));
+  // Left to its seed, a fight whose seed names side 1 plays differently, so side 0 was named and not picked.
+  const named1 = foeAll.filter(x => !x.lost && F(x.seed) === 1), pickDiffers = named1.filter(x => again(x, null) !== x.ev).length;
+  check('v0.162 (Q-347 item 9): against Monsters and bosses the player\'s side acts first whatever the seed: a Monster round, a boss round, the survive round and a trail fight, each on 200 fight seeds of which about half name side 1, all report side 0, step side 0 first and play event for event as the same fight with side 0 named',
+    foeT.every(T => T.fights >= 200 && T.lost === 0 && half(T.seedNames1, T.fights) && T.first1 === 0 && T.readOther === 0) && foeKinds.every((k, i) => k === 'survive round' || foeT[i].read >= 0.9 * foeT[i].fights)
+    && foes['survive round'].some(x => /"ally":true/.test(x.ev)) && foes['boss round'].every(x => x.pair) && foeAll.every(x => !x.lost && again(x, 0) === x.ev) && pickDiffers >= 0.9 * named1.length,
+    foeKinds.map((k, i) => Object.assign({ kind: k }, foeT[i])).concat({ seedNames1: named1.length, leftToTheSeedDiffers: pickDiffers }));
+  // Two players' armies: the first player round of a five seat table (two pairs and a ghost fight a turn, each with its own seed) on the same 200 seeds.
+  const F5 = V.createEngine(db, V.ffaConfig()), five = ['king-dom', 'bandit-king-theratrix', 'forest-king-illendhevar', 'goldraham', 'gorblash-of-the-mountain'];
+  const table = fought(F5, upTo(F5, F5.newGame({ seed: 11, leaders: five }), () => 'versus', b => b.kind === 'ghost')), meet = { 'player pair': table.filter(x => x.kind === 'player'), 'ghost fight': table.filter(x => x.kind === 'ghost') };
+  const meetKinds = Object.keys(meet), meetT = meetKinds.map(k => tally(meet[k])), sample = table.filter(x => !x.lost && x.salt <= 40);
+  // Naming the side the seed picks changes nothing, and naming the other side changes the fight: the order played is the pick's.
+  const sameNamed = sample.filter(x => again(x, x.first) === x.ev).length, otherDiffers = sample.filter(x => again(x, 1 - x.first) !== x.ev).length;
+  check('v0.162 (Q-347 item 9): where two players\' armies meet the fight\'s seed picks the first side: on the same 200 seeds every player pair and every ghost fight of a five seat table reports the side its own seed names, and both sides come up in each',
+    meetT[0].fights === 400 && meetT[1].fights === 200 && meetT.every(T => T.lost === 0 && T.notTheSeeds === 0 && half(T.first1, T.fights)) && table.every(x => x.pair) && sameNamed === sample.length && otherDiffers >= 0.9 * sample.length,
+    meetKinds.map((k, i) => Object.assign({ kind: k }, meetT[i])).concat({ sample: sample.length, sameNamed, otherDiffers }));
+  // The result is not taken at its word: in those 600 fights the side that really stepped first is the side reported. A table's pairs and its ghost
+  // fight have different seeds on one turn, so a first side picked for the turn, or for seat 0, shows here even if the result still names the seed's.
+  const oneTurn = SALTS.map(k => table.filter(x => x.salt === k)), sidesDiffer = oneTurn.filter(L => new Set(L.map(x => x.first)).size === 2).length;
+  check('v0.162: the side a fight reports is the side that really acted first, read from its events (every pair and ghost fight above with a tick where both sides step), and the fights of one turn do not share a side',
+    meetT.every(T => T.readOther === 0 && T.read >= 0.9 * T.fights) && sidesDiffer >= 0.5 * SALTS.length, { read: meetT.map(T => T.read), readOther: meetT.map(T => T.readOther), turnsWithBothSides: sidesDiffer });
+  // A whole two seat game on its real seeds, the bots' previews running as they do in play: every Monster round has side 0 first and every player
+  // fight the side its seed names. The game plays on a preview cache of its own, so no other check's game is read or touched.
+  const cache = V.BOT_FIGHT_CACHE; V.BOT_FIGHT_CACHE = new Map();
+  let g = e.newGame({ seed: 9, leaders: two }); const rnd = V.seededRandom(9), seen = {}, plans = {};
+  const ran = tap(() => { for (let i = 0; i < 20000 && g.phase !== 'over'; i++) {
+    g.battles.forEach(b => { seen[b.kind + b.turn + (b.p === undefined ? '' : b.p)] = { player: b.kind === 'player', first: b.result.first, step: stepped(b.result), seed: seedOf(g, b) }; });
+    if (g.phase === 'market' && !plans[g.turn]) plans[g.turn] = g;
+    const p = e.actor(g); if (p === null) break; g = e.apply(g, V.botMove(e, g, p, 'eco', rnd)); } });
+  const fights = Object.values(seen), rounds = fights.filter(x => !x.player), pairs = fights.filter(x => x.player), both = list => list.some(x => x.first === 0) && list.some(x => x.first === 1);
+  check('v0.162: in a game every Monster round has the player\'s side first, also where its seed names side 1, and every player fight the side its own seed names, both sides coming up over the game (read from the result and from the events)',
+    rounds.length >= 6 && pairs.length >= 4 && rounds.every(x => x.first === 0 && x.step !== 1 && x.step !== 'mixed') && rounds.some(x => F(x.seed) === 1) && pairs.every(x => x.first === F(x.seed) && (x.step === null || x.step === x.first)) && both(pairs)
+    && ran.every(x => x.first === (x.pair ? F(x.seed) : 0)), fights.map(x => [x.player ? 'pair' : 'round', x.first, F(x.seed)]));
+  // A bot's estimate (V.botFightSim, four samples) plays the kind of fight it reads, on its own salted seeds: side 0 first against the Monsters of
+  // turns 2 and 3 (both seats' rounds), the seed's side in the player fights of turns 4 and 5. Each estimate runs on a fresh cache and leaves the
+  // game as it was.
+  const estimate = (turn, foe) => { const at = plans[turn]; if (!at) return { runs: [], same: false }; const was = JSON.stringify(at); V.BOT_FIGHT_CACHE = new Map(); const runs = tap(() => V.botFightSim(e, at, 0, foe, { samples: 4 }));
+    const real = [0, 1].map(p => seedOf(at, { kind: foe === null ? 'caravan' : 'player', turn, p, ps: [0, 1] })); return { runs: runs.map(x => ({ seed: x.seed, first: x.first, step: x.step, pair: x.pair, real: real.includes(x.seed) })), same: JSON.stringify(at) === was }; };
+  const estRounds = [2, 3].map(turn => estimate(turn, null)), estPairs = [4, 5].map(turn => estimate(turn, 1)); V.BOT_FIGHT_CACHE = cache;
+  const runsOf = list => [].concat(...list.map(E => E.runs)), estOk = (list, n) => list.every(E => E.same) && runsOf(list).length === n && runsOf(list).every(x => !x.real && x.step !== 'mixed' && (x.step === null || x.step === x.first));
+  check('v0.162: a bot\'s estimate of a fight uses the first side the real fight of that kind will: side 0 against Monsters, also on a salted seed that names side 1, and the side its own salted seed names in a player fight, both sides coming up; never the real fight\'s seed, and the game is left untouched',
+    estOk(estRounds, 16) && runsOf(estRounds).every(x => !x.pair && x.first === 0) && runsOf(estRounds).some(x => F(x.seed) === 1) && estOk(estPairs, 8) && runsOf(estPairs).every(x => x.pair && x.first === F(x.seed)) && both(runsOf(estPairs)),
+    { rounds: runsOf(estRounds).map(x => [x.first, F(x.seed), x.step]), pairs: runsOf(estPairs).map(x => [x.first, F(x.seed), x.step]), untouched: estRounds.concat(estPairs).map(E => E.same) });
 }
 
 // ---------- Caravan, Fort and player combat ----------
