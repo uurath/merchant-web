@@ -80,7 +80,7 @@ Written by `node tests/continuity.js --write` from the chapter tables (data/v21/
 - On the Field at the start: Trebuchet x2
 - Company: marches on from the chapter before: every Army and Hero Stack on its Field at the end stands on this Field from turn 1
 - With him by the story: wellsend-swords, wellsend-pikeman, odile
-- Joins: trebuchets (Trebuchet x2): "Two Trebuchets came in the wagons. Artillery: range 5, it cannot hit within 3 hexes and never moves. Made for a wall." Ledger row: "The Trebuchets are raised from the wagons"
+- Joins: trebuchets (Trebuchet x2): "Two Trebuchets came in the wagons. Artillery: range 6, it cannot hit within 3 hexes and never moves. Made for a wall." Ledger row: "The Trebuchets are raised from the wagons"
 - Grant, turn 1: Trebuchet, Trebuchet to the Field, "The Trebuchets are raised from the wagons"
 - Grant, turn 1: Tabby Cat to the Field, "The Hermit's Tabby Cat, on the Field" (only with tabby-joined)
 - Story Resource found: starmetal

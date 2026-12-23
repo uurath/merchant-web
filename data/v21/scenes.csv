@@ -361,7 +361,7 @@ Hired Sellsword,Sire. Look down.,Dialogue,Ch 3,hk-3.t5.out02
 ,"Water, shade, and a wall that was here before you.",Chapter card line,Ch 4,hk-4.scouts.in01
 Thibault,Someone built this wall long ago and died behind it. We do the first part only.,Dialogue,Ch 4,hk-4.scouts.in02
 ,The wall: nothing crosses it but through the gate. Hold the gate with a Tank or your biggest Stack.,Tutorial,Ch 4,hk-4.scouts.in03
-,"Two Trebuchets came in the wagons. Artillery: range 5, it cannot hit within 3 hexes and never moves. Made for a wall.",Tutorial,Ch 4,hk-4.scouts.in04
+,"Two Trebuchets came in the wagons. Artillery: range 6, it cannot hit within 3 hexes and never moves. Made for a wall.",Tutorial,Ch 4,hk-4.scouts.in04
 Hired Sellsword,Wraiths on the ridge. They followed us from the sand.,Dialogue,Ch 4,hk-4.scouts.in05
 ,"Fight 2, Bandits at the gate: before the fight",Scene,Ch 4,hk-4.bandits.in
 ,Bandits at the gate,Fight name,Ch 4,hk-4.bandits.name
@@ -406,7 +406,7 @@ Thibault,"The Curse did that, eight hundred years ago. Nobody drinks the water, 
 Hired Sellsword,Things walking on the glass. They leave no footprints.,Dialogue,Ch 5,hk-5.ashes.in05
 ,"Turn 1, Walkers on the glass: after the win",Scene,Ch 5,hk-5.ashes.out
 Thibault,The Guild keeps toll-houses on these roads. Every merchant who walks them learns to count.,Dialogue,Ch 5,hk-5.ashes.out01
-,"New: Interest. At every Start of Turn, each 10 Gold you hold earns 1 more, up to 3 a turn (the Counting House adds 1). Gold you keep grows; Gold you spend works.",Tutorial,Ch 5,hk-5.ashes.out02
+,"New: Interest. At every Start of Turn, each 10 Gold you hold earns 1 more, up to 5 a turn (the Counting House adds 1). Gold you keep grows; Gold you spend works.",Tutorial,Ch 5,hk-5.ashes.out02
 ,"Turn 2, The toll post: before the fight",Scene,Ch 5,hk-5.toll.in
 ,The toll post,Fight name,Ch 5,hk-5.toll.name
 Blightborne Mercenary,"This road belongs to the Blightborne Bandits, living man. Ten gold for the passing, and nobody bleeds.",Dialogue,Ch 5,hk-5.toll.in01
