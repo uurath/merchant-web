@@ -535,8 +535,10 @@ const path = require('path'), fs = require('fs');
           if (!/Illendhevar/.test(pn.head) || pn.chips) problems.push(name + ': the court still shows the Lakebog panel ' + JSON.stringify(pn)); await shot('hk6-illendhevar'); }
         await page.click('.tapcatch21').catch(() => {}); continue; }
       if (s6.prompt) { if (s6.key === 'hopeless' && !g6.hold) { g6.hold = 1; await shot('hk6-hold-prompt'); }
-        // v0.108 phase 2 review, v0.137 (Q-333): the prompt names the Stack that left with Odile and the Purse she emptied
-        if (!g6.cut) { const t = await page.textContent('.coach21').catch(() => ''); if (/Odile took half the purse/.test(t)) { g6.cut = 1; if (!/ x\d/.test(t) || /\{cut\}/.test(t) || !/Purse opened at what she left/.test(t)) problems.push(name + ': chapter 6 does not name the Stack that left or the Purse she left: ' + t.slice(0, 160)); await shot('hk6-cut'); } } await page.waitForSelector('[data-a=trailok]', { timeout: 4000 }).catch(() => null); await page.click('[data-a=trailok]').catch(() => {}); continue; }
+        // v0.108 phase 2 review, v0.137 (Q-333): the prompt names the Stack that left with Odile and the Purse she emptied. v0.165 (Q-348): a Purse over
+        // 10 Gold (12 and the struck barracks) loses all but 10, so the taken form plays and the Ledger's Odile row leaves the Purse at 10
+        if (!g6.cut) { const t = await page.textContent('.coach21').catch(() => ''); if (/Odile took the Starmetal/.test(t)) { g6.cut = 1; if (!/ x\d/.test(t) || /\{cut\}/.test(t) || !/every coin over 10 Gold/.test(t) || !/Purse opened at what she left/.test(t)) problems.push(name + ': chapter 6 does not name the Stack that left or the Purse she left: ' + t.slice(0, 160));
+          const p6 = await page.evaluate(() => { const P = Merchant._app21.startPurse; return P && { taken: P.taken, gold: P.gold }; }); if (!p6 || !(p6.taken > 0) || p6.gold !== 10) problems.push(name + ': chapter 6 did not leave the Purse at 10 Gold ' + JSON.stringify(p6)); await shot('hk6-cut'); } } await page.waitForSelector('[data-a=trailok]', { timeout: 4000 }).catch(() => null); await page.click('[data-a=trailok]').catch(() => {}); continue; }
       if (s6.replay) { if (await page.$('[data-a=skip]')) await page.click('[data-a=skip]').catch(() => {}); await page.waitForTimeout(80); continue; }
       if (s6.result && !s6.busy) { if (!g6.result && s6.turn >= 3) { const b = await page.evaluate(() => { const r = Merchant._app21.result; return r && r.b && { round: r.b.round, survived: r.b.result.survived, won: r.b.result.winner === 0 }; }); if (b && b.round === 'hopeless') { g6.result = b; await shot('hk6-hold-result'); } } await page.click('[data-a=closeResult]').catch(() => {}); continue; }
       if (s6.busy) { await page.waitForTimeout(80); continue; }
@@ -563,7 +565,10 @@ const path = require('path'), fs = require('fs');
       if (s7.over && !s7.busy) break;
       if (s7.card) { if (!g7.card) { g7.card = 1; await shot('hk7-card'); } await page.click('.trailcard21').catch(() => {}); continue; }
       if (s7.say) { const t = await page.textContent('.say21').catch(() => '');
-        if (/pays tolls/.test(t) && !g7.toll) { g7.toll = 1; await shot('hk7-corvin-toll'); }
+        if (/pays tolls/.test(t) && !g7.toll) { g7.toll = 1; await shot('hk7-corvin-toll');
+          // v0.165 (Jacob's bug note): Corvin stands on the board while he speaks, though turn 1 is a Caravan round against Monsters (bossCast)
+          const p1 = await page.evaluate(() => [...document.querySelectorAll('.g21 .board .u')].map(u => u.dataset.u).filter(k => /^p1:/.test(k || '')));
+          if (!p1.includes('p1:leader')) problems.push(name + ': chapter 7 Corvin speaks with no Corvin on the board ' + JSON.stringify(p1)); }
         if (/fought|burned/.test(t)) problems.push(name + ': chapter 7 plays the toll-fought line for a save that paid');
         if (/Royal Coffers paid/.test(t)) g7.coffers = 1;
         await page.click('.tapcatch21').catch(() => {}); continue; }

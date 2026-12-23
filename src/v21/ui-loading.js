@@ -30,9 +30,12 @@
     if (b.at) { const to = spot(b.at, C); return to ? { from: ch.pin || null, to, who: C.leader || null } : null; }
     if (!ch.pin || b.card !== V().chapterTitle(ch)) return null;
     const prev = C.chapters[at.index - 1], P = prev && prev.level && V().campaignLevel ? V().campaignLevel(prev.level) : null;
+    // v0.165: the road starts where the story left the company: the chapter's From when it has one (no chapter before, or the chapter before ends
+    // somewhere else, as chapter 6 ends at Illendhevar's Court), else the chapter before's pin
     const from = ch.from ? spot(ch.from, C) : prev && prev.pin ? prev.pin : null;
-    // camp: what became of the camp the road leaves (the chapter before's Camp End: struck, left or lost), the ring at the road's start
-    return { from, to: ch.pin, route: ch.where && ch.where.route || null, leg: ch.where && ch.where.leg || 0, who: C.leader || null, camp: P && P.camp && P.camp.end || null };
+    // camp: what became of the camp the road leaves (the chapter before's Camp End: struck, left or lost), the ring at the road's start; none on a
+    // road that starts at a From, away from that camp
+    return { from, to: ch.pin, route: ch.where && ch.where.route || null, leg: ch.where && ch.where.leg || 0, who: C.leader || null, camp: !ch.from && P && P.camp && P.camp.end || null };
   }
 
   // The way from one spot to another along the roads: the roads are a graph (a road's points, joined where two roads share a point), each end

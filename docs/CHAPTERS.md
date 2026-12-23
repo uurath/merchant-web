@@ -43,7 +43,7 @@ Proposed), Notes, ID. A Coming soon campaign may have no chapter rows yet.
 One row per chapter, grouped by campaign, in play order. The first playable row is the level an unknown id falls back to.
 
 - Where: Campaign, Chapter (its number; 0 is a prologue), Title and Brief (line ids), Route and Leg (the Trade Route Leg it is played on),
-  Pin (its spot on the map, `x y`, the Leg's spot; tests/map.js checks), From (a map place it starts from, when there is no chapter before).
+  Pin (its spot on the map, `x y`, the Leg's spot; tests/map.js checks), From (a map place it starts from, when there is no chapter before, or when the chapter before's story ends somewhere else: chapter 7 sets out from Illendhevar's Court, v0.165; such a road draws no camp ring).
 - Who: Leaders (the player's seat, or seats), Boss, Brain (the boss seat's bot, usually `boss`), Show Boss (`no`: the boss stays off the chapter's
   panel), Twist (the rule the boss breaks, `V.TWISTS`), Boss Idle (`yes`: the boss seat takes no turns), Boss Post Health.
 - The ground: Board (standard, large, siege, gauntlet), Trail (`yes`: a fights-only chapter, no Caravan, Post, hand or income).
@@ -60,7 +60,7 @@ One row per chapter, grouped by campaign, in play order. The first playable row 
   `turn N`), Rounds Advance (`yes`: the next fight comes only once this one is won; a loss repeats it), Road Only, Start With Post, Quiet Turns and No Income (turn lists), Lose On Caravan, Forced Effect (a Roguelike
   effect id), Timers (`off`), Caravan Turns, Caravan Boon (`no`).
 - What carries on: Carry (a Resource found, with Carry From, the beat that finds it, `fight:outro`), Takes (what the story takes away:
-  a Resource id, `purse` for the whole Purse, or `purse 0.5` for a share of it, rounded down: v0.157, chapter 6 takes half), Camp (line id: the camp's name on the board, shown on the Trading Post's life bar; blank
+  a Resource id, `purse` for the whole Purse, `purse 0.5` for a share of it, rounded down (v0.157), or `purse leave 10` for all of it over that many Gold and nothing at or below it: v0.165, chapter 6, Odile always leaves 10; a scene beat with `if: purse-taken` plays only when the story took Gold as the chapter opened), Camp (line id: the camp's name on the board, shown on the Trading Post's life bar; blank
   where no Post can stand), Camp End (`struck`: every Structure standing at the end sells for half into the Purse, a Ledger row; `left`:
   it stands behind you; `lost`), Camp Ledger (the line id of the struck camp's row), Purse Cap (at most this much Gold rides in; the rest
   stays behind with a row and the flag `purse-left`), Purse Ledger (the row's line id for a purse taken or capped), Road (Q-336, v0.144: the camp
