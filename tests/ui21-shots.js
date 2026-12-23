@@ -502,7 +502,9 @@ const path = require('path'), fs = require('fs');
             const mine = 'Lv ' + pre.players[0].lead.level, xp = txt('.xp21 .xplv b'), tag = txt('.fop .leaderchip .tag');
             if (xp !== null && xp !== mine) bad.push('the XP strip reads ' + xp + ', not ' + mine);
             if (tag !== null && tag !== mine) bad.push('the Field of Play chip reads ' + tag + ', not ' + mine);
-            if (a.s.players.some((p, i) => p.lead.level !== pre.players[i].lead.level)) window.__lvHeld = (window.__lvHeld || 0) + 1; // this fight raised a level: the hold was on show
+            const eco = a.engine.economyOf(pre, 0), cap = eco.fighting + '/' + eco.unitCap, tile = txt('.rail21 .r21[data-a=stacksinfo] b'); // the Stack cap follows the level
+            if (tile !== null && tile !== cap) bad.push('the Stacks tile reads ' + tile + ', not ' + cap);
+            if (a.s.players[0].lead.level !== pre.players[0].lead.level) window.__lvHeld = (window.__lvHeld || 0) + 1; // this fight raised your level: the hold on your strip and chip was on show
             return bad.join('; '); });
           if (lv) problems.push(`${name} turn ${st.turn}: a Leader level moved before the fight ended (${lv})`); }
         if (!shotReplay) {
@@ -532,11 +534,12 @@ const path = require('path'), fs = require('fs');
         await page.click('[data-a=turnok]'); continue;
       }
       if (await page.$('[data-a=closeResult]')) {
-        // Once the fight has played, its XP shows as paid: under the result card each seat's Leader Chip reads the level the game now holds, as the
-        // XP strip does (a fight that raised a level went in one lower, and the plate must not keep that).
+        // Once the fight has played, its XP shows as paid: under the result card each seat's Leader Chip reads the level its panel shows, yours the
+        // level the game now holds, as the XP strip does, and a rival's the table as the fight left it (what it Trains in the Planning phase that
+        // has opened stays hidden until combat). A fight that raised a level went in one lower, and the plate must not keep that.
         { const lv = await page.evaluate(() => { const a = Merchant._app21, bad = []; if (a.replay || a.countdown || a.pendingReplay) return '';
             for (const el of document.querySelectorAll('.board .u.leader')) { const m = /^p(\d+):leader$/.exec(el.dataset.u || ''), b = el.querySelector('.lvl21'); if (!m || !b) continue;
-              const want = String(a.s.players[+m[1]].lead.level); if (b.textContent !== want) bad.push(el.dataset.u + ' shows ' + b.textContent + ' with the game at level ' + want); }
+              const want = String((+m[1] === 0 ? a.s : a.view || a.s).players[+m[1]].lead.level); if (b.textContent !== want) bad.push(el.dataset.u + ' shows ' + b.textContent + ' with its panel at level ' + want); }
             const xp = document.querySelector('.xp21 .xplv b'); if (xp && xp.textContent.trim() !== 'Lv ' + a.s.players[0].lead.level) bad.push('the XP strip reads ' + xp.textContent.trim());
             return bad.join('; '); });
           if (lv) problems.push(`${name} turn ${st.turn}: a Leader level is stale after the fight (${lv})`); }

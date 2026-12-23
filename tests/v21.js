@@ -4108,6 +4108,10 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   check('what a tap on the XP strip or on your Leader\'s chip opens reads the same held table, so the card never names a level the strip does not show',
     ui.includes("else if (a === 'xpinfo') { const x = app.engine.xpInfo(myView(), ME),") && ui.includes("`Level ${myView().players[ME].lead.level}, ${myView().players[ME].lead.xp} XP. Leaders and Retainers can't be sold.`")
     && !/xpInfo\(s, ME\)/.test(ui.slice(ui.indexOf("a === 'xpinfo'"), ui.indexOf("a === 'xpinfo'") + 200)));
+  check('the Stacks tile, its card and its hover tip count the same held table: the cap follows the Leader\'s level, so it never names a level the strip does not show',
+    ui.includes("const V = myView(), stk = V === s ? eco : e.economyOf(V, ME);") && ui.includes("<b>${stk.fighting}/${stk.unitCap}</b><small>Stacks</small>")
+    && ui.includes("else if (a === 'stacksinfo') { const V = myView(), eco = app.engine.economyOf(V, ME);") && ui.includes("3 plus your Leader's level (${V.players[ME].lead.level}).")
+    && ui.includes("if (k === 'stacksinfo') { const stk = e.economyOf(myView(), ME);"));
   check('once a fight has played, the Chips kept from its last frame show each seat\'s Leader at the level the panels show (the XP is paid); during the game\'s last fight the rival panel still reads the table as it went in',
     ui.includes("function paidLevels() { const U = app.lastUnits || {}; for (const k in U) { const m = U[k].leader && /^p(\\d+):leader$/.exec(k), pl = m && (+m[1] === ME ? app.s : rivalView()).players[+m[1]]; if (pl && pl.lead) U[k].lv = pl.lead.level; } }")
     && ui.includes("app.replay = null; paidLevels(); render(); }") && ui.includes("held = !!(H && H.pre && fightOnScreen()), v = held ? H.pre : app.view;") && ui.includes("s.phase !== 'mulligan' && (held || s.phase !== 'over') ? v : s;"));

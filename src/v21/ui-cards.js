@@ -253,6 +253,7 @@
     function shownGold() { const P = trail.purse(); return P !== null ? P : app.hold ? app.hold.gold : app.s.players[ME].gold; } // v0.105: a spend beat's purse while the tavern scene plays
     function rail() {
       const s = app.s, e = app.engine, pl = s.players[ME], eco = e.economyOf(s, ME), R = entry(s.route);
+      const V = myView(), stk = V === s ? eco : e.economyOf(V, ME); // the Stacks tile counts the table the fight on screen was fought on: its cap follows the Leader's level, which is held with the XP strip
       const gold = shownGold(), pending = app.hold ? pl.gold - app.hold.gold : 0;
       const fx = s.effect && s.effect !== 'night-raid' ? entry(s.effect) : null;
       const ops = app.engine.operations(s, ME); // v0.35: an Operations button that lists each one with its cost and effect
@@ -263,7 +264,7 @@
       ${routeTile}
       <button class="r21 gold${gold < 0 ? ' neg' : ''}" data-a="goldinfo" aria-label="Gold: tap for the Ledger"><i>${ICON.gold}</i><b>${gold}</b>${trail.spent() ? `<small class="spent21">${esc(trail.spent())}</small>` : pending && !trail.staging() ? `<small>${pending > 0 ? '+' : ''}${pending} next</small>` : '<small>Gold</small>'}</button>
       <button class="r21${eco.net < 0 ? ' neg' : ''}" data-a="goldinfo" aria-label="Income after Upkeep"><i>${ICON.income}</i><b>${eco.net >= 0 ? '+' : ''}${eco.net}</b><small>Income</small></button>
-      <button class="r21" data-a="stacksinfo" aria-label="Army Stacks on the battlefield"><i>${ICON.stacks}</i><b>${eco.fighting}/${eco.unitCap}</b><small>Stacks</small></button>
+      <button class="r21" data-a="stacksinfo" aria-label="Army Stacks on the battlefield"><i>${ICON.stacks}</i><b>${stk.fighting}/${stk.unitCap}</b><small>Stacks</small></button>
       <button class="r21" data-a="heroinfo" aria-label="Hero slots: Heroes on your Field of Play / slots open"><i>${ICON.star}</i><b>${eco.heroes}/${eco.heroSlots}</b><small>Heroes</small></button>
       <button class="r21" data-a="popinfo" aria-label="Population: Civilians you control. Tap for what it pays"><i>${ICON.pop}</i><b>${eco.population}</b><small>Pop</small></button>
       ${resTile(eco)}

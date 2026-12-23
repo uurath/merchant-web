@@ -22,15 +22,15 @@ const path = require('path'), fs = require('fs');
     // must turn up in the run, or the watch proves nothing.
     const lvSeen = { scenes: 0, raised: 0 }, lvStale = new Set();
     await page.exposeFunction('__lvWatch', (kind, msg) => { if (kind === 'scene') lvSeen.scenes++; else if (kind === 'raised') lvSeen.raised++; else if (!lvStale.has(msg)) { lvStale.add(msg); problems.push(`${name}: ${msg}`); } });
-    await page.addInitScript(() => { let last = '', plan = null;
+    await page.addInitScript(() => { let last = '', fought = null;
       setInterval(() => { const M = window.Merchant, a = M && M._app21; if (!a || !a.s) return;
         const want = String(a.s.players[0].lead.level), fight = a.replay || a.countdown || a.pendingReplay, sc = a.scenes && a.scenes[0];
-        if (!fight && a.s.phase === 'market' && !a.s.players[0].ready) plan = want; // the level your Leader goes into the next fight with
+        const mine = a.replay && a.replay.units && a.replay.units['p0:leader']; if (mine && mine.lv) fought = String(mine.lv); // the level your Leader fights at, read from the fight on screen
         if (fight || !sc || sc.kind !== 'trail' || (sc.part !== 'outro' && sc.part !== 'end')) return;
         const el = document.querySelector('.board .u.leader[data-u="p0:leader"] .lvl21'); if (!el || !el.checkVisibility()) return;
         const id = (a.level && a.level.id) + ':' + a.s.turn;
-        if (id !== last) { last = id; window.__lvWatch('scene', ''); if (plan !== null && plan !== want) window.__lvWatch('raised', ''); }
-        if (el.textContent !== want) window.__lvWatch('stale', 'in a scene after a fight your Leader Chip shows level ' + el.textContent + ' with the game at level ' + want + ' (' + id + ')'); }, 120); });
+        if (id !== last) { last = id; window.__lvWatch('scene', ''); if (fought !== null && fought !== want) window.__lvWatch('raised', ''); fought = null; }
+        if (el.textContent !== want) window.__lvWatch('stale', 'in a scene after a fight your Leader Chip shows level ' + el.textContent + ' with the game at level ' + want + ' (' + id + ')'); }, 60); });
     const rawCode = async where => { const hit = await page.evaluate(() => { const t = document.body.innerText, i = t.indexOf('${'); return i >= 0 ? t.slice(Math.max(0, i - 30), i + 30) : ''; }); if (hit) problems.push(`${name} ${where}: raw code on screen (${hit.replace(/\s+/g, ' ')})`); };
     // Dec 15 2026 (Jacob, answer 4): every map name a briefing or loading screen shows sits wholly inside its window and above the briefing's caption
     // bar; one the window would cut is hidden (ui-loading.js fitMapNames). Each window still shows some names.
