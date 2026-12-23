@@ -404,7 +404,7 @@
     }
     function cardUnit(s, pl, id, n, key, slot, raw) {
       const d = def(id) || {}, st = statsOf(id, n, raw);
-      const u = { key, id, name: d.name, subtype: d.subtype || 'Soldier', race: (d.rarity === 'Retainer' && pickedRace(pl)) || (d.races || [])[0], races: d.rarity === 'Retainer' && pickedRace(pl) ? [pickedRace(pl)] : (d.races || []).slice() /* v0.124 (Q-321 4 A): every race on the card */, atk: st.atk, hp: st.hp, armor: st.armor, ward: st.ward, isRetainer: d.rarity === 'Retainer' || !!(d.leader && d.type === 'Army' && !d.cost), isHero: d.type === 'Hero',
+      const u = { key, id, name: d.name, subtype: d.subtype || 'Soldier', race: (d.rarity === 'Retainer' && pickedRace(pl)) || (d.races || [])[0], races: d.rarity === 'Retainer' && pickedRace(pl) ? [pickedRace(pl)] : (d.races || []).slice() /* v0.124 (Q-321 4 A): every race on the card */, atk: st.atk, hp: st.hp, armor: st.armor, ward: st.ward, isRetainer: d.rarity === 'Retainer' || !!(d.leader && d.type === 'Army' && !d.cost), healsLeader: d.rarity === 'Retainer' /* v0.166 (Q-349): Retainer cards only, never a Leader's Token */, isHero: d.type === 'Hero',
         spd: st.spd, range: st.range || V.RANGE[id], slot, bonus: st.bonus, tags: (d.tags || []).slice() /* v0.76 */, fx: Object.assign({}, V.UNIT_FX[id] || {}), school: V.schoolOf(id, d.subtype) };
       if (raw) return u;
       if (V.ABILITIES[id] && d.focus) { u.ability = Object.assign({ name: V.ABILITY_NAMES[id] || (d.ability || '').split(':')[0] }, V.ABILITIES[id]); u.focusMax = d.focus; }
@@ -432,7 +432,9 @@
           if ((V.RETAINER_SAVE || {})[pl.leader] && u.isRetainer) u.retainerSave = V.RETAINER_SAVE[pl.leader]; // v0.70
           // v0.84 (Q-273): Farhollow's Gilded Edge, Golden Dagger Flourish and Coinguard grow with the Gold held; Skreellem's Wizards start with Focus.
           const GE = (V.GOLD_EDGE || {})[pl.leader], held = Math.max(0, pl.gold || 0);
-          if (GE && u.isLeader) { u.atk += Math.min(GE.atkMax, Math.floor(held / GE.atkPer)); if (u.ability) u.ability.amount = (u.ability.amount || 0) + Math.min(GE.dmgMax, Math.floor(held / GE.dmgPer)); }
+          // v0.166 (Q-349): a bonus with no max in V.GOLD_EDGE has no cap (Golden Dagger Flourish).
+          if (GE && u.isLeader) { const upTo = (n, max) => max === undefined || max === null ? n : Math.min(max, n);
+            u.atk += upTo(Math.floor(held / GE.atkPer), GE.atkMax); if (u.ability) u.ability.amount = (u.ability.amount || 0) + upTo(Math.floor(held / GE.dmgPer), GE.dmgMax); }
           if (GE && u.id === GE.retainer) u.armor += Math.floor(held / GE.retArmorPer);
           // v0.114 (Q-299 2 A): Orla Kindlevow's Gilded Zeal, +1 Light Flame damage and heal per 10 Gold held when the fight starts, up to 3 (battle.js reads
           // u.gilded).
@@ -1115,7 +1117,7 @@
       const hpScale = Math.round(cfg.healthScale * (1 + cfg.healthGrowth * ((TRAIL ? s.trail.fight + 1 : s.turn) - 1)) * 1000) / 1000; // v0.104: a trail fight's pacing follows its place in the list, not the retries
       const neutral = isNeutralTurn(s.turn), opts = base => Object.assign({ fightCap: cfg.fightCap, overtime: cfg.overtime, overtimeDamage: cfg.overtimeDamage,
         overtimeHeal: cfg.overtimeHeal, focusPerAttack: cfg.focusPerAttack, focusWhenStruck: cfg.focusWhenStruck, crit: cfg.crit, holyVsBlightborne: V.HOLY_VS_BLIGHTBORNE, tokens: tokenTemplates(), hpScale, speedScale: cfg.speedScale, armorCap: cfg.armorCap,
-        magicSubtypes: cfg.magicSubtypes, moveTime: cfg.moveTime, levy: cfg.levy || ((V.TWISTS || {})['grave-levy'] || {}).levy, effect: s.effect && s.effect !== 'night-raid' ? s.effect : '',
+        magicSubtypes: cfg.magicSubtypes, moveTime: cfg.moveTime, retainerHeal: cfg.leaderRetainerHeal /* v0.166 (Q-349) */, levy: cfg.levy || ((V.TWISTS || {})['grave-levy'] || {}).levy, effect: s.effect && s.effect !== 'night-raid' ? s.effect : '',
         firstRise: routeFx(s).firstRise ? [true, !neutral] : null /* v0.99 Kingsbarrow Road: the Ancient Battlefield rise for the players' sides, never the Monsters' */, board: boardId(s) /* v0.104 */,
         biomeFx: (V.BIOME_FX || {})[biomeOf(s)] || null /* v0.116 Biome Combat (Q-316): both sides and the Monsters */ }, base);
       const shots = s.players.map((pl, p) => isOut(pl) ? [] : useCards(s, p));

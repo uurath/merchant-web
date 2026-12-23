@@ -25,7 +25,7 @@
     ['baseIncome', 3, 'Base Income each Start of Turn', 'v0.38 (from Jacob, Dec 4 2026, v0.32 report and scoping answer 5A: debt is the pressure, Workshops, Civilians, Farms and Resources are the real income). Was 5 (Rules v0.13, kept in v0.21)'],
     ['interestPer', 10, 'Interest: +1 Gold per this much held', 'Rules v0.21'],
     ['populationGoldPer', 2, 'Population: +1 Gold each Start of Turn per this many Civilians you control, rounded down, on top of what Civilians, Farms, the Tax Office and Resources pay', 'v0.62 (from Jacob, Dec 5 2026: "You now natively gain 1 gold per 2 population in addition to its other features"). Rounding down is Claude\'s reading (Q-213)'],
-    ['interestMax', 3, 'Interest cap a turn (Counting House raises it)', J6 + ': Base Interest 3 (was 5, Rules v0.21). Interest still pays 1 per 10 held, so the cap is reached at 30 Gold'],
+    ['interestMax', 5, 'Interest cap a turn (Counting House raises it)', 'v0.166 (from Jacob, Dec 23 2026: "Max Interest is increased to 5 (so 50g nets 5g interest)"). Was 3 (' + J6 + ': Base Interest 3, was 5 in Rules v0.21). Interest still pays 1 per 10 held, so the cap is reached at 50 Gold'],
     ['caravanHealth', 15, 'Caravan Health, turns 1 to 3', J],
     ['fortHealth', 40, 'Trading Post Health, built at the end of turn 3, minus Caravan losses', J],
     ['roadRestHealth', 10, 'Rest on the road between chapters (the Road screen\'s camp choice): the Trading Post ahead stands with this much more Health', 'v0.144 (Q-336, Claude\'s draft; travel answer 3: a stop on the road only where the story fits)'],
@@ -72,6 +72,7 @@
     ['debtDamageBase', 3, 'Debt damage: this much each End Phase you are in Debt, plus 1 per 10 Gold owed', J6 + ' (settles Q-144\'s debt option): +2, the more punishing of the +1 or +2 he offered (was 1, Q-91)'],
     ['debtDamagePer', 10, 'Debt damage: 1 more per this much Gold owed, each End Phase', 'Approved by Jacob, Dec 1 2026 (Q-91)'],
     ['focusPerAttack', { leader: 15, hero: 15, retainer: 12, army: 10, token: 5 }, 'Focus per attack by unit type (Army covers monsters)', 'v0.40 (from Jacob, Dec 4 2026, v0.32 report: Heroes and Leaders get the most); the numbers are Claude\'s A table from scoping question 16 until Jacob gives his. Was 10 for every unit (approved by Jacob, Dec 1 2026, Q-97)'],
+    ['leaderRetainerHeal', 0.1, 'A Leader heals for this share of the damage its Retainers deal in a fight (every Leader, rivals and bosses too): each hit\'s share adds up and is paid in whole Health, cut by what cuts every heal in a fight (Overtime, Foul Water, Withering Hymn); Oathmark adds nothing to it', 'v0.166 (from Jacob, Dec 23 2026: "All leaders heal for 10% of the damage their Retainers deal."). The damage counted is what lands after Armor and Magic Resist; paying it in whole Health as it adds up, the heal cuts and Oathmark are Claude\'s readings (Q-349)'],
     ['focusWhenStruck', 1, 'Focus gained each time a unit with an ability is hit', 'v0.40 (from Jacob, Dec 4 2026, v0.32 report): squishy or focused units get a cast off before they die'],
     ['crit', { chance: 0.1, mult: 1.5, assassin: 0.2, hero: 0.2 }, 'Critical Strike: a basic attack has this chance to deal mult times damage; Assassins and Heroes use their own chance', 'v0.40 (from Jacob, Dec 4 2026, scoping answer 15A): 10% for x1.5, Assassins and Heroes 20%. Rolled from the fight seed so replays stay exact; the screen pop is a later build'],
     ['overtime', 45, 'Overtime from this many seconds: +50% damage, heals halved', 'v0.40 (from Jacob, Dec 4 2026, scoping answer 22B, settles Q-118): 45 s. Was 60 s (' + C2 + ': fights run about 2.5x longer, so overtime moved from 30 s, Q-103)'],
@@ -130,7 +131,7 @@
     Witch: { row: 2, range: 3, caster: true }, // v0.91 (Q-289 2A): a new Army subtype, Magic, Umbral school (Swamp Hag Srah)
     // v0.46 (v0.32): Tank, a front line body built to be hit first; Artillery, long range from the back corners, never moves, and
     // cannot hit inside its dead zone (UNIT_FX minRange per card; splash or line hits there too).
-    Tank: { row: 0, range: 1, tank: true }, Artillery: { row: 3, range: 5, corner: true },
+    Tank: { row: 0, range: 1, tank: true }, Artillery: { row: 3, range: 6, corner: true }, // v0.166 (Q-349): Artillery range 6
     // v0.103 (Q-301, Q-302): Caster and Ranged are Role words, not subtypes (the Monsters tab names Wizard and Archer); Berserker and Beastmaster folded into
     // Soldier and Archer, their rage and Hawk kept as card effects (UNIT_FX berserk, startToken). V.ARMY_ROLES in decks.js files these under four Roles.
   };
@@ -138,7 +139,7 @@
   V.SUBTYPE_RENAMES = { Berserker: 'Soldier', Beastmaster: 'Archer', Caster: 'Wizard', Ranged: 'Archer' };
   V.newSubtype = st => V.SUBTYPE_RENAMES[st] || st;
   // v0.24 hex ranges: melee 1, spears 2, casters 3, archers and ranged 4 (5 for some). Card overrides:
-  V.RANGE = { 'royal-scout': 2, 'elven-spearman': 2, 'ballista': 4, // v0.46 Ballista 4 (Q-178)
+  V.RANGE = { 'royal-scout': 2, 'elven-spearman': 2, 'ballista': 5, // v0.46 Ballista (Q-178); v0.166 (Q-349): one hex short of the other Artillery
     'free-company-pikeman': 2, 'sellsword-crossbowman': 4, 'camp-surgeon': 3, 'dorran-halfpenny': 4, // v0.51 Thibault's Mercenaries (Q-183)
     'silas-two-penny-graves': 4, // v0.80 Bandit Hero (Q-268)
     'morvane-the-pale-pact': 4, // v0.134: Morvane casts from 4 hexes, one more than a Warlock
@@ -169,8 +170,9 @@
   // v0.77 Shakedown (Q-255 A): win a player fight, take up to this much Gold from the rival.
   V.SHAKEDOWN = { 'corvin-blackpurse': 1 }; // v0.82 (Q-270): 1 Gold
   // v0.84 Merchant King Farhollow (Q-273). Counted on the Gold held when the fight starts: Gilded Edge +1 Attack per atkPer (max
-  // atkMax), Golden Dagger Flourish +1 damage per dmgPer (max dmgMax), his Retainer +1 Armor per retArmorPer.
-  V.GOLD_EDGE = { 'merchant-king-farhollow': { atkPer: 5, atkMax: 10, dmgPer: 2, dmgMax: 15, retainer: 'gilded-coinguard', retArmorPer: 10 } };
+  // atkMax), Golden Dagger Flourish +1 damage per dmgPer (no cap since v0.166, Q-349; a dmgMax here would cap it), his Retainer +1 Armor per
+  // retArmorPer.
+  V.GOLD_EDGE = { 'merchant-king-farhollow': { atkPer: 5, atkMax: 10, dmgPer: 2, retainer: 'gilded-coinguard', retArmorPer: 10 } };
   // v0.84 Skreellem de Booma (Q-273): your Wizards start each fight with this share of their Focus.
   V.WIZARD_FOCUS = { 'skreellem-de-booma': 0.25 };
   V.PLACEMENT = { 'sellsword-crossbowman': { row: 2 }, 'camp-surgeon': { row: 2 }, 'dorran-halfpenny': { row: 2 }, 'silas-two-penny-graves': { row: 2 } /* v0.80 */ };
@@ -207,16 +209,16 @@
     'forest-king-illendhevar': { kind: 'whirl', amount: 12 },
     'lumidia-of-the-culling': { kind: 'twin' }, // v0.55 (Q-189, Q-192): Culling Edge, Forest King Illendhevar's next attack deals double damage
     'goldraham': { kind: 'armorAll', amount: 15 }, // v0.117 (Q-317 sidegrade with Gilded Runes): 15 Armor; v0.82 (Q-270): 25
-    'gorblash-of-the-mountain': { kind: 'slam', amount: 10, stun: 1 },
+    'gorblash-of-the-mountain': { kind: 'slam', amount: 20, stun: 1 }, // v0.166: Ground Slam deals 20
     'borguth': { kind: 'slam', amount: 8, stun: 1 }, // v0.104 Toll Stomp: the prologue's Ogre boss (Q-300)
     'rockbomb-the-mad': { kind: 'rockets', amount: 8, count: 5, misfire: 4 }, // v0.66 (Q-220 A): 5 rockets; the d4 misfire stays
     'bandit-king-theratrix': { kind: 'ambush', amount: 30 }, // v0.28 (Q-150)
     'ancient-king': { kind: 'raise' },
-    'symbrollic-the-strong': { kind: 'wall', duration: 3 },
+    'symbrollic-the-strong': { kind: 'wall', duration: 3, targets: 3 }, // v0.166 (Q-349): Shield Wall covers Symbrollic and the 3 closest allies, melee units first
     'corvin-blackpurse': { kind: 'smoke', duration: 2 },
     // v0.84 new Leaders (kits and numbers; Q-273).
     'skreellem-de-booma': { kind: 'fireball', amount: 30, splash: 15 },      // Booma!: 30 Fire to the target, 15 to each enemy around it (40 and 20 simmed at 68%)
-    'merchant-king-farhollow': { kind: 'ambush', amount: 15 },              // Golden Dagger Flourish: Theratrix's leap; V.GOLD_EDGE adds 1 per 2 Gold held, up to 15
+    'merchant-king-farhollow': { kind: 'ambush', amount: 15, immune: true }, // Golden Dagger Flourish: Theratrix's leap; V.GOLD_EDGE adds 1 per 2 Gold held; v0.166 (Q-349): no damage lands on him while he leaps
     'singed-apprentice': { kind: 'fireball', amount: 20, splash: 10 },      // Sparkthrow (Skreellem's Retainer)
     'gilded-coinguard': { kind: 'taunt', duration: 2.5 },                   // Bought Shield (Farhollow's Retainer)
     // Units
@@ -330,7 +332,7 @@
     'tavern-bard': { songDuration: 10 }, 'goblin-sapper': { tokenX: 2 }, 'elven-hawkmaster': { tokenX: 2 }, 'orc-berserker': { lowHeal: 10 },
     'dwarven-shieldbearer': { adjacentArmor: 5 }, 'orc-warrior': { armor: 10 }, 'ogre-bruiser': { attack: 5 }, // v0.33 drafts (Q-163)
     'elven-warden': { regen: { amount: 5, every: 5 } }, 'dwarven-miner': { goldPerTurn: 1 },
-    'trebuchet': { attack: 6 }, 'ballista': { attack: 4 }, 'goblin-mortar': { attack: 5 }, // v0.46 Artillery (Q-178); v0.67 (Q-222 B): the Mortar's Max Stack gives 5
+    'trebuchet': { attack: 12 }, 'ballista': { attack: 8 }, 'goblin-mortar': { attack: 10 }, // v0.46 Artillery (Q-178); v0.166 (Q-349): doubled with the printed Attack
     'free-company-pikeman': { armor: 5 }, 'sellsword-crossbowman': { range: 5 }, 'camp-surgeon': { healTargets: 2 }, 'hired-lancer': { chargeAll: true }, 'pavise-guard': { armor: 5 }, // v0.51 (Q-183)
     'dwarven-tunneler': { infiltrate: true }, // v0.60 (Q-199): a full Stack starts the fight on the enemy's back row, the free hex nearest its own column
     'mercenary-knight': { armor: 5 }, // v0.41 card text "Max Stack: 5 more Armor" (Q-170)
@@ -375,8 +377,8 @@
     'mercenary-knight': { allRaces: true, sealOfWrath: 0.25 }, // v0.41: counts as every race and Guild for every bonus; v0.90: Seal of Wrath, as Aldric's (25%), without his spell heal
     // v0.46 Artillery: minRange = cannot hit an enemy closer than this many hexes (the dead zone); splash = share of the hit dealt to every
     // enemy next to the target; line = the bolt hits every enemy on the line from the unit through the target, this long.
-    'trebuchet': { immobile: true, minRange: 4, splash: 0.5 },     // 5 hex range, dead zone of 3; splash share Q-178
-    'ballista': { immobile: true, minRange: 2, line: 4 },         // range 4, a line of 4 hexes, may only strike 2 or more hexes away
+    'trebuchet': { immobile: true, minRange: 4, splash: 0.5 },     // dead zone of 3 (its range is the subtype's); splash share Q-178
+    'ballista': { immobile: true, minRange: 2, line: 5 },         // a line as long as its range (V.RANGE; v0.166, Q-349), may only strike 2 or more hexes away
     'goblin-mortar': { immobile: true, minRange: 3, splash: 0.5, volatile: 6 }, // Q-178; v0.67 (Q-222 B): Volatile
     // v0.47 Withering Hymn (v0.32): enemies within 1 hex of Ilsabeth Greymourn heal 50% weaker.
     'ilsabeth-greymourn': { witherHeal: { radius: 1, cut: 0.5 } },
@@ -485,7 +487,7 @@
     ['Stack growth', 'An Army or Token Stack gets 5% more Attack and Health, and 2% more Armor and Magic Resist, for each card past the first: +10% Attack and Health at 3 cards, +20% and +8% at 5. Max Stack bonuses come on top. Heroes never Stack.', 'v0.74, from Jacob, Dec 6 2026 (Q-261 A); v0.75 Tokens, Armor and Magic Resist (from Jacob, Dec 6 2026; the 2% is Q-264)'],
     ['Critical Strike', 'A basic attack has a 10% chance to deal 1.5x damage (Assassins and Heroes 20%). A crit pops up larger with a red edge in the combat text.', 'v0.40 numbers from Jacob, Dec 4 2026 (answer 15A); the pop from his v0.32 report (v0.44)'],
     ['Tank', 'A front line Army subtype built to be hit first: about twice the Health of a Soldier at the same cost, less Attack, more Armor.', 'From Jacob\'s v0.32 report (Dec 4 2026); which units are Tanks is Claude\'s draft (Q-177)'],
-    ['Artillery', 'An Army subtype that fires from the back corners and never moves. Each piece has a dead zone it cannot hit inside: Trebuchet range 5, dead zone 3, half damage to enemies next to its target; Ballista range 4, dead zone 1, its bolt hits every enemy on a line of 4 hexes; Goblin Mortar range 5, dead zone 2, splash like the Trebuchet, and Volatile.', 'From Jacob\'s v0.32 report (Dec 4 2026); stats are Claude\'s drafts (Q-178)'],
+    ['Artillery', 'An Army subtype that fires from the back corners and never moves. Each piece has a dead zone it cannot hit inside: Trebuchet range 6, dead zone 3, half damage to enemies next to its target; Ballista range 5, dead zone 1, its bolt hits every enemy on a line of 5 hexes; Goblin Mortar range 6, dead zone 2, splash like the Trebuchet, and Volatile.', 'From Jacob\'s v0.32 report (Dec 4 2026); stats are Claude\'s drafts (Q-178); v0.166 (from Jacob, Dec 23 2026: siege units hit twice as hard and reach farther; the range numbers are Claude\'s reading, Q-349)'],
     ['Farm', 'A 2 Gold Structure, one per race with Farm in its name: each pays 1 Gold at the Start of Turn, and your Farms pay 1 more for every 2 Population you control once in total, not per Farm. Almanac plays one from your deck for free.', 'v0.86 (from Jacob, Dec 7 2026, Q-277): the Population part pays once in total (was once per Farm card: a deck of 10 Farms and 20 Civilians made 70 Gold a turn). From Jacob, Dec 4 2026 (v0.32 report and scoping answer 27)'],
     ['Taunt', 'The taunted enemy must attack the unit that taunted it for 2.5 seconds (an Artillery piece whose dead zone covers the taunter holds fire instead). Orc Brawler taunts its target with a full Focus bar. Leaders cannot be taunted: a Taunt cast at a Leader fizzles. Heroes can be taunted.', 'From Jacob\'s v0.32 report (Dec 4 2026); 2.5 seconds from Jacob (Q-179); Leaders cannot be taunted from Jacob, Dec 4 2026; the cast fizzles and Heroes are not immune from Jacob, Dec 5 2026 (Q-206)'],
     // Glossary text only: the numbers come from HOLY_AURA and the Cavalry's Charge as the engine plays them.

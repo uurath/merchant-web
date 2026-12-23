@@ -63,7 +63,7 @@ check('turn 2 Start of Turn: income and 1 card drawn (a Caravan Master in the op
 }
 
 // ---------- income, draws, selling ----------
-check('interest: 1 per 10 Gold held, max 3 (v0.26), on Base Income 3 (v0.38)', [[0, 3], [9, 3], [10, 4], [29, 5], [30, 6], [49, 6], [90, 6]].every(([g, want]) => { const s = clone(s2); s.players[0].gold = g; return e.incomeOf(s, 0).total === want; }));
+check('interest: 1 per 10 Gold held, max 5 (v0.166: 50 Gold pays 5), on Base Income 3 (v0.38)', verAtLeast('0.166') && [[0, 3], [9, 3], [10, 4], [29, 5], [30, 6], [49, 7], [50, 8], [90, 8]].every(([g, want]) => { const s = clone(s2); s.players[0].gold = g; return e.incomeOf(s, 0).total === want; }));
 check('no interest while in debt', (() => { const s = clone(s2); s.players[0].gold = -15; return e.incomeOf(s, 0).interest === 0; })());
 {
   let s = clone(s2); s.players[0].gold = 20; s.route = 'silverleaf-road';
@@ -1389,22 +1389,22 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   // Artillery: Army units with range, a dead zone, splash or a line, never moving, in the back corners.
   const art = ['trebuchet', 'ballista', 'goblin-mortar'];
   check('v0.46 Artillery: three Army units with a dead zone that never move', art.every(id => db.cards[id] && db.cards[id].type === 'Army' && db.cards[id].subtype === 'Artillery' && V.UNIT_FX[id].immobile && V.UNIT_FX[id].minRange > 0 && db.cards[id].status !== 'Retired'));
-  check('v0.46 Artillery: Trebuchet range 5 and dead zone 3 (Jacob), Ballista range 4 and 2 or more hexes away with a line of 4 (Jacob)', V.SUBTYPES.Artillery.range === 5 && V.UNIT_FX.trebuchet.minRange === 4 && V.RANGE.ballista === 4 && V.UNIT_FX.ballista.minRange === 2 && V.UNIT_FX.ballista.line === 4);
+  check('v0.46 Artillery: Trebuchet dead zone 3 (Jacob), Ballista 2 or more hexes away (Jacob); v0.166 (Q-349): Artillery range 6, the Ballista 5 with a line as long as its range', V.SUBTYPES.Artillery.range === 6 && V.UNIT_FX.trebuchet.minRange === 4 && V.RANGE.ballista === 5 && V.UNIT_FX.ballista.minRange === 2 && V.UNIT_FX.ballista.line === V.RANGE.ballista);
   const taken = new Set(), s1 = V.defaultSlot('Artillery', taken); taken.add(s1.c + ',' + s1.r); const sl2 = V.defaultSlot('Artillery', taken);
   check('v0.46 Artillery: placed in the back corners', s1.c === 0 && s1.r === 3 && sl2.c === 6 && sl2.r === 3);
   const unit = (id, slot, n) => { const d = db.cards[id]; return { key: id + ':' + slot.c + slot.r, id, name: d.name, subtype: d.subtype, atk: d.attack * (n || 1), hp: d.health * (n || 1), armor: 0, ward: 0, spd: d.attackSpeed, range: V.RANGE[id], slot, fx: Object.assign({}, V.UNIT_FX[id] || {}) }; };
   const sold = (slot, k) => ({ key: 'sold' + k, id: 'man-at-arms', name: 'Soldier', subtype: 'Soldier', atk: 1, hp: 30, armor: 0, ward: 0, spd: 1, slot, fx: {} });
   // Trebuchet at the back (row 3, true row 7) against two Soldiers side by side on the enemy second row (true row 2): 5 hexes away. They step
-  // to 4 hexes (in range, outside the dead zone), one volley lands (12 on the target, 6 splash on its neighbour), then they walk into the
+  // to 4 hexes (in range, outside the dead zone), one volley lands (24 on the target, 12 splash on its neighbour), then they walk into the
   // dead zone and it goes quiet. Artillery's first shot comes after half its interval, so real walkers (0.6 s a hex) would be inside already.
   const tf = V.runBattle([[unit('trebuchet', { c: 3, r: 3 })], [sold({ c: 3, r: 1 }, 'a'), sold({ c: 2, r: 1 }, 'b')]], { seed: 3, fightCap: 45, moveTime: 3 }); // slow walkers: a step at 0 s and 3 s, the first shot at 1.5 s
   const tst = tf.stats.find(x => x.id === 'trebuchet'), ta = tf.stats.find(x => x.key === 'solda'), tb = tf.stats.find(x => x.key === 'soldb');
-  check('v0.46 Trebuchet: one volley hits the target for 12 and splashes 6 on the Soldier next to it, then the dead zone silences it', tst.dealt === 18 && [ta.taken, tb.taken].sort((a, b) => a - b).join() === '6,12', [tst.dealt, ta.taken, tb.taken]);
+  check('v0.46 Trebuchet (v0.166: Attack 24): one volley hits the target for 24 and splashes 12 on the Soldier next to it, then the dead zone silences it', tst.dealt === 36 && [ta.taken, tb.taken].sort((a, b) => a - b).join() === '12,24', [tst.dealt, ta.taken, tb.taken]);
   check('v0.46 Trebuchet: never moves', !tf.events.some(ev => ev.k === 'move' && ev.u === tst.key) && tf.events.some(ev => ev.k === 'move'));
   // Ballista: its bolt carries on past the target along the line, 4 hexes long from the target.
   const bf = V.runBattle([[unit('ballista', { c: 3, r: 3 })], [sold({ c: 3, r: 0 }, 'a'), sold({ c: 4, r: 1 }, 'b')]], { seed: 3, fightCap: 45, moveTime: 5 });
   const bst = bf.stats.find(x => x.id === 'ballista'), ba = bf.stats.find(x => x.key === 'solda'), bb = bf.stats.find(x => x.key === 'soldb');
-  check('v0.46 Ballista: the first bolt hits the target and the Soldier behind it on the line for 9 each', ba.taken >= 9 && bb.taken >= 9 && bst.dealt >= 18, [bst.dealt, ba.taken, bb.taken]);
+  check('v0.46 Ballista (v0.166: Attack 18): the first bolt hits the target and the Soldier behind it on the line for 18 each', ba.taken >= 18 && bb.taken >= 18 && bst.dealt >= 36, [bst.dealt, ba.taken, bb.taken]);
   // Stats: a Tank carries about twice a Soldier's Health at its cost; Artillery is slow on purpose.
   check('v0.46: Artillery Attack Speed 2 s or slower, Trebuchet 3 s', art.every(id => db.cards[id].attackSec >= 2) && db.cards.trebuchet.attackSec === 3);
   check('v0.46: the Tank keyword, the Artillery keyword and the Farm keyword are on the Rules screen', ['Tank', 'Artillery', 'Farm'].every(k => V.KEYWORDS.some(x => x[0] === k)));
@@ -1748,8 +1748,8 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   // Tariff, Royal Mint, Hall of Champions.
   let tf = withHand(s2, 0, ['tariff']); tf.players[0].gold = 10; tf.players[0].field.push({ uid: 's1', id: 'market', n: 1, turn: 1 }, { uid: 's2', id: 'wall', n: 1, turn: 1 }, { uid: 's3', id: 'wall', n: 1, turn: 1 });
   check('v0.58 Tariff: 1 Gold per Structure Stack (3 Stacks: +3 for 1 Gold)', e.apply(tf, { type: 'play', p: 0, idx: 0 }).players[0].gold === 12);
-  let rm = clone(s2); rm.players[0].gold = 60; const i0 = e.incomeOf(rm, 0).interest; rm.players[0].field.push({ uid: 'rm', id: 'royal-mint', n: 1, turn: 1 });
-  check('v0.58 Royal Mint: max interest 2 higher (5 at 60 Gold) and 1 Gold at Start of Turn', i0 === 3 && e.incomeOf(rm, 0).interest === 5 && V.CARD_FX['royal-mint'].sot.gold === 1 && db.cards['royal-mint'].rarity === 'Legendary', [i0, e.incomeOf(rm, 0).interest]);
+  let rm = clone(s2); rm.players[0].gold = 70; const i0 = e.incomeOf(rm, 0).interest; rm.players[0].field.push({ uid: 'rm', id: 'royal-mint', n: 1, turn: 1 });
+  check('v0.58 Royal Mint: max interest 2 higher (v0.166: 5 becomes 7 at 70 Gold) and 1 Gold at Start of Turn', i0 === 5 && e.incomeOf(rm, 0).interest === 7 && V.CARD_FX['royal-mint'].sot.gold === 1 && db.cards['royal-mint'].rarity === 'Legendary', [i0, e.incomeOf(rm, 0).interest]);
   let hc = clone(s2); hc.turn = 30; hc.players[0].field.push({ uid: 'hc', id: 'hall-of-champions', n: 1, turn: 1 });
   check('v0.58 Hall of Champions: one more Hero slot, past the cap of 3', e.heroSlots(hc, hc.players[0]) === 4 && e.heroSlots(hc, hc.players[1]) === 3 && e.heroSlots({ turn: 6 }) === 1);
   check('v0.58: the Legendary count was 4 real deck cards (Caravan Master, Grand Harbor, Royal Mint, Hall of Champions) under the cap of 4; v0.64 (Q-214) makes it 12, still 1 copy each and 4 a deck', Object.values(db.cards).filter(x => x.rarity === 'Legendary' && x.status !== 'Retired').length === 16 /* v0.91: Swamp Hag Srah (Q-289); v0.95: Tax Office; v0.96: Tabby Cat (Q-296); v0.120: The Deadheader (Q-319) */ && e.cfg.legendaryMax === 4 && e.cfg.deckCopies.Legendary === 1);
@@ -3456,9 +3456,9 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
       const r = V.runBattle([[L], [{ key: 'big', atk: 10, hp: 5000, armor: 0, ward: 0, spd: 1, subtype: 'Soldier', slot: { c: 3, r: 0 } }]], { seed: 1, fightCap: 12 });
       return [(r.events.find(x => x.k === 'hit' && x.u === 'big') || {}).t, (r.events.find(x => x.k === 'hit' && x.u === L.key && x.to === 'big' && x.t === r.events.find(y => y.k === 'ability' && y.u === L.key).t) || {}).dmg]; };
     const th = [P - 1, P].map(lv => blow('prince-thibault', lv)), gs = [P - 1, P].map(lv => blow('gorblash-of-the-mountain', lv));
-    check('v0.163 (Q-347 item 13): the levels the Leader level card names do what it says: King Dom\'s Royal Aura ticks 2 s faster from auraHasteLevel and is 50% stronger from auraPowerLevel (10 Armor to 15); every Leader\'s Ability is 50% stronger from auraPowerLevel (Ground Slam 10 to 15), a timed effect lasts 50% longer (Bought Loyalty holds the enemy 0.5 s more) and a stun keeps its time',
+    check('v0.163 (Q-347 item 13): the levels the Leader level card names do what it says: King Dom\'s Royal Aura ticks 2 s faster from auraHasteLevel and is 50% stronger from auraPowerLevel (10 Armor to 15); every Leader\'s Ability is 50% stronger from auraPowerLevel (Ground Slam 20 to 30), a timed effect lasts 50% longer (Bought Loyalty holds the enemy 0.5 s more) and a stun keeps its time',
       H === 3 && P === 5 && aura[0].every - aura[1].every === 2 && aura[2].every === aura[1].every && aura[2].armor === 10 && aura[3].armor === 15 && pw.join() === '1,1.5'
-      && Math.abs(th[1][0] - th[0][0] - 0.5) < 1e-9 && gs[0][0] === gs[1][0] && gs[0][1] === 10 && gs[1][1] === 15,
+      && Math.abs(th[1][0] - th[0][0] - 0.5) < 1e-9 && gs[0][0] === gs[1][0] && gs[0][1] === 20 && gs[1][1] === 30,
       { aura: aura.map(a => a.armor + ' every ' + a.every), power: pw, loyalty: th, slam: gs });
   }
 }
@@ -4083,6 +4083,44 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     /achievements: 'Achievements', skins: 'Skins' \}/.test(menus) && /coll\(\)\.skinsTab\(\)/.test(menus) && /function skinsTab\(\)/.test(collSrc) && /if \(k === 'skin'\)/.test(collSrc)
     && /\.skrow21:not\(\.got\):not\(:first-child\) \.skswatch21 \{ filter: brightness\(\.\d+\); \}/.test(css) && !/skswatch21[^}]*(saturate|grayscale)/.test(css)
     && /Unlocks the \$\{esc\(sk\.name\)\} skin/.test(collSrc) && /New Field of Play skin/.test(ui));
+}
+
+// ---------- v0.166 (Q-349): Jacob's balance list ----------
+{
+  const cfg = V.defaultConfig(), U = (key, x) => Object.assign({ key, atk: 0, hp: 1000, armor: 0, ward: 0, spd: 1, subtype: 'Soldier', fx: {} }, x);
+  // A Leader in front takes the foe's hits from 0.1 s; its Retainer shoots from behind for 7 a second.
+  const side = ret => [U('L', { isLeader: true, slot: { c: 3, r: 0 } }), U('R', Object.assign({ atk: 7, range: 4, isRetainer: true, slot: { c: 3, r: 2 } }, ret))];
+  const foe = () => [U('x', { atk: 10, spd: 5, hp: 5000, slot: { c: 3, r: 0 } })];
+  const run = (ret, o) => V.runBattle([side(ret), foe()], Object.assign({ seed: 1, fightCap: 20, retainerHeal: cfg.leaderRetainerHeal }, o));
+  const shares = r => r.events.filter(x => x.k === 'heal' && x.to === 'L'), sum = r => shares(r).reduce((n, x) => n + x.amt, 0), dealt = r => r.stats.find(x => x.key === 'R').dealt;
+  const on = run({ healsLeader: true }), off = run({ healsLeader: true }, { retainerHeal: 0 }), token = run({}), late = run({ healsLeader: true }, { overtime: 0.01, overtimeHeal: 0.5, overtimeDamage: 1 });
+  check('v0.166 (Q-349): a Leader heals for 10% of the damage its Retainer deals (rules leaderRetainerHeal): the shares add up and are paid in whole Health, every heal is marked share and credited to the Retainer; off, or from a unit that is not a Retainer card (a Leader\'s Token), nothing; Overtime halves it',
+    verAtLeast('0.166') && cfg.leaderRetainerHeal === 0.1 && dealt(on) >= 100 && sum(on) === Math.floor(dealt(on) * 0.1 + 1e-9) && shares(on).every(x => x.share === true && x.u === 'R' && !x.drain)
+    && shares(off).length === 0 && shares(token).length === 0 && sum(late) === Math.floor(dealt(late) * 0.05 + 1e-9) && sum(late) > 0, [dealt(on), sum(on), shares(off).length, shares(token).length, dealt(late), sum(late)]);
+  const full = V.runBattle([side({ healsLeader: true }), [U('x', { hp: 5000, slot: { c: 3, r: 0 } })]], { seed: 1, fightCap: 8, retainerHeal: 0.1 });
+  check('v0.166 (Q-349): nothing banks while the Leader is at full Health (no heal lands, and none waits for the first wound)', full.events.filter(x => x.k === 'heal').length === 0 && full.stats.find(x => x.key === 'R').dealt > 0);
+  const g = e.newGame({ seed: 5, leaders: ['priestess-kari', 'gorblash-of-the-mountain'] });
+  g.players[0].field.push({ uid: 'tp', id: 'templar', n: 3, turn: 1 });
+  const built = e.buildSide(g, 0), heals = built.filter(u => u.healsLeader).map(u => u.id).join(), templar = built.find(u => u.id === 'templar');
+  check('v0.166 (Q-349): the engine marks Retainer cards as the Leader\'s healers and never a Leader\'s Token (Kari\'s Templars still Enrage with the Retainers), and passes the share to every fight',
+    heals === 'sister-of-the-dawn' && templar && templar.isRetainer && !templar.healsLeader && e.buildSide(g, 1).filter(u => u.healsLeader).map(u => u.id).join() === 'orc-boss'
+    && /retainerHeal: cfg\.leaderRetainerHeal/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'v21', 'engine.js'), 'utf8')), [heals, templar && templar.isRetainer]);
+  const gb = db.leaders['gorblash-of-the-mountain'], far = gold => { const s = e.newGame({ seed: 5, leaders: ['merchant-king-farhollow', 'king-dom'] }); s.players[0].gold = gold; return e.buildSide(s, 0).find(u => u.isLeader); };
+  check('v0.166: Gorblash has 41 Attack and Ground Slam deals 20; Borguth\'s and the Pathfinder\'s slams are as they were', gb.attack === 41 && V.ABILITIES['gorblash-of-the-mountain'].amount === 20 && V.ABILITIES['gorblash-of-the-mountain'].stun === 1 && V.ABILITIES.borguth.amount === 8 && V.ABILITIES['dwarven-pathfinder'].amount === 6);
+  check('v0.166 (Q-349): Golden Dagger Flourish has no cap on its Gold (200 Gold: 15 + 100) and Gilded Edge keeps its own (10 more Attack); only Farhollow\'s leap makes him immune, and Shield Wall names 3 allies',
+    far(200).ability.amount === 115 && far(0).ability.amount === 15 && far(200).atk === far(0).atk + 10
+    && V.ABILITIES['merchant-king-farhollow'].immune === true && ['bandit-king-theratrix', 'wraith-knife', 'kingsblade'].every(id => V.ABILITIES[id].kind === 'ambush' && !V.ABILITIES[id].immune)
+    && V.ABILITIES['symbrollic-the-strong'].targets === 3, [far(200).ability.amount, far(200).atk, far(0).atk]);
+  const pr = id => db.cards[id].attack, sb = id => V.STACK_BONUS[id].attack;
+  check('v0.166 (Q-349): siege units deal double damage: Trebuchet 24, Ballista 18, Goblin Mortar 20, Ashfang War Wagon 40, and a full Stack\'s bonus doubles with it (12, 8, 10 more Attack); Shrapnel Shell stays 50 and 25',
+    [pr('trebuchet'), pr('ballista'), pr('goblin-mortar'), pr('ashfang-war-wagon')].join() === '24,18,20,40' && ['trebuchet', 'ballista', 'goblin-mortar'].map(sb).join() === '12,8,10' && ['trebuchet', 'ballista', 'goblin-mortar'].every(id => db.cards[id].maxStackBonus === sb(id) + ' more Attack.')
+    && V.ABILITIES['ashfang-war-wagon'].amount === 50 && V.ABILITIES['ashfang-war-wagon'].splash === 25);
+  check('v0.166 (Q-349): every Artillery card prints the range and dead zone it plays (the War Wagon\'s dead zone is 2, as the Goblin Mortar\'s)',
+    Object.values(db.cards).filter(c => c.subtype === 'Artillery' && c.status !== 'Retired').every(c => { const r = V.RANGE[c.id] || V.SUBTYPES.Artillery.range, dz = V.UNIT_FX[c.id].minRange - 1;
+      return c.effects.Passive.includes('range ' + r + ',') && c.effects.Passive.includes('within ' + dz + ' hex' + (dz > 1 ? 'es' : '') + ','); }));
+  const TU = V.BOT_TUNE;
+  check('v0.166: the bots\' Interest tiers stop at the cap the rules give (no fixed 3), so a higher cap is a tier they can hold', (() => { const eng = V.createEngine(db, Object.assign(V.defaultConfig(), { interestMax: 9 })); let s = eng.newGame({ seed: 3, leaders: ['king-dom', 'bandit-king-theratrix'] });
+    s.turn = 5; s.players[0].gold = 200; const old = TU.tiers.eco; TU.tiers.eco = 9; const r = V.botReserve(eng, s, 0, 'eco', { upkeep: 0 }, null); TU.tiers.eco = old; return r.tier === 90; })());
 }
 
 done();

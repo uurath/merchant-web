@@ -411,7 +411,7 @@
     const hit = Math.floor(s.turn / (engine.cfg.fortDamageGrowth || 3)) + 3 + (O && O.sim ? O.sim.theirs : 2);
     const danger = !!pl.fort && pl.fort.hp <= hit * 2;
     if (danger) return { reserve: 0, danger, tier: 0 };
-    const cap = per * Math.min(max, style in TU.tiers ? TU.tiers[style] : 2, s.turn >= LC[0] ? 0 : s.turn >= LC[1] ? 1 : s.turn >= LC[2] ? 2 : 3);
+    const cap = per * Math.min(max, style in TU.tiers ? TU.tiers[style] : 2, s.turn >= LC[0] ? 0 : s.turn >= LC[1] ? 1 : s.turn >= LC[2] ? 2 : max);
     const tier = Math.min(cap, Math.floor(Math.max(0, pl.gold - eco.upkeep) / per) * per);
     // No tier through the Caravan rounds: a unit bought on turn 2 fights the first rival on turn 4, and two turns of Interest on 10 Gold pay 2.
     const hold = !O || O.win >= TU.safeWin || (style === 'eco' && O.win <= TU.lostWin);

@@ -449,9 +449,12 @@
         changed = true; done.push(ev);
         battleSound(ev);
         if (ev.k === 'move' && u) { u.c = ev.c; u.r = ev.r; }
-        else if (ev.k === 'hit' && tg) { tg.hp = ev.hp; if (u && u !== tg) u.tgt = ev.to; if (u && ev.fo !== undefined) u.fo = ev.fo; if (ev.tfo !== undefined) tg.fo = ev.tfo; floatAt(board, tg, ev.dmg ? '-' + ev.dmg + (ev.crit ? '!' : '') : 'Blocked', schoolCls(ev) + (ev.crit ? ' crit' : '')); meterAdd(R, ev);
+        else if (ev.k === 'hit' && tg) { tg.hp = ev.hp; if (u && u !== tg) u.tgt = ev.to; if (u && ev.fo !== undefined) u.fo = ev.fo; if (ev.tfo !== undefined) tg.fo = ev.tfo; floatAt(board, tg, ev.dmg ? '-' + ev.dmg + (ev.crit ? '!' : '') : ev.im ? 'Immune' : 'Blocked', schoolCls(ev) + (ev.crit ? ' crit' : '')); meterAdd(R, ev); // v0.166 (Q-349): im = a hit on a unit mid-leap
           if (ev.crit && ev.dmg) feed(R, 'crit', ev.t, `${nameOf(ev.u)} crits ${nameOf(ev.to)} for ${ev.dmg}`, schoolCls(ev)); } // v0.44: crits pop and go in the log
-        else if (ev.k === 'heal' && tg) { tg.hp = ev.hp; floatAt(board, tg, '+' + ev.amt, 'heal'); meterAdd(R, ev); }
+        // v0.166 (Q-349): a Leader's share of its Retainers' damage (ev.share) lands a point or two a hit, so its number gathers: one float a second at most.
+        else if (ev.k === 'heal' && tg) { tg.hp = ev.hp; meterAdd(R, ev);
+          if (!ev.share) floatAt(board, tg, '+' + ev.amt, 'heal');
+          else { tg.shareSum = (tg.shareSum || 0) + ev.amt; if (!(ev.t - tg.shareAt < 1)) { floatAt(board, tg, '+' + tg.shareSum, 'heal'); tg.shareSum = 0; tg.shareAt = ev.t; } } }
         else if (ev.k === 'armor' && u) { const gain = ev.armor - (u.armor || 0); u.armor = ev.armor; if (gain > 0) floatAt(board, u, '+' + gain + ' ' + 'Armor', 'armor'); }
         else if (ev.k === 'die' && u) { u.hp = 0; u.tgt = null; Object.values(R.units).forEach(o => { if (o.tgt === ev.u) o.tgt = null; }); skullAt(board, u); feed(R, 'death', ev.t, `${nameOf(ev.u)} falls${ev.by ? ' to ' + nameOf(ev.by) : ''}`); }
         else if (ev.k === 'revive' && u) { u.hp = ev.hp; u.c = ev.c; u.r = ev.r; feed(R, 'ability', ev.t, `${nameOf(ev.u)} rises again${ev.why ? ' (' + ev.why + ')' : ''}`); }
@@ -507,6 +510,7 @@
       else if (ev.k === 'wild') { sfx('dice-roll'); const f = WILD_SOUND[ev.roll]; if (f) setTimeout(() => sfx(f), 250); } // v0.80 Wild Card: the face plays after the dice (2, Pocket Sand, has its own 'sand' event)
       else if (ev.k === 'sand') sfx('stun'); // Pocket Sand stops a unit for 2 s, a stun
       else if (ev.k === 'heal' && ev.drain) sfx('drain');
+      else if (ev.k === 'heal' && ev.share) { /* v0.166 (Q-349): silent, it lands with nearly every Retainer hit */ }
       else if (ev.k === 'bounty') { if (ev.gold) sfx('gold-gain'); }
       else if (EV_SOUND[ev.k]) sfx(EV_SOUND[ev.k]);
     }
