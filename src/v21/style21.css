@@ -560,7 +560,7 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .g21 .u.foe .lead { border-color: var(--foe); }
 .g21 .u .lead .ui16 { width: 14px; height: 14px; vertical-align: 0; }
 /* A Leader's level on its Chip, read with no tap and no word: a small plate in the crown badge's colours, inside the picture's lower left corner under
-   the crown and just above the Health bar. On a phone that is the one spot the Chips on the hexes around a Leader never paint over: their frames and
+   the crown and just above the Health bar. On a phone that is the spot the Chips on the hexes around a Leader paint over least: their frames and
    bars lap its top edge, where the crown sits, and the pennant of the Chip to its left laps its left edge. */
 .g21 .u .lvl21 { position: absolute; left: 4px; bottom: 5px; z-index: 1; min-width: 14px; height: 14px; box-sizing: border-box; padding: 0 2px; display: grid; place-items: center;
   background: #110c0e; border: 1px solid var(--gold); border-radius: 4px; color: #fff9e8; font: 700 12px/1 'Alegreya Sans', system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }

@@ -532,6 +532,14 @@ const path = require('path'), fs = require('fs');
         await page.click('[data-a=turnok]'); continue;
       }
       if (await page.$('[data-a=closeResult]')) {
+        // Once the fight has played, its XP shows as paid: under the result card each seat's Leader Chip reads the level the game now holds, as the
+        // XP strip does (a fight that raised a level went in one lower, and the plate must not keep that).
+        { const lv = await page.evaluate(() => { const a = Merchant._app21, bad = []; if (a.replay || a.countdown || a.pendingReplay) return '';
+            for (const el of document.querySelectorAll('.board .u.leader')) { const m = /^p(\d+):leader$/.exec(el.dataset.u || ''), b = el.querySelector('.lvl21'); if (!m || !b) continue;
+              const want = String(a.s.players[+m[1]].lead.level); if (b.textContent !== want) bad.push(el.dataset.u + ' shows ' + b.textContent + ' with the game at level ' + want); }
+            const xp = document.querySelector('.xp21 .xplv b'); if (xp && xp.textContent.trim() !== 'Lv ' + a.s.players[0].lead.level) bad.push('the XP strip reads ' + xp.textContent.trim());
+            return bad.join('; '); });
+          if (lv) problems.push(`${name} turn ${st.turn}: a Leader level is stale after the fight (${lv})`); }
         if (st.turn <= 2 && name !== 'small-phone') await shot('result-t' + st.turn);
         await page.click('[data-a=closeResult]'); continue;
       }
@@ -911,6 +919,9 @@ const path = require('path'), fs = require('fs');
     }
     const end = await S();
     if (end.turn < Math.min(turns, 4) && end.phase !== 'over') problems.push(`${name}: only reached turn ${end.turn} (${end.phase})`);
+    // The fight hold on the XP strip and the Field of Play chip only shows in a fight that raises a level: the standard run has two (turns 5 and 8).
+    // A run that has none would pass the level check above without ever testing the hold, so it says so.
+    if (turns >= 9 && !LEADER && !ROUTE && end.turn >= 9 && !await page.evaluate(() => window.__lvHeld || 0)) problems.push(name + ': no fight of the run raised a Leader level, so the fight hold on the XP strip was never on show');
     await fits('end'); await hscroll('end'); await shot('end');
     console.log(name, 'reached turn', end.turn, end.phase, 'phases seen:', [...seen].join(' '));
 

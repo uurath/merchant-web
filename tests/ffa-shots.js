@@ -168,6 +168,11 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
       if (await page.$('[data-a=sceneok]')) { await page.click('[data-a=sceneok]').catch(() => {}); continue; }
       if (await page.$('[data-a=turnok]')) { await page.click('[data-a=turnok]'); continue; }
       if (await page.$('[data-a=closeResult]')) {
+        { const lv = await page.evaluate(() => { const a = Merchant._app21, bad = []; if (a.replay || a.countdown || a.pendingReplay) return ''; // the fight has played: its XP shows as paid on the Chips it left
+            for (const el of document.querySelectorAll('.board .u.leader')) { const m = /^p(\d+):leader$/.exec(el.dataset.u || ''), b = el.querySelector('.lvl21'); if (!m || !b) continue;
+              const want = String((+m[1] === 0 ? a.s : a.view || a.s).players[+m[1]].lead.level); if (b.textContent !== want) bad.push(el.dataset.u + ' shows ' + b.textContent + ' with the table at level ' + want); }
+            return bad.join('; '); });
+          if (lv) problems.push(`${name} turn ${st.turn}: a Leader level is stale after the fight (${lv})`); }
         if (st.turn >= 5 && !shotResult) { const around = await page.$('.result21 .tablenote21'); if (!around) problems.push(name + ': the result card after a battle turn shows nothing from around the table'); await shot('result'); shotResult = true; }
         await page.click('[data-a=closeResult]'); continue;
       }

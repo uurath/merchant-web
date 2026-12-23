@@ -5,7 +5,7 @@
 (function (M) {
   M.ui21Cards = function (K) {
     const { V, app, $, esc, ME, FOE, isFFA, UI, ICON, sfx, entry, art, raceBg, dressCls, isLeg, uniq, shortName, rangeOf, toast, trail, record, autosave,
-      aiBrain, act, blocking, timeLeft, hpScaleNow, rivalView, fireMap, growPct, legDotsHTML, coachDone, placeCoach, render } = K;
+      aiBrain, act, blocking, timeLeft, hpScaleNow, rivalView, myView, fireMap, growPct, legDotsHTML, coachDone, placeCoach, render } = K;
 
     // ---------- card faces ----------
     const routeFx = x => [['Passive', x.passive], ['Start of Turn', x.startOfTurn], ['Combat', x.combat]].filter(l => l[1]);
@@ -283,8 +283,7 @@
       // v0.106: while a chapter locks the Royal Decree, the banner is furled: the chip shows the Guild's emblem.
       if (H) g.lead.push({ kind: 'heraldry', id: app.engine.locked(ME, 'decree') && H.guild ? 'emblem-' + H.guild.id : H.id, tag: decreeOpen ? (roomy ? 'Decree' : '') : pl.bones ? pl.bones + (roomy ? ' Bones' : '') : '', glow: decreeOpen });
       // The level is held while a fight is on screen, as on the board and the XP strip (ui-board.js myView): the fight was fought at that level.
-      const held = app.lifeHold && app.lifeHold.pre && (app.replay || app.countdown || app.pendingReplay) ? app.lifeHold.pre.players[ME] : pl;
-      g.lead.push({ kind: 'leader', id: pl.leader, tag: 'Lv ' + held.lead.level });
+      g.lead.push({ kind: 'leader', id: pl.leader, tag: 'Lv ' + myView().players[ME].lead.level });
       (L.startingCards || []).filter(r => entry(r.id).type === 'Army').forEach(r => g.lead.push({ kind: 'ret', id: r.id }));
       pl.field.forEach(f => {
         const d = entry(f.id);
@@ -359,8 +358,8 @@
       const open = app.s.players[ME].field.filter(f => f.id === id && f.n < max).map(f => f.n);
       return (open.length ? Math.max(...open) : 0) + '/' + max;
     }
-    // A Stack already on your Field of Play counts itself: its own copies over its Max Stack. (stackOf above is a hand card's count, the Stack its next
-    // copy would join, so a full Stack read 0/2 there, or 1/2 beside a second Stack of 1.)
+    // A Stack already on your Field of Play counts itself: its own copies over its Max Stack. (stackOf above is a hand card's count: the Stack its
+    // next copy would join, which is another Stack, or none, once this one is full.)
     function fieldStackOf(f) {
       const d = entry(f.id), max = app.engine.stackMaxOf(f.id);
       return d && d.kind === 'card' && max > 1 ? f.n + '/' + max : '';

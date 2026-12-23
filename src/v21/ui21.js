@@ -195,7 +195,7 @@
     handZoom, playAsk, fieldZoom, offLeft, offWhy, perkText, perkLive, heraldryInfo, popInfo, resEntry, resourceInfo, campResInfo, unlockHTML,
     keptHTML, tcsInfo, exportLog, fastForward, togglePause;
   // the battlefield, the rivals panel and the fight replay (src/v21/ui-board.js), built after the menus below
-  let BD, boardVars, pos, previewUnits, hpScaleNow, tileRect, fightOnScreen, rivalView, shownLife, mendHTML, campName, lifeBar, boardHTML, fireMap,
+  let BD, boardVars, pos, previewUnits, hpScaleNow, tileRect, fightOnScreen, rivalView, myView, shownLife, mendHTML, campName, lifeBar, boardHTML, fireMap,
     standingsInfo, gaugeHTML, hiddenNow, rivalItems, rchip, rivalHTML, fitFar, growPct, rivalCard, rivalSheet, rivalPile, xpHTML, infoStrip,
     startCountdown, stepReplay, meterHTML, LOGICON, fmtT, renderBoardOnly, fitTiles;
   // the overlays, the Ledger, results, scenes, settings and the first-game tips (src/v21/ui-overlays.js), built after the menus below
@@ -645,11 +645,11 @@
     handZoom, playAsk, fieldZoom, offLeft, offWhy, perkText, perkLive, heraldryInfo, popInfo, resEntry, resourceInfo, campResInfo, unlockHTML,
     keptHTML, tcsInfo, exportLog, fastForward, togglePause } = M.ui21Cards({ V, app, $, esc, ME, FOE, isFFA, UI, ICON, sfx, entry, art, raceBg, dressCls,
     isLeg, uniq, shortName, rangeOf, toast, trail, record, autosave, aiBrain, act, blocking, timeLeft, hpScaleNow: (...a) => hpScaleNow(...a),
-    rivalView: (...a) => rivalView(...a), fireMap: (...a) => fireMap(...a), growPct: (...a) => growPct(...a),
+    rivalView: (...a) => rivalView(...a), myView: (...a) => myView(...a), fireMap: (...a) => fireMap(...a), growPct: (...a) => growPct(...a),
     legDotsHTML: (...a) => legDotsHTML(...a), coachDone: (...a) => coachDone(...a), placeCoach: (...a) => placeCoach(...a),
     render: (...a) => render(...a) }));
   // the battlefield and the replay (src/v21/ui-board.js)
-  ({ BD, boardVars, pos, previewUnits, hpScaleNow, tileRect, fightOnScreen, rivalView, shownLife, mendHTML, campName, lifeBar, boardHTML, fireMap,
+  ({ BD, boardVars, pos, previewUnits, hpScaleNow, tileRect, fightOnScreen, rivalView, myView, shownLife, mendHTML, campName, lifeBar, boardHTML, fireMap,
     standingsInfo, gaugeHTML, hiddenNow, rivalItems, rchip, rivalHTML, fitFar, growPct, rivalCard, rivalSheet, rivalPile, xpHTML, infoStrip,
     startCountdown, stepReplay, meterHTML, LOGICON, fmtT, renderBoardOnly, fitTiles } = M.ui21Board({ V, app, $, esc, ME, ENR_WHY, enrPct, enrTaken, FOE, dressCls,
     isFFA, FAST, REVEAL_PAUSE, unitSprite, spriteFig, ICON, calmNow, sfx, entry, art, isLeg, uniq, leaderName, shortName, lines, secs, zoom, popup,
@@ -668,7 +668,7 @@
     vsAct, campaigns, menu, versus, startFFA, gallery, rules, lab, runSims, resName, ffaLeaders, screenTop, backBar, coll, trail, guide, roadUI,
     newGame, SAVE_KEY, autosave, saveCamp, flushAchievements, copyPlaytest, copyGame, playOut, act, opsInfo, graceDone, blocking, BD, previewUnits,
     mendHTML, campName, standingsInfo, rivalItems, rchip, fitFar, rivalCard, rivalSheet, rivalPile, infoStrip, startCountdown, stepReplay, meterHTML,
-    renderBoardOnly, fitTiles, shownTurn, roundKind, ROUND_PIP, trackSpan, shownGold, fopChip, fopItems, fitFop, stackOf, needsTurnCard, roadNow, game,
+    renderBoardOnly, fitTiles, myView, shownTurn, roundKind, ROUND_PIP, trackSpan, shownGold, fopChip, fopItems, fitFop, stackOf, needsTurnCard, roadNow, game,
     saveCoach, coachDone, placeCoach, kwTip, marketNudge, placeKey, handZoom, playAsk, fieldZoom, perkText, perkLive, heraldryInfo, popInfo,
     resourceInfo, campResInfo, tcsInfo, exportLog, fastForward, togglePause }));
   M.startUI21 = async function () {

@@ -4099,12 +4099,18 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
       const snap = k => r.start.find(u => u.key === k);
       return a.lv === s0.players[0].lead.level && b.lv === 4 && snap('p0:leader').lv === 4 && snap('p1:leader').lv === s0.players[1].lead.level && r.end.find(u => u.key === 'p0:leader').lv === 4
         && r.start.filter(u => !u.leader).every(u => u.lv === undefined); })());
-  check('a Leader Chip on the board shows that level on a plate with no word: it is part of what the Chip shows (a level gained redraws it) and sits outside the picture frame',
+  check('a Leader Chip on the board shows that level on a plate with no word: it is part of what the Chip shows (a level gained redraws it), and its markup follows the crown badge',
     /const lv = u\.leader && u\.lv \? u\.lv : 0;/.test(ui) && /aw \? 'a' : '', lv \|\| ''\]\.join\('\|'\)/.test(ui)
     && /\$\{badge \? `<span class="lead">\$\{badge\}<\/span>` : ''\}\$\{lv \? `<b class="lvl21" aria-label="Leader level \$\{lv\}">\$\{lv\}<\/b>` : ''\}/.test(ui));
   check('while a fight is on screen the XP strip and the Leader chip on your Field of Play read the table as it went into the fight, so they agree with the plate on your Leader\'s Chip',
     /const myView = \(\) => \{ const H = app\.lifeHold; return H && H\.pre && fightOnScreen\(\) \? H\.pre : app\.s; \};/.test(ui)
-    && /x = e\.xpInfo\(myView\(\), ME\)/.test(ui) && /tag: 'Lv ' \+ held\.lead\.level/.test(ui));
+    && /x = e\.xpInfo\(myView\(\), ME\)/.test(ui) && ui.includes("tag: 'Lv ' + myView().players[ME].lead.level"));
+  check('what a tap on the XP strip or on your Leader\'s chip opens reads the same held table, so the card never names a level the strip does not show',
+    ui.includes("else if (a === 'xpinfo') { const x = app.engine.xpInfo(myView(), ME),") && ui.includes("`Level ${myView().players[ME].lead.level}, ${myView().players[ME].lead.xp} XP. Leaders and Retainers can't be sold.`")
+    && !/xpInfo\(s, ME\)/.test(ui.slice(ui.indexOf("a === 'xpinfo'"), ui.indexOf("a === 'xpinfo'") + 200)));
+  check('once a fight has played, the Chips kept from its last frame show each seat\'s Leader at the level the panels show (the XP is paid); during the game\'s last fight the rival panel still reads the table as it went in',
+    ui.includes("function paidLevels() { const U = app.lastUnits || {}; for (const k in U) { const m = U[k].leader && /^p(\\d+):leader$/.exec(k), pl = m && (+m[1] === ME ? app.s : rivalView()).players[+m[1]]; if (pl && pl.lead) U[k].lv = pl.lead.level; } }")
+    && ui.includes("app.replay = null; paidLevels(); render(); }") && ui.includes("held = !!(H && H.pre && fightOnScreen()), v = held ? H.pre : app.view;") && ui.includes("s.phase !== 'mulligan' && (held || s.phase !== 'over') ? v : s;"));
   check('the level plate is 12 px type on 32 px Chips and 16 px on 64 px Chips, inside the frame\'s lower left corner above the Health bar, and a town scene hides it with the crown',
     css.includes(".g21 .u .lvl21 { position: absolute; left: 4px; bottom: 5px;") && /\.g21 \.u \.lvl21 \{[^}]*font: 700 12px\/1 /.test(css)
     && /@container \(min-width: 584px\) \{[^}]*\n\s*\.g21 \.u \.lvl21 \{ left: 6px; bottom: 8px;[^}]*font-size: 16px; \}/.test(css)

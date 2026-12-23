@@ -8,7 +8,7 @@
       runSims, resName, ffaLeaders, screenTop, backBar, coll, trail, guide, roadUI, newGame, SAVE_KEY, autosave, saveCamp, flushAchievements,
       copyPlaytest, copyGame, playOut, act, opsInfo, graceDone, blocking, BD, previewUnits, mendHTML, campName, standingsInfo, rivalItems, rchip,
       fitFar, rivalCard, rivalSheet, rivalPile, infoStrip, startCountdown, stepReplay, meterHTML, renderBoardOnly, fitTiles, shownTurn, roundKind, ROUND_PIP,
-      trackSpan, shownGold, fopChip, fopItems, fitFop, stackOf, needsTurnCard, roadNow, game, saveCoach, coachDone, placeCoach, kwTip, marketNudge,
+      trackSpan, myView, shownGold, fopChip, fopItems, fitFop, stackOf, needsTurnCard, roadNow, game, saveCoach, coachDone, placeCoach, kwTip, marketNudge,
       placeKey, handZoom, playAsk, fieldZoom, perkText, perkLive, heraldryInfo, popInfo, resourceInfo, campResInfo, tcsInfo, exportLog, fastForward,
       togglePause } = K;
     // ---------- developer console (src/v21/console.js) ----------
@@ -67,7 +67,7 @@
       if (el.matches('button, [data-a]')) sfx('ui-tap');
       if (el.dataset.h !== undefined) return handZoom(+el.dataset.h);
       if (el.dataset.f !== undefined) return fieldZoom(el.dataset.f);
-      if (el.dataset.lf !== undefined) return zoom(entry(el.dataset.lf), '', el.dataset.lf === s.players[ME].leader ? `Level ${s.players[ME].lead.level}, ${s.players[ME].lead.xp} XP. Leaders and Retainers can't be sold.` : 'Retainer: never Stacks, costs no Upkeep, not a deck card.');
+      if (el.dataset.lf !== undefined) return zoom(entry(el.dataset.lf), '', el.dataset.lf === s.players[ME].leader ? `Level ${myView().players[ME].lead.level}, ${myView().players[ME].lead.xp} XP. Leaders and Retainers can't be sold.` : 'Retainer: never Stacks, costs no Upkeep, not a deck card.');
       if (el.dataset.u !== undefined) {
         const key = el.dataset.u, mine = key.startsWith('p0:');
         const canMove = !app.replay && !app.countdown && s.phase === 'market' && !s.players[ME].ready && !app.finalBoard && !app.scenes.length; // v0.104: not while a trail scene plays
@@ -93,7 +93,7 @@
       else if (a === 'train') act({ type: 'train' });
       // Short phones fold the rival panel to its strength line; a tap opens it over the rival half of the board, another closes it.
       else if (a === 'peek') { app.peek = !app.peek; if (!app.peek && app.scout !== null && app.scout !== undefined) { app.scout = null; render(); return; } const g = $('.g21'); if (g) g.classList.toggle('peek21', app.peek); if (innerWidth >= 900) fitFar(true); }
-      else if (a === 'xpinfo') { const x = app.engine.xpInfo(s, ME), c = app.engine.cfg, X = c.leaderXp;
+      else if (a === 'xpinfo') { const x = app.engine.xpInfo(myView(), ME), c = app.engine.cfg, X = c.leaderXp; // the table the strip itself reads: held while a fight plays
         popup(`<h2>${ICON.crown} Leader level ${x.level}</h2><p>${x.top ? 'Top level.' : x.xp + ' of ' + x.next + ' XP to level ' + (x.level + 1) + '.'}</p>${leaderLevelRows(c, x.level)}<p>XP: +${X.turn} each turn, +${X.combat} each fight, +${X.win} each win. Train: ${x.cost} Gold for ${x.gain} XP.</p>`); }
       else if (a === 'deck') { const A = app.engine.legalActions(s, ME); if (!app.hold && A.some(x => x.type === 'draw') && !blocking()) act({ type: 'draw' }); else popup(`<h2>${ICON.deck} Your deck</h2><p>${s.players[ME].deck.length} cards left. ${s.phase === 'market' ? 'A draw costs ' + app.engine.drawPrice(s, ME) + ' Gold now (2, then 1 more each draw this turn).' : 'Buy draws in the Planning phase.'} An empty deck damages your Trading Post.</p>`); }
       else if (a === 'keep') act({ type: 'keep' }, { beat: true });

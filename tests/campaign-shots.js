@@ -17,6 +17,20 @@ const path = require('path'), fs = require('fs');
     const page = await browser.newPage(opts);
     page.on('pageerror', e => problems.push(name + ': ' + e.message));
     page.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/fonts|ERR_/.test(m.text())) problems.push(name + ' console: ' + m.text()); });
+    // The level plate on your Leader's Chip, watched through every chapter: in a scene that follows a fight (a chapter's outro or end scene, cast from
+    // the fight's last frame) the plate reads the level the game holds, since the fight's XP is paid by then. A scene after a fight that raised a level
+    // must turn up in the run, or the watch proves nothing.
+    const lvSeen = { scenes: 0, raised: 0 }, lvStale = new Set();
+    await page.exposeFunction('__lvWatch', (kind, msg) => { if (kind === 'scene') lvSeen.scenes++; else if (kind === 'raised') lvSeen.raised++; else if (!lvStale.has(msg)) { lvStale.add(msg); problems.push(`${name}: ${msg}`); } });
+    await page.addInitScript(() => { let last = '', plan = null;
+      setInterval(() => { const M = window.Merchant, a = M && M._app21; if (!a || !a.s) return;
+        const want = String(a.s.players[0].lead.level), fight = a.replay || a.countdown || a.pendingReplay, sc = a.scenes && a.scenes[0];
+        if (!fight && a.s.phase === 'market' && !a.s.players[0].ready) plan = want; // the level your Leader goes into the next fight with
+        if (fight || !sc || sc.kind !== 'trail' || (sc.part !== 'outro' && sc.part !== 'end')) return;
+        const el = document.querySelector('.board .u.leader[data-u="p0:leader"] .lvl21'); if (!el || !el.checkVisibility()) return;
+        const id = (a.level && a.level.id) + ':' + a.s.turn;
+        if (id !== last) { last = id; window.__lvWatch('scene', ''); if (plan !== null && plan !== want) window.__lvWatch('raised', ''); }
+        if (el.textContent !== want) window.__lvWatch('stale', 'in a scene after a fight your Leader Chip shows level ' + el.textContent + ' with the game at level ' + want + ' (' + id + ')'); }, 120); });
     const rawCode = async where => { const hit = await page.evaluate(() => { const t = document.body.innerText, i = t.indexOf('${'); return i >= 0 ? t.slice(Math.max(0, i - 30), i + 30) : ''; }); if (hit) problems.push(`${name} ${where}: raw code on screen (${hit.replace(/\s+/g, ' ')})`); };
     // Dec 15 2026 (Jacob, answer 4): every map name a briefing or loading screen shows sits wholly inside its window and above the briefing's caption
     // bar; one the window would cut is hidden (ui-loading.js fitMapNames). Each window still shows some names.
@@ -713,6 +727,8 @@ const path = require('path'), fs = require('fs');
     if (D.rows.some(r => /^The Caravan: two mules|^Beds at the inn/.test(r))) problems.push(name + ': the Crest walk still pays the full Caravan or the beds (' + D.rows.join('; ') + ')');
     if (D.caravan !== got.caravanMax + 5 || D.pike || D.swords !== 3 || D.rations !== 3) problems.push(name + ': after the Crest walk ' + JSON.stringify(D) + ' (the plain walk\'s Caravan had ' + got.caravanMax + ' Health)');
     await shot('hk1-crest-hand');
+    console.log(name, 'level plate watch: scenes after a fight', lvSeen.scenes, ', after a fight that raised a level', lvSeen.raised);
+    if (!lvSeen.raised) problems.push(name + ': no scene of the run followed a fight that raised your Leader\'s level, so the level plate was never watched where it could go stale');
     await page.close();
   }
   await browser.close();

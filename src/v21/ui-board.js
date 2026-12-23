@@ -106,8 +106,9 @@
     // stood when the last fight ended (app.view, kept by act and bossActs); while a fight plays, as it went into that fight. Health and standings stay live
     // (held during the fight, see lifeHold). Before any fight (or after a reload) the live state is all there is.
     function rivalView() {
-      const s = app.s, H = app.lifeHold, v = H && H.pre && fightOnScreen() ? H.pre : app.view; // while a fight plays: the table as it went in
-      return v && s && v !== s && v.seed === s.seed && v.turn <= s.turn && v.players.length === s.players.length && s.phase !== 'mulligan' && s.phase !== 'over' ? v : s;
+      const s = app.s, H = app.lifeHold, held = !!(H && H.pre && fightOnScreen()), v = held ? H.pre : app.view; // while a fight plays: the table as it went in
+      // A finished game shows the table as it ended, but not before its last fight has played: until then the rival panel agrees with the board.
+      return v && s && v !== s && v.seed === s.seed && v.turn <= s.turn && v.players.length === s.players.length && s.phase !== 'mulligan' && (held || s.phase !== 'over') ? v : s;
     }
     // The Health a seat shows: held at its pre-fight value while that fight is on screen (see checkBattles).
     const shownLife = p => { const H = app.lifeHold, pl = app.s.players[p], L = pl.fort || pl.caravan; return H && fightOnScreen() && H.life[p] ? H.life[p] : { hp: L.hp, max: L.max, fort: !!pl.fort }; };
@@ -587,7 +588,10 @@
       const p = pos(u.c, u.r), f = document.createElement('div'); f.className = 'fx ' + (cls || ''); f.style.left = p.x + '%'; f.style.top = p.y + '%'; board.appendChild(f); setTimeout(() => f.remove(), 700);
       if (name && app.replay.speed <= 2) { const n = document.createElement('div'); n.className = 'float abil'; n.textContent = String(name).split(/[:(]/)[0].replace(/[.!\s]+$/, '').slice(0, 24) + '!'; n.style.left = p.x + '%'; n.style.top = (p.y - 4) + '%'; board.appendChild(n); setTimeout(() => n.remove(), 1100); }
     }
-    function endReplay() { if (app.replay) { app.lastFeed = app.replay.feed; app.lastMeter = app.replay.meter || {}; app.lastUnits = app.replay.units; } app.replay = null; render(); }
+    // Once a fight has played its XP shows as paid: the Chips the board keeps from the fight's last frame (under the result card, in a scene after the
+    // fight) take each seat's Leader level from the table the panels read from that moment, yours live and a rival's as the fight left it.
+    function paidLevels() { const U = app.lastUnits || {}; for (const k in U) { const m = U[k].leader && /^p(\d+):leader$/.exec(k), pl = m && (+m[1] === ME ? app.s : rivalView()).players[+m[1]]; if (pl && pl.lead) U[k].lv = pl.lead.level; } }
+    function endReplay() { if (app.replay) { app.lastFeed = app.replay.feed; app.lastMeter = app.replay.meter || {}; app.lastUnits = app.replay.units; } app.replay = null; paidLevels(); render(); }
     // v0.24: patch the board in place instead of rebuilding it, so each Chip keeps its node, its picture never reloads, and CSS slides it from hex to hex.
     function renderBoardOnly(depth) {
       const w = $('.g21 .fieldwrap .boardbox'); if (!w) return;
@@ -620,7 +624,7 @@
       oldOther.slice(newOther.length).forEach(n => n.remove());
       fitTiles(depth);
     }
-    return { BD, boardVars, pos, previewUnits, hpScaleNow, tileRect, fightOnScreen, rivalView, shownLife, mendHTML, campName, lifeBar, boardHTML,
+    return { BD, boardVars, pos, previewUnits, hpScaleNow, tileRect, fightOnScreen, rivalView, myView, shownLife, mendHTML, campName, lifeBar, boardHTML,
       fireMap, standingsInfo, gaugeHTML, hiddenNow, rivalItems, rchip, rivalHTML, fitFar, growPct, rivalCard, rivalSheet, rivalPile, xpHTML,
       infoStrip, startCountdown, stepReplay, meterHTML, LOGICON, fmtT, renderBoardOnly, fitTiles };
   };
