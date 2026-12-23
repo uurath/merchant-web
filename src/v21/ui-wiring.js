@@ -361,8 +361,9 @@
         const onLeave = app.overlayOpen === 'leave' && !!document.activeElement && document.activeElement.dataset.a === 'leavego';
         root.innerHTML = game();
         // v0.161 (Q-347 item 5): the question on leaving a Versus game keeps the keyboard through every repaint under it (the walk-on's end, a
-        // rival's thinking beat): on Keep playing when it comes, and on Leave once the player moved there.
-        if (app.overlayOpen === 'leave') { const b = $(`.leave21 button[data-a=${onLeave ? 'leavego' : 'leavekeep'}]`); if (b) b.focus(); }
+        // rival's thinking beat): on Keep playing when it comes, and on Leave once the player moved there. A keyboard outside the game's own page part
+        // (the developer console's line) stays where it is.
+        if (app.overlayOpen === 'leave' && (!document.activeElement || document.activeElement === document.body)) { const b = $(`.leave21 button[data-a=${onLeave ? 'leavego' : 'leavekeep'}]`); if (b) b.focus(); }
         holdTimer(); // v0.161 (Q-347 item 2): a card this paint put over the board, or took off it, holds or frees the Planning timer at once
         fitFop();
         fitTiles(); // a town board drawn for the box it has (ui-board.js)

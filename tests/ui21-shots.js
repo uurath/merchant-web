@@ -1215,6 +1215,8 @@ const MAIN_VERSUS_SAVE = JSON.stringify(require('./records/main-versus-save.json
         // the keyboard stays on the question through a repaint under it: on Keep playing as it opens, on Leave once the player moved there
         const on = () => page.evaluate(() => { Merchant._app21.rerender(); const e = document.activeElement; return e && e.closest('.leave21') ? e.dataset.a : 'outside the question'; });
         const f0 = await on(); await page.focus('.leave21 [data-a=leavego]'); const f1 = await on(); if (f0 !== 'leavekeep' || f1 !== 'leavego') say('a repaint under the question lost the keyboard\'s place on it', [f0, f1]);
+        await page.evaluate(() => Merchant._app21.dev.open()); await page.focus('.dcin'); const f2 = await page.evaluate(() => { Merchant._app21.rerender(); return document.activeElement.className; });
+        await page.press('.dcin', 'Escape'); if (!/dcin/.test(f2) || !await page.$('.ov21 .leave21')) say('a repaint under the question took the keyboard from the developer console, or closing the console closed the question', f2);
         const t0 = Date.now(); await page.click('.leave21 button[data-a=leavekeep]', quick); const l2 = await left(), dt = Date.now() - t0;
         if (await page.$('.ov21') || l2 === null || l2 > l0 || l2 < l0 - dt - 100 || await look() !== m0) say('Keep playing did not give the game back with the same time left', { before: l0, after: l2, ms: dt, ov: !!await page.$('.ov21') });
       } catch (err) { say('the question on the Main menu button: stopped', err.message.split('\n')[0]); await page.keyboard.press('Escape').catch(() => {}); }
@@ -1327,7 +1329,7 @@ const MAIN_VERSUS_SAVE = JSON.stringify(require('./records/main-versus-save.json
       // Start the chapter over, answered: a new game of the chapter replaces the saved one
       await page.evaluate(() => { location.hash = '#road/human-kingdoms/hk-2'; }); await page.waitForSelector('.rd21 [data-a=chapterover]'); await page.waitForTimeout(400);
       await page.click('.rd21 [data-a=chapterover]'); await page.waitForSelector('.rd21 [data-a=chapterovergo]'); await page.click('.rd21 [data-a=chapterovergo]');
-      await page.waitForSelector('.g21, .rd21 [data-a=setout]'); if (await page.$('.rd21 [data-a=setout]')) { const o = await page.$('.rd21 .rdopt21:not([disabled])'); if (o) await o.click(); await page.click('.rd21 [data-a=setout]'); await page.waitForSelector('.g21'); }
+      await page.waitForSelector('.g21'); // a camp choice is picked by now, so Start over sets out at once
       { const now = await look(), k = await stores();
         if (!/^campaign hk-2 /.test(now) || now.split(' ')[2] === chapter.split(' ')[2] || !/ turn 1 /.test(now) || k.games.length !== 1 || k.versus.length) say('Start over did not deal the chapter afresh as the one saved game', [now, k.games]); }
 
