@@ -3,7 +3,7 @@
 // the tables below (ABILITIES, STACK_BONUS...) for the battle.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.159'; // set on main after each merge from the PR's docs/changes note (tools/changes.js fold); a PR never edits it. History: docs/CHANGELOG.md
+  V.RULES_VERSION = '0.164'; // set on main after each merge from the PR's docs/changes note (tools/changes.js fold); a PR never edits it. History: docs/CHANGELOG.md
   // v0.100: the Era column of the Luminara Lore Glossary (data/v21/glossary.csv = the Sheet); age names from the Chronicle of the Ages.
   V.ERAS = ['Fractured Age', 'Equilibrium', 'Curse', 'Age of the Order', 'Sundering', 'Long Quiet', 'Age of Coin', 'All ages'];
   const J = 'From Jacob, Dec 1 2026';
@@ -31,7 +31,7 @@
     ['roadRestHealth', 10, 'Rest on the road between chapters (the Road screen\'s camp choice): the Trading Post ahead stands with this much more Health', 'v0.144 (Q-336, Claude\'s draft; travel answer 3: a stop on the road only where the story fits)'],
     ['roadRestCaravan', 3, 'Rest on the road into a chapter the Caravan crosses whole (no Trading Post ever stands there): the Caravan sets out with this much more Health', 'v0.157 (campaign audit answer 8, from Jacob, Dec 16 2026; Q-344, the number Claude\'s draft)'],
     ['roadRecruitCopies', 1, 'Recruit on the road: this many more copies of the company\'s largest Army Stack march on (Sworn in a muster)', 'v0.144 (Q-336, Claude\'s draft)'],
-    ['roadTradeGold', 6, 'Trade on the road: a load of each Resource the campaign holds sold at the stop\'s market, this much Gold for each Resource into the Purse (a Ledger row); the Resources stay held', 'v0.144 (Q-336, Claude\'s draft, 8 flat); v0.159 (Q-336 1, from Jacob, Dec 17 2026: "allow the selling of resources for some gold; but it does not consume the resource"; Q-346 2 B, from Jacob, Dec 17 2026: a price for each Resource held; 6 is Claude\'s draft after chained sims at 4, 5, 6 and 8 each, Q-346 2 follow-up)'],
+    ['roadTradeGold', 8, 'Trade on the road: a load of each Resource the campaign holds sold at the stop\'s market, this much Gold for each Resource into the Purse (a Ledger row); the Resources stay held', 'v0.144 (Q-336, Claude\'s draft, 8 flat); v0.159 (Q-336 1, from Jacob, Dec 17 2026: "allow the selling of resources for some gold; but it does not consume the resource"; Q-346 2 B, from Jacob, Dec 17 2026: a price for each Resource held; 6 was Claude\'s draft after chained sims at 4, 5, 6 and 8 each); v0.164 (Q-346 2 follow-up ruled C, from Jacob, Dec 23 2026 UTC: 8 Gold a Resource)'],
     ['caravanTurns', 3, 'Caravan rounds before the Trading Post', J],
     ['openingHand', 4, 'Opening hand, drawn after the first fight', 'v0.63 (from Jacob, Dec 5 2026: "you now draw 4 cards as your starting hand"). Was 3 (' + J + '), and 7 before that'],
     ['deckSize', 55, 'Deck size: a deck holds exactly this many cards', 'v0.69 (from Jacob, Dec 5 2026, Q-224 ruled: "The minimum and maximum is 55. You need a 55 card deck to play."); v0.68 (from Jacob, Dec 5 2026: "Max deck size is now 55"). Was 50 exactly (' + J + ', kept by Q-207 A; 40 before that)'],

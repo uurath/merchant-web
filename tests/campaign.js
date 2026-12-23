@@ -11,15 +11,16 @@ const CHAIN_SEEDS = +(process.env.CHAIN_SEEDS || 40);
 // The chapter games and the chained runs are split over worker threads (one a core, up to 4, CAMPAIGN_THREADS), each playing its share of the
 // seeds and sending back the counts; the checks below read the merged counts, so the result is the one seed-by-seed play gives.
 if (!isMainThread) {
-  const { floorSeeds, chainSeeds } = workerData, floor = {}, storyHeld = [], chains = [], notes = [];
+  const { floorSeeds, chainSeeds } = workerData, floor = {}, storyHeld = [], chains = [], notes = [], stuck = [], netted = [];
   for (const L of levels) {
     let wins = 0, errors = 0;
-    for (const seed of floorSeeds) { try { const g = playChapter(L, seed); if (g.won) wins++; g.s.players.forEach((pl, p) => Object.keys(pl.resources || {}).filter(id => V.STORY_RESOURCES[id] && (pl.resources[id] || 0) > ((p === 0 && g.held[id]) || 0)).forEach(id => storyHeld.push(`${L.id} seed ${seed} side ${p}: ${id}`))); } catch (e) { errors++; if (errors === 1) notes.push('   ' + L.id + ' seed ' + seed + ': ' + (e.stack || e).toString().split('\n').slice(0, 2).join(' | ')); } }
+    for (const seed of floorSeeds) { try { const g = playChapter(L, seed); if (g.won) wins++; if (g.stuck) stuck.push(`${L.id} seed ${seed}: turn ${g.turn}, seat ${g.seat === null ? 'none' : g.seat + 1}`); if (g.net) netted.push(`${L.id} seed ${seed}: ${g.net}`); g.s.players.forEach((pl, p) => Object.keys(pl.resources || {}).filter(id => V.STORY_RESOURCES[id] && (pl.resources[id] || 0) > ((p === 0 && g.held[id]) || 0)).forEach(id => storyHeld.push(`${L.id} seed ${seed} side ${p}: ${id}`))); } catch (e) { errors++; if (errors === 1) notes.push('   ' + L.id + ' seed ' + seed + ': ' + (e.stack || e).toString().split('\n').slice(0, 2).join(' | ')); } }
     floor[L.id] = { wins, errors };
   }
   let chainErrors = 0;
-  for (const seed of chainSeeds) { try { chains.push(playChain(seed, { style: 'eco' })); } catch (e) { chainErrors++; if (chainErrors === 1) notes.push('   chain seed ' + seed + ': ' + (e.stack || e).toString().split('\n').slice(0, 2).join(' | ')); } }
-  parentPort.postMessage({ floor, storyHeld, chains, chainErrors, notes });
+  for (const seed of chainSeeds) { try { const run = playChain(seed, { style: 'eco' }); chains.push(run);
+    run.forEach(r => { r.stuck.forEach(x => stuck.push(`chained ${r.id} run ${seed} (game seed ${x.seed}): turn ${x.turn}, seat ${x.seat === null ? 'none' : x.seat + 1}`)); if (r.net) netted.push(`chained ${r.id} run ${seed}: ${r.net}`); }); } catch (e) { chainErrors++; if (chainErrors === 1) notes.push('   chain seed ' + seed + ': ' + (e.stack || e).toString().split('\n').slice(0, 2).join(' | ')); } }
+  parentPort.postMessage({ floor, storyHeld, chains, chainErrors, notes, stuck, netted });
   return;
 }
 const simsDone = (() => {
@@ -75,6 +76,14 @@ simsDone.then(parts => {
     check(`${L.id} ${L.name}: the eco bot wins at least ${Math.round(FLOOR[L.id] * 100)}% (${wins}/${SEEDS}, no errors)`, rate >= FLOOR[L.id] && !errors, Math.round(rate * 100) + '%' + (errors ? ', ' + errors + ' errors' : ''));
   }
   parts.forEach(x => storyHeld.push(...x.storyHeld));
+  // Q-347 (F1): a game that stops before it is over and before the turn cap has a seat that never got through a phase (the bench swap that undid itself
+  // was one). That is a bot or engine bug, never a lost chapter, so it fails here by chapter and seed. The floors and the chained bands above and below
+  // still count it as not won; this check is what says why. The safety net (V.botWatch) pressing Ready for a seat is the same bug caught early.
+  {
+    const stuck = parts.flatMap(x => x.stuck), netted = parts.flatMap(x => x.netted);
+    check(`no chapter game gets stuck (${SEEDS} seeds a chapter and ${CHAIN_SEEDS} chained runs: every game ends or reaches the turn cap)`, stuck.length === 0, stuck);
+    check('the bot safety net is never needed in a chapter game (no seat benches and fields one Stack over and over)', netted.length === 0, netted);
+  }
   {
     const R = {}, runs = parts.flatMap(x => x.chains), errors = parts.reduce((a, x) => a + x.chainErrors, 0);
     runs.forEach(run => run.forEach(r => { const x = R[r.id] = R[r.id] || { n: 0, first: 0, stalled: 0, clean: 0 }; x.n++; if (r.first) x.first++; if (!r.won) x.stalled++;

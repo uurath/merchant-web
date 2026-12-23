@@ -11,6 +11,9 @@ name: Latest build
 # the end of docs/ART-STYLE.md, the number in V.RULES_VERSION or the contact sheets, so open PRs stop colliding. This job folds the
 # merged PR's docs/changes notes into those places, redraws the sheets and commits that to main. It works from main's newest
 # commit and folds every note it finds, so a run cancelled by the next merge loses nothing.
+#
+# The commit that job pushes starts no Tests run (a push with the workflow's token starts nothing), so the job checks the folded
+# tree itself before the push, and opens an issue for the repository's owner when it fails (audit F10, Q-347 item 8 B).
 on:
   push:
     branches: [main]
@@ -19,6 +22,7 @@ on:
 permissions:
   contents: write
   pages: write # a commit pushed with the workflow's token starts no Pages build, so the job asks for one
+  issues: write # the alert when the after-merge job fails (tools/main-alert.js)
 
 concurrency:
   group: latest-build
@@ -48,6 +52,20 @@ jobs:
           pip install --quiet numpy pillow
           python3 tools/art-src/icons.py --sheet-only docs/art-sheet.png
           python3 tools/art-src/ui_icons.py --sheet-only docs/ui-icons-sheet.png
+      - name: Quick checks on the folded tree
+        # Before the push: every note's entry arrived, nothing old was lost and rules.js changed only its version number, to the one
+        # the notes claim (tools/changes.js folded), and the fast suites pass on the folded tree. A failure stops the job here, so
+        # nothing is pushed; the notes stay in docs/changes and the next run folds them. When main moves under the job, the push
+        # loop below rebases and runs the fast suites again before it tries once more.
+        env:
+          FOLDED: ${{ steps.fold.outputs.version }}
+        run: |
+          node tools/changes.js folded "$FOLDED"
+          node tests/data.js
+          node tests/continuity.js
+          node tests/cards.js
+          node tests/art.js
+          node tools/changes.js check
       - name: Commit to main
         id: commit
         env:
@@ -61,6 +79,12 @@ jobs:
           for i in 1 2 3; do
             if git push -q origin HEAD:main; then echo "pushed=1" >> "$GITHUB_OUTPUT"; git log -1 --format='%h %s'; exit 0; fi
             git pull -q --rebase origin main
+            # main moved under the job: the tree is now the newer merge plus this fold, so the fast suites run on it before the next try
+            node tests/data.js > /dev/null
+            node tests/continuity.js > /dev/null
+            node tests/cards.js > /dev/null
+            node tests/art.js > /dev/null
+            node tools/changes.js check
           done
           echo "::error::Could not push the after-merge commit to main"; exit 1
       - name: Ask GitHub Pages to rebuild
@@ -70,6 +94,17 @@ jobs:
         run: |
           gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" --silent \
             || echo "::warning::Pages did not take the rebuild request; the play link shows the new version after the next merge"
+      # A run cancelled by the next merge is neither: the next run speaks for it.
+      - name: Open an issue when this job fails
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/main-alert.js red fold "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+      - name: Close that issue once this job passes again
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/main-alert.js green fold "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
 
   build:
     needs: after-merge
