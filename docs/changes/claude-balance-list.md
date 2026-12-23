@@ -79,7 +79,7 @@ From Jacob: "Increase the damage and range of all siege units (double their dama
 
 Doubled siege units, the longer Health and the Leader heal all help the player in the campaign. His pick for chapter 8: "Stronger Vorrakh if Post 60 ships" (Q-349 item 12). It replaces his Dec 17 ruling that 4.5 stays (Q-344 item 5).
 
-- Vorrakh the Sealed, Scale 4.6 (was 4.5). The option he picked named 4.7 and a first try near 80%, read before the pathing fix; on main v0.167 the same 4.7 reads 59% with 9 of 200 runs stuck, so 4.6 is set instead: 71% with 5 of 200 stuck. The whole row is in Sims.
+- Vorrakh the Sealed, Scale 4.6 (was 4.5). The option he picked named 4.7 and a first try near 80%, read over 40 runs before the pathing fix; over 200 runs on main v0.167 the same 4.7 reads 59% with 9 runs stuck, so 4.6 is set instead: 71% with 5 of 200 stuck. The whole row is in Sims.
 - The Lakebog rises (chapter 6, the twelve seconds Thibault has to stand), Company Scale 3.9 (was 3.8). With this change he was never beaten there on a first try in 193 of 200 runs, past the test's ceiling of 95%, and the fight is meant to press him. At 3.9 it is 177 of 200 (88%); main has 186 (93%). Claude's draft, Q-349 item 14.
 
 ### Tests
