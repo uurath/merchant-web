@@ -203,8 +203,9 @@
       const r = V.parseDeckCode(text, app.db);
       if (!r.ok) return r;
       const d = V.newDeck(app.db, eng(), r.leader, r.name || V.defaultDeckName(app.db, r.leader), '');
-      d.cards = r.cards; decks().push(d); save();
-      const P = problemsOf(d), notes = [];
+      d.cards = r.cards;
+      const P = problemsOf(d), notes = []; // v0.161 (Q-347, audit F6): the deck is checked before it is kept, so a deck the check cannot read is never saved
+      decks().push(d); save();
       if (r.unknown.length) notes.push('Left out, unknown to this version: ' + r.unknown.join(', '));
       if (P.length) notes.push(P.length + ' thing' + (P.length > 1 ? 's' : '') + ' to fix before it can play');
       toast(`Deck imported${from ? ' from the ' + from : ''}${notes.length ? '. ' + notes.join('. ') : ''}`, notes.length ? 'warn' : '');

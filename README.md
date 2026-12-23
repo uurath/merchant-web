@@ -1,6 +1,6 @@
 # Merchant (browser build)
 
-Merchant is an auto-battler economy card game with base building, set in a medieval high fantasy world. v1.0 ships Campaign (single-player against AI bosses who break the rules) and Versus (you and 1 to 7 AI merchants). The economy: 1 starting Gold, then 3 Gold Base Income each turn plus 1 Gold interest per 10 Gold held (max +3), win and loss streak Gold, and Upkeep on your army and Structures each End Phase (v0.38).
+Merchant is an auto-battler economy card game with base building, set in a medieval high fantasy world. v1.0 ships Campaign (single-player against AI bosses who break the rules) and Versus (you and 1 to 7 AI merchants). The economy: 1 starting Gold, then 3 Gold Base Income each turn plus 1 Gold interest per 10 Gold held (max +5), win and loss streak Gold, and Upkeep on your army and Structures each End Phase (v0.38).
 
 The game page (`index.html`) plays the current rules (`V.RULES_VERSION` in `src/v21/rules.js`; the Merchant Rules Google Doc is the source of truth): the main menu, then Campaign (the Human Kingdoms: Prince Thibault, a prologue and 8 chapters; the other campaigns show Coming soon) or Versus, on one screen that fits a phone or desktop window with no scrolling. The engine is in `src/v21/` and reads the workbook exports in `data/v21/`.
 
@@ -19,7 +19,7 @@ Checks: `node tests/data.js`, `node tests/v21.js`. Bot sims: `node tools/sim21.j
 
 https://uurath.github.io/merchant-web/ (GitHub Pages, main branch, root). It updates by itself a minute or two after each merge.
 
-Your game saves after every move, so a reload or a closed tab picks up where you were (Continue on the menu). In a game, Paused, Settings, Share, **Copy replay** (called Copy this game before Dec 6 2026) puts the whole game (seed plus every move) on the clipboard: paste it into a review and `node tools/replay.js <file>` replays it move for move.
+A campaign game saves after every move, so a reload or a closed tab picks up where you were (Continue on the menu). A Versus game is played from start to finish and is not saved: a reload of its page brings it back, and leaving it asks first. In a game, Paused, Settings, Share, **Copy replay** (called Copy this game before Dec 6 2026) puts the whole game (seed plus every move) on the clipboard: paste it into a review and `node tools/replay.js <file>` replays it move for move.
 
 ## Get the single file (itch.io, offline, the claude.ai link)
 

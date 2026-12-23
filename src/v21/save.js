@@ -99,6 +99,30 @@
     return f;
   };
 
+  // v0.161 (Q-347 item 5): one saved game, the campaign's, under SAVE_KEYS.campaign in the browser's lasting store. A Versus game is played from
+  // start to finish and is never saved there: writeSave refuses its record, readSave never answers with one, and dropVersusSave removes one that an
+  // earlier build left under the key.
+  V.SAVE_KEYS = { campaign: 'merchant-save' };
+  V.versusRecord = rec => !!rec && (rec.mode === 'ffa' || rec.level === 'ffa');
+  const storedRecord = (storage, key) => { let rec = null; try { rec = JSON.parse(storage.getItem(key) || 'null'); } catch (e) { rec = null; } return rec && Array.isArray(rec.actions) ? rec : null; };
+  V.readSave = function (storage) { const rec = storedRecord(storage, V.SAVE_KEYS.campaign); return rec && !V.versusRecord(rec) ? rec : null; };
+  V.writeSave = function (storage, rec) { if (!rec || V.versusRecord(rec)) return false; storage.setItem(V.SAVE_KEYS.campaign, JSON.stringify(rec)); return true; };
+  V.dropVersusSave = function (storage) { if (!V.versusRecord(storedRecord(storage, V.SAVE_KEYS.campaign))) return false; storage.removeItem(V.SAVE_KEYS.campaign); return true; };
+  // v0.161 (Q-347 item 5): the hidden reload copy. So that a page reload in the middle of a Versus game does not end it, the page keeps that game's
+  // record under RELOAD_KEY in the tab's own store (sessionStorage, handed in by ui21.js), which lives and dies with the tab; no menu reads it.
+  // The key holds the record while the game goes on, the word RELOAD_OVER once the game has ended on the game screen (so a reload there opens the
+  // main menu and not the campaign's saved game), and nothing otherwise. keepReload takes a Versus record only; readReload answers { rec },
+  // { over: true } or null.
+  V.RELOAD_KEY = 'merchant-versus-reload';
+  V.RELOAD_OVER = 'over';
+  V.keepReload = function (storage, rec) { if (!V.versusRecord(rec)) return false; storage.setItem(V.RELOAD_KEY, JSON.stringify(rec)); return true; };
+  V.endReload = function (storage) { storage.setItem(V.RELOAD_KEY, V.RELOAD_OVER); };
+  V.dropReload = function (storage) { storage.removeItem(V.RELOAD_KEY); };
+  V.readReload = function (storage) {
+    if (storage.getItem(V.RELOAD_KEY) === V.RELOAD_OVER) return { over: true };
+    const rec = storedRecord(storage, V.RELOAD_KEY); return V.versusRecord(rec) ? { rec } : null;
+  };
+
   // The campaign save: wins, games and per-level tallies, kept in the browser next to the autosave. routes and resources stay in the shape so an older
   // save still loads; nothing reads them.
   V.CAMPAIGN_KEY = 'merchant-campaign';

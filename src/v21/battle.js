@@ -4,7 +4,7 @@
 // Armor cuts Physical damage and Ward Magical, 1% a point up to armorCap (Q-114). opts.hpScale multiplies Health and every damage, heal and effect
 // amount; opts.speedScale multiplies Attack Speed; opts.effect is the roguelike effect; opts.biomeFx the Leg's Biome line [who, stat, amount].
 //
-// unit: { key, side, id, name, subtype, isLeader, isRetainer, isToken, race, atk, hp, armor, ward, spd, range
+// unit: { key, side, id, name, subtype, isLeader, isRetainer, healsLeader, isToken, race, atk, hp, armor, ward, spd, range
 //         focusMax, ability, aura, bonus, fx, slot: { c, r }, lv (a Leader's level: the fight never reads it, its snapshots carry it for the screen) }
 // opts: { seed, first: the side that acts first (0 or 1; the seed picks when none is named), overtime, overtimeDamage, overtimeHeal, fightCap,
 //         focusPerAttack, moveTime, opening: [[{ amount, target: 'all' | 'mostHealth' | 'mostAttack' }], [...]], tokens: { id: unitTemplate } }
@@ -157,19 +157,39 @@
       out.events.push({ t, k: 'spawn', u: u.key, id: tokenId, side: u.side, c: u.c, r: u.r, hp: u.hp, max: u.hp, armor: u.armor, ward: u.ward, atk: u.atk, name: u.name });
       return u;
     }
-    function heal(x, n, from, drain) { // drain: a heal from its own hits (lifesteal), so the screen plays the drain sound
+    // v0.47 Withering Hymn: an enemy with witherHeal within its radius cuts the heal (the deepest cut counts, they do not stack).
+    const witherOf = x => units.reduce((m, o) => o.side !== x.side && alive(o) && o.fx.witherHeal && dist(o, x) <= o.fx.witherHeal.radius ? Math.max(m, o.fx.witherHeal.cut) : m, 0);
+    function heal(x, n, from, drain, share) { // drain: a heal from its own hits (lifesteal), so the screen plays the drain sound; share: see shareHeal
       if (!alive(x)) return 0;
+      if (share) return paid(x, n, from, { share: true });
       n = Math.round(n * (t >= ot ? otHeal : 1));
       if (FX === 'foul-water') n = Math.round(n / 2); // v0.108 Foul Water (the Cursed Lands; Q-309): nobody drinks the water, and healing in a fight is half as strong
-      // v0.47 Withering Hymn: an enemy with witherHeal within its radius cuts the heal (the deepest cut counts, they do not stack).
-      const wither = units.reduce((m, o) => o.side !== x.side && alive(o) && o.fx.witherHeal && dist(o, x) <= o.fx.witherHeal.radius ? Math.max(m, o.fx.witherHeal.cut) : m, 0);
+      const wither = witherOf(x);
       if (wither) n = Math.round(n * (1 - wither));
       // v0.49 Oathmark (Q-170): a Paladin, or a Human, Elf or Dwarf ally within a Paladin's 2 hexes, receives 5 more.
       // v0.163 (Q-347 item 16): the bonus grows with the fight's pacing scale, as every heal amount does.
       if (n > 0) { const seal = x.fx.oathmark || units.reduce((m, o) => !m && o !== x && o.side === x.side && alive(o) && o.fx.oathmark && o.fx.oathmark.races.some(r => V.hasRace(x, r)) && dist(o, x) <= o.fx.oathmark.radius ? o.fx.oathmark : m, null); if (seal) { const more = sc(seal.bonus); n += more; x.sealed = (x.sealed || 0) + more; } }
+      return paid(x, n, from, drain ? { drain: true } : null);
+    }
+    // The heal landing: Health up to the most, the healer's tally, and the event the screen draws (mark = the event's extra flags).
+    function paid(x, n, from, mark) {
       const d = Math.min(x.maxHp - x.hp, n);
-      if (d > 0) { x.hp += d; const by = from || x; by.healed = (by.healed || 0) + d; out.events.push(Object.assign({ t, k: 'heal', u: by.key, to: x.key, amt: d, hp: x.hp }, drain ? { drain: true } : {})); }
+      if (d > 0) { x.hp += d; const by = from || x; by.healed = (by.healed || 0) + d; out.events.push(Object.assign({ t, k: 'heal', u: by.key, to: x.key, amt: d, hp: x.hp }, mark || {})); }
       return Math.max(0, d);
+    }
+    // v0.166 (Q-349): a Leader heals for a share of the damage its Retainers deal (opts.retainerHeal, rules leaderRetainerHeal). A Retainer here is a
+    // unit with healsLeader set: the engine sets it on Retainer cards, never on a Leader's Token. Each hit's share is cut by what cuts every heal in
+    // a fight (Overtime, Foul Water, Withering Hymn) and banked on the Leader; whole Health is paid as it adds up, so small hits are never rounded
+    // away or up. Oathmark adds nothing to it (its bonus is for a healer's heal, not a share of a hit). Nothing banks while the Leader is down or at
+    // full Health.
+    const RET_HEAL = opts.retainerHeal || 0, leadOf = [0, 1].map(() => undefined);
+    function shareHeal(from, dmg) {
+      if (leadOf[from.side] === undefined) leadOf[from.side] = units.find(o => o.side === from.side && o.isLeader) || null;
+      const L = leadOf[from.side];
+      if (!L || !alive(L) || L.hp >= L.maxHp) return;
+      L.owed = (L.owed || 0) + dmg * RET_HEAL * (t >= ot ? otHeal : 1) * (FX === 'foul-water' ? 0.5 : 1) * (1 - witherOf(L));
+      const n = Math.floor(L.owed + 1e-9);
+      if (n >= 1) { L.owed -= n; heal(L, n, from, false, true); }
     }
     // type: 'phys' (cut by Armor) or 'magic' (cut by Ward, shown as Magic Resist); 'true' ignores both (effects like Rockslide are Physical).
     // v0.24: magic damage has a school (Fire, Frost, Umbral, Light, Nature, Arcane); every school is cut by Magic Resist the same way.
@@ -177,6 +197,8 @@
       if (!alive(x) || dmg <= 0) return 0;
       type = type || (from && from.magic ? 'magic' : 'phys');
       const sch = type === 'magic' ? school || (from && from.school) || 'Arcane' : 'Physical';
+      // v0.166 (Q-349): a unit is immune to all damage for a while after a cast with immune set (cast: ambush). Stuns, slows and Taunts still land.
+      if (x.immuneUntil > t + 1e-9) { out.events.push(Object.assign({ t, k: 'hit', u: from ? from.key : null, to: x.key, dmg: 0, hp: x.hp, ty: type, im: 1 }, basic ? { b: 1 } : {})); return 0; }
       if (x.freeHit) { x.freeHit = false; out.events.push(Object.assign({ t, k: 'hit', u: from ? from.key : null, to: x.key, dmg: 0, hp: x.hp, ty: type }, basic ? { b: 1 } : {})); return 0; }
       if (x.halfUntil >= t) dmg = Math.ceil(dmg / 2);
       if (from && from.enraged) dmg = Math.round(dmg * (1 + ENRAGE)); // Enrage keyword (v0.70 Retainers, v0.71 keyword, Q-237): 20% more damage
@@ -214,6 +236,7 @@
       x.taken = (x.taken || 0) + dmg;
       if (from && crit) from.crits = (from.crits || 0) + 1;
       if (from) { from.dealt = (from.dealt || 0) + dmg; from.bySchool = from.bySchool || {}; from.bySchool[sch] = (from.bySchool[sch] || 0) + dmg; }
+      if (RET_HEAL && from && from.healsLeader && from.side !== x.side) shareHeal(from, dmg);
       if (x.hp <= 0 && x.died === null) die(x, from);
       return dmg;
     }
@@ -361,6 +384,7 @@
         // another hex beside the same enemy and cost it a step). The leap's move event says so, so the screen draws the dash for a leap alone.
         const spot = FX === 'thick-fog' || dist(x, tg) <= 1 ? null : neighbors(tg.c, tg.r).filter(h => !occupied(h.c, h.r)).sort((a, b) => dist(a, x) - dist(b, x) || a.c - b.c)[0];
         if (spot) { x.c = spot.c; x.r = spot.r; x.moveCd = moveTime; x.landAt = t + moveTime; out.events.push({ t, k: 'move', u: x.key, c: x.c, r: x.r, leap: true }); } // v0.118: the leap is a step, so the next attack waits for it to land
+        if (A.immune) x.immuneUntil = t + A.immune; // v0.166 (Q-349): no damage lands on the caster for that many seconds from the cast, whether or not it leaps
         x.target = tg; damage(tg, amt(A.amount), x, 'phys');
       } else if (A.kind === 'raise') {
         const fallen = units.filter(o => o.side === x.side && o !== x && !alive(o) && o.died !== null && !o.isToken && !o.staked /* Stake and Silver: it can't rise again */).sort((a, b) => a.died - b.died || a.order - b.order)[0];
@@ -369,7 +393,12 @@
           if (occupied(fallen.c, fallen.r)) { const s = neighbors(x.c, x.r).find(h => !occupied(h.c, h.r)); if (s) { fallen.c = s.c; fallen.r = s.r; } }
           out.events.push({ t, k: 'revive', u: fallen.key, c: fallen.c, r: fallen.r, hp: fallen.hp });
         }
-      } else if (A.kind === 'wall') allies.forEach(o => { o.halfUntil = t + A.duration * pw; });
+      } else if (A.kind === 'wall') {
+        // v0.166 (Q-349): with targets set the wall covers the caster and that many allies only: melee units first (range 1), then the closest. cev.on
+        // names them for the screen.
+        const cover = A.targets ? [x].concat(allies.filter(o => o !== x).sort((a, b) => (a.range > 1) - (b.range > 1) || dist(a, x) - dist(b, x) || a.order - b.order).slice(0, A.targets)) : allies;
+        cover.forEach(o => { o.halfUntil = t + A.duration * pw; }); if (A.targets) cev.on = cover.map(o => o.key);
+      }
       else if (A.kind === 'smoke') { x.hiddenUntil = t + A.duration * pw; x.doubleNext = true; }
       // v0.55 Culling Edge (Q-189, Q-192): the blade's ally Leader's next attack deals double damage.
       else if (A.kind === 'twin') { const ldr = allies.find(o => o.isLeader && alive(o)); if (ldr) ldr.doubleNext = true; }

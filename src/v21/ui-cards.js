@@ -5,7 +5,7 @@
 (function (M) {
   M.ui21Cards = function (K) {
     const { V, app, $, esc, ME, FOE, isFFA, UI, ICON, sfx, entry, art, raceBg, dressCls, isLeg, uniq, shortName, rangeOf, toast, trail, record, autosave,
-      aiBrain, act, blocking, timeLeft, hpScaleNow, rivalView, myView, fireMap, growPct, legDotsHTML, coachDone, placeCoach, render } = K;
+      aiBrain, act, blocking, timeLeft, holdTimer, hpScaleNow, rivalView, myView, fireMap, growPct, legDotsHTML, coachDone, placeCoach, render } = K;
 
     // ---------- card faces ----------
     const routeFx = x => [['Passive', x.passive], ['Start of Turn', x.startOfTurn], ['Combat', x.combat]].filter(l => l[1]);
@@ -49,6 +49,7 @@
       return L.filter(l => l[1]).map(([l, t]) => `<p><span class="lbl">${esc(l)}:</span> ${kwText(bare(l, t))}</p>`).join('');
     }
     // v0.29 (B4): game words inside card text are tappable for a one-line definition.
+    const rule = k => (V.NUMBERS.find(r => r[0] === k) || [])[1] || 0;
     const GLOSSARY = () => Object.assign({
       'Max Stack': 'The most copies one Stack can hold. A full Stack gets its Max Stack bonus.',
       Stack: 'Copies of the same Army card fight as one unit with that many times the stats, plus ' + Math.round(((V.NUMBERS.find(r => r[0] === 'stackGrowth') || [])[1] || 0) * 100) + '% more Attack and Health, and ' + Math.round(((V.NUMBERS.find(r => r[0] === 'stackGrowthArmor') || [])[1] || 0) * 100) + '% more Armor and Magic Resist, for each card past the first (Stack growth).',
@@ -57,7 +58,8 @@
       'Magic Resist': 'Each point cuts damage from every magic school by 1% (max 75%).',
       Armor: 'Each point cuts Physical damage by 1% (max 75%).',
       Upkeep: 'Gold you pay for this card in every End Phase.',
-      Retainer: 'Your Leader\'s companion: never Stacks, no Upkeep, not a deck card.',
+      // v0.166 (Q-349): the Retainer line also tells the Leader's heal, from the rule number
+      Retainer: 'Your Leader\'s companion: never Stacks, no Upkeep, not a deck card.' + (rule('leaderRetainerHeal') ? ' Your Leader heals for ' + Math.round(rule('leaderRetainerHeal') * 100) + '% of the damage its Retainers deal in a fight.' : ''),
       Operation: 'Pay to use a Structure\'s effect once a turn in the Planning phase.',
     }, Object.fromEntries((V.KEYWORDS || []).map(([k, t]) => [k, (V.KEYWORD_TEXT || {})[k] || t]))); // The short player line (rules.js KEYWORD_TEXT)
     function kwText(t) {
@@ -149,9 +151,10 @@
       z.innerHTML = `<div class="zoombox">${cardHTML(x, Object.assign({ px: 192 }, copts))}${pin ? (copts.pre || '') : buttons || ''}${detHTML}${kwHTML}${why ? `<div class="why">${esc(why)}</div>` : ''}${pin ? `<div class="zfoot21">${buttons}</div>` : ''}</div><div class="hint">Tap outside to close</div>`; // v0.47: buttons before the keyword reminders, so Play stays in reach on a small phone
       z.addEventListener('click', e => { if (!e.target.closest('[data-a]')) closeZoom(true); });
       document.body.appendChild(z);
+      holdTimer(); // v0.161 (Q-347 item 2): a card read large holds the Planning timer from this moment (a fight reads the page itself, ui-board.js)
       if (trail && trail.on()) requestAnimationFrame(placeCoach); // v0.104: the Armor coach mark points at the open card
     }
-    function closeZoom(heard) { const z = $('.zoom'); if (z) { z.remove(); if (heard) sfx('ui-close'); if (trail && trail.on()) requestAnimationFrame(placeCoach); } } // heard: the player closed it (v0.69); v0.104: a trail coach mark may point at the card
+    function closeZoom(heard) { const z = $('.zoom'); if (z) { z.remove(); holdTimer(); if (heard) sfx('ui-close'); if (trail && trail.on()) requestAnimationFrame(placeCoach); } } // heard: the player closed it (v0.69); v0.104: a trail coach mark may point at the card; v0.161 (Q-347 item 2): the timer goes on at once
     // v0.136 (Q-328 item 2, Q-332): the Leader level card's rows, grouped from leaderLevelGrowth and leaderStackLevel (the row holding the
     // Leader's level is marked), then the Leader's Attack and Health multiplier at that level.
     function leaderLevelRows(c, lv) {
@@ -180,6 +183,7 @@
       z.innerHTML = `<div class="pop21">${html}<div class="foot21"><button class="btn" data-a="closepop">OK</button></div></div>`;
       z.addEventListener('click', e => { if (!e.target.closest('.pop21') || e.target.closest('[data-a=closepop]')) closeZoom(true); });
       document.body.appendChild(z);
+      holdTimer(); // v0.161 (Q-347 item 2): an info popup holds the Planning timer, as a card read large does
     }
 
     // ---------- the game screen ----------
@@ -552,6 +556,7 @@
       <ul class="ledger res21list">${rows || '<li>None yet.</li>'}</ul><div class="foot21"><button class="btn" data-a="closepop">OK</button></div></div>`;
       z.addEventListener('click', ev => { if (!ev.target.closest('.pop21') || ev.target.closest('[data-a=closepop]')) closeZoom(); });
       document.body.appendChild(z);
+      holdTimer(); // v0.161 (Q-347 item 2)
     }
     function resourceInfo(onlyId) {
       const list = heldNow();

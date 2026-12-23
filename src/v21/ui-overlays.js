@@ -396,8 +396,15 @@
       ${isFFA() ? '<button class="btn alt opt" data-a="standings">The table<small>Who is standing, who fell, and this turn\'s pairings</small></button>' : ''}
       ${isFFA() ? '<button class="btn alt opt" data-a="guideopen">How Versus works<small>The turns, the Gold and the fights, page by page</small></button>' : ''}
       ${s.phase !== 'over' && !s.players[ME].out ? '<button class="btn alt opt" data-a="forfeit">Forfeit<small>' + (isFFA() ? 'Leave the table: you take ' + V.ordinal(app.engine.alivePs(s).length) + ' place and the AI play it out' : 'Concede this game to ' + esc(shortName(FOE()))) + '</small></button>' : ''}
-      <button class="btn alt opt" data-a="tomenu">Main menu<small>${s.phase === 'over' ? 'Ends this game' : 'Your game waits; Continue from the main menu'}</small></button>
+      <button class="btn alt opt" data-a="tomenu">Main menu<small>${s.phase === 'over' || app.mode === 'ffa' ? 'Ends this game' : 'Your game waits; Continue from the main menu'}</small></button>
       ${app.dev ? `<button class="btn alt opt" data-a="console">Developer console<small>${matchMedia('(hover: none)').matches ? 'Or tap the turn label five times' : 'Or press ~ (backtick)'}</small></button>` : ''}</div></div></div>`;
+    }
+    // v0.161 (Q-347 item 5): the question before a Versus game still going is left (ui21.js askLeave): it is not saved, so Leave ends it. A card over
+    // the board like Paused: the Planning timer and a running fight wait under it. Keep playing, Escape or a tap outside the card closes it.
+    function leaveHTML() {
+      return `<div class="ov21" data-a="leavekeep"><div class="box leave21" role="alertdialog" aria-labelledby="leave21h" aria-describedby="leave21p"><h2 id="leave21h">Leave this Versus game?</h2>
+      <p id="leave21p">Versus games are not saved.</p>
+      <div class="btnrow"><button class="btn" data-a="leavego">Leave</button><button class="btn alt" data-a="leavekeep">Keep playing</button></div></div></div>`;
     }
     // Settings (v0.98): Gameplay, Audio, Display and Share on one screen, the same from the main menu and from Paused, saved on change. Audio sliders apply
     // as you drag; Share holds Copy summary and Copy replay while a game is on. Back sits at the bottom.
@@ -427,7 +434,7 @@
       const ghost = FB ? FB.kind === 'ghost' && FB.p === ME : isFFA() && app.s.ghost && app.s.ghost.p === ME;
       const foeLabel = neutral ? 'Wild Monsters' + (app.engine.biomeOf(app.s) ? ' · ' + entry(app.engine.biomeOf(app.s)).name : '') : ghost ? 'Ghost of ' + shortName(FOE()) : leaderName(FOE()); // Q-282 A: a ghost's bar label uses the Short name
       const top = neutral ? '' : lifeBar(FOE(), foeLabel, ghost);
-      const ov = app.overlayOpen === 'options' ? optionsHTML() : app.overlayOpen === 'guide' ? guide.html(true) : app.overlayOpen === 'settings' ? settingsHTML() : app.overlayOpen === 'ledger' ? ledgerHTML(false) : overlay();
+      const ov = app.overlayOpen === 'leave' ? leaveHTML() : app.overlayOpen === 'options' ? optionsHTML() : app.overlayOpen === 'guide' ? guide.html(true) : app.overlayOpen === 'settings' ? settingsHTML() : app.overlayOpen === 'ledger' ? ledgerHTML(false) : overlay();
       const ts = app.settings.textSize || 100;
       const TR = trail.on(); // v0.104: a trail chapter shows no life bars, TCS gauge or Leader XP, only the road, the purse and the fight
       const html = `<div class="g21${app.settings.log ? ' withlog' : ''}${app.peek ? ' peek21' : ''}${calmNow() ? ' calm21' : ''}${isFFA() ? ' ffa21' : ''}${isFFA() && app.s.players.length > 5 ? ' big21' : ''}${TR ? ' trail21' : ''}${isDark(myColour()) ? ' darkme21' : ''}" style="--ts:${ts / 100};--side-me:${myColour()};${boardVars()}">${bar()}<div class="main21">${rail()}<div class="fieldwrap"><div class="side21">${rivalHTML()}</div><div class="boardzone"><div class="boardcol${TR && trail.staging() && trail.tileMap() ? ' town21' : ''}">${top}<div class="boardrow"><div class="boardbox">${boardHTML()}${encounterHTML()}</div>${TR ? '' : gaugeHTML()}</div>${TR ? '' : `${lifeBar(ME, leaderName(ME))}${xpHTML()}`}</div></div>${infoStrip()}</div>${chronicleHTML()}</div><div class="bottom21">${fieldHTML()}${handHTML()}</div></div>${ov}`;
