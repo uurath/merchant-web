@@ -761,9 +761,11 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
       const g = await page.evaluate(() => { const V = Merchant.V21, a = Merchant._app21; let most = 0;
         for (let k = 0; k < 400 && a.s.phase !== 'over' && !a.s.players[0].out && a.s.turn < 10 && most <= 1000; k++) { const m = V.botMove(a.engine, a.s, 0, 'eco', a.rnd); if (!m) break; const n0 = a.actions.length; a.act(m); most = Math.max(most, a.actions.length - n0 - 1); }
         // record: the size of this game's record (every move made), which is what a real page keeps so a reload brings the game back; this test page
-        // keeps nothing, so the record is built here by the page's own code
-        return { turn: a.s.turn, done: a.s.turn >= 10 || a.s.phase === 'over' || !!a.s.players[0].out, most, net: a.watch ? a.watch.fired : 'none', moves: a.actions.length, record: JSON.stringify(V.gameRecord(a.s, a.actions, { level: a.level.id, mode: a.mode, rndCalls: a.rnd.calls })).length }; }).catch(e => ({ error: String(e).slice(0, 200) }));
-      if (!g.done || g.most > 100 || g.net !== 0 || !(g.record > 1000 && g.record < 100000)) problems.push('stuck rival: Versus seed 92 should play through turn 9 with no step over 100 rival moves, the safety net unused and a record under 100,000 characters, got ' + JSON.stringify(g));
+        // keeps nothing, so the record is built here by the page's own code. kept: what this ?seed page did keep after all those moves, in either
+        // store: it must be nothing, no saved game and no reload copy (v0.161, Q-347 item 5 and audit F7).
+        const kept = Object.keys(localStorage).filter(k => /^merchant-(save|versus)/.test(k) || /"actions":\[/.test(String(localStorage.getItem(k)))).map(k => 'lasting ' + k).concat(Object.keys(sessionStorage).map(k => 'tab ' + k)).join();
+        return { turn: a.s.turn, done: a.s.turn >= 10 || a.s.phase === 'over' || !!a.s.players[0].out, most, net: a.watch ? a.watch.fired : 'none', moves: a.actions.length, record: JSON.stringify(V.gameRecord(a.s, a.actions, { level: a.level.id, mode: a.mode, rndCalls: a.rnd.calls })).length, kept }; }).catch(e => ({ error: String(e).slice(0, 200) }));
+      if (!g.done || g.most > 100 || g.net !== 0 || !(g.record > 1000 && g.record < 100000) || g.kept !== '') problems.push('stuck rival: Versus seed 92 should play through turn 9 with no step over 100 rival moves, the safety net unused, a record under 100,000 characters and nothing kept by the test page, got ' + JSON.stringify(g));
       await page.close(); }
     // 2. The bug forced on another table: from turn 5 one rival's brain only benches and fields its first Army Stack. The safety net (V.botWatch, the one
     //    the sims play under) presses Ready for it the third time it asks for the same move, the page says so in the console, and the game goes on.

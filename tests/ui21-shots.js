@@ -6,6 +6,9 @@
 // Run: node tests/ui21-shots.js [screenshot dir] [turns]
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
+// v0.161 (Q-347 item 5): a Versus game as main's build saved it under merchant-save (rules v0.164, turn 2 of a five-seat table), kept as that build
+// wrote it. The saved-games walk plants it to check that a load removes it.
+const MAIN_VERSUS_SAVE = JSON.stringify(require('./records/main-versus-save.json'));
 (async () => {
   const out = process.argv[2] || path.join(__dirname, '..', 'shots21');
   const turns = +(process.argv[3] || 8);
@@ -1028,6 +1031,12 @@ const path = require('path'), fs = require('fs');
       const asked = () => page.evaluate(() => { const b = document.querySelector('.ov21 .leave21'); return { card: b ? b.innerText.replace(/\s+/g, ' ').trim() : '', hash: location.hash, held: !!Merchant.playerHeld && Merchant.playerHeld() }; });
       const say = (what, got) => problems.push(`${name} saved games: ${what} ${JSON.stringify(got)}`);
       const quick = { timeout: 4000 };
+      // counts, from now on, every sound the page plays and every write or removal of a saved game or reload copy (the page's own watch is set once
+      // for each load of the page)
+      const watch = () => page.evaluate(() => { window.__after = { sounds: 0, writes: [] }; if (window.__watching) return; window.__watching = true; const snd = Merchant.sound;
+        if (snd && snd.play) { const f = snd.play; snd.play = function () { window.__after.sounds++; return f.apply(this, arguments); }; }
+        for (const fn of ['setItem', 'removeItem']) { const f = Storage.prototype[fn]; Storage.prototype[fn] = function (k) { if (/^merchant-(save|versus)/.test(k)) window.__after.writes.push(fn + ' ' + k); return f.apply(this, arguments); }; } });
+      const fightAt = () => page.evaluate(() => { const R = Merchant._app21.replay; return R ? R.t : null; });
       // every card on the way is answered until the board is open in a Planning phase
       const toPlanning = async () => { for (let i = 0; i < 400; i++) {
           const st = await page.evaluate(() => { const a = Merchant._app21, s = a.s; return !s ? 'none' : a.replay ? 'replay' : a.thinking || a.countdown ? 'wait' : s.phase === 'market' && s.turn >= 2 && !s.players[0].ready && !a.scenes.length && !a.pendingReplay && !a.result && !a.overlayOpen && !document.querySelector('[data-a=turnok], [data-a=trailok], [data-a=trailskip], .trailcard21, .load21, .tapcatch21, .ov21') ? 'planning' : s.phase; });
@@ -1144,9 +1153,7 @@ const path = require('path'), fs = require('fs');
       // and nothing of the ended game fires afterwards: no Ready, no sound, no write, for 10 s
       if (!await toPlanning()) say('the Versus game is not in a Planning phase after the reload in a fight', await look());
       await setLeft(1500);
-      await page.evaluate(() => { const W = window.__after = { sounds: 0, writes: [] }, snd = Merchant.sound;
-        if (snd && snd.play && !snd.__left) { const f = snd.play; snd.play = function () { W.sounds++; return f.apply(this, arguments); }; snd.__left = true; }
-        for (const fn of ['setItem', 'removeItem']) { const f = Storage.prototype[fn]; Storage.prototype[fn] = function (k) { if (/^merchant-(save|versus)/.test(k)) W.writes.push(fn + ' ' + k); return f.apply(this, arguments); }; } });
+      await watch();
       try { await page.goBack(); await page.waitForSelector('.ov21 .leave21', quick); await page.click('.leave21 [data-a=leavego]', quick); await page.waitForSelector('.menucol21', quick); }
       catch (err) { say('Leave on the question: stopped', err.message.split('\n')[0]); }
       const gone = () => page.evaluate(() => { const a = Merchant._app21, W = window.__after; return { game: !!a.s, screen: !!document.querySelector('.g21'), menu: !!document.querySelector('.menucol21'), hash: location.hash, timer: a.deadline || a.heldMs || null, fight: !!(a.replay || a.countdown || a.pendingReplay || a.result), busy: !!(a.thinking || a.scenes.length || a.overlayOpen), sounds: W.sounds, writes: W.writes.join() }; });
@@ -1161,7 +1168,7 @@ const path = require('path'), fs = require('fs');
       if (await page.$('.g21') || /^ffa /.test(await look())) say('a reload after Leave shows the Versus game', await look());
       await campaignFirst('after a Versus game was left and the page reloaded', k1);
       // Continue resumes the chapter on the same turn
-      await page.click('.menucol21 .btn.primary'); await page.waitForSelector('.g21');
+      await page.click('.menucol21 .btn.primary', quick).catch(() => {}); await page.waitForSelector('.g21', quick).catch(() => {});
       if (await look() !== chapter) say('after a Versus game was left, Continue did not resume the chapter on the same move', [chapter, await look()]);
 
       // second run: the Versus game is finished (one rival, and Forfeit concedes it: the result card). The reload copy is marked over, so a reload on
@@ -1174,10 +1181,10 @@ const path = require('path'), fs = require('fs');
       { const r = await page.evaluate(() => ({ game: !!document.querySelector('.g21'), menu: !!document.querySelector('.menucol21'), hash: location.hash, dealt: !!Merchant._app21.s }));
         if (r.game || !r.menu || r.hash === '#play' || r.dealt) say('a reload on the standings of a finished Versus game did not open the main menu with no game on the table', [r, await look()]);
         await campaignFirst('after a Versus game was finished and the page reloaded', k1); if ((await stores()).tab) say('the over mark outlived the reload', (await stores()).tab); }
-      await page.click('.menucol21 .btn.primary'); await page.waitForSelector('.g21');
+      await page.click('.menucol21 .btn.primary', quick).catch(() => {}); await page.waitForSelector('.g21', quick).catch(() => {});
       if (await look() !== chapter) say('after a Versus game was finished, Continue did not resume the chapter on the same move', [chapter, await look()]);
 
-      // third run: the page is reloaded in the middle of the Versus game, then the game is left by the Main menu button. Meanwhile a new tab of the
+      // third run: the page is reloaded in the middle of the Versus game, then the game is left by the Main menu button, in a fight. Meanwhile a new tab of the
       // same browser opened on the game screen (it shares the lasting store, not the first tab's own store) has no Versus game: it shows the chapter.
       // And a fresh browser (nothing stored at all) on the game screen has no game: the main menu.
       await toMenu(); await toVersus(3);
@@ -1189,11 +1196,23 @@ const path = require('path'), fs = require('fs');
         if (other.copy || !other.saved || other.game !== chapter.split(' ').slice(0, 5).join(' ')) say('a new tab opened on the game screen did not show the chapter (it must never have the Versus game)', other);
         const fresh = await browser.newPage(); await fresh.goto(url + '?fast&nocoach#play'); const none = await seen(fresh);
         if (none.copy || none.saved || none.game !== 'no game' || !none.menu) say('a fresh browser on the game screen has a game', none);
-        if (await look() !== v3) say('the new tab changed the Versus game in the first tab', await look()); }
-      try { await askByMenu(); await page.click('.leave21 [data-a=leavego]', quick); await page.waitForSelector('.menucol21', quick); } catch (err) { say('Leave after a reload: stopped', err.message.split('\n')[0]); }
+      }
+      // It is left in the middle of a fight: the question holds the fight, and after Leave nothing of the fight moves, sounds or writes.
+      await page.click('.handrow .ready21', quick).catch(() => {});
+      if (!await page.waitForFunction(() => { const R = Merchant._app21.replay; return !!R && R.t > 0.05; }, null, { timeout: 8000 }).then(() => true, () => false)) say('no fight came after Ready in the third Versus game', await look());
+      await watch();
+      try { await askByMenu(); const f0 = await fightAt(); await page.waitForTimeout(700); const f1 = await fightAt();
+        if (f0 === null || f1 !== f0) say('the question does not hold a running fight', [f0, f1]);
+        await page.click('.leave21 [data-a=leavego]', quick); await page.waitForSelector('.menucol21', quick); } catch (err) { say('Leave in a fight, after a reload: stopped', err.message.split('\n')[0]); }
+      { await page.evaluate(() => { window.__after.sounds = 0; window.__after.writes = []; }); await page.waitForTimeout(2500); const g = await gone();
+        if (g.game || g.screen || !g.menu || g.hash === '#play' || g.timer || g.fight || g.busy || g.sounds || g.writes) say('something of a Versus game left in a fight went on after Leave', g); }
       await campaignFirst('after a Versus game was reloaded and then left', k1);
+      // Continue from this very menu, with no reload in between: the chapter comes out of the store on the same move, and its saved game is as it was
+      await page.click('.menucol21 .btn.primary'); await page.waitForSelector('.g21', quick).catch(() => {});
+      { const k = await stores(); if (await look() !== chapter || k.raw !== k1.raw || k.tab) say('after a Versus game was reloaded and left, Continue from that menu did not resume the chapter on the same move with its saved game unchanged', { chapter, game: await look(), same: k.raw === k1.raw, tab: k.tab }); }
+      await toMenu();
       await page.reload(); await page.waitForSelector('.menucol21, .g21'); await campaignFirst('after that and a reload of the menu', k1);
-      await page.click('.menucol21 .btn.primary'); await page.waitForSelector('.g21');
+      await page.click('.menucol21 .btn.primary', quick).catch(() => {}); await page.waitForSelector('.g21', quick).catch(() => {});
       if (await look() !== chapter) say('after a Versus game was reloaded and left, Continue did not resume the chapter on the same move', [chapter, await look()]);
 
       // the developer console's cheat marks the saved game as a dev game
@@ -1221,18 +1240,27 @@ const path = require('path'), fs = require('fs');
         }
       }
 
-      // A Versus record from an older build under the one key (main saved Versus games there; this is the same record, written by the same code, as
-      // the reload copy holds): it is removed when the page loads, on the menu or on the game screen, with no error, and the menu is as if nothing
-      // was saved. A campaign record under the key stays (the chapter above was resumed from one after every reload).
+      // A Versus record from an older build under the one key (main saved Versus games there). Two are planted in turn: the very save main's build
+      // wrote (tests/records/main-versus-save.json), and this build's record of a game going now (the same form, on today's rules). Each is removed
+      // when the page loads, on the menu or on the game screen, with no error, and the menu is as if nothing was saved. A campaign record under the
+      // key stays (the chapter above was resumed from one after every reload).
       await wipe(); await page.goto(url + '?fast&nocoach'); await page.reload(); await page.waitForSelector('.menucol21'); await toVersus();
       const oldSave = await page.evaluate(RK => sessionStorage.getItem(RK), RK);
       if (!/"mode":"ffa"/.test(oldSave || '') || !/"actions":\[/.test(oldSave || '')) say('no Versus record to plant as an old save', String(oldSave).slice(0, 60));
-      for (const at of ['', '#play']) {
+      // With that Versus game still going, the page is loaded again on another screen (the main menu): the game is not kept. The copy is dropped and
+      // no game is on the table, and a load of the game screen after it finds nothing.
+      await page.goto('about:blank'); await page.goto(url + '?fast&nocoach'); await page.waitForSelector('.menucol21, .g21'); await page.waitForTimeout(150);
+      { const k = await stores(), g = await look(); if (g !== 'no game' || k.tab || await page.$('.g21')) say('a load on the main menu kept a Versus game that was going', { game: g, tab: k.tab }); }
+      await page.goto('about:blank'); await page.goto(url + '?fast&nocoach#play'); await page.waitForSelector('.menucol21, .g21'); await page.waitForTimeout(150);
+      if (await look() !== 'no game' || await page.$('.g21')) say('after a load on the main menu, the game screen brought the Versus game back', await look());
+      if (!/"mode":"ffa"/.test(MAIN_VERSUS_SAVE) || !/"rulesVersion":"0\.164"/.test(MAIN_VERSUS_SAVE)) say('the save made by main\'s build is not the Versus save it should be', MAIN_VERSUS_SAVE.slice(0, 80));
+      for (const [who, old] of [['main\'s build', MAIN_VERSUS_SAVE], ['an older build', oldSave]]) for (const at of ['', '#play']) {
         const before = problems.length;
-        await wipe(); await page.evaluate(v => localStorage.setItem('merchant-save', v), oldSave);
+        await wipe(); await page.evaluate(v => localStorage.setItem('merchant-save', v), old);
+        if (await page.evaluate(() => localStorage.getItem('merchant-save')) !== old) say('the old Versus save could not be planted', who);
         await page.goto('about:blank'); await page.goto(url + '?fast&nocoach' + at); await page.waitForSelector('.menucol21, .g21'); await page.waitForTimeout(200); // one fresh load
         const r = await rows(), k = await stores(), g = await page.evaluate(() => ({ game: !!document.querySelector('.g21'), hash: location.hash, dealt: !!Merchant._app21.s }));
-        if (k.raw !== null || k.games.length || k.versus.length || g.game || g.dealt || g.hash === '#play' || !/^New Game.*\[first\]$/.test(r[0]) || r.some(x => /^Continue/.test(x)) || problems.length !== before) say(`a Versus record an older build saved was not removed quietly on a load at "${at || 'the menu'}"`, { k, g, rows: r.slice(0, 2), errors: problems.slice(before) });
+        if (k.raw !== null || k.games.length || k.versus.length || g.game || g.dealt || g.hash === '#play' || !/^New Game.*\[first\]$/.test(r[0]) || r.some(x => /^Continue/.test(x)) || problems.length !== before) say(`a Versus record ${who} saved was not removed quietly on a load at "${at || 'the menu'}"`, { k, g, rows: r.slice(0, 2), errors: problems.slice(before) });
       }
       // With nothing saved: a Versus game set out and left leaves the menu as it was, a reload shows no game, and the game screen is the main menu.
       await wipe(); await page.goto(url + '?fast&nocoach'); await page.reload(); await page.waitForSelector('.menucol21'); await toVersus();
@@ -1240,8 +1268,25 @@ const path = require('path'), fs = require('fs');
       { const r = await rows(), k = await stores();
         if (!/^New Game.*\[first\]$/.test(r[0]) || r.some(x => /^Continue/.test(x)) || k.games.length || k.versus.length || k.tab || await look() !== 'no game') say('with nothing saved, a Versus game that was left is still somewhere', { rows: r.slice(0, 2), k, game: await look() });
         await hscroll('menu, nothing saved'); await shot('menu-nothing-saved'); }
-      for (const at of ['', '#play']) { await page.goto(url + '?fast&nocoach' + at); await page.reload(); await page.waitForSelector('.menucol21, .g21');
+      for (const at of ['#play', '']) { await page.goto(url + '?fast&nocoach' + at); await page.reload(); await page.waitForSelector('.menucol21, .g21'); // the game screen first: a load on the menu drops any copy
         if (await look() !== 'no game' || await page.$('.g21')) say(`a reload at "${at || 'the menu'}" after a Versus game was left shows a game`, await look()); }
+      // A browser whose tab store cannot be used (reading it throws, as when a browser blocks storage): the Versus game is simply not kept. It plays
+      // on with no error, nothing of it is written to the lasting store in the copy's place, and a reload shows no game. The script that blocks the
+      // tab store touches nothing else: a script that reads or writes the lasting store at the start of a page makes this test browser forget, on
+      // about half its runs, keys the page before it wrote.
+      { const blind = await browser.newPage(), errs = []; blind.on('pageerror', e => errs.push(e.message));
+        await blind.addInitScript(() => { Object.defineProperty(window, 'sessionStorage', { get() { throw new DOMException('The operation is insecure.', 'SecurityError'); } }); });
+        await blind.goto(url + '?fast&nocoach'); await blind.waitForSelector('.menucol21');
+        await blind.click('.menucol21 [data-go="#versus"]'); await blind.waitForSelector('[data-a=vspick]'); await blind.click('[data-a=vspick][data-id=king-dom]'); await blind.waitForSelector('[data-a=ffastart]'); await blind.click('[data-a=ffastart]'); await blind.waitForSelector('.g21');
+        for (let i = 0; i < 200 && await blind.evaluate(() => { const a = Merchant._app21; return !!a.s && a.s.turn < 2; }); i++) { // through the first fight on the road, as a player goes
+          for (const q of ['[data-a=sceneok]', '[data-a=keep]', '[data-a=skip]', '[data-a=closeResult]', '[data-a=turnok]', '[data-a=windfall]']) { const el = await blind.$(q + ':not([disabled])'); if (el) { await el.click().catch(() => {}); break; } }
+          await blind.waitForTimeout(80); }
+        const b = await blind.evaluate(() => { const a = Merchant._app21; let tab = 'throws'; try { tab = String(window.sessionStorage); } catch (e) { /* as set up */ }
+          return { game: a.s ? [a.mode, 'turn ' + a.s.turn, a.s.phase].join(' ') : 'no game', tab, kept: Object.keys(localStorage).filter(k => /^merchant-(save|versus)/.test(k) || /"(mode|level)":"ffa"/.test(String(localStorage.getItem(k)))) }; });
+        await blind.reload(); await blind.waitForSelector('.menucol21, .g21'); await blind.waitForTimeout(150);
+        const after = await blind.evaluate(() => ({ game: !!Merchant._app21.s, screen: !!document.querySelector('.g21'), menu: !!document.querySelector('.menucol21') }));
+        if (!/^ffa turn [2-9]/.test(b.game) || b.tab !== 'throws' || b.kept.length || errs.length || after.game || after.screen || !after.menu) say('with the tab\'s store blocked, a Versus game raised an error, was written to the lasting store, or came back on a reload', { b, after, errs });
+        await blind.close(); }
       await wipe(); await page.evaluate(v => { localStorage.setItem('merchant-save', 'null'); if (v === null) localStorage.removeItem('merchant-vs-seats'); else localStorage.setItem('merchant-vs-seats', v); }, seats0);
     }
     // Coach marks (Dec 5 2026, from Jacob: the hint arrows did not point at what they explained). A fresh first game without

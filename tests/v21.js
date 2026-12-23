@@ -1618,6 +1618,11 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
       check('v0.161 (Q-347 item 5): a Versus record an older build saved under the key is removed on load, and nothing else in the store; a campaign record there is untouched',
         gone === true && again === false && old.getItem('merchant-save') === null && Object.keys(old.m).sort().join() === 'merchant-campaign,merchant-settings' && V.readSave(old) === null
         && kept === false && camp.getItem('merchant-save') === ch && V.dropVersusSave(box({})) === false && V.dropVersusSave(box({ 'merchant-save': '{broken' })) === false, [gone, again, kept, Object.keys(old.m)]); }
+    // the very save main's build wrote for a Versus game (rules v0.164, kept as written in tests/records): it never reads as the saved game, and a load removes it
+    { const mainSave = JSON.stringify(require('./records/main-versus-save.json')), old = box({ 'merchant-save': mainSave, 'merchant-campaign': '{"wins":3}' });
+      const is = has && V.versusRecord(JSON.parse(mainSave)), read = has ? V.readSave(old) : 'no save code', gone = has && V.dropVersusSave(old);
+      check('v0.161 (Q-347 item 5): a Versus game saved by main\'s own build never reads as the saved game, and a load removes it and nothing else',
+        is === true && read === null && gone === true && old.getItem('merchant-save') === null && old.getItem('merchant-campaign') === '{"wins":3}', [is, read === null, gone, Object.keys(old.m)]); }
   }
 }
 // ---------- v0.50: the Blightborne buff and One per deck (from Jacob's Q-181 and Q-182 answers, Dec 4 2026) ----------
