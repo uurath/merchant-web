@@ -1088,11 +1088,13 @@ const MAIN_VERSUS_SAVE = JSON.stringify(require('./records/main-versus-save.json
       const seats0 = await page.evaluate(() => localStorage.getItem('merchant-vs-seats'));
       const wipe = () => page.evaluate(() => { Object.keys(localStorage).filter(k => /^merchant-save/.test(k)).forEach(k => localStorage.removeItem(k)); sessionStorage.clear(); localStorage.setItem('merchant-campaign', 'null'); localStorage.setItem('merchant-achievements', 'null'); localStorage.setItem('merchant-vs-guide', 'seen'); });
       // What the two stores hold. games: every key of the lasting store whose value reads as a game record. versus: every key there that is, or
-      // holds, a Versus game: a Versus record under any key, the words of one in any value, or a second save key. raw: the saved game as stored.
+      // holds, a Versus game: a Versus record under any key, the words of one in any value, the seed of the Versus game on the table in any value
+      // (seed and moves alone would bring it back), or a second save key. raw: the saved game as stored.
       // tab: the hidden reload copy in the tab's own store.
       const stores = () => page.evaluate(RK => { const rec = v => { let r = null; try { r = JSON.parse(v); } catch (e) { r = null; } return r && typeof r === 'object' && Array.isArray(r.actions) ? r : null; }, sum = r => [r.mode, r.level, r.seed, r.actions.length].join(':') + (r.debug ? ':debug' : '');
         const o = { games: [], versus: [], raw: localStorage.getItem('merchant-save'), tab: null };
-        Object.keys(localStorage).sort().forEach(k => { const v = String(localStorage.getItem(k)), r = rec(v); if (r) o.games.push(k + '=' + sum(r)); if ((r && (r.mode === 'ffa' || r.level === 'ffa')) || /"(mode|level)":"ffa"/.test(v) || /^merchant-save./.test(k)) o.versus.push(k); });
+        const a = Merchant._app21, sd = a && a.mode === 'ffa' && a.s ? String(a.s.seed) : null, seeded = v => sd !== null && (v.includes('"seed":' + sd) || (sd.length > 4 && v.split(/\D+/).includes(sd)));
+        Object.keys(localStorage).sort().forEach(k => { const v = String(localStorage.getItem(k)), r = rec(v); if (r) o.games.push(k + '=' + sum(r)); if ((r && (r.mode === 'ffa' || r.level === 'ffa')) || /"(mode|level)":"ffa"/.test(v) || seeded(v) || /^merchant-save./.test(k)) o.versus.push(k); });
         const t = sessionStorage.getItem(RK), tr = t && rec(t); o.tab = !t ? null : tr ? sum(tr) : t; return o; }, RK);
       const look = () => page.evaluate(() => { const a = Merchant._app21, s = a.s; return s ? [a.mode, a.level.id, s.seed, 'turn ' + s.turn, s.phase, a.actions.length + ' moves', s.players[0].gold + ' Gold', 'hand ' + s.players[0].hand.join(',')].join(' ') : 'no game'; });
       const board = () => page.evaluate(() => [...document.querySelectorAll('.g21 .board .u')].map(u => u.dataset.u + '=' + u.dataset.sig + '@' + parseFloat(u.style.left).toFixed(1) + ',' + parseFloat(u.style.top).toFixed(1)).sort().join(' '));
