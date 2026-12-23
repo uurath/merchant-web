@@ -281,7 +281,8 @@ module.exports = function (T) {
     return all(is(dmg(0), 15), is(dmg(20), 25), is(dmg(60), 45), is(dmg(100), 65));
   });
   spec('merchant-king-farhollow', 'Ability', 'v0.166 (Q-349): no damage lands on him while the Flourish\'s leap is in the air (an archer\'s shots read 0, marked immune, until he lands; then they hurt again); with no leap (Thick Fog) there is no cover, and Theratrix\'s Ambush gives her none', () => {
-    const MT = 0.8, run = (id, o) => { const [k] = leaderSide(id, front), r = fight([k], [D('arch', { atk: 3, spd: 5, range: 12, hp: 5000, slot: { c: 3, r: 3 } }), D('weak', Object.assign({ hp: 100 }, front))], Object.assign({ moveTime: MT, focusPerAttack: 30 }, o));
+    // The mark (lowest Health) is the far archer, so the Flourish is a real leap; the dummy in front only feeds the first bar.
+    const MT = 0.8, run = (id, o) => { const [k] = leaderSide(id, front), r = fight([k], [D('arch', { atk: 3, spd: 5, range: 12, hp: 600, slot: { c: 3, r: 3 } }), D('wall', Object.assign({ hp: 5000 }, front))], Object.assign({ moveTime: MT, focusPerAttack: 30 }, o));
       const tc = cast(r, k.key)[0].t, on = hitsOn(r, k.key), tn = (cast(r, k.key)[1] || { t: 99 }).t;
       return { leapt: ev(r, 'move', x => x.u === k.key && x.t === tc).length, air: on.filter(h => h.t > tc + 1e-6 && h.t < tc + MT - 1e-6), after: on.filter(h => h.t > tc + MT + 1e-6 && h.t < tn - 1e-6) }; };
     const F = run('merchant-king-farhollow'), T = run('bandit-king-theratrix'), fog = run('merchant-king-farhollow', { effect: 'thick-fog' }), hurt = a => a.length > 0 && a.every(h => h.dmg > 0 && !h.im);
