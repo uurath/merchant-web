@@ -56,7 +56,7 @@ Stables,Neutral,Structure,,20,2,Card,,,,Basic,1,,"Reinforce: once per Combat Pha
 Outpost,Neutral,Structure,,15,1,Card,,,,Basic,1,,"Build on a Trade Route you hold. That route can't be threatened (always pays full yield), and your defenders there get +1 Attack.",,,,,,,,Retired,IDEA-24; IDEA-03,,,,,,,,,,outpost
 Market,Neutral,Structure,Market,7,1,Card,,,,Basic,1,,,,Gain 3 Gold.,,Haggle (1 Gold): your next bought draw this turn costs 2 less.,,,,Final,IDEA-24; Q-86; Q-127,,,,,,,,,,market
 Blacksmith,Neutral,Structure,Workshop,9,1,Card,,,,Basic,1,,All your Armies get +1 Attack.,,,,Sharpen (3 Gold): your Armies get +1 Attack for each card in their Stack this turn.,,,,Final,IDEA-24; Q-86; Q-127,,,,,,,,,,blacksmith
-Infirmary,Neutral,Structure,Defense,7,0,None,,,,Basic,1,,,,,Heal your Trading Post 1 (never above 40).,,,,,Final,IDEA-24; Q-86,,,,,,,,,,infirmary
+Infirmary,Neutral,Structure,Defense,7,0,None,,,,Basic,1,,,,,Heal your Trading Post 1 (never above 60).,,,,,Final,IDEA-24; Q-86,,,,,,,,,,infirmary
 Siege Workshop,Neutral,Structure,,25,2,Card,,,,Basic,1,,Your Armies deal +2 damage to Trading Posts. Your sieging Armies pay +1 Siege Upkeep instead of +2.,,,,,,,,Retired,IDEA-24,,,,,,,,,,siege-workshop
 Royal Observatory,Human,Structure,Library,9,0,Card,,,,Rare,1,,,,Draw 1 card.,,,,,,Final,Q-79; Q-86,,,,,,,,,,royal-observatory
 Moonmere Library,Elf,Structure,Library,9,0,Card,,,,Rare,1,,,,Draw 1 card.,,,,,,Final,Q-79; Q-86,,,,,,,,,,moonmere-library

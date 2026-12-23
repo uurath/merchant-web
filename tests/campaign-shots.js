@@ -310,7 +310,7 @@ const path = require('path'), fs = require('fs');
       const s2 = await TS();
       if (s2.card) { await page.click('.trailcard21').catch(() => {}); continue; }
       if (s2.say) { seen2 = true; const L = await page.evaluate(() => { const b = document.querySelector('.g21 .life21.bottom b'); const pl = Merchant._app21.s.players[0]; return { bar: b && b.textContent, fort: !!pl.fort, tint: document.querySelector('.g21 .board').dataset.tint, place: document.querySelector('.g21 .board.skin21') && document.querySelector('.g21 .board.skin21').dataset.place, fire: !!document.querySelector('.g21 .fire21') }; });
-        if (!L.fort || !/(Trading Post|Steppe camp) 50/.test(L.bar || '')) problems.push(name + ': chapter 2 does not start with a Trading Post of 50, 40 and the road\'s Rest (' + JSON.stringify(L) + ')'); // v0.144 (Q-336)
+        if (!L.fort || !/(Trading Post|Steppe camp) 70/.test(L.bar || '')) problems.push(name + ': chapter 2 does not start with a Trading Post of 70, 60 and the road\'s Rest (' + JSON.stringify(L) + ')'); // v0.144 (Q-336)
         if (L.tint !== 'camp' || !L.fire) problems.push(name + ': chapter 2 night camp has no camp tint or fire (' + JSON.stringify(L) + ')');
         if (L.place !== 'caravan-camp') problems.push(name + ': chapter 2 night camp does not show the Caravan camp place skin (' + JSON.stringify(L) + ')'); // place skins, Dec 13 2026
         await fits('hk2 night'); await shot('hk2-night');
