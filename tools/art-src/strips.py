@@ -5,10 +5,10 @@ Each strip is 256 x 36, drawn from code in the shared palette (pixelkit.py) with
   strip-versus          a clear cold morning, close up: you in blue against four rival merchants (Drowned violet, Dwarven gold, Elven
                         green, Bandit black), blades crossed before the one Trading Post still flying your pennant; behind you a
                         rival's Trading Post already burns, and others stand further along the same road
-How they are shown: centred, a whole number of CSS px per art pixel (2 on phones, 3 on laptops, 5 on big desktops), and the
-card crops left and right. Phones see about columns 39 to 217, small laptops 58 to 198, a wide desktop only 84 to 172, a tablet
-everything. So the subject stands complete inside columns 86 to 170 and the land runs on to both ends. A gold line runs under
-row 35 and the card's rounded corners take a few pixels off the top corners.
+How they are shown: centred, a whole number of screen pixels per art pixel, the backdrop's own scale (about 2 CSS px on phones, 3 or
+4 on laptops, 5 at 1920, 6 and more past it), and the card crops left and right. Phones see about columns 39 to 217, tablets 21 to 235,
+laptops 58 to 198, a 1920 desktop only 86 to 170. So the subject stands complete inside columns 86 to 170 and the land runs on to both
+ends. A gold line runs under row 35 and the card's rounded corners take a few pixels off the top corners.
 A campaign that becomes playable needs its own strip here, strip-<its Scene id>, listed in STRIPS in src/v21/ui-menus.js.
 Run from the repo root:
   python3 tools/art-src/strips.py [id ...]       write art/title/<id>.png
@@ -361,20 +361,19 @@ wwttttttk...
 ..wwwwkk....
 """
 DROWNED = """
-..kJJJJJJii
-..kJJJJJJii
-..kJJJJJiii
-..kkkkkviiv
-.kJkCCkviiv
-.kJkkkkiiiv
-.kJJJJiiiv.
-..kkJiiiiv.
+..kiiJJJJii
+..kiJJJJJii
+..kvvvJJJii
+..kCkvJJiii
+.kJJJJJJiii
+kJJJJJJJii.
+kiiJJJJiii.
+.kkJJJJiii.
+..kvvvJJii.
+..kJJJJiii.
+..kiJJJiiv.
 ...kiiiivv.
-..ksksksvv.
-..kkkkkkvv.
-..kJiiiivv.
-...kiiivv..
-....kkkk...
+....kkkkk..
 """
 DWARF = """
 ..kkkkkkkkkkk
@@ -400,7 +399,7 @@ ELF = """
 ...kAAaaaz..
 ....kkkaazz.
 ......kaazz.
-.....kaazz..
+......kazz..
 """
 BANDIT = """
 ..kppppppp.
@@ -436,11 +435,15 @@ def merchants(st):
     st.put(box(177, 7, 181, 7), gold[3])
     ear = poly([(183, 10), (186, 9), (196, 3.4), (191.4, 9.6), (187.6, 14), (183, 14)])
     st.outline(ear); st.put(ear, skin[3]); st.put(ear & shift(~ear, -1, -1) | box(185, 11, 187, 12), skin[2])
-    # Drowned: a violet hood over a dead man's face, a cold light in the eye
+    # Drowned: a merchant's soft violet cap with a gold pin, hair like weed down to the collar, a grey-green face and a cold light in the eye
     mass(blob((160, 21), (167, 24), (173, 30), (175, 40), (138, 40), (139, 32), (142, 26), (147, 22)), violet[1:], poly([(152, 24), (160, 32), (158, 40), (178, 40), (172, 22)]))
-    mass(blob((154, 1.2), (160, 1.2), (166, 3), (170, 7.6), (164.6, 7.4), (165, 15), (162.4, 20.6), (157, 24.2), (150, 24), (148, 20), (150, 14), (149.4, 9), (146.8, 5.4), (149.6, 2.2)), violet[1:],
-         poly([(158, 25), (163, 14), (160, 6), (172, 4), (172, 26)]))
-    face(DROWNED, 142, 7)
+    mass(blob((151, 6), (160, 6), (164.6, 11), (165, 18), (166.4, 26), (163, 29.4), (160.4, 26), (157, 28.6), (154.6, 25), (152, 26), (151, 16)), [green[0], green[1], green[2]],
+         poly([(160, 6), (161, 18), (160, 30), (170, 30), (168, 6)]))
+    for x, y in ((156, 11), (156, 12), (156, 13), (157, 16), (157, 17), (157, 18), (155, 20), (155, 21), (159, 20), (159, 21), (159, 22), (158, 24), (158, 25), (162, 24), (162, 25)): st.dot(x, y, green[3])  # wet locks
+    face(DROWNED, 142, 8)
+    mass(blob((143.4, 6.4), (144.6, 2.8), (150, 0.8), (159, 0.8), (167, 3), (170.8, 7.4), (169, 11.6), (164.4, 11), (160, 8.4), (150, 8)), violet[1:], poly([(154, 9), (160, 5.4), (165, 1), (173, 3), (173, 14), (160, 14)]))
+    band = poly([(142.4, 6.4), (160.6, 6.4), (163.6, 8.6), (163.6, 10), (159.6, 8.6), (142.4, 8.4)]); st.outline(band); st.put(band, violet[1]); st.put(band & ~shift(band, 0, 1), violet[2])
+    face('.kkk.\nkYGok\nkGGok\n.kkk.', 144, 5)  # a gold pin on the band
     # Dwarf: short, so he stands in front, a gilded helm and a red beard to the belt
     mass(blob((158, 40), (159, 31), (166, 27), (175, 27), (183, 31), (185, 40)), GILT, poly([(175, 26), (179, 40), (188, 40), (186, 26)]))
     mass(blob((160.6, 24), (159, 29), (159.4, 34), (162, 40), (169, 40), (172.6, 32), (174, 24), (170, 21)), [wood[1], fire[1], fire[2]], poly([(170, 20), (168, 30), (165, 40), (178, 40), (178, 20)]))

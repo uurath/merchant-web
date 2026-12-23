@@ -846,6 +846,7 @@
         // over the board. Nothing of the game is touched meanwhile; the timer and a fight are held from the moment the address changed (playerHeld).
         if (location.hash !== '#play' && versusLive()) { leaveCard(); location.hash = '#play'; return; }
         if (!/^#(versus|ffa)/.test(location.hash)) app.vsPick = null;
+        app.menuSettings = false; if (location.hash !== '#play') app.overlayOpen = null; // a card belongs to the screen it opened on, or the next Escape would close it unseen
         holdTimer(); if (location.hash !== '#play') keepTimer(); // v0.161 (Q-347 item 2): another screen holds the Planning timer until the game screen is back
         if (location.hash !== '#play') { app.sel = null; app.inspect = null; if (app.replay) app.replay.running = false; if (app.countdown) { const b = app.countdown.b; app.countdown = null; if (app.replay === null && b) app.pendingReplay = b; } }
         render();

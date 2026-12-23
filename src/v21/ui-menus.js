@@ -66,19 +66,21 @@
     const isDesktopClient = () => !!(window.MerchantDesktop && window.MerchantDesktop.quit) || /Electron/i.test(navigator.userAgent || '');
     const liveCampaign = () => V.CAMPAIGNS.find(C => C.status === 'live' && !C.retired) || null;
     // v0.127: the run Continue picks up (V.continueCampaign) and where it lands: its next chapter's briefing, else (every chapter won) the New Game panel
-    // asking to replay (done). The line names the campaign too when more than one run is under way.
+    // asking to replay (done). The line is the chapter that waits; it names the campaign too when more than one run is under way.
     function continueRun() {
       const C = V.continueCampaign(app.camp, opened); if (!C) return null;
       const R = V.campaignRun(app.camp, C), runs = V.CAMPAIGNS.filter(X => X.status === 'live' && opened(X) && V.campaignRun(app.camp, X).started).length;
-      const line = R.next ? (runs > 1 ? C.name + ', ' : '') + V.chapterTitle(R.next) : C.name + ' finished. Replay it from the start';
+      const line = R.next ? (runs > 1 ? C.name + ', ' : '') + V.chapterTitle(R.next) : '';
       return { go: R.next ? `#campaigns/${C.id}/${R.next.id}` : `#newgame/${C.id}/replay`, line, C, chapter: R.next, done: !R.next };
     }
     // v0.161 (Q-347 items 4 and 5): the line under Continue for the campaign's saved game (savedGame in ui21.js): its turn and the rival. A chapter
-    // that keeps its boss for the board (Show Boss no) is named by its number instead, as on New Game: no menu gives that boss away.
-    const resumeLine = g => {
+    // that keeps its boss for the board (Show Boss no) is named by its number instead, as on New Game: no menu gives that boss away. named: the
+    // Play screen's Continue says the chapter too, because a replayed chapter is not the one its marks light up.
+    const chapterNo = at => esc(V.chapterTitle(at.chapter).split(':')[0]);
+    const resumeLine = (g, named) => {
       const at = V.chapterOfLevel(g.level), L = V.campaignLevel(g.level);
-      if (at && L.showBoss === false) return `${esc(V.chapterTitle(at.chapter).split(':')[0])}, turn ${g.turn}`;
-      return `Turn ${g.turn}, against ${esc((app.db.leaders[g.foe] || {}).name || 'a rival')}`;
+      if (at && L.showBoss === false) return `${chapterNo(at)}, turn ${g.turn}`;
+      return `${named && at ? chapterNo(at) + ', turn' : 'Turn'} ${g.turn}, against ${esc((app.db.leaders[g.foe] || {}).name || 'a rival')}`;
     };
     // The speaker in the top left (the sketch): a one-tap mute that mirrors the Sound setting; Settings keeps the sliders.
     const speaker = on => `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>${on ? '<path d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' : '<path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'}</svg>`;
@@ -128,8 +130,8 @@
     const chapterMarks = (C, next) => `<div class="chmarks21" aria-hidden="true">${C.chapters.map(ch => { const st = V.chapterWins(app.camp, ch) > 0 ? 'won' : ch === next ? 'next' : 'ahead'; return `<i class="${st}">${ICON['chapter-' + st]}</i>`; }).join('')}</div>`;
     function modes() {
       const w = waiting(), C = w.C, R = V.campaignRun(app.camp, C), under = R.started || !!w.g;
-      const cont = w.g ? `<button class="btn mrow21 primary" ${w.g.live ? 'data-go="#play"' : 'data-a="resume"'}>Continue<small>${resumeLine(w.g)}</small></button>`
-        : w.waits ? row(w.run.go, 'Continue', esc(w.run.line), 'primary') : w.run ? row(w.run.go, 'Continue', '', 'slim21') : '';
+      const cont = w.g ? `<button class="btn mrow21 primary" ${w.g.live ? 'data-go="#play"' : 'data-a="resume"'}>Continue<small>${resumeLine(w.g, true)}</small></button>`
+        : w.waits ? row(w.run.go, 'Continue', esc(w.run.line), 'primary') : w.run ? row(w.run.go, 'Continue', 'Replay the run', 'slim21') : '';
       const fresh = w.waits ? row('#newgame', 'New Game', '', 'slim21') : row('#newgame', 'New Game', 'A campaign from its first chapter', 'primary');
       return `${duskLayer()}${screenTop('Play')}<div class="wrap modes21 navcol21">
         <section class="mode21" aria-label="Campaign">${modeStrip('strip-' + C.scene)}
@@ -250,8 +252,13 @@
     // v0.161 (Q-347 item 4): a chapter with a game in progress leads with Continue on its briefing and its Road screen, and a smaller Start the chapter
     // over asks first, in place, the way New Game's Start over does (Start over or Keep my game). The pieces, or null when no game of that chapter is
     // saved; go: what the asked Start over carries besides the level (data-to a screen to open, data-walked from the Road screen), else it sets out.
+    // Another chapter's game in progress changes nothing here until Set out is tapped: only one campaign game is kept, so that asks first as well.
     function chapterPlay(levelId, go) {
-      const g = savedGame(); if (!g || g.level !== levelId) return null;
+      const g = savedGame(); if (!g || (g.level !== levelId && app.overAsk !== levelId)) return null;
+      const at = g.level !== levelId && V.chapterOfLevel(g.level);
+      if (g.level !== levelId) return { game: g,
+        ask: `<div class="ngask21 chask21" role="group" aria-label="Set out?"><p>Setting out clears your game in ${at ? chapterNo(at) : 'another chapter'}, on turn ${g.turn}. Your campaign run stays.</p>
+          <div class="btnrow"><button class="btn primary" data-a="chapterovergo" data-level="${esc(levelId)}" ${go || ''}>Set out</button><button class="btn alt" data-a="chapterkeep">Keep my game</button></div></div>` };
       return { game: g,
         ask: app.overAsk !== levelId ? null : `<div class="ngask21 chask21" role="group" aria-label="Start the chapter over?"><p>Start over clears the game in play, on turn ${g.turn}. Your campaign run stays.</p>
           <div class="btnrow"><button class="btn primary" data-a="chapterovergo" data-level="${esc(levelId)}" ${go || ''}>Start over</button><button class="btn alt" data-a="chapterkeep">Keep my game</button></div></div>`,

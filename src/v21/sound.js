@@ -9,7 +9,7 @@
   // [id, group, when it plays, what it is for, gain]: gain is the slot's level in the mix (1 = the file as made), times the Effects slider; docs/SOUNDS.md
   // gives the loudness each slot is made at.
   V.SOUNDS = [
-    ['music-menu', 'Music', 'Every menu screen: the main menu, Campaigns, Versus and the Collection', 'Loop, 1 to 2 min. Calm, merchant town at rest.'],
+    ['music-menu', 'Music', 'Every menu screen: the main menu, Play, Campaigns, Versus and the Collection', 'Loop, 1 to 2 min. Calm, merchant town at rest.'],
     ['music-market', 'Music', 'Your Planning phase (buying and playing cards)', 'Loop, 1 to 2 min. Thinking music: busy market, low energy so the timer feels like the pressure.'],
     ['music-battle', 'Music', 'Every fight: Caravan rounds, player fights and Excursions', 'Loop, 45 to 90 s. Driving; fights last 20 to 60 s.'],
     ['music-boss', 'Music', 'Boss fights: the boss Excursions (turn 14 on) and a campaign chapter\'s boss', 'Loop, 45 to 90 s. The battle theme with more weight.'],
@@ -98,7 +98,7 @@
     ['resource-found', 'Run', 'A won Excursion completes the Trade Route and finds its Resource (the Route complete box over the boon pick)', 'Under 1.2 s, a small find: a chest lid and a bright chime.'],
     ['achievement', 'Run', 'An achievement is earned (its toast)', 'Under 1.2 s, a bright seal-stamp chime; quieter than the stingers.'],
 
-    ['amb-menu-dusk', 'Ambience', 'The menus that show the dusk road behind them (the main menu, Versus), under the menu music', 'Loop, about 60 s, stereo: crickets, light wind, a far wagon now and then. Plays on the Ambience slider.'],
+    ['amb-menu-dusk', 'Ambience', 'The menus that show the dusk road behind them (the main menu, Play, Versus), under the menu music', 'Loop, about 60 s, stereo: crickets, light wind, a far wagon now and then. Plays on the Ambience slider.'],
   ];
   V.SOUND_IDS = V.SOUNDS.map(x => x[0]);
   const GROUP = {}, GAIN = {};
