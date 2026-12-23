@@ -1590,23 +1590,34 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   for (let i = 0; i < 3000 && r.phase !== 'over' && r.turn < 8; i++) { const p = F.actor(r), a = V.botMove(F, r, p, 'boss', rnd); acts.push(a); r = F.apply(r, a); }
   const rec = V.gameRecord(r, acts, { level: 'ffa', mode: 'ffa' }), back = V.replayRecord(V.recordEngine(db, rec), rec);
   check('v0.52: a free-for-all record replays to the same state', rec.mode === 'ffa' && rec.leaders.length === 5 && JSON.stringify(back) === JSON.stringify(r));
-  // v0.161 (Q-347 item 5 B): two saved games, one for the campaign and one for Versus, each under its own key, and the key that names the one on the table.
+  // v0.161 (Q-347 item 5, Jacob's Dec 23 2026 ruling): one saved game, the campaign's. A Versus game is never written to the lasting store, a
+  // Versus record an older build left there is removed, and the hidden reload copy sits in the tab's own store under its own key, so nothing a
+  // Versus game does can change or remove the campaign's saved game. (The page itself is walked in tests/ui21-shots.js.)
   {
     const box = o => ({ m: Object.assign({}, o), getItem(k) { return k in this.m ? this.m[k] : null; }, setItem(k, v) { this.m[k] = String(v); }, removeItem(k) { delete this.m[k]; } });
-    const K = V.SAVE_KEYS || {}, T = V.SAVE_TABLE_KEY, vs = JSON.stringify(rec), ch = JSON.stringify(V.gameRecord(e.newGame({ seed: 7 }), [], { level: 'hk-0' }));
-    check('v0.161 (Q-347 item 5 B): a saved game has a slot by its mode: a Versus record the Versus slot, a chapter or Level 1 record the campaign slot, under two keys',
-      verAtLeast('0.161') && !!V.saveSlotOf && V.saveSlotOf(JSON.parse(vs)) === 'versus' && V.saveSlotOf(JSON.parse(ch)) === 'campaign' && V.saveSlotOf({ level: 'level-1', actions: [] }) === 'campaign' && K.campaign === 'merchant-save' && K.versus && K.versus !== K.campaign && V.SAVE_SLOTS.join() === 'campaign,versus');
-    const oldV = box({ 'merchant-save': vs }), movedV = !!V.migrateSaves && V.migrateSaves(oldV);
-    check('v0.161 (Q-347 item 5 B): an old single save of a Versus game moves to the Versus slot on the first load, whole, and is the game on the table; a second load moves nothing',
-      movedV === true && oldV.getItem(K.versus) === vs && oldV.getItem(K.campaign) === null && V.saveOnTable(oldV) === 'versus' && JSON.stringify(V.readSave(oldV, 'versus')) === vs && V.readSave(oldV, 'campaign') === null && V.migrateSaves(oldV) === false, movedV + ' ' + Object.keys(oldV.m));
-    const oldC = box({ 'merchant-save': ch }), movedC = !!V.migrateSaves && V.migrateSaves(oldC);
-    check('v0.161 (Q-347 item 5 B): an old single save of a chapter stays where it is, in the campaign slot, and is the game on the table',
-      movedC === false && oldC.getItem(K.campaign) === ch && oldC.getItem(K.versus) === null && V.saveOnTable(oldC) === 'campaign' && JSON.stringify(V.readSave(oldC, 'campaign')) === ch);
-    const both = box({ [K.campaign]: ch, [K.versus]: vs, [T]: 'versus' }), kept = box({ [K.campaign]: ch, [K.versus]: vs, [T]: '' }), stale = box({ [K.versus]: vs, [T]: 'campaign' });
-    check('v0.161 (Q-347 item 5 B): with both saved, the load puts back the game the table key names, and neither when it names none; a key that names an empty slot puts back nothing; an old Versus save never replaces a newer one',
-      !!V.saveOnTable && V.saveOnTable(both) === 'versus' && V.saveOnTable(box(Object.assign({}, both.m, { [T]: 'campaign' }))) === 'campaign' && V.saveOnTable(kept) === null && V.saveOnTable(stale) === null
-      && V.readSave(kept, 'campaign') !== null && V.readSave(kept, 'versus') !== null && V.readSave(box({ [K.versus]: ch }), 'versus') === null && V.readSave(box({ [K.campaign]: 'null' }), 'campaign') === null && V.readSave(box({ [K.campaign]: '{broken' }), 'campaign') === null
-      && (() => { const newer = JSON.stringify(Object.assign(JSON.parse(vs), { seed: 99 })), two = box({ [K.campaign]: vs, [K.versus]: newer }); return V.migrateSaves(two) === false && two.getItem(K.versus) === newer; })());
+    const K = V.SAVE_KEYS || {}, has = !!(V.readSave && V.writeSave && V.dropVersusSave && V.keepReload && V.readReload && V.endReload && V.dropReload);
+    const chRec = V.gameRecord(e.newGame({ seed: 7 }), [], { level: 'hk-0', mode: 'campaign' }), vs = JSON.stringify(rec), ch = JSON.stringify(chRec), duel = Object.assign(JSON.parse(ch), { level: 'ffa', mode: 'ffa' });
+    check('v0.161 (Q-347 item 5): one saved game, under the key every save had before; only a campaign record (a chapter or Level 1) reads as a saved game, and a broken or empty store reads as none',
+      verAtLeast('0.161') && has && Object.keys(K).join() === 'campaign' && K.campaign === 'merchant-save' && JSON.stringify(V.readSave(box({ 'merchant-save': ch }))) === ch
+      && JSON.stringify(V.readSave(box({ 'merchant-save': JSON.stringify({ level: 'level-1', actions: [] }) }))) === '{"level":"level-1","actions":[]}' && V.readSave(box({ 'merchant-save': vs })) === null && V.readSave(box({ 'merchant-save': JSON.stringify(duel) })) === null
+      && V.readSave(box({})) === null && V.readSave(box({ 'merchant-save': 'null' })) === null && V.readSave(box({ 'merchant-save': '{broken' })) === null, Object.keys(K));
+    { const empty = box({}), full = box({ 'merchant-save': ch }), refused = has && [V.writeSave(empty, JSON.parse(vs)), V.writeSave(empty, duel), V.writeSave(full, JSON.parse(vs)), V.writeSave(full, duel)], wrote = has && V.writeSave(empty, chRec);
+      check('v0.161 (Q-347 item 5): a Versus game is never written to the lasting store: the save refuses a Versus record (a table or a duel) and writes nothing, with or without a campaign game saved; a campaign record is written',
+        has && refused.join() === 'false,false,false,false' && full.getItem('merchant-save') === ch && Object.keys(full.m).length === 1 && wrote === true && empty.getItem('merchant-save') === ch && Object.keys(empty.m).length === 1, [refused, Object.keys(empty.m), Object.keys(full.m)]); }
+    { const local = box({ 'merchant-save': ch, 'merchant-campaign': '{"wins":3}' }), tab = box({}), steps = [];
+      if (has) { const same = () => local.getItem('merchant-save') === ch && Object.keys(local.m).length === 2;
+        steps.push(V.readReload(tab) === null);
+        steps.push(V.keepReload(tab, JSON.parse(vs)) === true && same() && Object.keys(tab.m).join() === V.RELOAD_KEY && V.RELOAD_KEY !== 'merchant-save' && JSON.stringify(V.readReload(tab).rec) === vs); // started and played
+        steps.push(V.keepReload(tab, chRec) === false && JSON.stringify(V.readReload(tab).rec) === vs); // a campaign record is never the copy
+        V.endReload(tab); steps.push(same() && V.readReload(tab).over === true && !V.readReload(tab).rec); // finished
+        V.dropReload(tab); steps.push(same() && V.readReload(tab) === null && Object.keys(tab.m).length === 0); // left, or a new game
+        steps.push(V.dropVersusSave(local) === false && same() && V.readReload(box({ [V.RELOAD_KEY]: ch })) === null && V.readReload(box({ [V.RELOAD_KEY]: '{broken' })) === null); }
+      check('v0.161 (Q-347 item 5): the hidden reload copy of a Versus game is kept, marked over and dropped in the tab\'s store under its own key, and none of it changes or removes the campaign\'s saved game',
+        has && steps.length === 6 && steps.every(Boolean), steps); }
+    { const old = box({ 'merchant-save': vs, 'merchant-campaign': '{"wins":3}', 'merchant-settings': '{}' }), gone = has && V.dropVersusSave(old), again = has && V.dropVersusSave(old), camp = box({ 'merchant-save': ch }), kept = has && V.dropVersusSave(camp);
+      check('v0.161 (Q-347 item 5): a Versus record an older build saved under the key is removed on load, and nothing else in the store; a campaign record there is untouched',
+        gone === true && again === false && old.getItem('merchant-save') === null && Object.keys(old.m).sort().join() === 'merchant-campaign,merchant-settings' && V.readSave(old) === null
+        && kept === false && camp.getItem('merchant-save') === ch && V.dropVersusSave(box({})) === false && V.dropVersusSave(box({ 'merchant-save': '{broken' })) === false, [gone, again, kept, Object.keys(old.m)]); }
   }
 }
 // ---------- v0.50: the Blightborne buff and One per deck (from Jacob's Q-181 and Q-182 answers, Dec 4 2026) ----------
@@ -2737,7 +2748,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   check('v0.127: ?unlock in the address or the console\'s unlock opens every campaign for the visit, saving nothing',
     /app\.unlockAll = params\.has\('unlock'\)/.test(ui) && /const opened = C => shown\(C\) && \(!!app\.unlockAll \|\| V\.campaignUnlocked/.test(menus) && /unlockAll\(\) \{ app\.unlockAll = true; render\(\); \}/.test(ui) && /name: 'unlock'/.test(src('console.js')));
   check('v0.127: Start on a campaign with a run under way, or a game of it on the table, asks first (Start over or Keep my run); Start over clears the run, that game\'s autosave, and opens the first chapter\'s briefing',
-    /if \(!sure && \(V\.campaignRun\(app\.camp, C\)\.started \|\| onTable\)\) \{ app\.freshAsk = cid;/.test(ui) && /app\.camp = V\.campaignFresh\(app\.camp, cid\);/.test(ui) && /if \(onTable\) dropSaved\('campaign'\);/.test(ui)
+    /if \(!sure && \(V\.campaignRun\(app\.camp, C\)\.started \|\| onTable\)\) \{ app\.freshAsk = cid;/.test(ui) && /app\.camp = V\.campaignFresh\(app\.camp, cid\);/.test(ui) && /if \(onTable\) dropSaved\(\);/.test(ui)
     && /location\.hash = '#campaigns\/' \+ cid \+ '\/' \+ C\.chapters\[0\]\.id;/.test(ui) && /data-a="freshgo"/.test(menus) && /data-a="freshno">Keep my run</.test(menus) && /Your achievements stay/.test(menus));
   check('v0.127: a locked campaign shows Locked, says what unlocks it, keeps its chapters locked and offers no Set out; the last chapter won names what it unlocked',
     /bandOf = C => C\.status !== 'live' \? 'Coming soon' : opened\(C\) \? '' : 'Locked'/.test(menus) && /ch\.level && opened\(C\) \? `<div class="chplay21">/.test(menus) && /Unlocks when you earn/.test(menus)
