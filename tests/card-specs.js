@@ -220,11 +220,11 @@ module.exports = function (T) {
     const start = (db.leaders['gorblash-of-the-mountain'].startingCards || []).map(r => r.id);
     return all(is(o['Warband Blacksmith'], 2), is(o['Gold Mine'], 2), is(ledger(s, 0, /^Warband Blacksmith$/)[0].gold, 2), is(start.includes('warband-blacksmith') && !start.includes('gold-mine'), true, start), is(db.cards['gold-mine'].races[0], 'Neutral'), ign());
   }, { also: [['gold-mine', 'Start of Turn'], ['warband-blacksmith', 'Start of Turn']] });
-  spec('gorblash-of-the-mountain', 'Ability', 'Ground Slam: 20 to every adjacent enemy and they are stunned for 1 s (no attacks); v0.166: his printed Attack is 41', () => {
+  spec('gorblash-of-the-mountain', 'Ability', 'Ground Slam: 15 to every adjacent enemy and they are stunned for 1 s (no attacks); v0.166 (Q-349): his printed Attack is 36', () => {
     const [k] = leaderSide('gorblash-of-the-mountain', front), r = fight([k], [D('n', Object.assign({ atk: 1 }, front)), D('m', Object.assign({ atk: 1 }, front2))], QUICK), tc = cast(r, k.key)[0].t;
-    const hit = ev(r, 'hit', x => x.u === k.key && x.t === tc && x.dmg === 20).map(x => x.to).sort().join();
+    const hit = ev(r, 'hit', x => x.u === k.key && x.t === tc && x.dmg === 15).map(x => x.to).sort().join();
     const swings = hitsBy(r, 'n').concat(hitsBy(r, 'm')).filter(h => h.t > tc && h.t <= tc + 1);
-    return all(is(hit, 'm,n'), is(db.leaders['gorblash-of-the-mountain'].attack, 41), is(swings.length, 0), is(hitsBy(r, 'n').some(h => h.t > tc + 1), true));
+    return all(is(hit, 'm,n'), is(db.leaders['gorblash-of-the-mountain'].attack, 36), is(swings.length, 0), is(hitsBy(r, 'n').some(h => h.t > tc + 1), true));
   });
   // v0.104 campaign framework: Borguth, the prologue's boss-only Ogre Leader (Q-306), his Retainer Snik the Lookout and the Sellsword.
   spec('borguth', 'Passive', 'Club Sweep is his boss twist: with it every melee hit he lands also hits each other enemy next to him for the same damage; without it (no twist) only his target', () => {
@@ -280,14 +280,15 @@ module.exports = function (T) {
       const h = ev(r, 'hit', x => x.u === k.key && x.t === tc)[0]; return h && h.to === 'weak' ? h.dmg : ['to', h && h.to]; };
     return all(is(dmg(0), 15), is(dmg(20), 25), is(dmg(60), 45), is(dmg(100), 65));
   });
-  spec('merchant-king-farhollow', 'Ability', 'v0.166 (Q-349): no damage lands on him while the Flourish\'s leap is in the air (an archer\'s shots read 0, marked immune, until he lands; then they hurt again); with no leap (Thick Fog) there is no cover, and Theratrix\'s Ambush gives her none', () => {
-    // The mark (lowest Health) is the far archer, so the Flourish is a real leap; the dummy in front only feeds the first bar.
-    const MT = 0.8, run = (id, o) => { const [k] = leaderSide(id, front), r = fight([k], [D('arch', { atk: 3, spd: 5, range: 12, hp: 600, slot: { c: 3, r: 3 } }), D('wall', Object.assign({ hp: 5000 }, front))], Object.assign({ moveTime: MT, focusPerAttack: 30 }, o));
-      const tc = cast(r, k.key)[0].t, on = hitsOn(r, k.key), tn = (cast(r, k.key)[1] || { t: 99 }).t;
-      return { leapt: ev(r, 'move', x => x.u === k.key && x.t === tc).length, air: on.filter(h => h.t > tc + 1e-6 && h.t < tc + MT - 1e-6), after: on.filter(h => h.t > tc + MT + 1e-6 && h.t < tn - 1e-6) }; };
-    const F = run('merchant-king-farhollow'), T = run('bandit-king-theratrix'), fog = run('merchant-king-farhollow', { effect: 'thick-fog' }), hurt = a => a.length > 0 && a.every(h => h.dmg > 0 && !h.im);
-    return all(is(F.leapt, 1), is(F.air.length > 0 && F.air.every(h => h.dmg === 0 && h.im === 1), true, F.air.map(h => h.dmg).join()), is(hurt(F.after), true, F.after.map(h => h.dmg).join()),
-      is(hurt(T.air), true, T.air.map(h => h.dmg).join()), is(fog.leapt, 0), is(hurt(fog.air), true, fog.air.map(h => h.dmg).join()));
+  spec('merchant-king-farhollow', 'Ability', 'v0.166 (Q-349): no damage lands on him for 0.8 s from every Flourish, leap or not (an archer\'s shots read 0, marked immune; then they hurt again): on a leap to a far mark, on a mark beside him and in Thick Fog, where he does not leap; Theratrix\'s Ambush gives her none', () => {
+    // The mark is the lowest Health: the far archer (a real leap) or, with near set, the dummy in front of him.
+    const CT = 0.8, run = (id, o, near) => { const [k] = leaderSide(id, front), r = fight([k], [D('arch', { atk: 3, spd: 5, range: 12, hp: near ? 5000 : 600, slot: { c: 3, r: 3 } }), D('wall', Object.assign({ hp: near ? 600 : 5000 }, front))], Object.assign({ moveTime: CT, focusPerAttack: 30 }, o));
+      const tc = cast(r, k.key)[0].t, on = hitsOn(r, k.key), tn = (cast(r, k.key)[1] || { t: 99 }).t, mark = ev(r, 'hit', x => x.u === k.key && x.t === tc)[0].to;
+      return { mark, leapt: ev(r, 'move', x => x.u === k.key && x.t === tc).length, air: on.filter(h => h.t > tc + 1e-6 && h.t < tc + CT - 1e-6), after: on.filter(h => h.t > tc + CT + 1e-6 && h.t < tn - 1e-6) }; };
+    const F = run('merchant-king-farhollow'), N = run('merchant-king-farhollow', {}, true), T = run('bandit-king-theratrix'), fog = run('merchant-king-farhollow', { effect: 'thick-fog' });
+    const hurt = a => a.length > 0 && a.every(h => h.dmg > 0 && !h.im), safe = a => a.length > 0 && a.every(h => h.dmg === 0 && h.im === 1), say = a => a.map(h => h.dmg).join();
+    return all(is(F.mark, 'arch'), is(F.leapt, 1), is(safe(F.air), true, say(F.air)), is(hurt(F.after), true, say(F.after)), is(N.mark, 'wall'), is(safe(N.air), true, say(N.air)), is(hurt(N.after), true, say(N.after)),
+      is(fog.leapt, 0), is(safe(fog.air), true, say(fog.air)), is(hurt(fog.after), true, say(fog.after)), is(hurt(T.air), true, say(T.air)));
   });
   spec('gilded-coinguard', 'Ability', 'Bought Shield: its target must attack it for 2.5 s, then goes back to the bait', () => {
     const u = e.buildSide(game({ leaders: ['merchant-king-farhollow', 'king-dom'], gold: 0 }), 0).find(x => x.id === 'gilded-coinguard'); Object.assign(u, { slot: { c: 4, r: 0 } });

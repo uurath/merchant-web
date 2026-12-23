@@ -1,8 +1,18 @@
 Version: 0.166
 
-## v0.166 Jacob's balance list: Interest 5, the Leader heal, three Leaders and the siege units (Dec 23 2026, Q-349)
+## v0.166 Jacob's balance list: Caravan 20 and Trading Post 60, Interest 5, the Leader heal, three Leaders and the siege units (Dec 23 2026, Q-349)
 
-From Jacob, Dec 23 2026 (his weekend notes, "Changes/Updates"). Six of his seven balance items are built here. The seventh, Caravan Health 20 and Trading Post Health 60 in all modes, was simulated first as he asked and waits for his go; it is not in this change. Where his note left a detail open, the build plays Claude's reading and Q-349 asks him; each reading is named below.
+From Jacob, Dec 23 2026 (his weekend notes, "Changes/Updates"). All seven of his balance items are built here. The longer Health was simulated first as he asked and ships on his pick; Gorblash and chapter 8 follow his picks on the sims too (Dec 23 2026, Q-349 items 11 to 13). Where his note left a detail open, the build plays Claude's reading and Q-349 asks him; each reading is named below.
+
+### Caravan Health 20, Trading Post Health 60, in all modes
+
+From Jacob: "Caravan health increased to 20 for all modes. Camp/Trading Post Health increased to 60 for all modes (intended to get games to go a bit longer; simulate this first and report the results)." His pick on the results: "Ship 20 and 60 as asked".
+
+- Rule numbers `caravanHealth` 20 (was 15) and `fortHealth` 60 (was 40). The Trading Post is still built with its Health less what the Caravan lost.
+- Infirmary. Was: "Heal your Trading Post 1 (never above 40)." Now: "Heal your Trading Post 1 (never above 60)."
+- Traveling Masons (Excursion Boon). Was: "Heal your Trading Post 8 (never above 40)." Now: "Heal your Trading Post 8 (never above 60)."
+- Tutorial lines hk-1.t4.in01 and hk-2.shamblers.in02 print the Trading Post's Health: "60 Health", was "40 Health"; nothing else in them changes.
+- A chapter that sets its own Health keeps it (chapter 7's camp, 70).
 
 ### Interest: the cap is 5 (was 3)
 
@@ -34,21 +44,22 @@ From Jacob: "Symbrollic the Strong ability no longer affects all allies, just th
 - As built (Q-349 item 2): Symbrollic stays under his own wall and the 3 are counted beside him, as the old wall covered him too.
 - On screen the tower shields stand only before the units the wall covers.
 
-### Merchant King Farhollow: no damage while he leaps, and no cap on the Flourish's Gold
+### Merchant King Farhollow: no damage during his Flourish, and no cap on its Gold
 
 From Jacob: "Merchant King Farhollow is immune to all damage while his ability is going off." and "No more cap on the additional damage from gold for Merchant Farhollow."
 
-- Leaders, Combat Ability. Was: "Golden Dagger Flourish: leaps to the lowest-Health enemy and deals 15 damage, plus 1 for every 2 Gold you hold (up to 15 more)." Now: "Golden Dagger Flourish: leaps to the lowest-Health enemy and deals 15 damage, plus 1 for every 2 Gold you hold. He takes no damage while he leaps."
-- `V.ABILITIES['merchant-king-farhollow']` gains `immune: true`; `V.GOLD_EDGE`'s `dmgMax` for him is gone. At 60 Gold the Flourish deals 45 (was 30), at 100 Gold 65.
-- As built (Q-349 item 3): "while his ability is going off" is the time the leap takes, one step of 0.8 s. A hit that lands in that time reads "Immune" on the board. No leap, no cover: in Thick Fog, or with no free hex beside the target, he strikes from where he stands and can be hit.
+- Leaders, Combat Ability. Was: "Golden Dagger Flourish: leaps to the lowest-Health enemy and deals 15 damage, plus 1 for every 2 Gold you hold (up to 15 more)." Now: "Golden Dagger Flourish: leaps to the lowest-Health enemy and deals 15 damage, plus 1 for every 2 Gold you hold. He takes no damage for 0.8 s."
+- `V.ABILITIES['merchant-king-farhollow']` gains `immune: 0.8` (seconds); `V.GOLD_EDGE`'s `dmgMax` for him is gone. At 60 Gold the Flourish deals 45 (was 30), at 100 Gold 65.
+- As built (Q-349 item 3): "while his ability is going off" is 0.8 s from the moment he uses it, the time of one step, whether or not he has to leap. A hit that lands in that time reads "Immune" on the board. A first draft covered him only on a real leap; with the pathing fix (Q-351) a Flourish on a mark beside him is no leap, which is 7 in 10 of them, so most would have had no cover at all.
 - As built (Q-349 item 4): only the Flourish's cap is gone. Gilded Edge keeps its own ("1 more Attack for every 5 Gold you hold when a fight starts, up to 10").
 - Bandit King Theratrix, the Wraith Knife and the Kingsblade share the leap and are unchanged.
 
-### Gorblash of the Mountain: Attack 41, Ground Slam 20
+### Gorblash of the Mountain: Attack 36, Ground Slam 15
 
 From Jacob: "Increase Gorblash of the Mountain Attack Damage by 11 and double the damage of his ability."
 
-- Leaders, Attack 41, was 30. Combat Ability. Was: "Ground Slam: 10 damage to every adjacent enemy and stuns them for 1 s." Now: "Ground Slam: 20 damage to every adjacent enemy and stuns them for 1 s."
+- As asked (Attack 41, Slam 20) he won 66% in the sims, above the 40 to 60% band. His pick on the options: "Half of each: Attack 36, Slam 15".
+- Leaders, Attack 36, was 30. Combat Ability. Was: "Ground Slam: 10 damage to every adjacent enemy and stuns them for 1 s." Now: "Ground Slam: 15 damage to every adjacent enemy and stuns them for 1 s."
 - Borguth's Toll Stomp (8) and the Dwarven Pathfinder's slam (6) are as they were.
 
 ### Siege units: double damage, 1 more hex of range
@@ -66,7 +77,7 @@ From Jacob: "Increase the damage and range of all siege units (double their dama
 
 ### Tests
 
-- tests/card-specs.js: Gorblash 41 and 20; the Flourish at 0, 20, 60 and 100 Gold; no damage in the leap's time, damage again after it, none of it in Thick Fog or for Theratrix; the wall's three by melee first and distance on pinned units; each Artillery piece hits at its range and never a hex past it, and its splash or line lands in the same shot; Counting House, Royal Mint, Crown Factor, Deep Vault and Treasury Seal at the new cap. Each new spec was run against a build with its rule broken and failed there.
+- tests/card-specs.js: Gorblash 36 and 15; the Flourish at 0, 20, 60 and 100 Gold; no damage for 0.8 s from the cast on a leap, on a mark beside him and in Thick Fog, damage again after it, and no cover for Theratrix; the wall's three by melee first and distance on pinned units; each Artillery piece hits at its range and never a hex past it, and its splash or line lands in the same shot; Counting House, Royal Mint, Crown Factor, Deep Vault and Treasury Seal at the new cap. Each new spec was run against a build with its rule broken and failed there.
 - tests/v21.js: the Leader heal's sum, its marks, off, Tokens, Overtime, Foul Water, Withering Hymn, Oathmark and the full-Health rule; the engine's Retainer marks; the siege numbers and that every Artillery card prints the range and dead zone it plays; the bots' tier cap; the Money at Work tally no longer leans on a bot happening to bank to the cap.
 - docs/CARD-COVERAGE.md and docs/CAMPAIGN-LEDGER.md regenerated.
 

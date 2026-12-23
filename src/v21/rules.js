@@ -209,7 +209,7 @@
     'forest-king-illendhevar': { kind: 'whirl', amount: 12 },
     'lumidia-of-the-culling': { kind: 'twin' }, // v0.55 (Q-189, Q-192): Culling Edge, Forest King Illendhevar's next attack deals double damage
     'goldraham': { kind: 'armorAll', amount: 15 }, // v0.117 (Q-317 sidegrade with Gilded Runes): 15 Armor; v0.82 (Q-270): 25
-    'gorblash-of-the-mountain': { kind: 'slam', amount: 20, stun: 1 }, // v0.166: Ground Slam deals 20
+    'gorblash-of-the-mountain': { kind: 'slam', amount: 15, stun: 1 }, // v0.166 (Q-349): Ground Slam deals 15
     'borguth': { kind: 'slam', amount: 8, stun: 1 }, // v0.104 Toll Stomp: the prologue's Ogre boss (Q-300)
     'rockbomb-the-mad': { kind: 'rockets', amount: 8, count: 5, misfire: 4 }, // v0.66 (Q-220 A): 5 rockets; the d4 misfire stays
     'bandit-king-theratrix': { kind: 'ambush', amount: 30 }, // v0.28 (Q-150)
@@ -218,7 +218,7 @@
     'corvin-blackpurse': { kind: 'smoke', duration: 2 },
     // v0.84 new Leaders (kits and numbers; Q-273).
     'skreellem-de-booma': { kind: 'fireball', amount: 30, splash: 15 },      // Booma!: 30 Fire to the target, 15 to each enemy around it (40 and 20 simmed at 68%)
-    'merchant-king-farhollow': { kind: 'ambush', amount: 15, immune: true }, // Golden Dagger Flourish: Theratrix's leap; V.GOLD_EDGE adds 1 per 2 Gold held; v0.166 (Q-349): no damage lands on him while he leaps
+    'merchant-king-farhollow': { kind: 'ambush', amount: 15, immune: 0.8 }, // Golden Dagger Flourish: Theratrix's leap; V.GOLD_EDGE adds 1 per 2 Gold held; v0.166 (Q-349): no damage lands on him for 0.8 s from the cast (one step), leap or not
     'singed-apprentice': { kind: 'fireball', amount: 20, splash: 10 },      // Sparkthrow (Skreellem's Retainer)
     'gilded-coinguard': { kind: 'taunt', duration: 2.5 },                   // Bought Shield (Farhollow's Retainer)
     // Units

@@ -3570,9 +3570,9 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
       const r = V.runBattle([[L], [{ key: 'big', atk: 10, hp: 5000, armor: 0, ward: 0, spd: 1, subtype: 'Soldier', slot: { c: 3, r: 0 } }]], { seed: 1, fightCap: 12 });
       return [(r.events.find(x => x.k === 'hit' && x.u === 'big') || {}).t, (r.events.find(x => x.k === 'hit' && x.u === L.key && x.to === 'big' && x.t === r.events.find(y => y.k === 'ability' && y.u === L.key).t) || {}).dmg]; };
     const th = [P - 1, P].map(lv => blow('prince-thibault', lv)), gs = [P - 1, P].map(lv => blow('gorblash-of-the-mountain', lv));
-    check('v0.163 (Q-347 item 13): the levels the Leader level card names do what it says: King Dom\'s Royal Aura ticks 2 s faster from auraHasteLevel and is 50% stronger from auraPowerLevel (10 Armor to 15); every Leader\'s Ability is 50% stronger from auraPowerLevel (Ground Slam 20 to 30), a timed effect lasts 50% longer (Bought Loyalty holds the enemy 0.5 s more) and a stun keeps its time',
+    check('v0.163 (Q-347 item 13): the levels the Leader level card names do what it says: King Dom\'s Royal Aura ticks 2 s faster from auraHasteLevel and is 50% stronger from auraPowerLevel (10 Armor to 15); every Leader\'s Ability is 50% stronger from auraPowerLevel (Ground Slam 15 to 23, 22.5 rounded up), a timed effect lasts 50% longer (Bought Loyalty holds the enemy 0.5 s more) and a stun keeps its time',
       H === 3 && P === 5 && aura[0].every - aura[1].every === 2 && aura[2].every === aura[1].every && aura[2].armor === 10 && aura[3].armor === 15 && pw.join() === '1,1.5'
-      && Math.abs(th[1][0] - th[0][0] - 0.5) < 1e-9 && gs[0][0] === gs[1][0] && gs[0][1] === 20 && gs[1][1] === 30,
+      && Math.abs(th[1][0] - th[0][0] - 0.5) < 1e-9 && gs[0][0] === gs[1][0] && gs[0][1] === 15 && gs[1][1] === 23,
       { aura: aura.map(a => a.armor + ' every ' + a.every), power: pw, loyalty: th, slam: gs });
   }
 }
@@ -4277,10 +4277,10 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     heals === 'sister-of-the-dawn' && templar && templar.isRetainer && !templar.healsLeader && e.buildSide(g, 1).filter(u => u.healsLeader).map(u => u.id).join() === 'orc-boss'
     && /retainerHeal: cfg\.leaderRetainerHeal/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'v21', 'engine.js'), 'utf8')), [heals, templar && templar.isRetainer]);
   const gb = db.leaders['gorblash-of-the-mountain'], far = gold => { const s = e.newGame({ seed: 5, leaders: ['merchant-king-farhollow', 'king-dom'] }); s.players[0].gold = gold; return e.buildSide(s, 0).find(u => u.isLeader); };
-  check('v0.166: Gorblash has 41 Attack and Ground Slam deals 20; Borguth\'s and the Pathfinder\'s slams are as they were', gb.attack === 41 && V.ABILITIES['gorblash-of-the-mountain'].amount === 20 && V.ABILITIES['gorblash-of-the-mountain'].stun === 1 && V.ABILITIES.borguth.amount === 8 && V.ABILITIES['dwarven-pathfinder'].amount === 6);
-  check('v0.166 (Q-349): Golden Dagger Flourish has no cap on its Gold (200 Gold: 15 + 100) and Gilded Edge keeps its own (10 more Attack); only Farhollow\'s leap makes him immune, and Shield Wall names 3 allies',
+  check('v0.166: Gorblash has 36 Attack and Ground Slam deals 15; Borguth\'s and the Pathfinder\'s slams are as they were', gb.attack === 36 && V.ABILITIES['gorblash-of-the-mountain'].amount === 15 && V.ABILITIES['gorblash-of-the-mountain'].stun === 1 && V.ABILITIES.borguth.amount === 8 && V.ABILITIES['dwarven-pathfinder'].amount === 6);
+  check('v0.166 (Q-349): Golden Dagger Flourish has no cap on its Gold (200 Gold: 15 + 100) and Gilded Edge keeps its own (10 more Attack); only Farhollow\'s Flourish makes its caster immune, for the time of a step as his text says, and Shield Wall names 3 allies',
     far(200).ability.amount === 115 && far(0).ability.amount === 15 && far(200).atk === far(0).atk + 10
-    && V.ABILITIES['merchant-king-farhollow'].immune === true && ['bandit-king-theratrix', 'wraith-knife', 'kingsblade'].every(id => V.ABILITIES[id].kind === 'ambush' && !V.ABILITIES[id].immune)
+    && V.ABILITIES['merchant-king-farhollow'].immune === V.NUMBERS.find(r => r[0] === 'moveTime')[1] && db.leaders['merchant-king-farhollow'].combatAbility.includes('takes no damage for ' + V.ABILITIES['merchant-king-farhollow'].immune + ' s') && ['bandit-king-theratrix', 'wraith-knife', 'kingsblade'].every(id => V.ABILITIES[id].kind === 'ambush' && !V.ABILITIES[id].immune)
     && V.ABILITIES['symbrollic-the-strong'].targets === 3, [far(200).ability.amount, far(200).atk, far(0).atk]);
   const pr = id => db.cards[id].attack, sb = id => V.STACK_BONUS[id].attack;
   check('v0.166 (Q-349): siege units deal double damage: Trebuchet 24, Ballista 18, Goblin Mortar 20, Ashfang War Wagon 40, and a full Stack\'s bonus doubles with it (12, 8, 10 more Attack); Shrapnel Shell stays 50 and 25',

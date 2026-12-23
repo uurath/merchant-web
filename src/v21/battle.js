@@ -180,7 +180,7 @@
       if (!alive(x) || dmg <= 0) return 0;
       type = type || (from && from.magic ? 'magic' : 'phys');
       const sch = type === 'magic' ? school || (from && from.school) || 'Arcane' : 'Physical';
-      // v0.166 (Q-349): a unit is immune to all damage while its leap is in the air (cast: an ability with immune set). Stuns, slows and Taunts still land.
+      // v0.166 (Q-349): a unit is immune to all damage for a while after a cast with immune set (cast: ambush). Stuns, slows and Taunts still land.
       if (x.immuneUntil > t + 1e-9) { out.events.push(Object.assign({ t, k: 'hit', u: from ? from.key : null, to: x.key, dmg: 0, hp: x.hp, ty: type, im: 1 }, basic ? { b: 1 } : {})); return 0; }
       if (x.freeHit) { x.freeHit = false; out.events.push(Object.assign({ t, k: 'hit', u: from ? from.key : null, to: x.key, dmg: 0, hp: x.hp, ty: type }, basic ? { b: 1 } : {})); return 0; }
       if (x.halfUntil >= t) dmg = Math.ceil(dmg / 2);
@@ -330,10 +330,8 @@
         // Thick Fog: no leap, the ambush hits the current target instead.
         const tg = FX === 'thick-fog' ? (x.target && alive(x.target) ? x.target : pick(x, foes)) : foes.slice().sort((a, b) => a.hp - b.hp || a.order - b.order)[0]; // v0.70: a cast before any target (Theratrix's opening Focus) takes the closest in fog
         const spot = FX === 'thick-fog' ? null : neighbors(tg.c, tg.r).filter(h => !occupied(h.c, h.r)).sort((a, b) => dist(a, x) - dist(b, x) || a.c - b.c)[0];
-        // v0.118: the leap is a step, so the next attack waits for it to land. v0.166 (Q-349): with immune set no damage lands on the caster while the
-        // leap is in the air (true: the time the leap takes; a number: that many seconds). No leap (Thick Fog, no free hex), no cover.
-        if (spot) { x.c = spot.c; x.r = spot.r; x.moveCd = moveTime; x.landAt = t + moveTime; out.events.push({ t, k: 'move', u: x.key, c: x.c, r: x.r });
-          if (A.immune) x.immuneUntil = t + (A.immune === true ? moveTime : A.immune); }
+        if (spot) { x.c = spot.c; x.r = spot.r; x.moveCd = moveTime; x.landAt = t + moveTime; out.events.push({ t, k: 'move', u: x.key, c: x.c, r: x.r }); } // v0.118: the leap is a step, so the next attack waits for it to land
+        if (A.immune) x.immuneUntil = t + A.immune; // v0.166 (Q-349): no damage lands on the caster for that many seconds from the cast, whether or not it leaps
         x.target = tg; damage(tg, amt(A.amount), x, 'phys');
       } else if (A.kind === 'raise') {
         const fallen = units.filter(o => o.side === x.side && o !== x && !alive(o) && o.died !== null && !o.isToken && !o.staked /* Stake and Silver: it can't rise again */).sort((a, b) => a.died - b.died || a.order - b.order)[0];
