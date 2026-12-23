@@ -256,6 +256,25 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   const r3 = V.runBattle([[unit('a', { c: 3, r: 3 }, { subtype: 'Archer', range: 3, fx: { immobile: true } })], [unit('b', { c: 3, r: 3 })]], { seed: 1, moveTime: MT });
   const midStep = r3.events.filter(ev => ev.k === 'hit' && ev.u === 'a').some(h => { const s = steps(r3, 'b').filter(x => x <= h.t).pop(); return s !== undefined && h.t - s < MT - 1e-6; });
   check('v0.142: a ranged unit still hits a foe mid-step (range 2 and more unchanged)', midStep);
+  // v0.162 (Q-347 item 10): steps run back to back, so a unit that walks on past its enemies (Blight Spectre's drift, a taunted unit, one walking by
+  // a foe hidden in smoke) lands and sets off again in the same tick. It stands in the hex it lands in for that whole tick: a melee enemy strikes it
+  // there whether its turn comes before the walker's step or after it. Here a Spectre drifts past two Soldiers to an Archer at the back, on either
+  // seat and with either side first, past rooted Soldiers and past Soldiers that give chase.
+  const ghost = { key: 'w', atk: 6, hp: 900, armor: 0, spd: 1, subtype: 'Assassin', fx: V.UNIT_FX['blight-spectre'], slot: { c: 3, r: 3 } };
+  const line = (cols, fx) => cols.map((c, i) => unit('s' + i, { c, r: 1 }, { spd: 1.5, hp: 5000, fx })).concat([unit('back', { c: 3, r: 3 }, { subtype: 'Archer', atk: 0, hp: 5000, fx: { immobile: true } })]);
+  const drifts = [].concat(...[true, false].map(immobile => [].concat(...[[2, 4], [1, 5], [2], [4], [2, 3, 4]].map(cols => [0, 1].map(seat => [0, 1].map(first => {
+    const L = line(cols, { immobile }), r = V.runBattle(seat ? [L, [ghost]] : [[ghost], L], { seed: 1, first, moveTime: MT, fightCap: 12 }), at = {}, been = {};
+    r.start.forEach(u => { at[u.key] = been[u.key] = { c: u.c, r: u.r, t: -9 }; });
+    // Each strike on the walker while it still drifts, with where the striker and the walker stood: the hex a walker left this tick is the one it stood in.
+    let walked = 0, far = 0, n = 0; const last = r.events.filter(ev => ev.k === 'move' && ev.u === 'w').pop().t + MT, cube = h => { const x = h.c - (h.r - (h.r & 1)) / 2; return [x, h.r, -x - h.r]; };
+    const D = (a, b) => { const p = cube(a), q = cube(b); return Math.max(...p.map((v, i) => Math.abs(v - q[i]))); };
+    r.events.forEach(ev => { if (ev.k === 'move') { been[ev.u] = at[ev.u]; at[ev.u] = { c: ev.c, r: ev.r, t: ev.t }; if (ev.u === 'w') walked++; }
+      if (ev.k === 'hit' && ev.b && ev.to === 'w' && ev.t < last - 1e-9) { n++; if (D(at[ev.u], at.w.t === ev.t ? been.w : at.w) > 1) far++; } });
+    return { rooted: immobile, cols: cols.join(), seat, own: first === seat, path: r.events.filter(ev => ev.k === 'move' && ev.u === 'w').map(ev => ev.c + ',' + ev.r).join(' '), walked, n, far }; }))))));
+  const flat = [].concat(...drifts);
+  check('v0.162 (Q-347 item 10): a melee unit strikes a walker that never stops (Blight Spectre drifting by) in the hex it lands in, whichever side acts first (rooted Soldiers: the same strikes on the same path), and never one that stood out of its reach',
+    flat.length === 40 && flat.every(d => d.walked >= 5 && d.far === 0) && drifts.every(([a, b]) => (!a.rooted || (a.path === b.path && a.n === b.n)) && (a.rooted || (a.n > 0 && b.n > 0))) && flat.filter(d => d.rooted && d.n > 0).length >= 10,
+    flat.map(d => (d.rooted ? 'rooted ' : 'walking ') + d.cols + ' seat ' + d.seat + (d.own ? ', walker first ' : ', Soldiers first ') + d.n + ' of ' + d.walked + (d.far ? ' FAR ' + d.far : '')));
 }
 
 // ---------- v0.162 the side that acts first comes from the fight's seed (Q-347 item 9 C, from Jacob, Dec 22 2026) ----------
@@ -388,11 +407,15 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
     read: list.filter(x => x.step === 0 || x.step === 1).length, readOther: list.filter(x => x.step !== null && x.step !== x.first).length, lost: list.filter(x => x.lost || x.recorded !== x.first).length });
   const half = (n, of) => n >= 0.4 * of && n <= 0.6 * of;
   const two = ['king-dom', 'bandit-king-theratrix'], lvl = id => V.campaignLevel(id), chapter = id => V.createEngine(db, V.campaignConfig(lvl(id)));
-  // Against Monsters and bosses: the Caravan round of turn 2 (both seats of a two seat game), chapter 1's boss round, chapter 6's survive round
-  // and the prologue's first trail fight, each on the 200 seeds.
+  // Against Monsters and bosses: the Caravan round of turn 2, the boss round and an Excursion of a two seat game, chapter 1's boss round, chapter 6's
+  // survive round and the prologue's first trail fight, each on the 200 seeds.
   const e1 = chapter('hk-1'), e6 = chapter('hk-6'), e0 = chapter('hk-0'), story = p => p === 0 ? 'eco' : 'boss';
+  // Most two seat games end before their boss round, so it is met in the first game, by seed, that lasts to it.
+  const atBoss = () => { for (const seed of seeds.slice(0, 80)) { const at = upTo(e, e.newGame({ seed, leaders: two }), () => 'eco', b => !!(b.enc && b.enc.boss)); if (at) return at; } return null; };
   const foes = {
     'Monster round': fought(e, upTo(e, e.newGame({ seed: 9, leaders: two }), () => 'eco', b => b.kind === 'caravan' && b.turn === 2)),
+    'boss round of a two seat game': fought(e, atBoss()),
+    'Excursion': fought(e, upTo(e, e.newGame({ seed: 9, leaders: two }), () => 'eco', b => b.kind === 'excursion')),
     'boss round': fought(e1, upTo(e1, e1.newGame({ seed: 1, leaders: [lvl('hk-1').player, lvl('hk-1').boss], decks: V.levelDecks(db, lvl('hk-1'), []) }), story, b => !!(b.enc && b.enc.boss))),
     'survive round': fought(e6, upTo(e6, e6.newGame({ seed: 1, leaders: [lvl('hk-6').player, lvl('hk-6').boss], route: 'greywater-road', decks: V.levelDecks(db, lvl('hk-6'), []) }), story, b => b.round === 'hopeless')),
     'trail fight': fought(e0, { pre: e0.newGame({ seed: 1, leaders: [lvl('hk-0').player, lvl('hk-0').boss], decks: lvl('hk-0').decks }), act: { type: 'ready', p: 0 } }),
@@ -400,7 +423,7 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   const foeKinds = Object.keys(foes), foeT = foeKinds.map(k => tally(foes[k])), foeAll = [].concat(...foeKinds.map(k => foes[k]));
   // Left to its seed, a fight whose seed names side 1 plays differently, so side 0 was named and not picked.
   const named1 = foeAll.filter(x => !x.lost && F(x.seed) === 1), pickDiffers = named1.filter(x => again(x, null) !== x.ev).length;
-  check('v0.162 (Q-347 item 9): against Monsters and bosses the player\'s side acts first whatever the seed: a Monster round, a boss round, the survive round and a trail fight, each on 200 fight seeds of which about half name side 1, all report side 0, step side 0 first and play event for event as the same fight with side 0 named',
+  check('v0.162 (Q-347 item 9): against Monsters and bosses the player\'s side acts first whatever the seed: a Monster round, an Excursion, a boss round (in a two seat game and in a chapter), the survive round and a trail fight, each on 200 fight seeds of which about half name side 1, all report side 0, step side 0 first and play event for event as the same fight with side 0 named',
     foeT.every(T => T.fights >= 200 && T.lost === 0 && half(T.seedNames1, T.fights) && T.first1 === 0 && T.readOther === 0) && foeKinds.every((k, i) => k === 'survive round' || foeT[i].read >= 0.9 * foeT[i].fights)
     && foes['survive round'].some(x => /"ally":true/.test(x.ev)) && foes['boss round'].every(x => x.pair) && foeAll.every(x => !x.lost && again(x, 0) === x.ev) && pickDiffers >= 0.9 * named1.length,
     foeKinds.map((k, i) => Object.assign({ kind: k }, foeT[i])).concat({ seedNames1: named1.length, leftToTheSeedDiffers: pickDiffers }));

@@ -60,7 +60,7 @@ Nothing.
 - **Blasting Powder** (Technology / Armament, Dwarf / Orcs & Goblins, Basic): Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Blight Farm** (Structure / Farm, Blightborne, Basic): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
 - **Blight Knight** (Army / Cavalry, Blightborne, Rare): Stats ok, Play ok, Upkeep ok, Passive ok, Combat ok, Max Stack ok
-- **Blight Spectre** (Army / Assassin, Blightborne, Rare): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok
+- **Blight Spectre** (Army / Assassin, Blightborne, Rare): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Blightborne Crusader** (Army / Soldier, Blightborne, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Blightborne Mercenary** (Army / Soldier, Blightborne, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
 - **Blood Cleric** (Army / Cleric, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok, Max Stack ok; also in v21.js

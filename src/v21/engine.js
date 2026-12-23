@@ -1134,8 +1134,8 @@
       // v0.162 (Q-347 item 9): who acts first in each tick of a fight. Against Monsters and bosses (a trail fight, a Monster or boss round, the
       // survive round) the player's side, side 0 of its own fight, always does: those fights name it. So does every fight of a story chapter:
       // where the rival Leader plays a seat of his own (chapter 7) the pair names the player's side too. Where two players' armies meet
-      // anywhere else (a pair and a ghost fight) no side is named and the fight's seed picks one (battle.js V.fightFirst), so neither seat is
-      // favoured over many fights.
+      // anywhere else (a pair and a ghost fight) no side is named and the fight's seed picks one (battle.js V.fightFirst), so the
+      // turn order favours neither seat over many fights.
       const PLAYER_FIRST = 0;
       if (tollEv(s) && !(s.camp && s.camp.tollPaid === s.turn)) s.players[0].toll = s.players[0].toll || 'fought'; // v0.108: the toll refused, the round is fought
       if (quietNow(s)) { endRewards(s); return; } // v0.105: a quiet turn (make camp) has no fight; a paid toll is not a quiet turn (v0.108)

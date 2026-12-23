@@ -94,7 +94,12 @@
     // v0.142: a unit stands in its hex once its last step (or leap) has landed, moveTime after it began, the time its Chip takes to slide in.
     // A melee strike (range 1) lands only on a foe standing in its hex; a foe still sliding in can't be struck until it arrives. Ranged attacks,
     // spells and auras are unchanged.
-    const landed = o => t >= (o.landAt || 0) - 1e-9, strikable = (x, o) => x.range > 1 || landed(o);
+    // v0.162 (Q-347 item 10): a unit that walks on without a stop (a drifting or a taunted one, or one passing a foe hidden in smoke) lands and sets
+    // off again in the same tick. It stands in the hex it lands in (leftAt, from) for the whole of that tick, so a melee unit whose turn comes after
+    // its step reaches and strikes it there just as one whose turn came before it does. reachTo is that distance: from the hex stood in, or from the
+    // hex stepped into when that is nearer.
+    const landed = o => t >= (o.landAt || 0) - 1e-9, stood = (x, o) => x.range <= 1 && o.leftAt === t ? dist(x, o.from) : Infinity;
+    const reachTo = (x, o) => Math.min(dist(x, o), stood(x, o)), strikable = (x, o) => x.range > 1 || landed(o) || stood(x, o) <= 1;
     const occupied = (c, r) => V.walled(B, c, r) || units.some(o => alive(o) && o.c === c && o.r === r); // v0.104: a Siege wall hex is never free
     function add(u, side, slot, order) {
       const st = Object.assign({}, V.SUBTYPES[u.subtype] || V.SUBTYPES.Soldier, (V.PLACEMENT || {})[u.id] || {}); // v0.51: per-card row (back-line Mercenaries)
@@ -102,7 +107,7 @@
       const x = Object.assign({}, u, {
         side, order, c: slot.c, r: slot.r, hp, maxHp: hp, armor: u.armor || 0, ward: u.ward || 0, spd: (u.spd || 1) * SP,
         magic: magicSub.includes(u.subtype), range: (u.range || st.range) + ((u.range || st.range) > 1 ? u.rangePlus || 0 : 0), caster: !!st.caster, row: st.row,
-        moveCd: 0, landAt: 0, atkCd: 0, focus: u.focus0 || 0, target: null, stunUntil: -1, silentUntil: -1, slowUntil: -1, slow: 0, halfUntil: -1,
+        moveCd: 0, landAt: 0, leftAt: -1, from: null, atkCd: 0, focus: u.focus0 || 0, target: null, stunUntil: -1, silentUntil: -1, slowUntil: -1, slow: 0, halfUntil: -1,
         hasteUntil: -1, haste: 0, hiddenUntil: -1, doubleNext: false, charged: false, revived: false, lowHealed: false,
         freeHit: !!(u.fx && u.fx.firstHitFree), regenCd: 0, died: null, bonus: u.bonus || {}, fx: u.fx || {},
       });
@@ -272,7 +277,7 @@
     // close. A flying or drifting unit keeps its own pick whoever is in reach (the back line first), as does a unit that cannot move.
     function choose(x, foes) {
       if (x.fx.flying || x.fx.drift || x.fx.immobile) return pick(x, foes);
-      const near = foes.filter(o => dist(x, o) <= x.range);
+      const near = foes.filter(o => reachTo(x, o) <= x.range);
       if (near.length) return pick(x, near);
       if (hunts(x)) return pick(x, foes);
       const steps = walkTo(x);
@@ -512,7 +517,7 @@
         // v0.36 targeting. A unit keeps its target while it can hit it; once the target is out of reach it turns on any
         // enemy already in range, or on one fewer steps away (v0.167). Flying units walk to their own pick, as an Assassin does under a setting
         // that has it hunt (Q-351); Ambush and the like still set targets.
-        const byDist = (a, b) => dist(x, a) - dist(x, b) || a.hp - b.hp || a.order - b.order;
+        const byDist = (a, b) => reachTo(x, a) - reachTo(x, b) || a.hp - b.hp || a.order - b.order;
         // v0.46 Artillery: a dead zone. A piece with minRange only ever targets enemies that far away or farther; with none out there it
         // holds fire (it never moves).
         const MR = x.fx.minRange || 0, reach = MR ? foes.filter(o => dist(x, o) >= MR) : foes;
@@ -521,10 +526,10 @@
         const TB = !x.isLeader && x.tauntUntil >= t && x.tauntedBy && alive(x.tauntedBy) && x.tauntedBy.hiddenUntil < t && !(MR && dist(x, x.tauntedBy) < MR) ? x.tauntedBy : null;
         if (TB) x.target = TB;
         else if (!x.target || !alive(x.target) || x.target.hiddenUntil >= t || (MR && dist(x, x.target) < MR)) x.target = choose(x, reach);
-        else if (dist(x, x.target) > x.range) {
+        else if (reachTo(x, x.target) > x.range) {
           const near = reach.slice().sort(byDist)[0];
           // v0.152 (Q-341): a drifting unit (Blight Spectre) passes through the front line to its own pick instead of turning on a unit in reach.
-          if (dist(x, near) <= x.range && !x.fx.drift) x.target = near;
+          if (reachTo(x, near) <= x.range && !x.fx.drift) x.target = near;
           // A unit that cannot move has no walk to weigh: it still turns on a strictly nearer enemy tick by tick, as before v0.167 (a fixed piece's
           // cast lands on its target whatever the range, so the target must stay fresh).
           else if (x.fx.immobile) { if (!(x.subtype === 'Assassin' || x.fx.flying) && dist(x, near) < dist(x, x.target)) x.target = near; }
@@ -538,14 +543,14 @@
         }
         let tg = x.target;
         const hold = smiteHold(x, foes); // Q-234: a held Smite walks in instead of attacking
-        if (!hold && dist(x, tg) <= x.range) {
+        if (!hold && reachTo(x, tg) <= x.range) {
           x.tIn = (x.tIn || 0) + B.tick;
           // v0.118: a unit that has just stepped attacks only once the step is done (moveTime, the time its Chip takes to slide one hex). Its attack timer keeps
           // running while it walks, so it swings the moment it arrives. v0.142: a melee unit also waits for its target to land, so when two melee
           // units step in next to each other neither strikes until both have arrived; its timer runs on and it swings the moment the target lands.
           if (x.atkCd <= 0 && x.silentUntil < t && x.moveCd <= 1e-9 && strikable(x, tg)) {
             let dmg = x.atk;
-            if (!x.charged && ((V.SUBTYPES[x.subtype] || {}).charge || x.fx.charge)) { /* v0.51: UNIT_FX charge too (Hired Lancer) */ x.charged = true; x.chargeAt = t; dmg *= 2; if (x.bonus.chargeAll) foes.filter(o => o !== tg && dist(o, x) <= 1 && strikable(x, o)).forEach(o => hits.push({ x, tg: o, dmg })); }
+            if (!x.charged && ((V.SUBTYPES[x.subtype] || {}).charge || x.fx.charge)) { /* v0.51: UNIT_FX charge too (Hired Lancer) */ x.charged = true; x.chargeAt = t; dmg *= 2; if (x.bonus.chargeAll) foes.filter(o => o !== tg && reachTo(x, o) <= 1 && strikable(x, o)).forEach(o => hits.push({ x, tg: o, dmg })); }
             if (x.fx.woundedBonus && tg.hp < tg.maxHp) dmg += x.fx.woundedBonus * (x.n || 1);
             if (x.fx.firstHitBonus && !x.firstHitDone) { x.firstHitDone = true; dmg += x.fx.firstHitBonus; }
             if (x.doubleNext) { x.doubleNext = false; dmg *= 2; }
@@ -558,23 +563,23 @@
         } else if (stepNow) {
           // v0.167 pathing meter: a step taken with an enemy already in reach (a Taunt, a held Smite and a flying or drifting unit aside) is a
           // wasted one; the targeting above leaves none, and the tests hold it there.
-          const had = !TB && !hold && !x.fx.drift && !x.fx.flying && reach.some(o => dist(x, o) <= x.range);
+          const had = !TB && !hold && !x.fx.drift && !x.fx.flying && reach.some(o => reachTo(x, o) <= x.range);
           let step = pathStep(x, tg);
           // No way to reach it (its ring is full): walk at the enemy that can be reached in the fewest steps instead of standing still (v0.167).
           if (!step) { const steps = walkTo(x), o = foes.filter(f => f !== tg).map(f => ({ o: f, s: steps(f) })).filter(f => f.s < Infinity).sort((a, b) => a.s - b.s || byDist(a.o, b.o))[0];
             if (o) { const s2 = pathStep(x, o.o); if (s2) { step = s2; tg = x.target = o.o; } } }
-          if (step) { x.c = step.h.c; x.r = step.h.r; x.landAt = t + moveTime; x.blocked = false; x.steps = (x.steps || 0) + 1; if (had) x.wasted = (x.wasted || 0) + 1; out.events.push({ t, k: 'move', u: x.key, c: x.c, r: x.r }); }
+          if (step) { if (x.landAt && landed(x) && t - x.landAt < B.tick - 1e-9) { x.leftAt = t; x.from = { c: x.c, r: x.r }; } x.c = step.h.c; x.r = step.h.r; x.landAt = t + moveTime; x.blocked = false; x.steps = (x.steps || 0) + 1; if (had) x.wasted = (x.wasted || 0) + 1; out.events.push({ t, k: 'move', u: x.key, c: x.c, r: x.r }); }
           else { x.blocked = true; x.target = null; }
           x.moveCd = moveTime;
         }
-        if (dist(x, tg) > x.range) { if (x.blocked) x.tStuck = (x.tStuck || 0) + B.tick; else x.tWalk = (x.tWalk || 0) + B.tick; }
+        if (reachTo(x, tg) > x.range) { if (x.blocked) x.tStuck = (x.tStuck || 0) + B.tick; else x.tWalk = (x.tWalk || 0) + B.tick; }
       });
       hits.forEach(h => { if (alive(h.x) || h.x.died === t) {
         if (h.tg.deflectUntil >= t && h.x.range > 1 && alive(h.tg)) { h.tg.deflectUntil = -1; out.events.push({ t, k: 'deflect', u: h.tg.key, by: h.x.key }); return; } // v0.70 Deflect
         if (h.x.fx.weave) { const wv = h.x.fx.weave; h.x.weaveN = h.x.weaveN || 0; h.x.school = wv[h.x.weaveN++ % wv.length]; } // v0.114 Pure Weave (Saelith Twinfire): her attacks take Fire and Light in turn
         const d = damage(h.tg, h.dmg, h.x, undefined, undefined, h.crit, true);
         if (d > 0 && h.x.fx.sealOfWrath && h.x.range <= 1 && alive(h.tg) && rand() < h.x.fx.sealOfWrath) { out.events.push({ t, k: 'proc', u: h.x.key, name: 'Seal of Wrath' }); damage(h.tg, h.dmg, h.x, 'magic', 'Light'); } // v0.70 Seal of Wrath (25%, Q-229)
-        { const cl = sweepOf(h.x); if (d > 0 && cl && h.x.range <= 1) foesOf(h.x).filter(o => o !== h.tg && alive(o) && dist(o, h.x) <= 1 && landed(o)).forEach(o => damage(o, Math.round(h.dmg * cl), h.x)); } // v0.104 Club Sweep (v0.142: only foes standing in their hex)
+        { const cl = sweepOf(h.x); if (d > 0 && cl && h.x.range <= 1) foesOf(h.x).filter(o => o !== h.tg && alive(o) && reachTo(h.x, o) <= 1 && strikable(h.x, o)).forEach(o => damage(o, Math.round(h.dmg * cl), h.x)); } // v0.104 Club Sweep (v0.142: only foes standing in their hex)
         if (d > 0 && h.x.bonus.lifeOnHit) heal(h.x, sc(h.x.bonus.lifeOnHit), null, true); if (d > 0 && h.x.fx.lifesteal) heal(h.x, Math.round(d * h.x.fx.lifesteal), h.x, true); // v0.54 Mire Leech (Q-195): heals a share of the damage it dealt
         if (h.x.fireHit) damage(h.tg, h.x.fireHit, h.x, 'magic', 'Fire');
         if (h.x.shadowHit && alive(h.tg)) damage(h.tg, h.x.shadowHit, h.x, 'magic', 'Umbral'); // v0.91 Swamp Hag Srah: Witches' attacks deal more Umbral damage
