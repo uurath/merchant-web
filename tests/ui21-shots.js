@@ -1341,6 +1341,15 @@ const MAIN_VERSUS_SAVE = JSON.stringify(require('./records/main-versus-save.json
         await hscroll('menu, nothing saved'); await shot('menu-nothing-saved'); }
       for (const at of ['#play', '']) { await page.goto('about:blank'); await page.goto(url + '?fast&nocoach' + at); await page.waitForSelector('.menucol21, .g21'); await page.waitForTimeout(150); // one fresh load at each address, the game screen first: a load on the menu drops any copy
         if (await look() !== 'no game' || await page.$('.g21')) say(`a load at "${at || 'the menu'}" after a Versus game was left shows a game`, await look()); }
+      // The question came in the place of How Versus works (the browser's Back with the guide open): the guide is closed with it, so after Leave the
+      // Versus screen does not open the guide by itself.
+      await toVersus();
+      try { await page.click('[data-a=options]', quick); await page.waitForSelector('.ov21 .paused21', quick); await page.click('.ov21 [data-a=guideopen]', quick); await page.waitForSelector('.ov21 .guide21', quick);
+        await page.goBack(); await page.waitForSelector('.ov21 .leave21', quick); await page.click('.leave21 [data-a=leavego]', quick); await page.waitForSelector('.menucol21', quick);
+        await page.click('.menucol21 [data-go="#versus"]'); await page.waitForSelector('[data-a=vspick]', quick); await page.waitForTimeout(120);
+        if (await page.$('.guide21')) { say('after Leave on a question that took the place of How Versus works, the Versus screen opened the guide by itself, on page', await page.evaluate(() => Merchant._app21.guidePage)); await page.keyboard.press('Escape'); }
+        await toMenu(); }
+      catch (err) { say('Leave with How Versus works open: stopped', err.message.split('\n')[0]); await toMenu().catch(() => {}); }
       // A browser whose tab store cannot be used (reading it throws, as when a browser blocks storage): the Versus game is simply not kept. It plays
       // on with no error, nothing of it is written to the lasting store in the copy's place, and a reload shows no game. The script that blocks the
       // tab store touches nothing else: a script that reads or writes the lasting store at the start of a page makes this test browser forget, on

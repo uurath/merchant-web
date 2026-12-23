@@ -348,7 +348,10 @@
   // away from the game screen (the hashchange below puts the address back). Leave ends the game where it stands and records nothing: no result, no
   // achievement; the table, its timers and its fight are cleared, the reload copy is dropped and the main menu opens. Keep playing closes the card.
   const versusLive = () => !!app.s && app.mode === 'ffa' && app.s.phase !== 'over';
-  function askLeave() { app.overlayOpen = 'leave'; render(); const b = $('.leave21 [data-a=leavekeep]'); if (b) b.focus(); }
+  // v0.161 (Q-347 item 5): the question takes the place of the card that was open. How Versus works keeps its page apart from that card
+  // (ui-guide.js), so it is closed as the question comes: Escape then answers the question, and no page of the guide stays open behind the game.
+  const leaveCard = () => { if (guide && guide.isOpen()) guide.close(); app.overlayOpen = 'leave'; };
+  function askLeave() { leaveCard(); render(); const b = $('.leave21 [data-a=leavekeep]'); if (b) b.focus(); }
   function leaveVersus() {
     if (!versusLive()) return;
     app.s = null; resetView(); if (M.ARRIVE) M.ARRIVE.close(app);
@@ -835,7 +838,7 @@
         // v0.161 (Q-347 item 5): a Versus game still going is not saved, so no change of the address leaves it without the question (the browser's
         // Back, a typed address, a link): the game screen's address is put back, which calls this again on the game screen, and the question opens
         // over the board. Nothing of the game is touched meanwhile; the timer and a fight are held from the moment the address changed (playerHeld).
-        if (location.hash !== '#play' && versusLive()) { app.overlayOpen = 'leave'; location.hash = '#play'; return; }
+        if (location.hash !== '#play' && versusLive()) { leaveCard(); location.hash = '#play'; return; }
         if (!/^#(versus|ffa)/.test(location.hash)) app.vsPick = null;
         holdTimer(); if (location.hash !== '#play') keepTimer(); // v0.161 (Q-347 item 2): another screen holds the Planning timer until the game screen is back
         if (location.hash !== '#play') { app.sel = null; app.inspect = null; if (app.replay) app.replay.running = false; if (app.countdown) { const b = app.countdown.b; app.countdown = null; if (app.replay === null && b) app.pendingReplay = b; } }

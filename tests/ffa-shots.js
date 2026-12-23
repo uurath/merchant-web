@@ -506,6 +506,13 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     await freed('the browser\'s Back with a popup open (the question), then Escape', async () => { await page.evaluate(() => { location.hash = '#'; }); await page.waitForSelector('.ov21 .leave21', quick); await page.keyboard.press('Escape'); await popRound(); }, // (the first answer leaves the main menu's address behind the game screen's, for Back to go to)
       async () => { await page.goBack(); await asks('the browser\'s Back'); await page.keyboard.press('Escape'); });
     await freed('the Main menu button (the question), then a tap outside it', toQuestion, () => page.mouse.click(4, 4));
+    // v0.161 (Q-347 item 5): the question in the place of How Versus works. The guide keeps its page apart from the card it shows on, so it is closed
+    // as the question comes: one Escape is Keep playing, and after Keep playing the next Escape on the bare board opens the in-game menu as always.
+    const guideCard = async () => { await menuCard(); await page.click('.ov21 [data-a=guideopen]', quick); await page.waitForFunction(() => Merchant._app21.overlayOpen === 'guide', null, quick); };
+    await freed('another screen with How Versus works open (the question), then one Escape', guideCard, async () => { await page.evaluate(() => { location.hash = '#'; }); await asks('a change of the address'); await page.keyboard.press('Escape'); });
+    await freed('another screen with How Versus works open (the question), then Keep playing and Escape for the in-game menu', guideCard, async () => { await page.evaluate(() => { location.hash = '#'; }); await asks('a change of the address'); await page.click('.leave21 button[data-a=leavekeep]', quick);
+      await page.keyboard.press('Escape'); const up = await page.waitForSelector('.ov21 .paused21', { timeout: 1500 }).then(() => true, () => false);
+      if (up) await page.click('[data-a=closeopts]', quick); else problems.push(`${tag}: after Keep playing on a question that took the place of How Versus works, Escape on the bare board did not open the in-game menu (a page of the guide was still open behind the game)`); });
     await freed('a scene that comes with a popup open, then its OK', popRound, async () => { await page.evaluate(() => { const a = Merchant._app21; a.scenes.push({ title: 'A scene', sub: '', body: '' }); a.rerender(); }); await page.waitForSelector('.ov21.scene21', quick); if (await page.$('.zoom')) throw new Error('the popup stayed over the scene');
       const a = await A(); await page.waitForTimeout(350); const b = await A(); if (b.left !== a.left) throw new Error('the scene did not hold the timer'); await page.click('.ov21[data-a=sceneok]', quick); });
     if (phone) {
