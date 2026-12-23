@@ -1546,6 +1546,36 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.52: a ghost owner is never the ghost fighter, and the ghost fight pays or hurts only the fighter', Object.values(ghostsByTurn).filter(Boolean).every(g => g.split('<')[0] !== g.split('<')[1]));
   const ghostTurn = Object.keys(ghostsByTurn).find(t => ghostsByTurn[t]);
   check('v0.52: the log names every fight at the table', s.log.some(l => /beats|loses to/.test(l.text)) && s.log.some(l => /ghost of/.test(l.text)) && s.log.some(l => /place/.test(l.text)), ghostTurn);
+  { // v0.163 (Q-347 item 17): one-fight cards in a ghost fight. The odd seat's own cards count against the ghost; the ghost brings its board only.
+    let g = F.newGame({ seed: 11, leaders: five }); const rg = V.seededRandom(3), copy = x => JSON.parse(JSON.stringify(x));
+    for (let i = 0; i < 20000 && g.phase !== 'over' && !(g.phase === 'market' && g.ghost && !F.isNeutralTurn(g.turn) && g.battleTurn !== g.turn && g.turn >= 4); i++) g = F.apply(g, V.botMove(F, g, F.actor(g), 'eco', rg));
+    const odd = g.ghost.p, of = g.ghost.of, rival = F.foeOf(g, of), lifeOf = t => (t.players[odd].fort || t.players[odd].caravan).hp;
+    // the copied seat also fields a full Stack of Man-at-Arms in every case, so the ghost has an Army unit with more Attack than three Caltrops take (the bots' boards on turn 4 hold 2 Attack at most)
+    g.players[of].field.push({ uid: 'uG', id: 'man-at-arms', n: 5, turn: g.turn - 1, slot: null, bench: false });
+    // seat who arms 3 copies of a one-fight card with the engine's own legal use, everybody readies, and the ghost fight is read from the record
+    const fought = (who, id) => { let t = copy(g); if (who !== null) { t.players[who].field.push({ uid: 'uX', id, n: 3, turn: t.turn - 1, slot: null, bench: false }); const use = F.legalActions(t, who).find(a => a.type === 'use' && a.uid === 'uX'); if (!use) return null; t = F.apply(t, use); }
+      const T0 = t.turn; for (let i = 0; i < 500 && t.phase === 'market' && t.battleTurn !== T0; i++) { const p = F.actor(t); t = F.apply(t, F.legalActions(t, p).find(a => a.type === 'ready')); }
+      const b = t.battles.find(x => x.kind === 'ghost'), army = i => b.result.start.filter(u => u.side === i && !u.leader && !u.hero && !u.ret);
+      return { army, same: JSON.stringify([b.result.start, b.result.events]), post: lifeOf(t), spent: t.players[who === null ? odd : who].discard.filter(x => x === id).length }; };
+    const none = fought(null), cal = fought(odd, 'caltrops'), veil = fought(odd, 'moonlit-veil'), cut = V.CARD_FX.caltrops.amount * 3, slow = Math.min(0.5, V.CARD_FX['moonlit-veil'].amount * 3);
+    const near = (a, b) => Math.abs(a - b) < 0.006; // the fight record rounds Attack Speed to 2 places
+    check('v0.163 (Q-347 item 17): Caltrops x3 used by the seat that fights a ghost count against it: every Army unit of the ghost has 6 less Attack (never below 0), the cards are spent, and its own side is untouched',
+      verAtLeast('0.163') && none.army(1).length > 1 && none.army(1).some(u => u.atk > cut) && none.army(1).some(u => u.atk > 0 && u.atk < cut) && cal.army(1).every((u, i) => u.atk === Math.max(0, none.army(1)[i].atk - cut)) && cal.army(0).every((u, i) => u.atk === none.army(0)[i].atk) && cal.spent === 3,
+      [none.army(1).map(u => u.atk), cal.army(1).map(u => u.atk), cal.spent]);
+    check('v0.163 (Q-347 item 17): Moonlit Veil x3 used by the seat that fights a ghost slows the ghost\'s Army units (30% slower, the cap is 50%) and leaves its own side alone',
+      veil.army(1).length > 0 && veil.army(1).every((u, i) => near(u.spd, none.army(1)[i].spd * (1 - slow))) && veil.army(0).every((u, i) => u.spd === none.army(0)[i].spd) && veil.spent === 3,
+      [none.army(1).map(u => u.spd), veil.army(1).map(u => u.spd), slow]);
+    const oneFight = Object.keys(V.CARD_FX).filter(id => V.CARD_FX[id].use && db.cards[id] && db.cards[id].status !== 'Retired');
+    const byCopied = oneFight.map(id => [id, fought(of, id)]).filter(x => x[1]), byRival = ['caltrops', 'moonlit-veil', 'tarot-deck'].map(id => [id, fought(rival, id)]).filter(x => x[1]);
+    check('v0.163 (Q-347 item 17): the ghost brings its board only: whichever one-fight card the copied seat arms for its real rival (of the ' + oneFight.length + ' Technology and Magic cards with a use, the ' + byCopied.length + ' it can arm here; the Disable cards have no target), the ghost fight is the same fight, event for event, and the Trading Post of the seat that fights it ends the same (Siege Tower too)',
+      oneFight.length >= 18 && byCopied.length >= 12 && ['caltrops', 'moonlit-veil', 'tarot-deck', 'siege-tower', 'whetstone', 'fire-tome', 'field-rations', 'granite-rune', 'blood-rite', 'dawn-blessing', 'grave-chill', 'goblin-rocketry'].every(id => byCopied.some(x => x[0] === id)) && byCopied.every(x => x[1].same === none.same && x[1].post === none.post), byCopied.filter(x => x[1].same !== none.same || x[1].post !== none.post).map(x => x[0]));
+    check('v0.163 (Q-347 item 17): Caltrops, Moonlit Veil and the Tarot Deck used by the copied seat\'s real rival do nothing to the ghost', byRival.length === 3 && byRival.every(x => x[1].same === none.same), byRival.filter(x => x[1].same !== none.same).map(x => x[0]));
+    // Temperance, Reversed gives the rival's Leader more Health: the mark a flipped card leaves is set on a copy of the game, and the sides are built as the fight builds them
+    const tOdd = copy(g), tOf = copy(g); tOdd.players[odd].tarotFoeHp = 10; tOf.players[of].tarotFoeHp = 10;
+    const lead = side => side.find(u => u.isLeader).hp;
+    check('v0.163 (Q-347 item 17): Temperance, Reversed flipped by the seat that fights a ghost gives the ghost\'s Leader its 10 more Health; flipped by the copied seat it gives the odd seat\'s Leader none',
+      lead(F.buildSide(tOdd, of, false, undefined, odd)) === lead(F.buildSide(g, of, false, undefined, odd)) + 10 && lead(F.buildSide(tOf, odd)) === lead(F.buildSide(g, odd)), [lead(F.buildSide(tOdd, of, false, undefined, odd)), lead(F.buildSide(g, of, false, undefined, odd)), lead(F.buildSide(tOf, odd)), lead(F.buildSide(g, odd))]);
+  }
   // a two-player game does not change: same final state as the campaign engine before v0.52 (the seed replays alike)
   const twoA = V.botGame(e, 3, ['eco', 'eco'], 40), twoB = V.botGame(e, 3, ['eco', 'eco'], 40);
   check('v0.52: a two-player game has one pair, no ghost and no standings keys', !('standings' in twoA) && twoA.battles.filter(b => b.kind === 'player').every(b => b.ps.join() === '0,1') && JSON.stringify(twoA) === JSON.stringify(twoB));
@@ -2128,6 +2158,16 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
     const ss = g2.players[0].field.find(f => f.id === 'sellsword');
     check('v0.126 (Q-322 1 A): the company stands on the Field from turn 1 with its copies out of the deck (nothing dealt twice) and pays its Upkeep; Stacks past the cap wait on the bench', fieldOf(g2, 'sellsword') === fieldOf(bare, 'sellsword') + 3 && fieldOf(g2, 'hired-lancer') === 2 && inDeck(g2, 'sellsword') + g2.players[0].hand.filter(x => x === 'sellsword').length <= inDeck(bare, 'sellsword') + bare.players[0].hand.filter(x => x === 'sellsword').length && e2c.upkeepOf(g2, 0) > e2c.upkeepOf(bare, 0) && ss && ss.carried === 3 && g2.players[0].field.filter(f => (db.cards[f.id] || {}).type === 'Army' && !f.bench).length <= e2c.unitCap(g2.players[0]), [fieldOf(g2, 'sellsword'), fieldOf(bare, 'sellsword'), e2c.upkeepOf(g2, 0), e2c.upkeepOf(bare, 0)]);
     check('v0.126 (Q-324 draft): a carried copy sells for half its cost (a Sellsword hired this chapter still sells for full), so the company is not a purse', e2c.salePrice(g2, 0, ss.uid) === Math.floor(db.cards.sellsword.cost * e2c.cfg.sellFraction) && e2c.sellPrice('sellsword', 'field', g2.players[0]) === db.cards.sellsword.cost, [e2c.salePrice(g2, 0, ss.uid), db.cards.sellsword.cost]);
+    { // v0.163 (Q-347 item 15): a Village Reeve's Worker tokens stay behind as Tokens do; copies mustered from Civilians that cost no Gold keep their mark on the march
+      const coM = V.companyOf(db, { field: [{ id: 'town-militia', n: 5, mustered: 3, token: 2 }, { id: 'peasant', n: 3, token: 1 }, { id: 'sellsword', n: 2 }] });
+      const cM = won(V.emptyCampaign(), 'hk-3', coM), stM = V.chapterStart(db, cM, 'hk-4'), e4c = V.createEngine(db, V.campaignConfig(lv('hk-4'), undefined, stM.flags));
+      let gM = e4c.newGame({ seed: 4, leaders: ['prince-thibault', 'corvin-blackpurse'], route: 'sunscorch-trail', decks: lv('hk-4').decks, company: stM.company });
+      for (let i = 0; i < 12 && !(gM.phase === 'market' && e4c.actor(gM) === 0); i++) { const p = e4c.actor(gM), A = e4c.legalActions(gM, p); gM = e4c.apply(gM, A.find(a => a.type === 'keep') || A[0]); }
+      const tm = gM.players[0].field.find(f => f.id === 'town-militia') || {}, sw = gM.players[0].field.find(f => f.id === 'sellsword') || {}, stood = tm.n, half = e4c.salePrice(gM, 0, sw.uid), got = [];
+      for (let k = 0; k < 5; k++) { const a = e4c.legalActions(gM, 0).find(x => x.type === 'sell' && x.uid === tm.uid); if (!a) break; const g0 = gM.players[0].gold; gM = e4c.apply(gM, a); got.push(gM.players[0].gold - g0); }
+      check('v0.163 (Q-347 item 15): the company leaves a Village Reeve\'s Worker tokens behind (2 of 5 Town Militia, 1 of 3 Peasants) and the save keeps the mark of the mustered copies', verAtLeast('0.163') && JSON.stringify(coM) === JSON.stringify([{ id: 'town-militia', n: 3, mustered: 3 }, { id: 'peasant', n: 2 }, { id: 'sellsword', n: 2 }]) && JSON.stringify(cM.levels['hk-3'].army) === JSON.stringify(coM), [coM, cM.levels['hk-3'].army]);
+      check('v0.163 (Q-347 item 15): mustered copies that march into the next chapter still sell for 0 Gold each and leave the game (no Discard Pile); a carried Sellsword still sells for half', stood === 3 && got.join() === '0,0,0' && !gM.players[0].discard.includes('town-militia') && !gM.players[0].exhaust.includes('town-militia') && half === Math.floor(db.cards.sellsword.cost * e4c.cfg.sellFraction), [stood, got, half, gM.players[0].discard]);
+    }
     const rec2 = V.gameRecord(g2, [], { level: 'hk-2', route: 'sunscorch-trail', decks: lv('hk-2').decks, company: st2.company, flags: st2.flags }), back2 = V.replayRecord(e2c, rec2);
     check('v0.126 (Q-322 1 A): the game record keeps the company the chapter started with, so a resume or a replay deals the same game', rec2.company && rec2.company[0].field.length === 3 && fieldOf(back2, 'sellsword') === fieldOf(g2, 'sellsword') && V.recordMatches(rec2, back2));
     const c4 = won(V.emptyCampaign(), 'hk-4', [{ id: 'trebuchet', n: 2 }, { id: 'sellsword', n: 2 }]), st5 = V.chapterStart(db, c4, 'hk-5');
@@ -3406,6 +3446,21 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     check('v0.136 (Q-332): a level 10 Leader fights with more Attack and Health than at level 9, and level 9 more than level 7', a10.atk > a9.atk && a10.hp > a9.hp && a9.atk > a7.atk && a9.hp > a7.hp, [a7.atk, a9.atk, a10.atk, a7.hp, a9.hp, a10.hp]); }
   const ui = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8');
   check('v0.136 (Q-332): the Leader level card lists in rows what each level adds from leaderLevelGrowth and the Stack up to leaderStackLevel', /function leaderLevelRows\(c, lv\)/.test(ui) && /c\.leaderLevelGrowth/.test(ui) && /c\.leaderStackLevel/.test(ui) && /\$\{leaderLevelRows\(c, x\.level\)\}/.test(ui) && !/leaderLevelBonus/.test(ui));
+  // v0.163 (Q-347 item 13): the Leader level card now names what levels 3 and 5 add (tests/ui21-shots.js reads the card on the page). These are
+  // the numbers its lines state, from the engine's own Leader and from real fights: one cast at the start, then the first blow that lands on him.
+  if (verAtLeast('0.163')) {
+    const H = e.cfg.auraHasteLevel, P = e.cfg.auraPowerLevel;
+    const lead = (id, lv) => { const g = e.newGame({ seed: 7, leaders: [id, 'priestess-kari'] }); g.players[0].lead.level = lv; return e.buildSide(g, 0).find(x => x.isLeader); };
+    const aura = [H - 1, H, P - 1, P].map(lv => lead('king-dom', lv).aura), pw = [P - 1, P].map(lv => lead('bandit-king-theratrix', lv).ability.power);
+    const blow = (id, lv) => { const L = Object.assign(lead(id, lv), { slot: { c: 3, r: 0 } }); L.focus0 = L.focusMax;
+      const r = V.runBattle([[L], [{ key: 'big', atk: 10, hp: 5000, armor: 0, ward: 0, spd: 1, subtype: 'Soldier', slot: { c: 3, r: 0 } }]], { seed: 1, fightCap: 12 });
+      return [(r.events.find(x => x.k === 'hit' && x.u === 'big') || {}).t, (r.events.find(x => x.k === 'hit' && x.u === L.key && x.to === 'big' && x.t === r.events.find(y => y.k === 'ability' && y.u === L.key).t) || {}).dmg]; };
+    const th = [P - 1, P].map(lv => blow('prince-thibault', lv)), gs = [P - 1, P].map(lv => blow('gorblash-of-the-mountain', lv));
+    check('v0.163 (Q-347 item 13): the levels the Leader level card names do what it says: King Dom\'s Royal Aura ticks 2 s faster from auraHasteLevel and is 50% stronger from auraPowerLevel (10 Armor to 15); every Leader\'s Ability is 50% stronger from auraPowerLevel (Ground Slam 10 to 15), a timed effect lasts 50% longer (Bought Loyalty holds the enemy 0.5 s more) and a stun keeps its time',
+      H === 3 && P === 5 && aura[0].every - aura[1].every === 2 && aura[2].every === aura[1].every && aura[2].armor === 10 && aura[3].armor === 15 && pw.join() === '1,1.5'
+      && Math.abs(th[1][0] - th[0][0] - 0.5) < 1e-9 && gs[0][0] === gs[1][0] && gs[0][1] === 10 && gs[1][1] === 15,
+      { aura: aura.map(a => a.armor + ' every ' + a.every), power: pw, loyalty: th, slam: gs });
+  }
 }
 {
   const cfgOf = (id, flags) => V.campaignConfig(V.campaignLevel(id), undefined, flags), round = (cfg, id) => cfg.rounds.list.find(r => r.id === id);
@@ -3955,6 +4010,16 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   check('v0.159 (Q-333 1, Q-346 1 A): chapter 6\'s night takes the weakest Army Stack by its combat strength, not its size: two Temple Priests go before a lone Lancer; a lone Lancer before three Sellswords; a Civilian never (a company of Peasants loses no one)',
     (L6.events || []).some(e => e.desert && e.desert.weakest && e.desert.spare === 'tabby-cat') && JSON.stringify(a.deserted) === '[{"turn":1,"id":"temple-priest","n":2}]' && JSON.stringify(b.deserted) === '[{"turn":1,"id":"hired-lancer","n":1}]'
     && b.field.some(f => f.id === 'peasant') && !(c.deserted || []).length && c.field.some(f => f.id === 'peasant' && f.n === 2), [a.deserted, b.deserted, c.deserted]);
+  { // v0.163 (Q-347 item 15): a Stack that leaves in the night takes its Worker tokens out of the game: they skip the Exhaust Pile
+    const night = (D, stacks) => { const en = V.createEngine(db, Object.assign({}, V.campaignConfig(L6), { events: [{ turn: 3, desert: D, why: 'Test night' }] }));
+      const step = (s, stop) => { for (let i = 0; i < 400 && !stop(s); i++) { const p = en.actor(s); if (p === null) break; const A = en.legalActions(s, p); s = en.apply(s, A.find(x => x.type === 'keep') || A.find(x => x.type === 'ready') || A.find(x => x.type === 'owe') || A[0]); } return s; };
+      let s = step(en.newGame({ seed: 3, leaders: [L6.player, L6.boss], decks: V.levelDecks(db, L6, []) }), x => x.turn === 2 && x.phase === 'market' && en.actor(x) === 0);
+      s = JSON.parse(JSON.stringify(s)); s.players[0].field = stacks.map((f, i) => Object.assign({ uid: 'x' + i, turn: 1, slot: null, bench: false }, f)); s.players[0].exhaust = [];
+      return step(s, x => x.turn === 3 && x.phase === 'market').players[0]; };
+    const n1 = night({ smallest: true }, [{ id: 'peasant', n: 3, token: 2 }, { id: 'sellsword', n: 4 }]), n2 = night({ share: 0.5, min: 1 }, [{ id: 'town-militia', n: 5, token: 2, mustered: 3 }]), left = n2.field.find(f => f.id === 'town-militia') || {};
+    check('v0.163 (Q-347 item 15): a Peasant Stack of 3 with 2 Worker tokens that leaves in the night puts 1 Peasant in the Exhaust Pile; 2 of 5 Town Militia leaving are the 2 tokens and nothing reaches the pile',
+      !n1.field.some(f => f.id === 'peasant') && n1.exhaust.join() === 'peasant' && left.n === 3 && !left.token && left.mustered === 3 && n2.exhaust.length === 0, [n1.exhaust, left, n2.exhaust]);
+  }
   check('v0.159: the engine scores a Stack on its own (V.unitScore of the Stack as one unit, the Field\'s bonuses out), ties to fewer copies then the cheaper card; the loader knows weakest', /D\.weakest \? pool\.map\(f => \[f, power\(f\)\]\)/.test(src('engine.js')) && /DESERT_KEYS = \['tag', 'largest', 'smallest', 'weakest', 'card', 'spare'\]/.test(src('campaign.js')));
   // Trade: the Resources held, not the story's cargo, and never used up
   const won = (camp, id, g) => V.campaignWon(camp, id, [], 20, [{ id: 'sellsword', n: 3 }], { gold: g, camp: [] });
