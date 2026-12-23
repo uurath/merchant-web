@@ -11,6 +11,8 @@
 //   node tools/changes.js fold           after a merge: fold the notes in, set the version, delete the notes
 //   node tools/changes.js folded [V]     after the fold, before the push: the tree lost nothing and rules.js changed only its version (to V)
 //   node tools/changes.js version        the version main will have once the waiting notes are folded
+//
+// tools/claims.js holds the numbers the open pull requests claim against main's and each other's, after each merge as well.
 const fs = require('fs'), path = require('path'), cp = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
@@ -63,6 +65,17 @@ const rulesVersion = (src = fs.readFileSync(RULES, 'utf8')) => (VERSION_LINE.exe
 // every number a note claims (the one merged last keeps the highest version; project instructions, Dec 2026).
 const pendingVersion = (current = rulesVersion(), dir = DIR) => maxVersion([current, ...noteFiles(dir).map(f => parse(f).version)]);
 
+// A number is handed out once and only upwards (audit, "Version numbers are picked by hand"): a pull request's claim has to be above every
+// number main holds or is about to fold. The reach stops a typo such as 0.1600: the highest number always wins, so main could never
+// come back down from it. 1.0, 2.0 and the numbers after them are in reach from 0.x and 1.x.
+const REACH = 20;
+const claimProblem = (version, main) => {
+  if (cmp(version, main) <= 0) return `v${version} is ${cmp(version, main) ? `behind main, which is at v${main}` : 'the number main has already'}`;
+  const [a, b] = version.split('.').map(Number), [c, d] = main.split('.').map(Number);
+  return (a === c && b - d <= REACH) || (a === c + 1 && b <= REACH) ? null : `v${version} is too far above main, which is at v${main} (a typo?)`;
+};
+const nextVersion = list => { const [a, b] = maxVersion(list).split('.').map(Number); return `${a}.${b + 1}`; };
+
 const git = (args, opts = {}) => cp.execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', opts.quiet ? 'ignore' : 'inherit'], maxBuffer: 64 << 20 });
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const day = t => { const d = new Date(t * 1000); return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()} ${d.getUTCFullYear()}`; };
@@ -107,21 +120,23 @@ const fold = () => {
 // The after-merge guard (audit F10, Q-347 item 8 B): the commit the workflow pushes to main starts no Tests run, so before the push
 // the folded tree is held against HEAD (main as merged). The fold may only add entries to the changelog and the art log, change the
 // one version number in rules.js and delete the notes. Anything else means the fold wrote a bad line, and the push is called off.
-const show = f => { try { return git(['show', 'HEAD:' + f], { quiet: true }); } catch (e) { return null; } };
-// Every note HEAD holds, read by the same rules as a note on disk (the fold has deleted the files by now); null when git cannot list them.
-const headNotes = () => {
+const show = (f, ref = 'HEAD') => { try { return git(['show', ref + ':' + f], { quiet: true }); } catch (e) { return null; } };
+// Every note a commit holds, read by the same rules as a note on disk (the fold has deleted the files by now); null when git cannot list them.
+const notesAt = (ref = 'HEAD') => {
   try {
-    return git(['ls-tree', '-z', '--name-only', 'HEAD', rel(DIR) + '/'], { quiet: true }).split('\0')
-      .filter(f => f.endsWith('.md') && path.posix.basename(f) !== 'README.md').map(f => parse(f, show(f) || ''));
+    return git(['ls-tree', '-z', '--name-only', ref, rel(DIR) + '/'], { quiet: true }).split('\0')
+      .filter(f => f.endsWith('.md') && path.posix.basename(f) !== 'README.md').map(f => parse(f, show(f, ref) || ''));
   } catch (e) { return null; }
 };
+// The highest number a commit of main holds or is about to fold; null when git cannot read it.
+const versionAt = ref => { const src = show(rel(RULES), ref); return src === null ? null : maxVersion([rulesVersion(src), ...(notesAt(ref) || []).map(n => n.version)]); };
 const text = n => n.body === undefined ? '' : n.body;
 const headingOf = n => text(n).split('\n')[0];
 const versionLines = text => text.replace(/\r\n/g, '\n').split('\n').filter(l => NOTE_VERSION.test(l)).length;
 const foldedCheck = want => {
   const problems = [];
   noteFiles().forEach(f => problems.push(`${rel(f)} is still there: the fold deletes every note it folds`));
-  const held = headNotes();
+  const held = notesAt();
   const was = show(rel(RULES)), now = fs.readFileSync(RULES, 'utf8'), v = rulesVersion(now), old = was === null ? null : rulesVersion(was);
   if (!/^\d+\.\d+$/.test(v || '')) problems.push(`src/v21/rules.js: V.RULES_VERSION reads "${v}", not a version like 0.117`);
   else {
@@ -187,11 +202,17 @@ const prCheck = base => {
     if (appended) problems.push('docs/ART-STYLE.md gains lines at its end: put the art log entry in docs/changes/<branch>.art.md; it is appended after the merge.');
   }
   SHEETS.filter(f => touched.has(f)).forEach(f => problems.push(`${f} is redrawn on main after each merge: drop it from this PR (git checkout origin/main -- ${f}). For a preview use --sheet <file> outside docs/.`));
+  // The numbers this pull request claims, against main as it stands now (the notes waiting to be folded count as main's). A note it only
+  // corrects is main's already and claims nothing.
+  const main = versionAt(base), claims = notes.filter(s => s[0] !== 'M').map(s => parse(path.join(ROOT, s[s.length - 1]))).filter(n => !n.art && n.version);
+  if (main) claims.forEach(n => { const p = claimProblem(n.version, main);
+    if (p) problems.push(`${n.name}: ${p}. Take a free number above it (the Rules Doc's Next line names the claims in flight) and change the note, its heading and every place git grep finds the old one.`); });
+  claims.forEach((n, i) => { if (claims.findIndex(o => o.version === n.version) < i) problems.push(`${n.name}: v${n.version} is claimed by another note in this pull request.`); });
   check().forEach(e => problems.push(e));
   return problems;
 };
 
-module.exports = { parse, check, pendingVersion, rulesVersion, noteFiles, maxVersion, cmp, fold, foldedCheck, prCheck, DIR };
+module.exports = { parse, check, claimProblem, nextVersion, versionAt, pendingVersion, rulesVersion, noteFiles, maxVersion, cmp, fold, foldedCheck, prCheck, DIR };
 
 if (require.main === module) {
   const [cmd, arg] = process.argv.slice(2);
@@ -204,7 +225,7 @@ if (require.main === module) {
     if (!arg) { console.log('Usage: node tools/changes.js pr BASE   (BASE = the commit the PR merges into, e.g. origin/main or HEAD^1)'); process.exit(2); }
     const problems = prCheck(arg);
     problems.forEach(p => console.log('FAIL ' + p));
-    console.log(problems.length ? `${problems.length} problem(s): this PR would collide with the next one (docs/changes/README.md)` : 'Merge-friendly: a change note, no changelog or version edits, no contact sheets');
+    console.log(problems.length ? `${problems.length} problem(s): this PR would collide with the next one (docs/changes/README.md)` : 'Merge-friendly: a change note, a free version number or none, no changelog or version edits, no contact sheets');
     process.exit(problems.length ? 1 : 0);
   } else if (cmd === 'fold') {
     const r = fold();

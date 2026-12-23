@@ -1,7 +1,7 @@
 // The code that rewrites main after every merge, and the alert when main turns red (audit F10, Q-347 item 8 B). Run: node tests/changes.js
 // tools/changes.js fold runs on main with nobody watching, and its commit starts no Tests run, so its rules are checked here on a
-// small made-up repository in the temp folder: the fold, the guard on the folded tree (folded), the pull request guard (pr) and
-// tools/main-alert.js against a stand-in for gh. Nothing here touches this repository or GitHub.
+// small made-up repository in the temp folder: the fold, the guard on the folded tree (folded), the pull request guard (pr),
+// tools/main-alert.js and tools/claims.js against stand-ins for gh. Nothing here touches this repository or GitHub.
 'use strict';
 const fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process');
 const { root, check, done } = require('./lib21.js');
@@ -24,7 +24,7 @@ const tool = (file, args, env = {}) => {
 };
 
 // ---------- a small repository: the two tools, a changelog with two old entries, an art log, a rules file at v0.99 ----------
-['changes.js', 'comments.js', 'main-alert.js'].forEach(f => put('tools/' + f, fs.readFileSync(path.join(root, 'tools', f), 'utf8')));
+['changes.js', 'comments.js', 'main-alert.js', 'claims.js', 'pr-status.js'].forEach(f => put('tools/' + f, fs.readFileSync(path.join(root, 'tools', f), 'utf8')));
 const INTRO = '# Changelog\n\nThe opening paragraph.\n\n', OLD = '## v0.99 An old entry\n\nOld text.\n\n## v0.98 An older entry\n\nOlder text.\n';
 const RULES = "// rules\n(function () {\n  const V = {};\n  V.RULES_VERSION = '0.99'; // set on main after each merge\n  V.STEP = 0.8;\n})();\n";
 const ART = '# Art style\n\nThe guide.\n\n## An old art entry\n\nOld art text.\n';
@@ -125,6 +125,62 @@ git(['reset', '-q', '--hard', 'HEAD^1']);
 put('docs/changes/claude-d.md', 'Version: 0.101\n\n## A heading that does not name the version\n\nText.\n');
 commit('A pull request whose note is malformed', '2026-12-03T12:00:00Z');
 check('pr: a note that claims a version its heading does not name fails', pr().code === 1 && /claims 0\.101 but its heading does not name v0\.101/.test(pr().out));
+git(['reset', '-q', '--hard', 'HEAD^1']);
+
+// ---------- the version numbers ----------
+// Main is at v0.100 here. A pull request may claim any number above it, within reach, that no waiting note holds.
+const claim = (v, file = 'claude-n.md') => { put('docs/changes/' + file, `Version: ${v}\n\n## v${v} A change\n\nText.\n`); commit('A pull request that claims ' + v, '2026-12-03T12:00:00Z');
+  const r = pr(); git(['reset', '-q', '--hard', 'HEAD^1']); return r; };
+check('pr: the next number and a number with a gap before it both pass', claim('0.101').code === 0 && claim('0.107').code === 0, claim('0.101'));
+check('pr: the number main has already is refused', claim('0.100').code === 1 && /v0\.100 is the number main has already/.test(claim('0.100').out), claim('0.100'));
+check('pr: a number behind main is refused, by parts (0.99 is behind 0.100)', claim('0.99').code === 1 && /v0\.99 is behind main, which is at v0\.100/.test(claim('0.99').out), claim('0.99'));
+check('pr: a typo far above main is refused (0.1010), and 1.0 is in reach', claim('0.1010').code === 1 && /too far above main/.test(claim('0.1010').out) && claim('1.0').code === 0, claim('0.1010'));
+put('docs/changes/claude-w.md', 'Version: 0.105\n\n## v0.105 Merged a moment ago\n\nText.\n'); commit('Merge pull request #10 from someone/claude-w', '2026-12-03T11:00:00Z');
+check('pr: a note on main that waits to be folded counts as main\'s number', claim('0.105').code === 1 && claim('0.104').code === 1 && /behind main, which is at v0\.105/.test(claim('0.104').out) && claim('0.106').code === 0, claim('0.104'));
+put('docs/changes/claude-w.md', 'Version: 0.105\n\n## v0.105 Merged a moment ago\n\nText, put right.\n'); put('docs/changes/claude-fix.md', 'Version: none\n\n## A repair\n\nText.\n'); commit('A pull request that corrects a waiting note', '2026-12-03T12:00:00Z');
+check('pr: correcting a note that waits on main is not a claim to its number', pr().code === 0, pr());
+git(['reset', '-q', '--hard', 'HEAD^1']);
+put('docs/changes/claude-x.md', 'Version: 0.106\n\n## v0.106 One\n\nText.\n'); put('docs/changes/claude-y.md', 'Version: 0.106\n\n## v0.106 Two\n\nText.\n'); commit('Two notes, one number', '2026-12-03T12:00:00Z');
+check('pr: one number in two notes of the same pull request is refused', pr().code === 1 && /claimed by another note in this pull request/.test(pr().out), pr());
+git(['reset', '-q', '--hard', 'HEAD^1']);
+// tools/claims.js: the open pull requests, from a stand-in for gh that answers from a small table and records what is posted.
+const PRS = { 20: ['0.106'], 21: ['0.107'], 22: ['0.107'], 23: ['0.104'], 24: [null], 25: ['0.103'], 26: [undefined], 27: ['0.1080'], 28: ['0.105', 'modified'] };
+put('bin-claims/gh', `#!${process.execPath}
+const fs = require('fs'), a = process.argv.slice(3), url = a.find(x => /^repos/.test(x)), PRS = ${JSON.stringify(PRS, (k, v) => (v === undefined ? 'no note' : v))};
+fs.appendFileSync(process.env.STUB_CALLS, JSON.stringify(a) + '\\n');
+if (process.env.STUB_FAIL) { console.error('HTTP 403: Resource not accessible by integration'); process.exit(1); }
+let m;
+if (a[0] === '-X') { if (process.env.STUB_NO_POST) { console.error('HTTP 403: no'); process.exit(1); } console.log('{}'); }
+else if (process.env.STUB_LOST && new RegExp('claude-' + process.env.STUB_LOST + '[.]md').test(url)) { console.error('gh: Server Error (HTTP 502)'); process.exit(1); }
+else if (/pulls\\?/.test(url)) console.log(JSON.stringify(Object.keys(PRS).reverse().map(n => ({ number: +n, head: { sha: 'sha' + n } }))));
+else if ((m = /pulls\\/(\\d+)\\/files\\?per_page=100&page=(\\d+)/.exec(url))) {
+  const [v, status] = PRS[m[1]], note = { filename: 'docs/changes/claude-' + m[1] + '.md', status: status || 'added' };
+  const art = { filename: 'docs/changes/claude-' + m[1] + '.art.md', status: 'added' }, gone = { filename: 'docs/changes/claude-gone.md', status: 'removed' };
+  if (m[1] === '21') console.log(JSON.stringify(m[2] === '1' ? Array(100).fill({ filename: 'art/x.png', status: 'added' }) : [note])); // the note is on the second page
+  else console.log(JSON.stringify(v === 'no note' ? [gone] : [note, art, gone]));
+} else if ((m = /contents\\/docs\\/changes\\/.*\\?ref=sha(\\d+)$/.exec(url))) {
+  const v = PRS[m[1]][0]; console.log(JSON.stringify({ content: Buffer.from('Version: ' + (v || 'none') + '\\n\\n## ' + (v ? 'v' + v : 'A') + ' change\\n\\nText.\\n').toString('base64') }));
+} else { console.error('HTTP 404: ' + url); process.exit(1); }
+`);
+fs.chmodSync(path.join(tmp, 'bin-claims', 'gh'), 0o755);
+const claims = (ref, env = {}) => {
+  const log = path.join(tmp, 'claims-calls.txt'); fs.writeFileSync(log, '');
+  const r = tool('claims.js', ref ? [ref] : [], { PATH: path.join(tmp, 'bin-claims') + path.delimiter + process.env.PATH, STUB_CALLS: log, GITHUB_REPOSITORY: 'someone/game', ...env });
+  const posts = fs.readFileSync(log, 'utf8').trim().split('\n').filter(Boolean).map(l => JSON.parse(l)).filter(c => c[0] === '-X');
+  return { ...r, posts, on: Object.fromEntries(posts.map(c => [c[2].split('/').pop(), c.filter(x => /^(state|description)=/.test(x)).join(' ')])) };
+};
+const cl = claims('HEAD');
+check('claims: one line on every open pull request that claims a number, none on the others', cl.code === 0 && Object.keys(cl.on).sort().join() === 'sha20,sha21,sha22,sha23,sha25,sha27' && cl.posts.every(c => c.includes('context=version number')), cl);
+check('claims: a free number gets a tick, and one with a lower number still open says which to merge first', /^state=success description=v0\.106 is free and above main's v0\.105/.test(cl.on.sha20) && /^state=success description=v0\.107 is free\. Merge #20 \(v0\.106\) first/.test(cl.on.sha21), cl.on);
+check('claims: a number taken twice stops the pull request opened second and names a free one', /^state=failure description=v0\.107 is also claimed by #21, opened first: take v0\.108/.test(cl.on.sha22), cl.on);
+check('claims: a number main has passed is a cross, and so is a typo far above it', /^state=failure description=v0\.104 is behind main, which is at v0\.105: take v0\.109/.test(cl.on.sha23) && /^state=failure description=v0\.1080 is too far above main/.test(cl.on.sha27), cl.on);
+check('claims: two pull requests behind at once are sent to two numbers', /take v0\.110/.test(cl.on.sha25) && /take v0\.111/.test(cl.on.sha27), cl.on);
+const lost = claims('HEAD', { STUB_LOST: '22' });
+check('claims: one pull request that cannot be read leaves the others their lines, and the run says which one', lost.code === 0 && Object.keys(lost.on).sort().join() === 'sha20,sha21,sha23,sha25,sha27' && /::warning::claims: #22 could not be read: .*502/.test(lost.out), lost);
+const { judge } = require('../tools/claims.js');
+check('claims: the pull request to merge first is one with a tick, whatever order GitHub lists them in', /Merge #310 \(v0\.168\) first/.test(judge('0.167', [{ number: 312, version: '0.169' }, { number: 311, version: '0.168' }, { number: 310, version: '0.168' }]).find(c => c.number === 312).text));
+check('claims: every line fits GitHub\'s 140 characters and holds no long dash', cl.posts.every(c => { const d = c.find(x => /^description=/.test(x)).slice(12); return d.length <= 140 && !/[\u2013\u2014]/.test(d); }));
+check('claims: when GitHub refuses, it warns and leaves the run\'s result alone', [claims('HEAD', { STUB_FAIL: '1' }), claims('HEAD', { STUB_NO_POST: '1' }), claims(''), claims('no-such-ref')].every(r => r.code === 0 && /::warning::claims: /.test(r.out)), claims('HEAD', { STUB_NO_POST: '1' }));
 git(['reset', '-q', '--hard', 'HEAD^1']);
 
 // ---------- the alert when main turns red ----------
