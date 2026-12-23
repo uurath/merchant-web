@@ -9,12 +9,12 @@ From Jacob, Dec 23 2026 (his weekend notes, "Changes/Updates"). Six of his seven
 From Jacob: "Max Interest is increased to 5 (so 50g nets 5g interest)."
 
 - Rule number `interestMax` 5, was 3. Still 1 Interest for every 10 Gold held at the Start of Turn.
-- Everything that raises the cap still adds to it: a Counting House Stack 6 (was 4), the Royal Mint 7 (was 5), Deep Vault 6 (was 4), Treasury Seal 6 (was 4).
+- Everything that raises the cap still adds to it: each Counting House adds 1, so 6 with one and 8 with a full Stack of 3 (was 4 and 6), the Royal Mint 7 (was 5), Deep Vault 6 (was 4), Treasury Seal 6 (was 4).
 - Factions, Dwarven Mountain Guilds. Was: "Deep Vault: your Interest cap is 1 higher (4 instead of 3), and Night Raid, Shakedown and Ransom can't take the first 10 Gold you hold." Now: "Deep Vault: your Interest cap is 1 higher (6 instead of 5), and Night Raid, Shakedown and Ransom can't take the first 10 Gold you hold."
 - Tutorial line hk-5.ashes.out02 (a number in a tutorial line, so it is named here and in Q-349). Was: "New: Interest. At every Start of Turn, each 10 Gold you hold earns 1 more, up to 3 a turn (the Counting House adds 1). Gold you keep grows; Gold you spend works." Now the same line with "up to 5 a turn".
 - README: "(max +5)", was "(max +3)".
 - The bots: `V.botReserve` no longer carries its own 3; it stops at the cap the rules give. The bots still bank to 30 Gold (eco) and 20 (boss), because the sims say that wins most (see Sims).
-- The achievement Money at Work (earn the full Interest cap) now needs 50 Gold held, was 30. Flagged in Q-349.
+- The achievement Money at Work (earn the full Interest cap) now needs 50 Gold held, was 30 (60 under Deep Vault, was 40; more with a Counting House or the Royal Mint, as before). Flagged in Q-349.
 
 ### Every Leader heals for 10% of the damage its Retainers deal
 
@@ -22,7 +22,7 @@ From Jacob: "All leaders heal for 10% of the damage their Retainers deal."
 
 - New rule number `leaderRetainerHeal` 0.1, passed to every fight (`retainerHeal`). A unit built from a Retainer card carries `healsLeader`.
 - As built (Q-349 item 1): the share is 10% of the damage that lands, after Armor and Magic Resist, as the Damage meter counts it. It is banked on the Leader and paid in whole Health, so small hits are never rounded away or up. What cuts every heal in a fight cuts it: Overtime, Foul Water and Withering Hymn. Oathmark adds nothing to it. Nothing banks while the Leader is at full Health or down. A Leader's Tokens are not Retainers here (Kari's Templars do not heal her). It holds for every Leader: yours, rivals, campaign bosses.
-- Where the player reads it: the Retainer keyword's definition (tap a Retainer, tap "Retainer") now ends "Your Leader heals for 10% of the damage its Retainers deal in a fight." It is not printed on the 17 Retainer cards (Sister of the Dawn's Passive would pass the 160 characters a card cell holds).
+- Where the player reads it: the Retainer keyword's definition (tap a Retainer, tap "Retainer") now ends "Your Leader heals for 10% of the damage its Retainers deal in a fight." It is not printed on the 17 Retainer cards (three of them, King's Guard, Gilded Coinguard and Sister of the Dawn, would pass the 160 characters a card cell holds). The Rules screen's number list shows the new rule number with its label, as it does every rule number.
 - On screen: the Leader's share floats as one green number a second at most, summed, with no heal burst or sound of its own, so a Retainer's many small hits do not bury the board.
 
 ### Symbrollic the Strong: Shield Wall covers his 3 closest allies
@@ -40,7 +40,7 @@ From Jacob: "Merchant King Farhollow is immune to all damage while his ability i
 
 - Leaders, Combat Ability. Was: "Golden Dagger Flourish: leaps to the lowest-Health enemy and deals 15 damage, plus 1 for every 2 Gold you hold (up to 15 more)." Now: "Golden Dagger Flourish: leaps to the lowest-Health enemy and deals 15 damage, plus 1 for every 2 Gold you hold. He takes no damage while he leaps."
 - `V.ABILITIES['merchant-king-farhollow']` gains `immune: true`; `V.GOLD_EDGE`'s `dmgMax` for him is gone. At 60 Gold the Flourish deals 45 (was 30), at 100 Gold 65.
-- As built (Q-349 item 3): "while his ability is going off" is the time the leap takes, 0.8 s since v0.162's step time (0.6 s on today's main). A hit that lands in that time reads "Immune" on the board. No leap, no cover: in Thick Fog, or with no free hex beside the target, he strikes from where he stands and can be hit.
+- As built (Q-349 item 3): "while his ability is going off" is the time the leap takes, one step of 0.8 s. A hit that lands in that time reads "Immune" on the board. No leap, no cover: in Thick Fog, or with no free hex beside the target, he strikes from where he stands and can be hit.
 - As built (Q-349 item 4): only the Flourish's cap is gone. Gilded Edge keeps its own ("1 more Attack for every 5 Gold you hold when a fight starts, up to 10").
 - Bandit King Theratrix, the Wraith Knife and the Kingsblade share the leap and are unchanged.
 
@@ -60,7 +60,7 @@ From Jacob: "Increase the damage and range of all siege units (double their dama
 - Max Stack Bonus, doubled with the Attack so a full Stack still gains half of it: Trebuchet "12 more Attack." (was "6 more Attack."), Ballista "8 more Attack." (was "4 more Attack."), Goblin Mortar "10 more Attack." (was "5 more Attack.").
 - Range, 1 more hex (his note gives no number; Q-349 item 6 offers 2): Trebuchet, Goblin Mortar and Ashfang War Wagon 6 (was 5), Ballista 5 (was 4). Dead zones and the Ballista's line of 4 hexes are as they were. Passive text: "range 6" for "range 5" on the three, "range 5" for "range 4" on the Ballista.
 - Ashfang War Wagon, a text fix found on the way: its Passive said "cannot hit enemies within 3 hexes" and the engine has always played the Goblin Mortar's dead zone, 2 hexes. The text now says "within 2 hexes"; the play is unchanged. Flagged in Q-349 item 7 in case the text was the intent.
-- Not doubled: the War Wagon's Shrapnel Shell (50, splash 25), an ability and not its Attack. Volatile units deal their Attack when they die, so the Goblin Mortar and the War Wagon burst for twice as much; flagged in Q-349 item 7.
+- Not doubled: the War Wagon's Shrapnel Shell (50, splash 25), an ability and not its Attack. Volatile is a misfire (on a 1 in 6 a shell's splash also hits its own side's units next to the target) and the splash is half the hit, so a misfire from the Goblin Mortar now deals 10 (was 5) and from the War Wagon 20 (was 10); flagged in Q-349 item 7. Blasting Powder's 3 more Attack a card is unchanged.
 - Tutorial line hk-4.scouts.in04. Was: "Two Trebuchets came in the wagons. Artillery: range 5, it cannot hit within 3 hexes and never moves. Made for a wall." Now the same line with "range 6".
 - The Artillery keyword's Rules screen line carries the new ranges.
 
@@ -69,3 +69,16 @@ From Jacob: "Increase the damage and range of all siege units (double their dama
 - tests/card-specs.js: Gorblash 41 and 20; the Flourish at 0, 20, 60 and 100 Gold; no damage in the leap's time, damage again after it, none of it in Thick Fog or for Theratrix; the wall's three by melee first and distance on pinned units; each Artillery piece hits at its range and never a hex past it, and its splash or line lands in the same shot; Counting House, Royal Mint, Crown Factor, Deep Vault and Treasury Seal at the new cap. Each new spec was run against a build with its rule broken and failed there.
 - tests/v21.js: the Leader heal's sum, its marks, off, Tokens, Overtime, Foul Water, Withering Hymn, Oathmark and the full-Health rule; the engine's Retainer marks; the siege numbers and that every Artillery card prints the range and dead zone it plays; the bots' tier cap; the Money at Work tally no longer leans on a bot happening to bank to the cap.
 - docs/CARD-COVERAGE.md and docs/CAMPAIGN-LEDGER.md regenerated.
+
+### Sims
+
+Bot sims of this change on main v0.163: the standard ladder with eco bots at 20 games a seat, and a single Leader against the field at 30 a seat (the two themed siege decks at 20). Every row has only its own change switched on unless it says otherwise.
+
+- Interest 5: no Leader moves more than 1 point and the average end turn stays 12.2. A bot that banks to 50 Gold for the fifth Interest does not win more than one that stops at 30 (49.2% against 51.0% over 1,456 games, a gap inside the noise), so `V.BOT_TUNE.tiers` stays at eco 3 and boss 2.
+- The Leader heal: no Leader moves more than 1.2 points (the Ancient King, 68.5% to 69.6%).
+- Symbrollic: 63% to 57%. With himself counted as one of the 3: 54%.
+- Farhollow: 44% to 51%. The Gold cap's removal alone is worth 0 points with a bot that banks to 30 Gold and 1 point with one that banks to 50; the leap's cover is the rest. A cover of 1.5 s: 65%.
+- Gorblash: 52% to 66%, above the 40 to 60% band. Attack 41 alone: 59%. Ground Slam 20 alone: 59%. Attack 36 with Slam 15: 59%. Attack 36 with Slam 20: 63%. Built as Jacob asked; the options are in front of him (Q-349).
+- Siege units, Rockbomb's ladder deck: 42% today, 49% with double damage, 51% with 1 more hex, 51% with 2. The Dwarven Artillery Crew deck: 31%, 44%, 48%, 49%. The Goblin Artillery Squad deck: 31%, 37%, 39%, 39%. So the range is 1 more hex.
+- All six together: five Leaders outside the band in the eco frame, as today (Gorblash 64% joins, Symbrollic 55% leaves; the Ancient King 67%, Eldewyhen 60.2%, Corvin 35% and Illendhevar 27% stay). Average end turn 12.2 and Versus with 4 rivals 17.3 turns, both unchanged.
+- Campaign, the chained run's first try at chapter 8: 31 of 40 today, 35 of 40 with this change (the test allows 32). The player holds 2 Trebuchets and 1 or 2 Ballistas by then and no foe fields Artillery. The siege change alone gives 35; Interest alone 33 and the heal and the three Leaders 31, all within the scatter of 40 runs. With the heal on and the siege change off, the chapter 6 line "The Lakebog rises never lost" reads 39 of 40 and passes its ceiling of 38; with everything on it reads 37. With the Vorrakh fight's Scale at 4.6 (it is 4.5) the count is 31 again. Which way to settle it is Jacob's call (Q-349); until then tests/campaign.js fails on that one line.
