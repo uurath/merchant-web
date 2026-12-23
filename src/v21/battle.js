@@ -5,7 +5,7 @@
 // amount; opts.speedScale multiplies Attack Speed; opts.effect is the roguelike effect; opts.biomeFx the Leg's Biome line [who, stat, amount].
 //
 // unit: { key, side, id, name, subtype, isLeader, isRetainer, isToken, race, atk, hp, armor, ward, spd, range
-//         focusMax, ability, aura, bonus, fx, slot: { c, r } }
+//         focusMax, ability, aura, bonus, fx, slot: { c, r }, lv (a Leader's level: the fight never reads it, its snapshots carry it for the screen) }
 // opts: { seed, overtime, overtimeDamage, overtimeHeal, fightCap, focusPerAttack, moveTime
 //         opening: [[{ amount, target: 'all' | 'mostHealth' | 'mostAttack' }], [...]], tokens: { id: unitTemplate } }
 // Returns { winner: 0 | 1 | null, timedOut, survivors: [n0, n1], kills: [n0, n1], events, duration, start, end }.
@@ -122,7 +122,7 @@
       if (h) { x.c = h.c; x.r = h.r; }
     });
     const snap = () => units.map(x => ({ key: x.key, id: x.id, side: x.side, c: x.c, r: x.r, hp: Math.max(0, x.hp), max: x.maxHp, armor: x.armor, ward: x.ward, atk: x.atk, spd: Math.round(x.spd * 100) / 100,
-      token: !!x.isToken, leader: !!x.isLeader, ret: !!x.isRetainer, hero: !!x.isHero, n: x.n || 1, focusMax: x.focusMax || 0, magic: x.magic, name: x.name, sub: x.subtype, range: x.range, school: x.magic ? x.school : null }));
+      token: !!x.isToken, leader: !!x.isLeader, ret: !!x.isRetainer, hero: !!x.isHero, n: x.n || 1, focusMax: x.focusMax || 0, magic: x.magic, name: x.name, sub: x.subtype, range: x.range, school: x.magic ? x.school : null, lv: x.lv }));
     // v0.35 (the screen never showed King Dom's aura landing): every Armor gain is an event the screen can draw.
     const gainArmor = (o, n) => { o.armor += FX === 'heatwave' ? Math.floor(n / 2) : n; out.events.push({ t, k: 'armor', u: o.key, armor: o.armor }); };
     function spawn(owner, tokenId, mult, near) {

@@ -139,6 +139,20 @@
   // Army and Hero Stacks on its Field (army, V.companyOf), which the next chapter's company marches on, musters or leaves behind. Old saves have none.
   // v0.137 (Q-333): and the Purse (more.gold, the Gold it ended with) and the camp (more.camp, the Structure Stacks standing), which the next chapter's
   // Purse carries or strikes (V.chapterPurse).
+  // v0.160 (Q-347 item 3): each chapter's record lists the flags its newest win set (levels[id].flags); the map c.flags (flag: a chapter that holds
+  // it) is what the chapters read. A record written before the lists has none, so the flags the map gives that chapter stand in (V.campaignFlagsOf);
+  // listFlags writes every record's list before a win changes the map. V.campaignFlagsFor: the flags a chapter is dealt, every one but those only
+  // its own earlier win holds (played again, its walk and its story choose anew); a flag another chapter's record holds too stays, under that chapter.
+  V.campaignFlagsOf = function (camp, levelId) {
+    const L = camp && camp.levels && camp.levels[levelId], F = (camp && camp.flags) || {};
+    return L && Array.isArray(L.flags) ? L.flags.slice() : Object.keys(F).filter(k => F[k] === levelId);
+  };
+  const listFlags = c => { c.flags = c.flags || {}; Object.keys(c.levels || {}).forEach(id => { if (!Array.isArray(c.levels[id].flags)) c.levels[id].flags = V.campaignFlagsOf(c, id); }); };
+  V.campaignFlagsFor = function (camp, levelId) {
+    const F = Object.assign({}, (camp && camp.flags) || {}), others = Object.keys((camp && camp.levels) || {}).filter(id => id !== levelId);
+    V.campaignFlagsOf(camp, levelId).forEach(k => { if (F[k] !== levelId) return; const other = others.find(id => V.campaignFlagsOf(camp, id).includes(k)); if (other) F[k] = other; else delete F[k]; });
+    return F;
+  };
   V.campaignWon = function (camp, levelId, flags, leadXp, army, more) {
     const c = JSON.parse(JSON.stringify(camp || V.emptyCampaign()));
     c.wins++; c.games++;
@@ -148,19 +162,27 @@
     if (more && Number.isFinite(more.gold)) L.gold = Math.max(0, Math.floor(more.gold));
     if (more && Array.isArray(more.camp)) L.camp = more.camp.map(x => ({ id: x.id, n: x.n }));
     if (more && Array.isArray(more.cut) && more.cut.length) L.cut = more.cut.map(x => ({ id: x.id, n: x.n })); // v0.157 (Q-344): what the story took from the company that night, so a later chapter can name it
-    c.flags = c.flags || {}; (flags || []).forEach(k => { c.flags[k] = levelId; });
+    // v0.160 (Q-347 item 3): the newest win replaces the chapter's own choices: the flags its earlier win set go, then this win's are kept
+    listFlags(c); c.flags = V.campaignFlagsFor(c, levelId); L.flags = [...new Set(flags || [])]; L.flags.forEach(k => { c.flags[k] = levelId; });
     return c;
   };
   // v0.153 (Q-342): flags a won chapter keeps after its record is written (a walk in its outro, the Hermit's hut), as V.campaignWon keeps its own
   V.campaignFlag = function (camp, levelId, flags) {
     const c = JSON.parse(JSON.stringify(camp || V.emptyCampaign()));
-    c.flags = c.flags || {}; (flags || []).forEach(k => { c.flags[k] = levelId; });
+    listFlags(c); const L = (c.levels || {})[levelId];
+    (flags || []).forEach(k => { c.flags[k] = levelId; if (L && !L.flags.includes(k)) L.flags.push(k); });
     return c;
   };
   V.campaignPick = function (camp, levelId, cardId) {
     const c = JSON.parse(JSON.stringify(camp || V.emptyCampaign()));
     c.picks = c.picks || {}; c.picks[levelId] = cardId;
     return c;
+  };
+  // v0.160 (Q-347 item 1): a won chapter that offers a reward pick stands at Take Nothing from the win until a reward is tapped on its
+  // chapter-complete card. That way a card left with nothing tapped (the menu, the chapters, a reload, a closed tab) counts as Take Nothing, and the
+  // next chapter's Purse pays its row (V.chapterPurse). A pick already on record (the chapter won again) stays. rewards: the level's reward list.
+  V.campaignPickOpen = function (camp, levelId, rewards) {
+    return rewards && rewards.length && !(camp && camp.picks && camp.picks[levelId]) ? V.campaignPick(camp, levelId, V.NO_PICK) : camp;
   };
   V.campaignLost = function (camp, levelId) {
     const c = JSON.parse(JSON.stringify(camp || V.emptyCampaign()));

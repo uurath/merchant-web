@@ -43,7 +43,7 @@ Proposed), Notes, ID. A Coming soon campaign may have no chapter rows yet.
 One row per chapter, grouped by campaign, in play order. The first playable row is the level an unknown id falls back to.
 
 - Where: Campaign, Chapter (its number; 0 is a prologue), Title and Brief (line ids), Route and Leg (the Trade Route Leg it is played on),
-  Pin (its spot on the map, `x y`, the Leg's spot; tests/map.js checks), From (a map place it starts from, when there is no chapter before).
+  Pin (its spot on the map, `x y`, the Leg's spot; tests/map.js checks), From (a map place it starts from, when there is no chapter before, or when the chapter before's story ends somewhere else: chapter 7 sets out from Illendhevar's Court, v0.165; such a road draws no camp ring).
 - Who: Leaders (the player's seat, or seats), Boss, Brain (the boss seat's bot, usually `boss`), Show Boss (`no`: the boss stays off the chapter's
   panel), Twist (the rule the boss breaks, `V.TWISTS`), Boss Idle (`yes`: the boss seat takes no turns), Boss Post Health.
 - The ground: Board (standard, large, siege, gauntlet), Trail (`yes`: a fights-only chapter, no Caravan, Post, hand or income).
@@ -51,16 +51,20 @@ One row per chapter, grouped by campaign, in play order. The first playable row 
   Free Upkeep (`card-id reason`: pays no Upkeep), Pay Labels (`card-id line-id`: the Ledger row a seat's own pay shows).
 - The deck: Deck (`campaign` = the campaign deck as it stands at this chapter, `empty`, or blank for the Leader's own deck), Deck Adds (cards
   that join the campaign deck from this chapter on, `id xN`), Boss Deck (the boss seat's list, `id xN`), Deck Size (cut to this many with
-  Trim, the cards dropped first, last copy first), Cut Drop / Cut Tag / Cut Keep (a story cut: drop these cards and keep this share of the
+  Trim, the cards dropped first, last copy first; a muster's Sworn copies the trim took go back on top of it, v0.160), Cut Drop / Cut Tag / Cut Keep (a story cut: drop these cards and keep this share of the
   tagged ones).
 - The company (Q-322 item 1 A): Company (`march`, `muster`, `party`), Company Leaves (cards that stay behind), Company Race (who rides on in a
-  party), Company Line (the line that says so). Expect XP, Expect Field, Expect Sworn, Expect Flags: what a player usually brings, used when
+  party), Company Line (the line that says so). The Stacks that join split at Max Stack, and every Sworn copy of a muster has its card in the
+  deck (v0.160, Q-347 items 6 and 7). A Legendary that a turn 1 Grant row of the muster's chapter stands on the Field (Chapter Turns: blank
+  Seat and To; the Tabby Cat) is a companion of the Field, never Sworn and never a card: the row stands it there where the save holds its
+  If flag, and where only the record of the chapter before still holds it, it stands on the Field with the Hero (v0.160, Q-342 4 C).
+  Expect XP, Expect Field, Expect Sworn, Expect Flags: what a player usually brings, used when
   the chapter before has no record (an old save).
 - Rules it bends: Locks (systems closed this chapter: `V.LOCK_WHY` keys), Rewards (the three reward picks), Win (`rounds`, `ready N`, `fight N`,
   `turn N`), Rounds Advance (`yes`: the next fight comes only once this one is won; a loss repeats it), Road Only, Start With Post, Quiet Turns and No Income (turn lists), Lose On Caravan, Forced Effect (a Roguelike
   effect id), Timers (`off`), Caravan Turns, Caravan Boon (`no`).
 - What carries on: Carry (a Resource found, with Carry From, the beat that finds it, `fight:outro`), Takes (what the story takes away:
-  a Resource id, `purse` for the whole Purse, or `purse 0.5` for a share of it, rounded down: v0.157, chapter 6 takes half), Camp (line id: the camp's name on the board, shown on the Trading Post's life bar; blank
+  a Resource id, `purse` for the whole Purse, `purse 0.5` for a share of it, rounded down (v0.157), or `purse leave 10` for all of it over that many Gold and nothing at or below it: v0.165, chapter 6, Odile always leaves 10; a scene beat with `if: purse-taken` plays only when the story took Gold as the chapter opened), Camp (line id: the camp's name on the board, shown on the Trading Post's life bar; blank
   where no Post can stand), Camp End (`struck`: every Structure standing at the end sells for half into the Purse, a Ledger row; `left`:
   it stands behind you; `lost`), Camp Ledger (the line id of the struck camp's row), Purse Cap (at most this much Gold rides in; the rest
   stays behind with a row and the flag `purse-left`), Purse Ledger (the row's line id for a purse taken or capped), Road (Q-336, v0.144: the camp

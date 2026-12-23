@@ -2226,6 +2226,55 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
     g7 = toPhase(e7, g7, rnd(7), x => x.phase === 'market' && e7.actor(x) === 0, 400); const P7 = g7.players[0]; P7.hand.unshift('sellsword', 'sellsword', 'sellsword'); P7.gold = 20;
     const c0 = e7.costOf(g7, 0, 'sellsword'), plays = []; for (let k = 0; k < 3; k++) { const i = g7.players[0].hand.indexOf('sellsword'); const a = e7.legalActions(g7, 0).find(x => x.type === 'play' && x.idx === i); if (!a) break; const gold = g7.players[0].gold; g7 = e7.apply(g7, a); plays.push(gold - g7.players[0].gold); }
     check('v0.126 (Q-324 draft): a Sworn card costs 0 Gold the first time each copy is played (2 Sworn Sellswords: 0, 0, then the full cost), and the log says why', c0 === 0 && plays.length === 3 && plays[0] === 0 && plays[1] === 0 && plays[2] === db.cards.sellsword.cost && fieldOf(g7, 'aldric-the-lightsworn') === 1 && g7.log.some(l => /Sworn, no Gold/.test(l.text || l)), [c0, plays]);
+    // v0.160 (Q-347 item 7 B, from Jacob): Sworn copies are added on top of the 55. Every Sworn copy the muster promises has its card in chapter 7's
+    // deck: the copies the trim to 55 took go back on top, so that deck may be larger than 55. A deck with no Sworn copies missing stays 55.
+    { const L7m = lv('hk-7'), army6 = [{ id: 'sellsword', n: 5 }, { id: 'free-company-pikeman', n: 3 }, { id: 'sellsword-crossbowman', n: 4 }, { id: 'hired-lancer', n: 4 }, { id: 'mercenary-knight', n: 1 }, { id: 'camp-surgeon', n: 2 }, { id: 'peasant', n: 3 }, { id: 'aldric-the-lightsworn', n: 1 }];
+      const picks7 = ['sellsword-crossbowman', 'hired-lancer', 'ballista', 'tower-guard', 'glade-archer'], cnt = (a, id) => a.filter(x => x === id).length;
+      const cM = won(V.emptyCampaign(), 'hk-6', army6), stM = V.chapterStart(db, cM, 'hk-7'), sw = stM.company[0].sworn, promised = Object.values(sw).reduce((a, n) => a + n, 0);
+      const d55 = V.levelDecks(db, L7m, picks7)[0], dS = V.levelDecks(db, L7m, picks7, sw)[0], lack = Object.entries(sw).reduce((a, [id, n]) => a + Math.max(0, n - cnt(d55, id)), 0);
+      const eM = V.createEngine(db, V.campaignConfig(L7m, undefined, stM.flags, stM.purse)), gM = eM.newGame({ seed: 9, leaders: [L7m.player, L7m.boss], decks: V.levelDecks(db, L7m, picks7, sw), leads: stM.leads, company: stM.company }), PM = gM.players[0], allM = PM.deck.concat(PM.hand);
+      check('v0.160 (Q-347 item 7 B): chapter 7\'s muster deals every Sworn copy: the copies the trim to 55 took are added back on top of the 55 (a Mercenary Knight with no copy left among them), so the deck is larger than 55 by exactly those copies and nothing else changes',
+        d55.length === 55 && lack > 0 && cnt(d55, 'mercenary-knight') === 0 && cnt(dS, 'mercenary-knight') === 1 && dS.length === 55 + lack && Object.entries(sw).every(([id, n]) => cnt(dS, id) >= n && cnt(dS, id) === Math.max(n, cnt(d55, id)))
+        && JSON.stringify(dS.slice(0, 55)) === JSON.stringify(d55) && new Set(dS).size === new Set(d55.concat(Object.keys(sw))).size, [d55.length, dS.length, lack, sw]);
+      check('v0.160 (Q-347 item 7 B): as the muster is dealt, every Sworn copy promised has its card in the deck or the hand (' + promised + ' promised), each plays for no Gold the first time, and the Hero still stands on the Field once',
+        promised === 22 && Object.entries(PM.sworn).every(([id, n]) => cnt(allM, id) >= n) && allM.length === dS.length - cnt(dS, 'aldric-the-lightsworn') && fieldOf(gM, 'aldric-the-lightsworn') === 1 && eM.costOf(gM, 0, 'mercenary-knight') === 0,
+        [promised, Object.entries(PM.sworn).map(([id, n]) => id + ' ' + cnt(allM, id) + '/' + n), allM.length, dS.length]);
+      const x7m = V.chapterStart(db, null, 'hk-7'), c7m = won(V.emptyCampaign(), 'hk-7', [{ id: 'elven-warden', n: 3 }, { id: 'sellsword', n: 5 }, { id: 'aldric-the-lightsworn', n: 1 }]), st8m = V.chapterStart(db, c7m, 'hk-8');
+      check('v0.160 (Q-347 item 7 B): only missing Sworn copies are added: the stand-in muster (five Sworn copies the 55 already hold) and chapter 8\'s party (no Sworn) still deal 55, a normal deck is still exactly 55, and a card the level\'s cut drops never comes back',
+        V.levelDecks(db, L7m, [], x7m.company[0].sworn)[0].length === 55 && !st8m.company[0].sworn && V.levelDecks(db, lv('hk-8'), picks7, st8m.company[0].sworn)[0].length === 55 && V.levelDecks(db, L7m, picks7, {})[0].length === 55
+        && V.defaultConfig().deckSize === 55 && V.createEngine(db, {}).deckProblems(dS).some(x => /exactly 55/.test(x))
+        && V.deckSworn(['sellsword'], { 'free-company-pikeman': 2, sellsword: 1, peasant: 1 }, { drop: ['free-company-pikeman'] }).join() === 'sellsword,peasant' && V.deckSworn(['sellsword'], { 'free-company-pikeman': 2 }).length === 3,
+        [V.levelDecks(db, L7m, [], x7m.company[0].sworn)[0].length, V.deckSworn(['sellsword'], { 'free-company-pikeman': 2, sellsword: 1, peasant: 1 }, { drop: ['free-company-pikeman'] })]);
+      // the Tabby Cat rides on the Field through the chapter's own grant: it is that one copy, never a Sworn card in the deck
+      const cCat = Object.assign(won(V.emptyCampaign(), 'hk-6', army6.concat([{ id: 'tabby-cat', n: 1 }])), { flags: { 'tabby-joined': 'hk-2' } }), stCat = V.chapterStart(db, cCat, 'hk-7'), swC = stCat.company[0].sworn;
+      const gCat = V.createEngine(db, V.campaignConfig(L7m, undefined, stCat.flags, stCat.purse)).newGame({ seed: 9, leaders: [L7m.player, L7m.boss], decks: V.levelDecks(db, L7m, picks7, swC), leads: stCat.leads, company: stCat.company }).players[0];
+      check('v0.160 (Q-347 item 7 B): the Tabby Cat the chapter\'s own grant stands on the Field is not Sworn as well: one cat on the Field, none in the deck, and the Sworn list holds only cards the deck holds (v0.156, Q-342 4 C kept)',
+        !('tabby-cat' in swC) && JSON.stringify(swC) === JSON.stringify(sw) && fieldOf({ players: [gCat] }, 'tabby-cat') === 1 && cnt(gCat.deck.concat(gCat.hand, gCat.discard), 'tabby-cat') === 0 && Object.entries(gCat.sworn).every(([id, n]) => cnt(gCat.deck.concat(gCat.hand), id) >= n), [swC, gCat.field.map(f => f.id + ' x' + f.n)]);
+      // v0.160 (Q-342 4 C, with Q-347 items 3 A and 7 B): the Tabby Cat is never Sworn and never a card in the deck, whatever choices the save holds.
+      // Chapter 2 won with the cat and chapters 3 to 6 won with it on the Field, then chapter 2 won again without it: the choice leaves the save,
+      // chapter 6's record still holds the cat, and chapter 7's muster stands it on the Field with the company. The muster reads the chapter's own
+      // turn 1 Grant row to know such a companion, so the rule is data and holds for any Legendary a row like it names.
+      { const same = (x, y) => JSON.stringify(x) === JSON.stringify(y), cards = P => P.deck.concat(P.hand, P.discard, P.exhaust), line = db.scenes['hk.tabby-joins'];
+        const chain = cat => ['hk-3', 'hk-4', 'hk-5', 'hk-6'].reduce((c, id) => won(c, id, cat ? army6.concat([{ id: 'tabby-cat', n: 1 }]) : army6), V.campaignWon(won(V.emptyCampaign(), 'hk-1', army6), 'hk-2', cat ? ['hermit-fed', 'tabby-joined'] : [], 20, army6));
+        const deal7 = (c, id) => { const st = V.chapterStart(db, c, 'hk-7'), co = st.company[0], list = V.levelDecks(db, L7m, picks7, co.sworn)[0];
+          const g = V.createEngine(db, V.campaignConfig(L7m, undefined, st.flags, st.purse)).newGame({ seed: 9, leaders: [L7m.player, L7m.boss], decks: V.levelDecks(db, L7m, picks7, co.sworn), leads: st.leads, company: st.company }), P = g.players[0];
+          return { co, list, flag: !!(st.flags || {})['tabby-joined'], onField: fieldOf(g, id), marched: co.field.some(x => x.id === id), sworn: Math.max(co.sworn[id] || 0, (P.sworn || {})[id] || 0), inList: cnt(list, id), inCards: cnt(cards(P), id), granted: g.log.some(l => (l.text || l) === line), gold: P.gold }; };
+        const kept = chain(true), again = V.campaignWon(kept, 'hk-2', [], 20, army6), K = deal7(kept, 'tabby-cat'), A = deal7(again, 'tabby-cat'), N = deal7(chain(false), 'tabby-cat'), show = x => [x.flag, x.onField, x.sworn, x.inList, x.inCards, x.list.length, x.gold];
+        check('v0.160 (Q-342 4 C): chapter 2 won again without the cat after chapter 6 was won with it: the choice is gone from the save, chapter 6\'s record still holds the cat, and chapter 7 starts with it on the Field, no Sworn Tabby Cat, no Tabby Cat card in the deck, and the deck and the Sworn list of a muster with no cat',
+          kept.flags['tabby-joined'] === 'hk-2' && !('tabby-joined' in again.flags) && !A.flag && again.levels['hk-6'].army.some(x => x.id === 'tabby-cat') && A.onField === 1 && A.sworn === 0 && A.inList === 0 && A.inCards === 0 && A.list.length === N.list.length && same(A.list, N.list) && same(A.co.sworn, N.co.sworn), [show(A), show(N), A.co.sworn]);
+        check('v0.160 (Q-342 4 C): with the choice still in the save chapter 7 is as it was: the chapter\'s own grant stands the one Tabby Cat on the Field after turn 1\'s income (its line in the log, the Gold of a start with no cat), it does not march in as well, it is not Sworn, and the deck is the deck of a muster with no cat',
+          K.flag && K.onField === 1 && K.granted && !K.marched && K.sworn === 0 && K.inList === 0 && K.inCards === 0 && same(K.list, N.list) && same(K.co.sworn, N.co.sworn) && K.gold === N.gold, [show(K), show(N), K.granted, K.marched]);
+        check('v0.160 (Q-342 4 C): a save that never took the cat has no Tabby Cat anywhere in chapter 7: none on the Field, none Sworn, none in the deck, the hand, the discard or the exhaust, and no grant',
+          !N.flag && N.onField === 0 && !N.marched && N.sworn === 0 && N.inList === 0 && N.inCards === 0 && !N.granted && same(N.list, dS) && same(N.co.sworn, sw), [show(N), N.granted, N.marched]);
+        // the same rule for another card: a Legendary Civilian is Sworn like any survivor until a turn 1 Grant row of the chapter would stand it on the Field
+        const other = 'glade-wayfinder', row = { turn: 1, if: 'wayfinder-joined', cards: [other] }, cO = won(V.emptyCampaign(), 'hk-6', army6.concat([{ id: other, n: 1 }, { id: 'caravan-master', n: 1 }])), grants0 = L7m.grants.length, P0 = deal7(cO, other);
+        let P1 = null, P2 = null; L7m.grants.push(row); try { P1 = deal7(cO, other); P2 = deal7(Object.assign(JSON.parse(JSON.stringify(cO)), { flags: { 'wayfinder-joined': 'hk-2' } }), other); } finally { L7m.grants.splice(L7m.grants.indexOf(row), 1); }
+        check('v0.160 (Q-342 4 C): the muster knows a companion of the Field by the chapter\'s data, not by a card id: with a turn 1 Grant row to the Field for it, another Legendary on chapter 6\'s record stands on the Field, is not Sworn and is no card in the deck, with or without the row\'s flag in the save; with no row it is Sworn and has its card, as a Caravan Master is',
+          L7m.grants.length === grants0 && db.cards[other].rarity === 'Legendary' && db.cards[other].type === 'Civilian' && P0.onField === 0 && P0.sworn === 1 && P0.inList === 1 && P0.co.sworn['caravan-master'] === 1
+          && P1.onField === 1 && P1.marched && P1.sworn === 0 && P1.inList === 0 && P1.inCards === 0 && P1.co.sworn['caravan-master'] === 1 && P1.list.length === P0.list.length - 1
+          && P2.onField === 1 && !P2.marched && P2.sworn === 0 && P2.inList === 0 && P2.inCards === 0 && same(P2.list, P1.list), [show(P0), show(P1), show(P2), P1.co.sworn]);
+      }
+    }
     const c7 = won(V.emptyCampaign(), 'hk-7', [{ id: 'elven-warden', n: 3 }, { id: 'glade-archer', n: 2 }, { id: 'sellsword', n: 3 }, { id: 'aldric-the-lightsworn', n: 1 }]), st8 = V.chapterStart(db, c7, 'hk-8');
     const grants8 = f => (V.campaignConfig(lv('hk-8'), undefined, f).grants || []).filter(g => (g.cards || []).includes('elven-warden')).length;
     check('v0.126 (Q-322 1 A): only the Elves and the Heroes ride into chapter 8 (the rest hold Corvin\'s camp, their cards back in the deck), and the Elves are carried, not granted again', st8.co && st8.co.mode === 'party' && st8.co.field.every(x => /elven|glade/.test(x.id)) && st8.co.left.some(x => x.id === 'sellsword') && st8.flags.company === 'hk-7' && grants8(st8.flags) === 0 && grants8(null) === 1, st8.co);
@@ -2249,10 +2298,10 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
     check('v0.137: the Purse is the seat\'s starting Gold and its rows open turn 1\'s Ledger (kind event, at sot1), before the Strongbox and the income', cfg2.players[0].startingGold === 14 && g2p.players[0].goldBefore === 14 && row2 && row2.gold === strike && row2.k === 'event' && row2.at === 'sot1' && g2p.players[0].ledger.indexOf(row2) === 0, g2p.players[0].ledger.slice(0, 3));
     const rec2 = V.gameRecord(g2p, [], { level: 'hk-2', route: 'sunscorch-trail', decks: lv('hk-2').decks, purse: P2 }), back2 = V.replayRecord(V.recordEngine(db, rec2), rec2);
     check('v0.137: the record keeps the Purse, so a resume or a replay opens the same Ledger', rec2.purse && rec2.purse.gold === P2.gold && back2.players[0].goldBefore === 14 && V.recordMatches(rec2, back2));
-    // chapter 6: Odile takes half the Purse (rounded down, v0.157), the Starmetal and the smallest Stack; the Mercenaries stay
+    // chapter 6: Odile takes all of the Purse over 10 Gold (v0.165), the Starmetal and the weakest Stack; the Mercenaries stay
     const c5 = won(V.emptyCampaign(), 'hk-5', [{ id: 'sellsword', n: 4 }, { id: 'captain-odile-varrow', n: 1 }, { id: 'battle-mage', n: 2 }, { id: 'peasant', n: 1 }], { gold: 18, camp: [{ id: 'barracks', n: 1 }] });
     const st6 = V.chapterStart(db, c5, 'hk-6'), P6 = st6.purse, P6b = V.chapterPurse(db, c5, 'hk-6', true);
-    check('v0.137 (Q-333 2 A), v0.157: chapter 6 takes half the Purse, rounded down (the camp struck first), with its row; the briefing (before) still shows it whole; no purse-left flag', P6 && P6.strike > 0 && P6.taken === Math.floor((18 + P6.strike) / 2) && P6.gold === 18 + P6.strike - P6.taken && P6.rows.length === 2 && P6.rows[1].label === lv('hk-6').purse.ledger && P6.rows[1].gold === -P6.taken && P6b.gold === 18 + P6b.strike && P6b.taken === 0 && !(st6.flags || {})['purse-left'] && (lv('hk-6').takes || []).includes('purse'), P6);
+    check('v0.137 (Q-333 2 A), v0.165 (Q-348): chapter 6 takes all of the Purse over 10 Gold (the camp struck first), with its row; the briefing (before) still shows it whole; no purse-left flag', P6 && P6.strike > 0 && P6.taken === 18 + P6.strike - 10 && P6.gold === 10 && P6.rows.length === 2 && P6.rows[1].label === lv('hk-6').purse.ledger && P6.rows[1].gold === -P6.taken && P6b.gold === 18 + P6b.strike && P6b.taken === 0 && !(st6.flags || {})['purse-left'] && (lv('hk-6').takes || []).includes('purse'), P6);
     check('v0.137 (Q-333 2 A): the company marches into chapter 6 whole but for Odile: no Mercenary cut in the deck or the company (chapters 6 to 8 drop Odile only)', st6.co && !st6.co.field.some(x => x.id === 'captain-odile-varrow') && (st6.co.field.find(x => x.id === 'sellsword') || {}).n === 4 && (st6.co.field.find(x => x.id === 'peasant') || {}).n === 1 && ['hk-6', 'hk-7', 'hk-8'].every(id => lv(id).cut && !lv(id).cut.tag && lv(id).cut.drop.join() === 'captain-odile-varrow'), st6.co);
     const e6 = V.createEngine(db, V.campaignConfig(lv('hk-6'), undefined, st6.flags, P6)), g6 = e6.newGame({ seed: 2, leaders: ['prince-thibault', 'corvin-blackpurse'], route: 'greywater-road', decks: V.levelDecks(db, lv('hk-6'), []), company: st6.company });
     const ev6 = (lv('hk-6').events || []).find(e => e.desert), went = g6.players[0].deserted || [];
@@ -2275,6 +2324,59 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.106 (question 9 A): every chapter 1 to 4 offers three different live cards (no Hero or Legendary) from Thibault\'s Faction pool', R.every(r => r.length === 3 && new Set(r).size === 3 && r.every(id => db.cards[id] && db.cards[id].status !== 'Retired' && db.cards[id].type !== 'Hero' && db.cards[id].rarity !== 'Legendary')), R);
   let camp = V.emptyCampaign(); camp = V.campaignWon(camp, 'hk-1', []); camp = V.campaignPick(camp, 'hk-1', 'pavise-guard'); camp = V.campaignWon(camp, 'hk-3', ['debt']); camp = V.campaignPick(camp, 'hk-2', 'whetstone'); camp = V.campaignWon(camp, 'hk-4', ['starmetal']);
   check('v0.106 (questions 8 and 9 A): the campaign save keeps flags (the Royal Coffers loan in chapter 3, the Starmetal carried from chapter 4) and picks; a chapter\'s deck takes the picks of the chapters before it, in story order', camp.flags.debt === 'hk-3' && camp.flags.starmetal === 'hk-4' && V.campaignPicks(camp, 'hk-3').join() === 'pavise-guard,whetstone' && V.campaignPicks(camp, 'hk-2').join() === 'pavise-guard' && V.campaignPicks(camp, 'hk-1').length === 0 && V.emptyCampaign().flags && V.emptyCampaign().picks && lv('hk-4').carry && lv('hk-4').carry.id === 'starmetal', [camp.flags, camp.picks]);
+  // v0.160 (Q-347 item 3 A, from Jacob): the newest win replaces that chapter's old choices. A chapter's record lists the flags its newest win set; a
+  // win first drops the ones its earlier win set, and a chapter played again is not dealt its own earlier choices.
+  { const wonF = (c, id, flags, army) => V.campaignWon(c, id, flags, 60, army || [{ id: 'sellsword', n: 3 }], { gold: 12, camp: [] });
+    const dealF = (c, id) => { const L = lv(id), cs = V.chapterStart(db, c, id), e = V.createEngine(db, V.campaignConfig(L, undefined, cs.flags || undefined, cs.purse || undefined, cs.road || undefined));
+      const s = e.newGame({ seed: 5, leaders: [L.player, L.boss], decks: V.levelDecks(db, L, []) || undefined, leads: cs.leads || undefined, company: cs.company || undefined }); return { cs, e, s, pl: s.players[0], foe: s.players[1] }; };
+    const lines = g => g.s.log.map(l => l.text || l);
+    // chapter 5's toll: fought, then paid on a replay
+    let t = V.emptyCampaign(); ['hk-1', 'hk-2', 'hk-3', 'hk-4'].forEach(id => { t = wonF(t, id, []); });
+    t = wonF(wonF(wonF(t, 'hk-5', ['toll-fought']), 'hk-6', []), 'hk-5', ['toll-paid']);
+    const g7 = dealF(t, 'hk-7'), paid7 = dealF(wonF(wonF(V.emptyCampaign(), 'hk-5', ['toll-paid']), 'hk-6', []), 'hk-7');
+    check('v0.160 (Q-347 item 3 A): fight chapter 5\'s toll, then pay it on a replay: the save keeps toll-paid only, and chapter 7 gives Corvin the +5 Gold and not the -5 as well',
+      verAtLeast('0.160') && t.flags['toll-paid'] === 'hk-5' && !('toll-fought' in t.flags) && (t.levels['hk-5'].flags || []).join() === 'toll-paid' && t.levels['hk-5'].wins === 2
+      && g7.foe.gold === paid7.foe.gold && lines(g7).some(x => /prince who pays tolls: \+5 Gold/.test(x)) && !lines(g7).some(x => /never paid: -5 Gold/.test(x)), [t.flags, g7.foe.gold, paid7.foe.gold]);
+    // chapter 7's Wrenna: hired, then left on a replay
+    const elves = [{ id: 'elven-warden', n: 3 }];
+    const w = wonF(wonF(t, 'hk-7', ['hired-wrenna-the-moonbow'], elves.concat([{ id: 'wrenna-the-moonbow', n: 1 }])), 'hk-7', ['left-wrenna-the-moonbow'], elves);
+    const g8 = dealF(w, 'hk-8'), left8 = dealF(wonF(t, 'hk-7', ['left-wrenna-the-moonbow'], elves), 'hk-8'), hired8 = dealF(wonF(t, 'hk-7', ['hired-wrenna-the-moonbow'], elves.concat([{ id: 'wrenna-the-moonbow', n: 1 }])), 'hk-8');
+    const wrenna = g => g.pl.field.some(f => f.id === 'wrenna-the-moonbow') || g.pl.deck.concat(g.pl.hand).includes('wrenna-the-moonbow');
+    check('v0.160 (Q-347 item 3 A): hire Wrenna in chapter 7, then leave her on a replay: chapter 8 starts without her and without her Hero slot, as a run that only ever left her does',
+      w.flags['left-wrenna-the-moonbow'] === 'hk-7' && !('hired-wrenna-the-moonbow' in w.flags) && !wrenna(g8) && g8.e.heroSlots(g8.s, g8.pl) === left8.e.heroSlots(left8.s, left8.pl) && hired8.e.heroSlots(hired8.s, hired8.pl) === g8.e.heroSlots(g8.s, g8.pl) + 1 && wrenna(hired8),
+      [w.flags, g8.e.heroSlots(g8.s, g8.pl), left8.e.heroSlots(left8.s, left8.pl), hired8.e.heroSlots(hired8.s, hired8.pl)]);
+    // chapter 1's Wellsend: played again, it is dealt as a first visit, and a plain second walk replaces the first walk's choices
+    const first = wonF(V.emptyCampaign(), 'hk-1', ['crest-yard', 'blessed', 'pikeman-stayed', 'saltfish']), fresh1 = dealF(V.emptyCampaign(), 'hk-1'), again1 = dealF(first, 'hk-1'), plain = wonF(first, 'hk-1', []);
+    const open1 = g => [g.pl.gold, g.pl.caravan.hp, g.pl.caravan.max, g.pl.field.map(f => f.id + ' x' + f.n).join()].join(' | ');
+    check('v0.160 (Q-347 item 3 A): chapter 1 played again is dealt as a first visit (the Crest price unpaid, no offering at the well, the Pikeman still on the Field), not with the first win\'s Wellsend choices; chapter 2 still reads them until the new win',
+      again1.cs.flags === null && open1(again1) === open1(fresh1) && again1.pl.field.some(f => f.id === 'free-company-pikeman') && V.chapterStart(db, first, 'hk-2').flags.saltfish === 'hk-1' && V.chapterStart(db, first, 'hk-2').flags['crest-yard'] === 'hk-1', [again1.cs.flags, open1(again1), open1(fresh1)]);
+    check('v0.160 (Q-347 item 3 A): a plain second win of chapter 1 leaves none of the first walk\'s choices in the save; a second walk that makes one keeps that one only',
+      Object.keys(plain.flags).length === 0 && (plain.levels['hk-1'].flags || [0]).length === 0 && Object.keys(wonF(first, 'hk-1', ['blessed']).flags).join() === 'blessed', [plain.flags]);
+    // a flag two chapters hold (the Royal Coffers loan) stays while one of their records holds it
+    let d = wonF(wonF(wonF(V.emptyCampaign(), 'hk-3', ['debt']), 'hk-4', ['starmetal']), 'hk-5', ['debt', 'starmetal', 'toll-paid']);
+    const d5 = wonF(d, 'hk-5', ['starmetal', 'toll-fought']), d53 = wonF(d5, 'hk-3', []), s5 = V.chapterStart(db, d, 'hk-5').flags, s3 = V.chapterStart(db, d, 'hk-3').flags;
+    check('v0.160 (Q-347 item 3 A): a flag two chapters set (the loan taken in chapters 3 and 5) stays while either record holds it: chapter 5 won again without a loan keeps chapter 3\'s, chapter 3 won again without one then clears it; a chapter played again is still dealt what other chapters hold',
+      d.flags.debt === 'hk-5' && d5.flags.debt === 'hk-3' && d5.flags.starmetal === 'hk-5' && d5.flags['toll-fought'] === 'hk-5' && !('toll-paid' in d5.flags) && !('debt' in d53.flags) && d53.flags.starmetal === 'hk-5'
+      && s5.debt === 'hk-3' && s5.starmetal === 'hk-4' && !('toll-paid' in s5) && s3.debt === 'hk-5' && s3['toll-paid'] === 'hk-5', [d.flags, d5.flags, d53.flags, s5, s3]);
+    // a save written before the lists: the map alone says which chapter set a flag
+    const old = V.emptyCampaign(); old.levels = { 'hk-4': { wins: 1, games: 1 }, 'hk-5': { wins: 1, games: 1 }, 'hk-7': { wins: 1, games: 1 } }; old.flags = { starmetal: 'hk-5', 'toll-fought': 'hk-5', debt: 'hk-4', 'hired-wrenna-the-moonbow': 'hk-7' };
+    const old5 = wonF(old, 'hk-5', ['starmetal', 'toll-paid']), oldS = V.chapterStart(db, old, 'hk-5').flags;
+    check('v0.160 (Q-347 item 3 A): a save from before the change (no lists) takes the flags its map gives a chapter as that chapter\'s own: chapter 5 won again swaps the toll and leaves the other chapters\' flags',
+      old5.flags['toll-paid'] === 'hk-5' && !('toll-fought' in old5.flags) && old5.flags.debt === 'hk-4' && old5.flags['hired-wrenna-the-moonbow'] === 'hk-7' && old5.flags.starmetal === 'hk-5' && (old5.levels['hk-7'].flags || []).join() === 'hired-wrenna-the-moonbow' && (old5.levels['hk-4'].flags || []).join() === 'debt'
+      && !('toll-fought' in oldS) && !('starmetal' in oldS) && oldS.debt === 'hk-4' && !!V.campaignFlagsOf && V.campaignFlagsOf(old, 'hk-5').sort().join() === 'starmetal,toll-fought', [old5.flags, oldS]);
+    // a walk banked after the win joins the chapter's list, and the next win of that chapter replaces it too
+    const h = V.campaignFlag(wonF(wonF(V.emptyCampaign(), 'hk-1', ['saltfish']), 'hk-2', []), 'hk-2', ['hermit-fed', 'tabby-joined']), h2 = wonF(h, 'hk-2', ['hermit-fed']);
+    check('v0.160 (Q-347 item 3 A): flags banked after the win (V.campaignFlag) are that chapter\'s too: the Hermit fed and the cat joined, then chapter 2 won again with only the Hermit fed, and the cat no longer joins chapter 3',
+      h.flags['tabby-joined'] === 'hk-2' && (h.levels['hk-2'].flags || []).slice().sort().join() === 'hermit-fed,tabby-joined' && h2.flags['hermit-fed'] === 'hk-2' && !('tabby-joined' in h2.flags) && h2.flags.saltfish === 'hk-1'
+      && dealF(h, 'hk-3').pl.field.some(f => f.id === 'tabby-cat') && !dealF(h2, 'hk-3').pl.field.some(f => f.id === 'tabby-cat') && !Object.keys(V.campaignFresh(h, 'human-kingdoms').flags).length, [h.flags, h2.flags]);
+    // what else a win stores: the newer win's Leader XP, company, Gold and camp stand; the reward pick, the route Resource pick and the road's camp choice stay as they were
+    let k = V.campaignWon(V.emptyCampaign(), 'hk-1', [], 30, [{ id: 'sellsword', n: 4 }], { gold: 20, camp: [{ id: 'workshop', n: 1 }], cut: [{ id: 'sellsword', n: 1 }] });
+    k = V.campaignRoad(V.campaignResPick(V.campaignPick(k, 'hk-1', 'pavise-guard'), 'hk-1', 'salt'), 'hk-2', 'rest');
+    const k2 = V.campaignBank(V.campaignWon(k, 'hk-1', [], 12, [{ id: 'sellsword', n: 2 }], { gold: 7, camp: [], cut: [] }), 'hk-1', {}, {}), r1 = k2.levels['hk-1'];
+    check('v0.160 (Q-347 item 3): what else a newer win of a chapter replaces: its Leader XP, company, Gold and camp. What it leaves as it was: the reward pick, the route Resource pick, the road\'s camp choice, and the night\'s cut when the newer win had none',
+      r1.wins === 2 && r1.leadXp === 12 && JSON.stringify(r1.army) === '[{"id":"sellsword","n":2}]' && r1.gold === 7 && r1.camp.length === 0 && JSON.stringify(r1.cut) === '[{"id":"sellsword","n":1}]'
+      && k2.picks['hk-1'] === 'pavise-guard' && V.campaignResPicked(k2, 'hk-1') === 'salt' && k2.road['hk-2'] === 'rest', r1);
+  }
   // Jacob's answers, Dec 11 2026 (4:59 PM Vancouver): phase 2 tuning (Q-310) and the chapter 2 Resource line
   { const L3 = V.CAMPAIGN.find(l => l.id === 'hk-3'), e3 = eng('hk-3'), r3 = rnd(2), L4 = lv('hk-4'), L2 = lv('hk-2');
     let s = e3.newGame({ seed: 2, leaders: [L3.player, L3.boss], route: 'sunscorch-trail', decks: L3.decks });
@@ -2309,6 +2411,9 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
     const held = V.campaignHeld(c, 'human-kingdoms'), sm = held.find(x => x.id === 'starmetal');
     check('v0.108 (Jacob, Dec 11 2026): a Resource found in a chapter is kept for the rest of the campaign: chapter 2\'s Salt is held from chapter 3 on, not in chapter 2 itself, and a chapter won twice banks once', !Object.keys(legacy).length && at3.salt === 1 && !at2.salt && again === 1, [at3, at2, again]);
     check('v0.108: the Starmetal (chapter 4\'s carry) banks as a story Resource; copies add up (chapter 5\'s Salt makes 2); chapter 6\'s story takes the Starmetal (level.takes) and the save marks it lost there', at5.starmetal === 1 && at5.salt === 1 && at6.salt === 2 && !at6.starmetal && lv('hk-6').takes.includes('starmetal') && sm && sm.story && sm.lost === 'hk-6' && sm.from === 'hk-4' && held.find(x => x.id === 'salt').n === 2 && !V.chapterResources(c, 'hk-7').starmetal, [at5, at6, held]);
+    // v0.160 (audit F49): chapter 4 won again after chapter 6 took the Starmetal
+    const c4 = V.campaignBank(c, 'hk-4', { salt: 1 }, V.chapterResources(c, 'hk-4')), held4 = V.campaignHeld(c4, 'human-kingdoms'), sm4 = held4.filter(x => x.id === 'starmetal');
+    check('v0.160 (audit F49): chapter 4 won again after chapter 6 leaves the Starmetal taken: the rebuilt bank entry keeps its lost mark, so chapters 7 and 8 still start without it and chapter 5 still with it', verAtLeast('0.160') && sm4.length === 1 && sm4[0].n === 1 && sm4[0].lost === 'hk-6' && sm4[0].from === 'hk-4' && !V.chapterResources(c4, 'hk-7').starmetal && !V.chapterResources(c4, 'hk-8').starmetal && V.chapterResources(c4, 'hk-5').starmetal === 1 && V.chapterResources(c4, 'hk-7').salt === 2, [held4, V.chapterResources(c4, 'hk-7')]);
     const e3 = eng('hk-3'), g3 = e3.newGame({ seed: 5, leaders: ['prince-thibault', 'corvin-blackpurse'], route: 'sunscorch-trail', decks: lv('hk-3').decks, resources: [{ salt: 1 }, {}] });
     const ui0 = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8');
     check('v0.108: a chapter game starts with the held Resources (those with rules; since v0.141, Q-327 item 4 B, the carried Starmetal too), the record keeps them, and a won chapter banks what it found', g3.players[0].resources.salt === 1 && /V\.chapterResources\(app\.camp, L\.id\)/.test(ui0) && /resources: app\.startRes/.test(ui0) && /V\.campaignBank\(app\.camp, app\.level\.id/.test(ui0) && /feed = V\.chapterFeed\(held\)/.test(ui0) && JSON.stringify(V.chapterFeed({ salt: 1, starmetal: 1, 'no-such-cargo': 1 })) === '{"salt":1,"starmetal":1}'); }
@@ -2411,7 +2516,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
     check('v0.133 (Q-330): chapter 2\'s Excursion tutorial says a Resource comes from finishing a whole Trade Route and names none (chapter 2 is the Sunscorch Trail\'s first Leg; v0.108 named the desert\'s Salt)', /finishing a whole Trade Route/.test(ex.prompt) && !/Salt|Wheat/.test(ex.prompt)); }
   // the screens
   const ui = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8'), tr = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui-trail.js'), 'utf8'), css = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'style21.css'), 'utf8');
-  check('v0.108: the screen offers the toll (the scene\'s buttons and the Monster panel), records the toll flag, deals the cut deck, and draws the ally as a Hero', /data-a="trailchoose"/.test(ui) && /a === 'paytoll'/.test(ui) && /V\.chapterFlags\(s\.players\[ME\], app\.level\)/.test(ui) && V.chapterFlags({ toll: 'paid' }, {}).join() === 'toll-paid' /* v0.131: the flags moved to V.chapterFlags, shared with the chained sims */ && /V\.levelDecks\(app\.db, L, picks\)/.test(ui) && /token: !ev\.ally/.test(ui) && /function choose/.test(tr) && /!sc\.beats\[sc\.i\]\.choose/.test(tr) && /\.choose21/.test(css) && /data-tint=bog/.test(css));
+  check('v0.108: the screen offers the toll (the scene\'s buttons and the Monster panel), records the toll flag, deals the cut deck, and draws the ally as a Hero', /data-a="trailchoose"/.test(ui) && /a === 'paytoll'/.test(ui) && /V\.chapterFlags\(s\.players\[ME\], app\.level\)/.test(ui) && V.chapterFlags({ toll: 'paid' }, {}).join() === 'toll-paid' /* v0.131: the flags moved to V.chapterFlags, shared with the chained sims */ && /V\.levelDecks\(app\.db, L, picks[,)]/.test(ui) /* v0.160: with a muster's Sworn copies (Q-347 item 7) */ && /token: !ev\.ally/.test(ui) && /function choose/.test(tr) && /!sc\.beats\[sc\.i\]\.choose/.test(tr) && /\.choose21/.test(css) && /data-tint=bog/.test(css));
   // the pacing thread's phase 2 review of chapters 5 and 6 (Dec 11 2026)
   { const L3 = V.CAMPAIGN.find(l => l.id === 'hk-3'), beats = sc => Object.values(sc).flatMap(x => Array.isArray(x) ? x : (x.intro || []).concat(x.outro || []));
     check('v0.108 review: the Royal Coffers moment is shared (chapter 3 keeps it as its own key) and the screen plays it on the first short Upkeep of any Human Kingdoms chapter with Debt open, until a won chapter remembers the loan',
@@ -2570,11 +2675,15 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     const L = V.campaignLevel(ch.level), sc = L.script, intros = Array.isArray(sc) ? sc.map(x => x.intro).filter(Boolean) : Object.values(sc).map(x => x.intro).filter(Boolean);
     const first = (Array.isArray(sc) ? sc[0].intro : (sc[(L.rounds && L.rounds.list[0] && L.rounds.list[0].id) || '1'] || {}).intro || [])[0];
     const g = LD.goOf(V.chapterOfLevel(ch.level), first), prev = C.chapters[i - 1];
-    firsts.push(ch.id + (g && g.to === ch.pin && (i ? g.from === prev.pin : g.from === M.MAP_PLACES[ch.from]) && g.route === ch.where.route ? '' : ' (no loading screen)'));
+    firsts.push(ch.id + (g && g.to === ch.pin && (ch.from ? g.from === M.MAP_PLACES[ch.from] : g.from === prev.pin) && g.route === ch.where.route ? '' : ' (no loading screen)')); // v0.165: a From wins over the chapter before's pin
     opens.push(intros.flat().filter(b => b && b.card !== undefined && LD.goOf(V.chapterOfLevel(ch.level), b)).length);
   });
   check('batch 4: every Human Kingdoms chapter opens on its loading screen, its title card on the road from the chapter before (the prologue from Gloriandum) to its own pin',
     firsts.every(x => !/no loading/.test(x)) && firsts.length === 9 && C.chapters[0].from === 'gloriandum', firsts);
+  const g7 = LD.goOf(V.chapterOfLevel('hk-7'), { card: V.chapterTitle(V.chapterOfLevel('hk-7').chapter) }), g5 = LD.goOf(V.chapterOfLevel('hk-5'), { card: V.chapterTitle(V.chapterOfLevel('hk-5').chapter) });
+  check('v0.165 (Jacob\'s bug note): the road into chapter 7 sets out from Illendhevar\'s Court, where chapter 6 left the company, not from the Lakebog pin, and draws no camp ring there; a road with no From still leaves the chapter before\'s pin and camp',
+    C.chapters.find(ch => ch.id === 'hk-7').from === 'illendhevars-court' && g7 && g7.from === M.MAP_PLACES['illendhevars-court'] && g7.from !== C.chapters.find(ch => ch.id === 'hk-6').pin && g7.camp === null
+    && g5 && g5.from === C.chapters.find(ch => ch.id === 'hk-4').pin && g5.camp === 'left', { g7, g5 });
   const pairs = C.chapters.filter(ch => ch.pin).slice(1).map((ch, i) => [C.chapters[i].pin, ch.pin]).concat([[C.chapters[6].pin, M.MAP_PLACES['illendhevars-court']], [C.chapters[8].pin, M.MAP_PLACES['illendhevars-court']]]);
   const len = pts => pts.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0);
   const ways = pairs.map(([a, b]) => { const w = LD.roadPath(a, b); return { ok: w[0] === a && w[w.length - 1] === b && len(w) <= 2 * Math.hypot(a[0] - b[0], a[1] - b[1]) + 40, n: w.length }; });
@@ -3677,6 +3786,20 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     && P2.rows.some(r => r.label === 'Take Nothing' && r.gold === gold) && !V.chapterPurse(db, won(V.emptyCampaign(), 'hk-1', 14), 'hk-2').light);
   const e2 = V.createEngine(db, V.campaignConfig(lv('hk-2'), undefined, null, P2)), g2 = e2.newGame({ seed: 4, leaders: ['prince-thibault', 'corvin-blackpurse'], route: 'sunscorch-trail', decks: lv('hk-2').decks });
   check('v0.140: the engine pays it on turn 1 (Gold and a Ledger row)', g2.players[0].ledger.some(r => r.label === 'Take Nothing' && r.gold === gold));
+  // v0.160 (Q-347 item 1 B, from Jacob): "Count it as Take Nothing and pay the 3 Gold." A won chapter that offers a reward pick stands at Take
+  // Nothing in the save from the win (V.campaignPickOpen, as ui21.js noteResult writes it), so a chapter-complete card left with nothing tapped pays
+  // the next chapter the same Purse row and Ledger line a tapped Take Nothing does, once. A tapped card replaces it; a pick on record stays.
+  { const open = V.campaignPickOpen || ((c) => c), left = open(won(V.emptyCampaign(), 'hk-1', 14), 'hk-1', lv('hk-1').rewards), PL = V.chapterPurse(db, left, 'hk-2');
+    const eL = V.createEngine(db, V.campaignConfig(lv('hk-2'), undefined, null, PL)), gL = eL.newGame({ seed: 4, leaders: ['prince-thibault', 'corvin-blackpurse'], route: 'sunscorch-trail', decks: lv('hk-2').decks });
+    const tapped = V.campaignPick(left, 'hk-1', 'pavise-guard'), again = open(won(tapped, 'hk-1', 9), 'hk-1', lv('hk-1').rewards), again0 = open(won(left, 'hk-1', 9), 'hk-1', lv('hk-1').rewards);
+    check('v0.160 (Q-347 item 1 B): a won chapter\'s reward pick left untapped counts as Take Nothing: the save holds it from the win, and the next chapter\'s Purse pays one Take Nothing row of 3 Gold, on turn 1\'s Ledger, the same as a tapped Take Nothing',
+      left.picks['hk-1'] === V.NO_PICK && JSON.stringify(left.picks) === JSON.stringify(c1.picks) && JSON.stringify(PL) === JSON.stringify(P2) && PL.light === gold && PL.gold === 14 + gold && PL.rows.filter(r => r.label === 'Take Nothing').length === 1
+      && gL.players[0].ledger.filter(r => r.label === 'Take Nothing' && r.gold === gold).length === 1 && gL.players[0].gold === g2.players[0].gold && V.campaignPicks(left, 'hk-3').length === 0 && verAtLeast('0.160'), [left.picks, PL]);
+    check('v0.160 (Q-347 item 1 B): a reward tapped on the card replaces it (the card joins the deck, no Take Nothing row), a chapter won again keeps the pick on record (a card, or Take Nothing), and a chapter with no reward pick (chapter 8) or a lost one gets none',
+      !!V.campaignPickOpen && tapped.picks['hk-1'] === 'pavise-guard' && !V.chapterPurse(db, tapped, 'hk-2').light && V.campaignPicks(tapped, 'hk-2').join() === 'pavise-guard'
+      && again.picks['hk-1'] === 'pavise-guard' && again0.picks['hk-1'] === V.NO_PICK && V.chapterPurse(db, again0, 'hk-2').gold === 9 + gold
+      && !('hk-8' in open(won(V.emptyCampaign(), 'hk-8', 10), 'hk-8', lv('hk-8').rewards).picks) && !lv('hk-8').rewards && !('hk-1' in V.campaignLost(V.emptyCampaign(), 'hk-1').picks)
+      && !V.chapterPurse(db, won(V.emptyCampaign(), 'hk-1', 14), 'hk-2').light); }
   const c5 = V.campaignPick(won(V.emptyCampaign(), 'hk-5', 18), 'hk-5', V.NO_PICK), P6 = V.chapterPurse(db, c5, 'hk-6');
   check('v0.140: it lands after the story takes the Purse (chapter 6, half since v0.157), so it is never taken back', P6 && P6.taken > 0 && P6.gold === P6.carried + P6.strike - P6.taken + gold && P6.rows[P6.rows.length - 1].label === 'Take Nothing');
   const c7 = V.campaignPick(won(V.emptyCampaign(), 'hk-7', 40), 'hk-7', V.NO_PICK), P8 = V.chapterPurse(db, c7, 'hk-8'), cap = lv('hk-8').purse && lv('hk-8').purse.cap;
@@ -3733,6 +3856,30 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     sTrade.purse.rows.map(r => r.label).join('|') === "Camp struck at the desert's edge|Traded on the road: Salt" && sTrade.purse.gold === 20 + strike + TG && sTrade.purse.added === TG && sRec.company[0].field.find(x => x.id === 'sellsword').n === 5 && sRest.company[0].field.find(x => x.id === 'sellsword').n === 4
     && sRest.road.post === 10 && sRest.purse.gold === 20 + strike && !sNone.road && sNone.purse.gold === 20 + strike && V.campaignRoad(c1, 'hk-2', 'trade').road['hk-2'] === 'trade' && !V.campaignRoad(V.campaignRoad(c1, 'hk-2', 'trade'), 'hk-2', null).road['hk-2']
     && V.campaignFresh(V.campaignRoad(c1, 'hk-2', 'trade'), 'human-kingdoms').road['hk-2'] === undefined && V.emptyCampaign().road && !V.chapterRoad(db, V.campaignRoad(c1, 'hk-2', 'none'), 'hk-2').choice);
+  // v0.160 (Q-347 item 6 A, from Jacob): Recruit with the largest Army Stack at its Max Stack starts a second Stack of the same card, as playing a sixth
+  // copy does; and the company that joins a chapter splits at Max Stack, so no Stack starts a chapter above it.
+  { const wonA = army => V.campaignWon(V.emptyCampaign(), 'hk-1', [], 30, army, { gold: 20, camp: [] }), L2 = lv('hk-2');
+    const start2 = (camp, seed) => { const cs = V.chapterStart(db, camp, 'hk-2'), e = V.createEngine(db, V.campaignConfig(L2, undefined, cs.flags || undefined, cs.purse || undefined, cs.road || undefined));
+      const g = e.newGame({ seed: seed || 1, leaders: [L2.player, L2.boss], route: 'sunscorch-trail', decks: V.levelDecks(db, L2, []) || undefined, company: cs.company || undefined }), pl = g.players[0];
+      return { cs, e, g, pl, stacks: id => pl.field.filter(f => f.id === id).map(f => f.n).join('+'), over: pl.field.filter(f => f.n > e.stackMaxOf(f.id)).map(f => f.id + ' x' + f.n), up: e.upkeepLines(g, 0).lines.filter(l => l[2] === 'sellsword').map(l => l[1]).join('+') }; };
+    const mx = db.cards.sellsword.stackMax, full = wonA([{ id: 'sellsword', n: mx }, { id: 'free-company-pikeman', n: 2 }]), rdF = V.chapterRoad(db, full, 'hk-2'), recF = rdF.offered.find(o => o.id === 'recruit');
+    const rec = start2(V.campaignRoad(full, 'hk-2', 'recruit')), rest = start2(V.campaignRoad(full, 'hk-2', 'rest')), room = start2(V.campaignRoad(wonA([{ id: 'sellsword', n: mx - 1 }, { id: 'free-company-pikeman', n: 2 }]), 'hk-2', 'recruit'));
+    check('v0.160 (Q-347 item 6 A): Recruit on the road with the largest Army Stack at its Max Stack starts a second Stack of the same card (5 Sellswords and 1, never a Stack of 6); with room the recruit still joins the Stack',
+      mx === 5 && !!recF && recF.card.id === 'sellsword' && JSON.stringify(rec.cs.company[0].field) === '[{"id":"sellsword","n":5},{"id":"free-company-pikeman","n":2},{"id":"sellsword","n":1}]' && rec.stacks('sellsword') === '5+1' && !rec.over.length
+      && rec.pl.field.filter(f => f.carried).map(f => f.id + ' x' + f.n).join() === 'sellsword x5,free-company-pikeman x2,sellsword x1' && rec.pl.field.filter(f => f.id === 'sellsword').every(f => f.carried === f.n) && rest.stacks('sellsword') === '5' && room.stacks('sellsword') === '5' && JSON.stringify(room.cs.company[0].field[0]) === '{"id":"sellsword","n":5}' && !room.over.length,
+      [rec.cs.company[0].field, rec.stacks('sellsword'), rec.over, room.stacks('sellsword')]);
+    const split = start2(wonA([{ id: 'sellsword', n: 5 }, { id: 'free-company-pikeman', n: 1 }, { id: 'sellsword', n: 1 }])), join = start2(wonA([{ id: 'sellsword', n: 3 }, { id: 'sellsword', n: 2 }])), spill = start2(wonA([{ id: 'sellsword', n: 4 }, { id: 'sellsword', n: 3 }]));
+    const older = start2(wonA([{ id: 'sellsword', n: 7 }])), both = start2(V.campaignRoad(wonA([{ id: 'sellsword', n: 5 }, { id: 'sellsword', n: 1 }]), 'hk-2', 'recruit'));
+    check('v0.160 (Q-347 item 6): the company joins a chapter split at Max Stack: 5 and 1 Sellswords stay 5 and 1 (two Upkeep lines), 3 and 2 still join as 5, 4 and 3 make 5 and 2, a Stack of 7 from an older save makes 5 and 2, and 5 and 1 with Recruit make 5 and 2',
+      split.stacks('sellsword') === '5+1' && split.up === '2+1' && split.pl.field.filter(f => f.carried).map(f => f.id).join() === 'sellsword,free-company-pikeman,sellsword' && join.stacks('sellsword') === '5' && spill.stacks('sellsword') === '5+2' && older.stacks('sellsword') === '5+2' && both.stacks('sellsword') === '5+2'
+      && [split, join, spill, older, both].every(x => !x.over.length && x.pl.field.filter(f => f.id === 'sellsword').every(f => f.carried === f.n)), [split.stacks('sellsword'), split.up, join.stacks('sellsword'), spill.stacks('sellsword'), older.stacks('sellsword'), both.stacks('sellsword')]);
+    // v0.160 with v0.163 (Q-347 items 6 and 15): the mark of copies mustered from Civilians that cost no Gold goes with them through the split, so no
+    // Stack holds more marked copies than it has copies, and none of the marks is lost or doubled.
+    const mark = pl => pl.field.filter(f => f.id === 'town-militia').map(f => f.n + ':' + (f.mustered || 0)).join('+');
+    const m7 = start2(wonA([{ id: 'town-militia', n: 7, mustered: 6 }])), m2 = start2(wonA([{ id: 'town-militia', n: 4, mustered: 4 }, { id: 'town-militia', n: 3, mustered: 1 }])), m0 = start2(wonA([{ id: 'town-militia', n: 6 }]));
+    check('v0.160 with v0.163 (Q-347 items 6 and 15): mustered copies keep their mark through the split at Max Stack: 7 Town Militia with 6 marked start as 5 (5 marked) and 2 (1 marked); 4 (4 marked) and 3 (1 marked) start as 5 (5 marked) and 2 (0 marked); a Stack with no mark gains none',
+      verAtLeast('0.163') && mark(m7.pl) === '5:5+2:1' && mark(m2.pl) === '5:5+2:0' && mark(m0.pl) === '5:0+1:0' && [m7, m2, m0].every(x => !x.over.length && x.pl.field.every(f => (f.mustered || 0) <= f.n)), [mark(m7.pl), mark(m2.pl), mark(m0.pl)]);
+  }
   const cfgRest = V.campaignConfig(lv('hk-2'), undefined, sRest.flags, sRest.purse, sRest.road), cfgNone = V.campaignConfig(lv('hk-2'), undefined, sNone.flags, sNone.purse, sNone.road);
   const game = (cfg, s0) => V.createEngine(db, cfg).newGame({ seed: 1, leaders: [lv('hk-2').player, lv('hk-2').boss], route: 'sunscorch-trail', decks: V.levelDecks(db, lv('hk-2'), []) || undefined, company: s0.company || undefined });
   const gRest = game(cfgRest, sRest), gNone = game(cfgNone, sNone), gTrade = game(V.campaignConfig(lv('hk-2'), undefined, sTrade.flags, sTrade.purse, sTrade.road), sTrade);
@@ -3922,7 +4069,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   check('upcoming foes: the log names a trail fight when it is fought, never as the fight before it ends (the next fight\'s intro has not shown it yet)',
     open0 && after1 && (s.trail.fight === 2 ? named(s, 1) && !named(s, 2) : named(s, 1)), names);
   check('upcoming foes: while a scene plays, the Monster panel lists only the foes standing in it (stageFoes), not the fight the engine has set up next',
-    ui.includes('const units = TH && TH.hide ? [] : ST ? onStage :') && trailSrc.includes('const stageFoes = () => scene() ? stageUnits().filter(u => u.side !== ME && !u.npc && !u.watch) : [];'));
+    ui.includes('const units = TH && TH.hide ? [] : ST ? onStage :') && trailSrc.includes('const stageFoes = () => scene() ? stageUnits().filter(u => u.side !== ME && !u.npc && !u.cast && !u.watch) : [];')); // v0.165: the boss cast (bossCast) is never a foe
   check('upcoming foes: a scene belongs to its own fight (an outro to the fight just won), a fight goes unnamed until its intro shows a foe, and Show Count no drops "Fight N of M"',
     trailSrc.includes("return sc && typeof sc.fight === 'number' ? sc.fight : app.s.trail.fight;") && trailSrc.includes("return !!sc && sc.part === 'intro' && !stageFoes().length;")
     && trailSrc.includes('return F && !unnamed() ? F.name : \'\';') && trailSrc.includes("const counted = !(app.level && app.level.showCount === false);") && trailSrc.includes("Object.assign(makeScene(b.fight, 'outro', sc.outro), { b })"));
@@ -4023,10 +4170,14 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
 {
   const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
   const lv = id => V.campaignLevel(id), cfg0 = V.defaultConfig(), L3 = lv('hk-3'), L6 = lv('hk-6'), sc = db.scenes;
-  check('v0.157 (audit 1): chapter 6 Takes "purse 0.5": half the Purse with the Starmetal; no other chapter names a share', (L6.takes || []).includes('purse') && L6.purseShare === 0.5 && (L6.takes || []).includes('starmetal') && ['hk-3', 'hk-7', 'hk-8'].every(id => lv(id).purseShare === undefined), L6.takes);
+  check('v0.165 (Q-348, replaces v0.157\'s half): chapter 6 Takes "purse leave 10": all of the Purse over 10 Gold, with the Starmetal; no other chapter names a share or a Gold left', (L6.takes || []).includes('purse') && L6.purseLeave === 10 && L6.purseShare === undefined && (L6.takes || []).includes('starmetal') && ['hk-3', 'hk-7', 'hk-8'].every(id => lv(id).purseShare === undefined && lv(id).purseLeave === undefined), L6.takes);
   const won = (camp, id, g, more) => V.campaignWon(camp, id, [], 20, [], Object.assign({ gold: g, camp: [] }, more || {}));
   const c5 = won(V.emptyCampaign(), 'hk-5', 21), P6 = V.chapterPurse(db, c5, 'hk-6');
-  check('v0.157 (audit 1): 21 Gold into chapter 6 lose 10, rounded down, and keep 11; the row says half the purse went with Odile', P6.carried === 21 && P6.taken === 10 && P6.gold === 11 && P6.rows.some(r => r.gold === -10 && /^Half the purse/.test(r.label)), P6);
+  const P6low = V.chapterPurse(db, won(V.emptyCampaign(), 'hk-5', 7), 'hk-6'), P6ten = V.chapterPurse(db, won(V.emptyCampaign(), 'hk-5', 10), 'hk-6'), P6light = V.chapterPurse(db, V.campaignPick(c5, 'hk-5', V.NO_PICK), 'hk-6');
+  check('v0.165 (Q-348): Odile always leaves 10 Gold: 21 Gold into chapter 6 lose 11 and keep 10, the row "All but 10 Gold, gone with Odile"; 7 or exactly 10 Gold lose nothing and show no row; Take Nothing\'s 3 Gold still pays after her take (13)',
+    P6.carried === 21 && P6.taken === 11 && P6.gold === 10 && P6.rows.some(r => r.gold === -11 && r.label === 'All but 10 Gold, gone with Odile')
+    && P6low.taken === 0 && P6low.gold === 7 && !P6low.rows.length && P6ten.taken === 0 && P6ten.gold === 10 && !P6ten.rows.length
+    && P6light.taken === 11 && P6light.gold === 10 + (cfg0.takeNothingGold || 0) && cfg0.takeNothingGold === 3, { P6, P6low, P6ten, P6light });
   const c1 = won(V.emptyCampaign(), 'hk-1', 14), c2 = won(c1, 'hk-2', 15), rd3 = V.chapterRoad(db, c2, 'hk-3'), rest3 = rd3 && rd3.offered.find(o => o.id === 'rest'), rd6 = V.chapterRoad(db, c5, 'hk-6');
   check('v0.157 (audit 8), v0.159 (Q-346 3 A): the road into chapter 3 (the Caravan crosses it whole, no Trading Post ever stands) offers Rest as Caravan Health, its only open choice, and still waits for the player\'s tap (Q-346 4 B); the road into chapter 6 has no stop now; the road into chapter 2 still rests the Post', !!rest3 && rest3.caravan === cfg0.roadRestCaravan && rest3.post === undefined && rest3.short === 'Caravan +' + cfg0.roadRestCaravan + ' Health' && /Caravan sets out with/.test(rest3.text) && rd3.offered.length === 1 && rd3.pick === null && rd3.choices.map(o => o.open ? o.id : o.short).join() === 'rest,No one to hire,No market' && rd6 && !rd6.choices.length && !rd6.choice && V.chapterRoad(db, c1, 'hk-2').offered[0].post === cfg0.roadRestHealth, [rd3, rd6]);
   const s3 = V.chapterStart(db, V.campaignRoad(c2, 'hk-3', 'rest'), 'hk-3'), cfg3 = V.campaignConfig(L3, undefined, s3.flags, s3.purse, s3.road);
@@ -4041,8 +4192,12 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   const hut = lv('hk-2').towns.hut.people.hermit.talks[0].beats, h8 = lv('hk-8');
   check('v0.157 (audits 5, 6, 10, 13): Corvin\'s hardcoded five Gold line is cut, the Innkeeper plants the fairy tales, the Hermit is met once (the innkeeper\'s word opens his talk at the hut), chapter 1\'s turn 2 fight is Corvin\'s boys, not a second toll', !sc['hk-1.corvin.in06'] && /Fairy tales/.test(sc['hk-1.town.inn17']) && /innkeeper at Wellsend sent us/.test(sc['hk-2.hut.her13']) && hut[0].say && hut[0].say[0] === 'me:leader' && /innkeeper at Wellsend sent us/.test(hut[0].say[1]) && hut[1].say[1] === sc['hk-2.t6.out01'] && sc["hk-1.brutes.name"] === "Corvin's boys" && !/toll/i.test(sc['hk-1.brutes.in01'] + sc['hk-1.brutes.in02'] + sc['hk-1.brutes.out01']), hut.slice(0, 2));
   check('v0.157 (audit 3): in chapter 8 the Sellswords, not the Retainer who rides along, hold the camp and the purse', h8.npcs && h8.npcs.swords && h8.npcs.swords.id === 'sellsword' && /hold the camp and the purse/.test(sc['hk-8.harpies.in11']) && /The purse stays here/.test(sc['hk-8.harpies.in10']), h8.npcs && h8.npcs.swords);
-  const all = Object.values(sc).join('\n'), odile = sc['hk-6.dead.in07'] + sc['hk-6.dead.in10'] + sc['hk-6.ledger01'];
-  check('v0.157 (audits 2, 7, 14, 15, 16): Thibault is Sire or Prince in every line (no Highness), the Oasis Pit is named (no Hermit\'s pit), cards join the Field of Play, Odile took half the purse (no strongbox), chapter 1\'s camp is struck at the desert\'s edge', !/Highness/.test(all) && !/Hermit's pit/i.test(all) && !/join your hand/.test(all) && !/strongbox/i.test(odile) && /half the purse/i.test(odile) && sc['hk-1.ledger06'] === "Camp struck at the desert's edge" && /Oasis Pit/.test(sc['hk-3.ledger04']));
+  const all = Object.values(sc).join('\n'), odile = ['in07', 'in10', 'in12', 'in13', 'in14'].map(k => sc['hk-6.dead.' + k]).join('\n') + sc['hk-6.ledger01'];
+  check('v0.157 (audits 2, 7, 14, 15, 16), v0.165 (Q-348): Thibault is Sire or Prince in every line (no Highness), the Oasis Pit is named (no Hermit\'s pit), cards join the Field of Play, Odile\'s lines name the purse (no strongbox) and never half of it, chapter 1\'s camp is struck at the desert\'s edge', !/Highness/.test(all) && !/Hermit's pit/i.test(all) && !/join your hand/.test(all) && !/strongbox/i.test(odile) && !/half/i.test(odile) && /every coin over 10 Gold/.test(sc['hk-6.dead.in10']) && /10 Gold or less, so she left it/.test(sc['hk-6.dead.in14']) && sc['hk-1.ledger06'] === "Camp struck at the desert's edge" && /Oasis Pit/.test(sc['hk-3.ledger04']));
+  const dead6 = L6.script.dead.intro, beat = id => dead6.find(b => (b.say && V.sceneIdOf(b.say, 1) === id) || (b.prompt !== undefined && V.sceneIdOf(b, 'prompt') === id)) || {};
+  check('v0.165 (Q-348): the dawn scene tells the take it played: the purse lines and the tutorial play on purse-taken (the story took Gold as the chapter opened), their other forms unless it; the line that names the Starmetal and the Stack always plays',
+    beat('hk-6.dead.in12').if === 'purse-taken' && beat('hk-6.dead.in10').if === 'purse-taken' && beat('hk-6.dead.in13').unless === 'purse-taken' && beat('hk-6.dead.in14').unless === 'purse-taken' && !beat('hk-6.dead.in07').if && !beat('hk-6.dead.in07').unless
+    && /if \(f === 'purse-taken'\) return !!\(app\.startPurse && app\.startPurse\.taken > 0\);/.test(src('ui-trail.js')), dead6.filter(b => b.if || b.unless));
 }
 
 // v0.159 (Q-333 1, Q-336 1 to 3, Q-346): Odile takes the weakest Stack; Trade sells a load of a Resource held and keeps it; each road offers what its stop
@@ -4129,6 +4284,42 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     /achievements: 'Achievements', skins: 'Skins' \}/.test(menus) && /coll\(\)\.skinsTab\(\)/.test(menus) && /function skinsTab\(\)/.test(collSrc) && /if \(k === 'skin'\)/.test(collSrc)
     && /\.skrow21:not\(\.got\):not\(:first-child\) \.skswatch21 \{ filter: brightness\(\.\d+\); \}/.test(css) && !/skswatch21[^}]*(saturate|grayscale)/.test(css)
     && /Unlocks the \$\{esc\(sk\.name\)\} skin/.test(collSrc) && /New Field of Play skin/.test(ui));
+}
+
+// ---------- the Stack count on a Field of Play card and the Leader level on a board Chip (screen only, no rules change) ----------
+{
+  const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
+  const ui = src('ui21.js'), css = src('style21.css');
+  check('a Stack on your Field of Play counts itself on its card and its hover tip (never the hand card\'s count of the Stack a next copy would join); a rival\'s card says whose Stack it counts',
+    /function fieldStackOf\(f\) \{/.test(ui) && /zoom\(d, b\.join\(''\), why, \{ stack: fieldStackOf\(f\), stackTitle: 'Copies in this Stack \/ Max Stack' \}\)/.test(ui) && !/stack: stackOf\(f\.id\)/.test(ui)
+    && /f \? \(fmax > 1 \? f\.n \+ '\/' \+ fmax : f\.n > 1 \? 'x' \+ f\.n : ''\) : stackOf\(id\)/.test(ui) && /stackTitle: 'Copies in their Stack \/ Max Stack'/.test(ui)
+    && /The Stack this card would join: copies in it \/ Max Stack/.test(ui));
+  check('a Leader\'s unit carries the level it was built at, and a fight\'s snapshots keep it: the level a Chip shows is the level that unit fights at',
+    (() => { const s0 = keepBoth(e.newGame({ seed: 5 })), s1 = clone(s0); s1.players[0].lead.level = 4;
+      const a = e.buildSide(s0, 0).find(u => u.isLeader), b = e.buildSide(s1, 0).find(u => u.isLeader), r = V.runBattle([e.buildSide(s1, 0), e.buildSide(s0, 1)], { fightCap: 0.01, tokens: {} });
+      const snap = k => r.start.find(u => u.key === k);
+      return a.lv === s0.players[0].lead.level && b.lv === 4 && snap('p0:leader').lv === 4 && snap('p1:leader').lv === s0.players[1].lead.level && r.end.find(u => u.key === 'p0:leader').lv === 4
+        && r.start.filter(u => !u.leader).every(u => u.lv === undefined); })());
+  check('a Leader Chip on the board shows that level on a plate with no word: it is part of what the Chip shows (a level gained redraws it), and its markup follows the crown badge',
+    /const lv = u\.leader && u\.lv \? u\.lv : 0;/.test(ui) && /aw \? 'a' : '', lv \|\| ''\]\.join\('\|'\)/.test(ui)
+    && /\$\{badge \? `<span class="lead">\$\{badge\}<\/span>` : ''\}\$\{lv \? `<b class="lvl21" aria-label="Leader level \$\{lv\}">\$\{lv\}<\/b>` : ''\}/.test(ui));
+  check('while a fight is on screen the XP strip and the Leader chip on your Field of Play read the table as it went into the fight, so they agree with the plate on your Leader\'s Chip',
+    /const myView = \(\) => \{ const H = app\.lifeHold; return H && H\.pre && fightOnScreen\(\) \? H\.pre : app\.s; \};/.test(ui)
+    && /x = e\.xpInfo\(myView\(\), ME\)/.test(ui) && ui.includes("tag: 'Lv ' + myView().players[ME].lead.level"));
+  check('what a tap on the XP strip or on your Leader\'s chip opens reads the same held table, so the card never names a level the strip does not show',
+    ui.includes("else if (a === 'xpinfo') { const x = app.engine.xpInfo(myView(), ME),") && ui.includes("`Level ${myView().players[ME].lead.level}, ${myView().players[ME].lead.xp} XP. Leaders and Retainers can't be sold.`")
+    && !/xpInfo\(s, ME\)/.test(ui.slice(ui.indexOf("a === 'xpinfo'"), ui.indexOf("a === 'xpinfo'") + 200)));
+  check('the Stacks tile, its card and its hover tip count the same held table: the cap follows the Leader\'s level, so it never names a level the strip does not show',
+    ui.includes("const V = myView(), stk = V === s ? eco : e.economyOf(V, ME);") && ui.includes("<b>${stk.fighting}/${stk.unitCap}</b><small>Stacks</small>")
+    && ui.includes("else if (a === 'stacksinfo') { const V = myView(), eco = app.engine.economyOf(V, ME);") && ui.includes("3 plus your Leader's level (${V.players[ME].lead.level}).")
+    && ui.includes("if (k === 'stacksinfo') { const stk = e.economyOf(myView(), ME);"));
+  check('once a fight has played, the Chips kept from its last frame show each seat\'s Leader at the level the panels show (the XP is paid); during the game\'s last fight the rival panel still reads the table as it went in',
+    ui.includes("function paidLevels() { const U = app.lastUnits || {}; for (const k in U) { const m = U[k].leader && /^p(\\d+):leader$/.exec(k), pl = m && (+m[1] === ME ? app.s : rivalView()).players[+m[1]]; if (pl && pl.lead) U[k].lv = pl.lead.level; } }")
+    && ui.includes("app.replay = null; paidLevels(); render(); }") && ui.includes("held = !!(H && H.pre && fightOnScreen()), v = held ? H.pre : app.view;") && ui.includes("s.phase !== 'mulligan' && (held || s.phase !== 'over') ? v : s;"));
+  check('the level plate is 12 px type on 32 px Chips and 16 px on 64 px Chips, inside the frame\'s lower left corner above the Health bar, and a town scene hides it with the crown',
+    css.includes(".g21 .u .lvl21 { position: absolute; left: 4px; bottom: 5px;") && /\.g21 \.u \.lvl21 \{[^}]*font: 700 12px\/1 /.test(css)
+    && /@container \(min-width: 584px\) \{[^}]*\n\s*\.g21 \.u \.lvl21 \{ left: 6px; bottom: 8px;[^}]*font-size: 16px; \}/.test(css)
+    && css.includes(".g21 .board.tiles21 .u.spr .lead, .g21 .board.tiles21 .u.spr .lvl21 { display: none; }"));
 }
 
 done();

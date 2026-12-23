@@ -92,6 +92,12 @@
     const tpos = (c, r, m) => { const R = tileRect(m); return { x: R.x + (c + 0.5) / m.size[0] * R.pw, y: R.y + (r + 0.5) / m.size[1] * R.ph }; }; // the map's place on the board (ui21.js tileRect)
     const spos = (c, r) => { const m = tileMap(); return m ? tpos(c, r, m) : pos(c, r); }; // a place on screen: a tile on a map, else a hex
     const makeScene = (fight, part, beats) => ({ kind: 'trail', fight, part, beats: expand(beats), i: 0, wait: null, started: false, cat: null });
+    // v0.165: the boss and his Retainers as story Chips when the fight on screen is not against his seat (chapter 7 opens on a Caravan round against
+    // Monsters while Corvin rides up and speaks): built from his seat, they stand only where a scene's add puts them and never count as the fight's foes.
+    const bossCast = cat => {
+      if (!app.level || !app.level.boss || !app.s.players[1] || cat.some(u => u.key === 'p1:leader')) return [];
+      return app.engine.buildSide(app.s, 1, true).filter(u => u.isLeader || u.isRetainer).map(u => Object.assign({}, u, { side: 1, c: u.slot ? u.slot.c : 3, r: V.hexRow(1, u.slot ? u.slot.r : 0, B()), max: u.hp, n: 1, fo: 0, cast: true })); // home: his slot, as if he fought
+    };
     // The Chips a scene can show: an intro draws from the fight's opening positions, an outro from where the fight left everyone.
     function catalogue(sc) {
       if (sc.cat) return sc.cat;
@@ -100,7 +106,8 @@
       const ST = storied(), B0 = ST && sc.part === 'intro' ? shownB() : null;
       const end = (sc.part === 'outro' || sc.part === 'end') && app.lastUnits ? Object.values(app.lastUnits).filter(u => !ST || u.side === 0 || u.hp > 0 || /^p\d/.test(u.key)) : null;
       sc.cat = (end || (B0 && B0.result ? B0.result.start : previewUnits().units)).map(u => Object.assign({}, u, { hp: u.max || u.hp, fo: 0, tgt: null, enr: null })).concat(watchers()).concat(ST ? npcs() : []);
-      if (sc.part === 'outro') { const S = stage(); S.units = {}; sc.cat.forEach(u => { if (!u.npc) S.units[u.key] = { c: u.c, r: u.r }; }); }
+      if (ST) sc.cat = sc.cat.concat(bossCast(sc.cat));
+      if (sc.part === 'outro') { const S = stage(); S.units = {}; sc.cat.forEach(u => { if (!u.npc && !u.cast) S.units[u.key] = { c: u.c, r: u.r }; }); }
       else if (sc.part !== 'end') stage().units = {};
       return sc.cat;
     }
@@ -117,7 +124,7 @@
     const unitByKey = k => k && (stage().units[k] || (stage().units[k] = { c: 0, r: 0, hidden: true }));
     const unitOf = (sc, who) => unitByKey(keyOf(who, sc));
     // v0.105: the Chips a beat names: a list of whos, or 'mine' (my side), 'foes' (the other side's fighters) or 'all' (both, never the story's extras).
-    const whosOf = (sc, x) => Array.isArray(x) ? x.map(w => keyOf(w, sc)).filter(Boolean) : catalogue(sc).filter(u => !u.npc && !u.watch && (x === 'all' || (x === 'mine') === (u.side === 0))).map(u => u.key);
+    const whosOf = (sc, x) => Array.isArray(x) ? x.map(w => keyOf(w, sc)).filter(Boolean) : catalogue(sc).filter(u => !u.npc && !u.cast && !u.watch && (x === 'all' || (x === 'mine') === (u.side === 0))).map(u => u.key);
     const nameOf = (sc, who) => {
       const k = keyOf(who, sc), u = catalogue(sc).find(x => x.key === k);
       if (u) return u.label || entry(u.id).short || entry(u.id).name || u.name || u.id;
@@ -160,6 +167,7 @@
     // flag held) and unless a list (none of them held).
     const flagOn = f => { if (Array.isArray(f)) return f.every(flagOn); if (/^was-/.test(f)) return !!(app.flagsUsed || {})[f.slice(4)]; // v0.110: a choice remembered from an earlier chapter (the save's flags as this chapter began)
       if (app.roam && app.roam.flags[f]) return true; // v0.144: a flag the town raised (a talk had, a door opened)
+      if (f === 'purse-taken') return !!(app.startPurse && app.startPurse.taken > 0); // v0.165 (Q-348): the story took Gold from the Purse as the chapter opened (chapter 6, Odile)
       const pl = app.s && app.s.players[ME]; if (!pl) return false; return f === 'toll-' + pl.toll || (f === 'debt' && !!pl.debtTurn) || (f === 'upkeep-short' && app.s.phase === 'upkeep' && !pl.upkeepDone); }; // v0.154 (Q-343 2 B): upkeep-short, the Upkeep step is open and the Gold falls short
     // the chapter's own title card, and a card with { at }, open on the map of Luminara (ui-loading.js); goOf says where from and where to, or null.
     // v0.144 (Q-336): a chapter entered from the Road screen (ui-road.js, app.roadWalked) walked its road already: its own title card is no loading screen.
@@ -369,7 +377,7 @@
       return out;
     }
     // v0.138: the foes a scene shows now: its Chips on the other side, not the story's extras or bystanders. The panel lists only these while a scene plays.
-    const stageFoes = () => scene() ? stageUnits().filter(u => u.side !== ME && !u.npc && !u.watch) : [];
+    const stageFoes = () => scene() ? stageUnits().filter(u => u.side !== ME && !u.npc && !u.cast && !u.watch) : [];
     // v0.138: a fight goes unnamed while its intro plays and none of its foes stands on the board yet: the engine has already set up that fight, but the story
     // has not shown it, so the panel and the bar name no foe and list none (an outro is the fight just won, named as fought).
     const unnamed = () => { const sc = scene(); return !!sc && sc.part === 'intro' && !stageFoes().length; };
