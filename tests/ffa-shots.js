@@ -93,7 +93,8 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     await page.evaluate(d => { localStorage.setItem('merchant-decks', JSON.stringify([d])); localStorage.setItem('merchant-deck-picks', JSON.stringify({ 'priestess-kari': 'my:' + d.id })); }, myDeck);
     await page.goto(url + '?seed=7&fast&nocoach');
     await page.waitForSelector('img.logo21');
-    if (!await page.$('[data-go="#versus"]')) problems.push(name + ': no Versus button on the menu'); // v0.98 (ruling 17 A): the mode is Versus
+    await page.click('.menu21 [data-go="#modes"]'); await page.waitForSelector('.modes21'); // the modes are behind Play (Jacob's picks 1A and 2B, Dec 23 2026)
+    if (!/^Pick your Leader/.test(await page.$eval('[aria-label=Versus] [data-go="#versus"]', b => b.textContent).catch(() => ''))) problems.push(name + ': no Versus card with Pick your Leader on the Play screen'); // v0.98 (ruling 17 A): the mode is Versus
     await page.evaluate(() => { location.hash = '#versus'; });
     await page.waitForSelector('.picks21');
     const picks = await page.$$('.lpick21');

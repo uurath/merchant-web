@@ -2358,7 +2358,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
 // ---------- v0.98 menu rebuild (big update PR 4; Jacob's 19 menu rulings, Dec 9 and 10 2026, and scope answer 31 A) ----------
 {
   const fs = require('fs'), path = require('path');
-  const ui = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8'), menus = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui-menus.js'), 'utf8'), css = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'style21.css'), 'utf8');
+  const ui = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8'), menus = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui-menus.js'), 'utf8'), css = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'style21.css'), 'utf8'), wiring = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui-wiring.js'), 'utf8');
   check('v0.98: Rules version 0.98 or later', verAtLeast('0.98'));
   const C = V.CAMPAIGNS, live = C.filter(c => c.status === 'live'), soon = C.filter(c => c.status === 'soon');
   // Q-329: the race campaigns after the Bandits are Coming soon cards with no chapters yet; every other campaign has its chapters.
@@ -2376,8 +2376,13 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.98: chapterOfLevel finds the campaign and chapter of a level (and after = the chapter that follows, none for the last)', at && at.campaign === bk && at.chapter === bk.chapters[0] && at.index === 0 && at.after === null && V.chapterOfLevel('ffa') === null && V.chapterOfLevel('no-such') === null, at && [at.index, at.after]);
   // Screens (checked on the source, the shot tests check the DOM)
   const menuSrc = (menus.match(/function menu\(\) \{[\s\S]*?\n    \}/) || [''])[0];
-  check('v0.98 ruling 1 and 17 (WC3 column, Versus): the main menu is one nav column with New Game, Versus, Collection and Settings, no counts row and no middle dots', /class="menucol21 navcol21"/.test(menuSrc) && menuSrc.includes("'New Game'") && menuSrc.includes("'Versus'") && menuSrc.includes("'Collection'") && menuSrc.includes('>Settings<') && !/counts/.test(menuSrc) && !/·/.test(menuSrc), menuSrc.length);
-  check('v0.98 ruling 16 and 19 (Continue on top while a game waits; Quit only in the desktop client)', /data-go="#play">Continue</.test(menuSrc) && /live \? cont \+ newGame : newGame \+ cont/.test(menuSrc) && /isDesktopClient\(\) \? '<button[^']*data-a="quit">Quit</.test(menuSrc));
+  const modesSrc = (menus.match(/function modes\(\) \{[\s\S]*?\n    \}/) || [''])[0];
+  check('v0.98 ruling 1 (WC3 column), the rows as Jacob picked them Dec 23 2026 (1A): the main menu is one nav column with Play, Collection and Settings, the modes behind Play, no counts row and no middle dots', /class="menucol21 navcol21"/.test(menuSrc) && /row\('#modes', 'Play', w\.waits \? esc\(w\.title\) \+ ' waits' : 'Campaign or Versus', 'primary'\)/.test(menuSrc) && !/New Game|Continue|#versus/.test(menuSrc) && menuSrc.includes("'Collection'") && menuSrc.includes('>Settings<') && !/counts/.test(menuSrc) && !/·/.test(menuSrc), menuSrc.length);
+  check('v0.98 ruling 19, kept Dec 23 2026 (3A): Quit only in the desktop client', /isDesktopClient\(\) \? '<button[^']*data-a="quit">Quit</.test(menuSrc) && !/quit/.test(modesSrc));
+  check('the Play screen (Jacob, Dec 23 2026, 2B): a Campaign card and a Versus card, Continue first and gold while a game or chapter waits, else New Game; Chapters once there is a run; one column for the arrow keys; Back to the main menu',
+    /class="wrap modes21 navcol21"/.test(modesSrc) && (modesSrc.match(/<section class="mode21"/g) || []).length === 2 && /\$\{w\.waits \? cont \+ fresh : fresh \+ cont\}\$\{under \? row\('#campaigns\/'/.test(modesSrc) && /'data-go="#play"' : 'data-a="resume"'/.test(modesSrc)
+    && /row\('#versus', 'Pick your Leader'/.test(modesSrc) && /backBar\('#', 'Back'\)/.test(modesSrc) && wiring.includes("else if (h === '#modes') root.innerHTML = modes();"), modesSrc.length);
+  check('the Play screen: New Game, the chapter list and Versus go Back to it (the button and Escape), a briefing to its chapter list', (menus.match(/backBar\('#modes'/g) || []).length === 2 && /backBar\(ch \? '#campaigns\/' \+ C\.id : '#modes', /.test(menus) && /\/\^#\(newgame\|campaigns\|map\|versus\|ffa\)\\b\/\.test\(h\) \? '#modes' : '#'/.test(wiring));
   check('v0.98 ruling 13 and 14: the overlay is titled Paused, the front page Main menu; no Merchant · Campaign kicker on the story card', ui.includes('<h2>Paused</h2>') && ui.includes('>Main menu<') && !ui.includes('Merchant · Campaign') && !/Options<\/h2>/.test(ui));
   check('v0.98 ruling 6: Copy summary and Copy replay live in a Settings Share row, not in Paused', /<h3>Share<\/h3>[\s\S]{0,400}data-a="copylog"/.test(ui) && !/function optionsHTML[\s\S]*?copylog[\s\S]*?function settingsHTML/.test(ui));
   check('v0.98 ruling 7 (Settings groups): Gameplay, Audio, Display on one screen', ['<h3>Gameplay</h3>', '<h3>Audio</h3>', '<h3>Display</h3>'].every(h => ui.includes(h)));
@@ -3306,9 +3311,9 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   check('v0.127: New Game opens the New Game screen (#newgame) and Continue opens the run\'s next chapter briefing, or once every chapter is won the New Game panel asking to replay (Q-325 item 5); they never share a target',
     /row\('#newgame', 'New Game'/.test(menus) && /go: R\.next \? `#campaigns\/\$\{C\.id\}\/\$\{R\.next\.id\}` : `#newgame\/\$\{C\.id\}\/replay`/.test(menus) && !/row\('#campaigns', 'New Game'/.test(menus)
     && ui.includes("else if (h.startsWith('#newgame')) root.innerHTML = campaigns(h.split('/')[1], null, true);") && /V\.continueCampaign\(app\.camp, opened\)/.test(menus));
-  check('v0.127 (Q-325 item 5, Jacob\'s words): a finished run says Replay and asks "Are you sure you want to replay this campaign?"; from Continue, Keep my run goes back to the main menu',
+  check('v0.127 (Q-325 item 5, Jacob\'s words): a finished run says Replay and asks "Are you sure you want to replay this campaign?"; from Continue, Keep my run goes back to the Play screen',
     /Are you sure you want to replay this campaign\?/.test(menus) && /again = done \? 'Replay' : 'Start over'/.test(menus) && /\/\^#newgame\\\/\(\[\^\/\]\+\)\\\/replay\$\//.test(ui)
-    && /if \(\/\\\/replay\$\/\.test\(location\.hash\)\) \{ location\.hash = '#'; return; \}/.test(ui));
+    && /if \(\/\\\/replay\$\/\.test\(location\.hash\)\) \{ location\.hash = '#modes'; return; \}/.test(ui));
   check('v0.127: ?unlock in the address or the console\'s unlock opens every campaign for the visit, saving nothing',
     /app\.unlockAll = params\.has\('unlock'\)/.test(ui) && /const opened = C => shown\(C\) && \(!!app\.unlockAll \|\| V\.campaignUnlocked/.test(menus) && /unlockAll\(\) \{ app\.unlockAll = true; render\(\); \}/.test(ui) && /name: 'unlock'/.test(src('console.js')));
   check('v0.127: Start on a campaign with a run under way, or a game of it on the table, asks first (Start over or Keep my run); Start over clears the run, that game\'s autosave, and opens the first chapter\'s briefing',

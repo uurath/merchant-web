@@ -9,6 +9,31 @@ const path = require('path'), fs = require('fs');
 // v0.161 (Q-347 item 5): a Versus game as main's build saved it under merchant-save (rules v0.164, turn 2 of a five-seat table), kept as that build
 // wrote it. The saved-games walk plants it to check that a load removes it.
 const MAIN_VERSUS_SAVE = JSON.stringify(require('./records/main-versus-save.json'));
+// The Play screen (Jacob's picks 1A and 2B, Dec 23 2026), opened by the main menu's Play and read off the page: its rows in order (* the gold one), the
+// two cards' names and lines, the chapter marks' states, and what is wrong with the way it stands on the screen (bad).
+async function playScreen(page) {
+  await page.click('.menu21 .menucol21 .btn.primary[data-go="#modes"]'); await page.waitForSelector('.modes21');
+  return page.evaluate(async () => {
+    await Promise.all([...document.querySelectorAll('.modes21 img')].map(i => i.decode().catch(() => {})));
+    const q = s => document.querySelector(s), all = s => [...document.querySelectorAll(s)], t = e => e ? e.textContent.replace(/\s+/g, ' ').trim() : '', bad = [], box = e => e.getBoundingClientRect(), D = devicePixelRatio || 1;
+    const back = q('.backbar21') ? box(q('.back21')).top : -1, cards = all('.mode21'), btns = all('.modes21 .btn');
+    if (document.documentElement.scrollHeight - innerHeight > 1) bad.push('the page scrolls ' + (document.documentElement.scrollHeight - innerHeight) + ' px');
+    if (cards.some(c => box(c).bottom > back + 1)) bad.push('a card runs under Back'); if (cards.length && box(cards[0]).top < box(q('.topbar')).bottom) bad.push('a card runs under the title');
+    btns.filter(b => box(b).height < 43.5 || b.scrollWidth > b.clientWidth + 1 || [...b.querySelectorAll('small')].some(x => x.scrollWidth > x.clientWidth + 1)).forEach(b => bad.push('cut or too small to tap: ' + t(b)));
+    all('.modes21 img').filter(i => !i.naturalWidth).forEach(i => bad.push('a picture did not load: ' + i.src.slice(0, 60)));
+    if (all('.chmarks21 img').some(i => i.naturalWidth !== 16)) bad.push('a chapter mark is not 16 px art');
+    const strips = all('.mstrip21').filter(s => getComputedStyle(s).display !== 'none'), roomy = innerHeight > 700;
+    if (roomy && strips.length !== 2) bad.push(strips.length + ' strips on a screen with room for both');
+    for (const s of strips) { const k = parseFloat(getComputedStyle(s).getPropertyValue('--k')), dusk = parseFloat(getComputedStyle(q('.dusk21')).backgroundSize) / 448;
+      const src = (/url\("(.+)"\)/.exec(getComputedStyle(s).backgroundImage) || [])[1], im = new Image(); im.src = src || ''; await im.decode().catch(() => {});
+      if (im.naturalWidth !== 256 || im.naturalHeight !== 36) bad.push(s.dataset.strip + ' is ' + im.naturalWidth + 'x' + im.naturalHeight);
+      if (Math.abs(k * D - Math.round(k * D)) > 0.01 || Math.abs(k - dusk) > 0.01 || Math.abs(s.clientHeight - 36 * k) > 1 || s.clientWidth > 256 * k) bad.push(s.dataset.strip + ' is not at the backdrop\'s scale, or is narrower than its card: ' + [k, dusk, s.clientWidth, s.clientHeight].join()); }
+    if (strips.length === 2 && strips[0].dataset.strip === strips[1].dataset.strip) bad.push('both cards show one strip');
+    if (all('.modes21 .btn.primary').length !== 1) bad.push(all('.modes21 .btn.primary').length + ' gold buttons');
+    return { rows: btns.map(b => b.firstChild.textContent.trim() + (b.classList.contains('primary') ? '*' : '')), title: t(q('.topbar h2')), cards: cards.map(c => t(c.querySelector('h3'))).join(), line: t(cards[0].querySelector('p')), versus: t(cards[1].querySelector('p')),
+      marks: all('.chmarks21 i').map(i => i.className).join(), bad };
+  });
+}
 (async () => {
   const out = process.argv[2] || path.join(__dirname, '..', 'shots21');
   const turns = +(process.argv[3] || 8);
@@ -119,12 +144,13 @@ const MAIN_VERSUS_SAVE = JSON.stringify(require('./records/main-versus-save.json
         Math.abs(k - Math.round(k)) < 0.01 && k >= 1 && Math.abs(r.height * d - 64 * Math.round(k)) < 0.01 ? '' : 'not a whole device-pixel scale (' + r.width + ' x ' + r.height + ' CSS px)',
         getComputedStyle(el).imageRendering === 'pixelated' ? '' : 'smoothed', r.left >= 0 && r.right <= innerWidth ? '' : 'off screen'].filter(Boolean).join('; '); });
     if (logo) problems.push(name + ' title banner: ' + logo);
-    // v0.98 (Jacob's sketch and menu rulings 1, 16, 17, 19): one column, New Game first with no save, Versus, Collection, Settings, no Quit on
-    // the web; a speaker toggle by the banner; the version line at the bottom; the whole menu fits with no scroll.
+    // v0.98 (Jacob's sketch and menu rulings 1, 17, 19), the rows as he picked them on Dec 23 2026 (mock answers 1A, 3A): one column, Play first and
+    // gold, Collection, Settings, no Quit on the web; a speaker toggle by the banner; the version line at the bottom; the whole menu fits with no
+    // scroll. The modes are on the Play screen (checked with the saved runs further down).
     const menuCheck = await page.evaluate(() => { const labels = [...document.querySelectorAll('.menucol21 .btn')].map(b => b.firstChild.textContent.trim());
       const cut = [...document.querySelectorAll('.menucol21 .btn, .version21')].filter(b => b.getBoundingClientRect().bottom > innerHeight + 1).map(b => b.textContent.trim().slice(0, 20));
       const v = (document.querySelector('.version21') || {}).textContent || '';
-      return [labels.join(',') === 'New Game,Versus,Collection,Settings' ? '' : 'column reads ' + labels.join(','), document.querySelector('.menucol21 .btn.primary') === document.querySelector('.menucol21 .btn') ? '' : 'the first button is not the primary',
+      return [labels.join(',') === 'Play,Collection,Settings' ? '' : 'column reads ' + labels.join(','), document.querySelector('.menucol21 .btn.primary') === document.querySelector('.menucol21 .btn') ? '' : 'the first button is not the primary',
         document.querySelector('.speaker21') ? '' : 'no speaker toggle', v.includes('v' + Merchant.V21.RULES_VERSION) ? '' : 'version line reads ' + v, document.querySelector('.menu21 .counts') ? 'the counts row is still on the menu' : '', cut.length ? 'below the screen: ' + cut.join(', ') : ''].filter(Boolean).join('; '); });
     if (menuCheck) problems.push(name + ' menu: ' + menuCheck);
     // Dec 13 2026 (from Jacob: "is the menu buttons too low down? and are they slightly off center?"): measured, not eyeballed. The column
@@ -165,7 +191,7 @@ const MAIN_VERSUS_SAVE = JSON.stringify(require('./records/main-versus-save.json
     await page.click('.speaker21');
     // v0.98 (scope answer 31 A, the Warcraft III campaign screen): the campaigns in story order, the live one selected with its chapter list and
     // Play; Play opens the chapter briefing, which carries the Level 1 Leader pick (v0.51, Q-184) and Set out; Escape goes back to the list.
-    // v0.127: New Game opens the New Game screen now (checked further down), so the chapter list is reached by its address, as the briefing's Back and Continue reach it.
+    // v0.127: New Game opens the New Game screen now (checked further down), so the chapter list is reached by its address, as the briefing's Back and the Play screen's Chapters reach it.
     await page.evaluate(() => { location.hash = '#campaigns'; }); await page.waitForSelector('.camp21 .chlist21');
     const campCheck = await page.evaluate(() => { const chips = [...document.querySelectorAll('.campchip21')], on = document.querySelector('.campchip21.on');
       // v0.104: the Human Kingdoms list holds nine chapters and scrolls inside its box (v0.98), so a row the box clips does not count as under the Back bar.
@@ -1073,13 +1099,15 @@ const MAIN_VERSUS_SAVE = JSON.stringify(require('./records/main-versus-save.json
     // that still carries routes and resources loads and is ignored.
     const CAMP = JSON.stringify({ routes: ['saffron-way'], wins: 1, games: 2, levels: { 'level-1': { wins: 1, games: 2 } }, resources: { truffles: 1 } });
     await page.evaluate(c => { localStorage.setItem('merchant-save', 'null'); localStorage.setItem('merchant-campaign', c); }, CAMP);
-    // v0.98: the won chapter shows as Won, Play reads Play again, Continue on the menu names the chapter.
+    // v0.98: the won chapter shows as Won, Play reads Play again. A run whose chapters are all won waits for nothing: the main menu's Play reads
+    // Campaign or Versus, and on the Play screen New Game leads with Continue (the replay question) and Chapters under it.
     await page.goto(url + '?fast&nocoach&unlock#campaigns/the-bandit-king'); await page.reload(); await page.waitForSelector('.camp21');
     if (!await page.$('.chrow21.won') || !/Play again/.test(await page.textContent('.chplay21 .btn'))) problems.push(name + ': a won chapter is not marked Won with Play again');
     if (await page.$('.roads21fold')) problems.push(name + ': the roads fold is still on the Campaigns screen');
     await hscroll('campaign chapters'); if (name !== 'small-phone') await shot('campaign-won');
     await page.goto(url + '?fast&nocoach&unlock#'); await page.reload(); await page.waitForSelector('.menucol21');
-    if (!/Continue/.test(await page.$eval('.menucol21 .btn:nth-child(2)', b => b.textContent))) problems.push(name + ': Continue is not offered under New Game once the campaign has progress');
+    if (!/^PlayCampaign or Versus$/.test(await page.$eval('.menucol21 .btn', b => b.textContent))) problems.push(name + ': Play says a chapter waits when every chapter is won');
+    { const p = await playScreen(page); if (p.rows.join() !== 'New Game*,Continue,Chapters,Pick your Leader') problems.push(name + ': the Play screen of a finished run reads ' + p.rows.join()); }
     await page.goto(url + '?fast&nocoach&unlock#campaigns/the-bandit-king/level-1'); await page.waitForSelector('[data-a=setout]');
     if (!/Random Route/.test(await page.textContent('.brmap21'))) problems.push(name + ': the playtest briefing does not say the road is a Random Route');
     await page.click('[data-a=setout]');
@@ -1093,6 +1121,13 @@ const MAIN_VERSUS_SAVE = JSON.stringify(require('./records/main-versus-save.json
     // campaign from its first chapter. An empty save: the Human Kingdoms are picked and Start opens the prologue's briefing; the Blightborne Bandits read
     // Coming soon and say what unlocks them. A run under way: Start over asks first, Keep my run keeps it, Start over clears it. Continue goes elsewhere.
     {
+      // The Play screen, opened from the main menu's Play and measured: its rows in order (* is the gold one, and there is one), the Campaign card's
+      // line, one mark a chapter in its state, both cards' strips at the backdrop's own whole scale, nothing cut, under Back or off the page.
+      const playCheck = async (when, want, shotAs) => { const p = await playScreen(page), bad = [];
+        if (p.rows.join() !== want.rows) bad.push('rows ' + p.rows.join()); if (!want.line.test(p.line)) bad.push('line "' + p.line + '"'); if (p.marks !== want.marks) bad.push('marks ' + p.marks);
+        if (p.title !== 'Play' || p.cards !== 'Campaign,Versus' || !/^You and (\d+ AI merchants|1 AI merchant) on one road\. The last Trading Post standing wins\.$/.test(p.versus)) bad.push(JSON.stringify([p.title, p.cards, p.versus]));
+        if (p.bad.length) bad.push(p.bad.join('; '));
+        if (bad.length) problems.push(`${name} Play screen, ${when}: ${bad.join('; ')}`); await hscroll('Play screen'); if (shotAs) await shot(shotAs); };
       const ngFits = async where => { const bad = await page.evaluate(() => { const out = [], bar = document.querySelector('.backbar21'), top = bar ? bar.getBoundingClientRect().top : innerHeight;
           if (document.documentElement.scrollHeight - innerHeight > 1) out.push('page scrolls ' + (document.documentElement.scrollHeight - innerHeight) + ' px');
           for (const b of document.querySelectorAll('.ngpanel21 .btn')) { const r = b.getBoundingClientRect(); if (r.bottom > top + 1) out.push(b.textContent.trim().slice(0, 20) + ' under the Back bar'); }
@@ -1100,8 +1135,9 @@ const MAIN_VERSUS_SAVE = JSON.stringify(require('./records/main-versus-save.json
         if (bad) problems.push(name + ' ' + where + ': ' + bad); await hscroll(where); };
       await page.evaluate(() => { localStorage.setItem('merchant-save', 'null'); localStorage.setItem('merchant-campaign', 'null'); localStorage.setItem('merchant-achievements', 'null'); });
       await page.goto(url + '?fast&nocoach#'); await page.reload(); await page.waitForSelector('.menucol21');
-      if (await page.$('.menucol21 [data-go^="#campaigns"]')) problems.push(name + ': an empty save still offers Continue or a menu button into the chapter list');
-      await page.click('.menucol21 [data-go="#newgame"]'); await page.waitForSelector('.ngpanel21');
+      if (!/^PlayCampaign or Versus$/.test(await page.$eval('.menucol21 .btn', b => b.textContent))) problems.push(name + ': Play on an empty save does not read Campaign or Versus');
+      await playCheck('an empty save', { rows: 'New Game*,Pick your Leader', line: /^Human Kingdoms: /, marks: 'next' + ',ahead'.repeat(8) }, 'play-fresh');
+      await page.click('.modes21 [data-go="#newgame"]'); await page.waitForSelector('.ngpanel21');
       { const ng = await page.evaluate(() => [location.hash, (document.querySelector('.topbar h2') || {}).textContent, (document.querySelector('.campchip21.on') || {}).textContent || '', (document.querySelector('[data-a=freshstart]') || {}).textContent || '',
           !!document.querySelector('.ngask21'), (document.querySelector('.campchip21[data-go="#newgame/blightborne-bandits"]') || {}).textContent || '', (document.querySelector('.campchip21[data-go="#newgame/the-bandit-king"]') || {}).textContent || '']);
         if (ng[0] !== '#newgame' || ng[1] !== 'New Game' || !/Human Kingdoms/.test(ng[2]) || !/^Start\s*From Prologue/.test(ng[3]) || ng[4] || !/Coming soon/.test(ng[5]) || ng[6]) problems.push(name + ' New Game: ' + JSON.stringify(ng)); }
@@ -1116,9 +1152,21 @@ const MAIN_VERSUS_SAVE = JSON.stringify(require('./records/main-versus-save.json
       await page.evaluate(() => { const V = Merchant.V21; let c = V.emptyCampaign(); ['hk-0', 'hk-1', 'hk-2', 'hk-3'].forEach(id => { c = V.campaignWon(c, id, id === 'hk-3' ? ['debt'] : [], 30); }); c = V.campaignPick(c, 'hk-1', 'peasant'); c.current = 'human-kingdoms';
         localStorage.setItem('merchant-campaign', JSON.stringify(c)); localStorage.setItem('merchant-save', 'null'); location.hash = '#'; });
       await page.reload(); await page.waitForSelector('.menucol21');
-      { const cont = await page.$eval('.menucol21 .btn:nth-child(2)', b => [b.textContent, b.dataset.go]);
+      if (!/^PlayChapter 4: .+ waits$/.test(await page.$eval('.menucol21 .btn', b => b.textContent))) problems.push(name + ': Play does not name the chapter that waits: ' + await page.$eval('.menucol21 .btn', b => b.textContent));
+      await playCheck('a run four chapters in', { rows: 'Continue*,New Game,Chapters,Pick your Leader', line: /^Human Kingdoms, 4 of 9 chapters won$/, marks: 'won,won,won,won,next' + ',ahead'.repeat(4) }, 'play');
+      { const cont = await page.$eval('.modes21 .btn.primary', b => [b.textContent, b.dataset.go]);
         if (!/^Continue\s*Chapter 4/.test(cont[0]) || cont[1] !== '#campaigns/human-kingdoms/hk-4') problems.push(name + ': Continue does not lead to the run\'s next chapter ' + JSON.stringify(cont)); }
-      await page.click('.menucol21 [data-go="#newgame"]'); await page.waitForSelector('.ngpanel21 .ngrun21');
+      // The Play screen's ways in and back: the chapter list, New Game and Versus go Back (the button and Escape) to it, and it goes back to the main
+      // menu. The arrow keys walk both cards as one column and wrap.
+      for (const [go, there] of [['#campaigns/human-kingdoms', '.chlist21'], ['#newgame', '.ngpanel21'], ['#versus', '[data-a=vspick]']]) for (const by of ['Back', 'Escape']) {
+        await page.click(`.modes21 [data-go="${go}"]`); await page.waitForSelector(there);
+        if (by === 'Back') await page.click('.backbar21 .back21'); else await page.keyboard.press('Escape');
+        await page.waitForTimeout(60); if (await page.evaluate(() => location.hash) !== '#modes' || !await page.$('.modes21')) { problems.push(`${name}: ${by} on ${go} does not go back to the Play screen but to ${await page.evaluate(() => location.hash)}`); await page.evaluate(() => { location.hash = '#modes'; }); await page.waitForSelector('.modes21'); } }
+      { const seen = []; for (let i = 0; i < 5; i++) { await page.keyboard.press('ArrowDown'); seen.push(await page.evaluate(() => document.activeElement.firstChild ? document.activeElement.firstChild.textContent.trim() : 'nothing')); }
+        if (seen.join() !== 'Continue,New Game,Chapters,Pick your Leader,Continue') problems.push(name + ': the arrow keys do not walk both cards of the Play screen: ' + seen.join()); }
+      await page.keyboard.press('Escape'); await page.waitForSelector('.menu21'); if (await page.evaluate(() => location.hash.replace('#', ''))) problems.push(name + ': Escape on the Play screen does not go back to the main menu');
+      await playScreen(page);
+      await page.click('.modes21 [data-go="#newgame"]'); await page.waitForSelector('.ngpanel21 .ngrun21');
       { const run = await page.evaluate(() => [(document.querySelector('[data-a=freshstart]') || {}).textContent || '', document.querySelector('.ngrun21').innerText.replace(/\s+/g, ' ')]);
         if (!/^Start over/.test(run[0]) || !/Chapters won 4 of 9/.test(run[1]) || !/Reward picks 1 card/.test(run[1])) problems.push(name + ' New Game with a run: ' + JSON.stringify(run)); }
       await page.click('[data-a=freshstart]'); await page.waitForSelector('.ngask21');
@@ -1129,17 +1177,18 @@ const MAIN_VERSUS_SAVE = JSON.stringify(require('./records/main-versus-save.json
       { const after = await page.evaluate(() => { const c = JSON.parse(localStorage.getItem('merchant-campaign')); return [location.hash, Object.keys(c.levels).length, Object.keys(c.picks).length, Object.keys(c.flags).length, c.current, c.wins]; });
         if (after[0] !== '#campaigns/human-kingdoms/hk-0' || after[1] || after[2] || after[3] || after[4] !== 'human-kingdoms' || after[5] !== 4) problems.push(name + ': Start over did not clear the run and open the prologue ' + JSON.stringify(after)); }
       // Q-325 item 5 (Jacob, Dec 14 2026): a finished run. Continue opens the New Game panel asking "Are you sure you want to replay this campaign?";
-      // Keep my run goes back to the menu with the run kept. v0.128: The Bandit King is retired, so no strip shows it.
+      // Keep my run goes back to the Play screen with the run kept. v0.128: The Bandit King is retired, so no strip shows it.
       await page.evaluate(() => { const V = Merchant.V21; let c = V.emptyCampaign(); V.campaignById('human-kingdoms').chapters.forEach((ch, i) => { c = V.campaignWon(c, ch.level, [], 30 + i); }); c.current = 'human-kingdoms';
         localStorage.setItem('merchant-campaign', JSON.stringify(c)); localStorage.setItem('merchant-save', 'null'); localStorage.setItem('merchant-achievements', 'null'); location.hash = '#'; });
       await page.reload(); await page.waitForSelector('.menucol21');
-      { const cont = await page.$eval('.menucol21 .btn:nth-child(2)', b => [b.textContent, b.dataset.go]);
-        if (!/^Continue\s*Human Kingdoms finished/.test(cont[0]) || cont[1] !== '#newgame/human-kingdoms/replay') problems.push(name + ': Continue on a finished run does not offer the replay ' + JSON.stringify(cont)); }
-      await page.click('.menucol21 .btn:nth-child(2)'); await page.waitForSelector('.ngask21');
+      await playCheck('a finished run', { rows: 'New Game*,Continue,Chapters,Pick your Leader', line: /^Human Kingdoms, 9 of 9 chapters won$/, marks: 'won' + ',won'.repeat(8) });
+      { const cont = await page.$eval('.modes21 .btn:nth-child(2)', b => [b.textContent, b.dataset.go]);
+        if (cont[0] !== 'Continue' || cont[1] !== '#newgame/human-kingdoms/replay') problems.push(name + ': Continue on a finished run does not offer the replay ' + JSON.stringify(cont)); }
+      await page.click('.modes21 .btn:nth-child(2)'); await page.waitForSelector('.ngask21');
       { const ask = await page.evaluate(() => [document.querySelector('.ngask21').innerText.replace(/\s+/g, ' '), (document.querySelector('[data-a=freshgo]') || {}).textContent || '', (document.querySelector('.campchip21[data-go="#newgame/the-bandit-king"]') || {}).textContent || '', (document.querySelector('.campchip21[data-go="#newgame/blightborne-bandits"]') || {}).textContent || '']);
         if (!/Are you sure you want to replay this campaign\?/.test(ask[0]) || ask[1] !== 'Replay' || ask[2] || /Locked/.test(ask[3])) problems.push(name + ' replay question: ' + JSON.stringify(ask)); }
       await ngFits('replay question'); await shot('newgame-replay');
-      await page.click('[data-a=freshno]'); await page.waitForSelector('.menucol21');
+      await page.click('[data-a=freshno]'); await page.waitForSelector('.modes21').catch(() => problems.push(name + ': Keep my run on the replay question does not go back to the Play screen'));
       if (await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('merchant-campaign')).levels).length) !== 9) problems.push(name + ': Keep my run on the replay question changed the save');
       // v0.128 (from Jacob, Dec 14 2026): The Bandit King is retired. A typed link to it lands on the Human Kingdoms; ?unlock shows it again.
       await page.evaluate(() => { location.hash = '#campaigns/the-bandit-king/level-1'; }); await page.waitForSelector('.camp21');
@@ -1150,7 +1199,7 @@ const MAIN_VERSUS_SAVE = JSON.stringify(require('./records/main-versus-save.json
     }
     // v0.161 (Q-347 items 4 A and 5; audit F3 and F7): the saved game, on pages without ?seed (the real flow). The game screen with nothing saved is
     // the main menu and deals nothing. A chapter's game is saved under the one key and a reload resumes it on the same move; its briefing and its
-    // Road screen lead with Continue, and Start the chapter over asks first. A Versus game is never saved (Jacob, Dec 23 2026): the lasting store
+    // Road screen lead with Continue, and Start the chapter over asks first. Continue is on the Play screen, and the main menu's Play names the chapter. A Versus game is never saved (Jacob, Dec 23 2026): the lasting store
     // never holds it, Continue stays the campaign's through a Versus game that is left, finished or reloaded, only a reload of the same tab brings
     // a Versus game back, leaving it asks first, and a Versus record an older build saved is removed without a word.
     {
@@ -1168,7 +1217,11 @@ const MAIN_VERSUS_SAVE = JSON.stringify(require('./records/main-versus-save.json
         const t = sessionStorage.getItem(RK), tr = t && rec(t); o.tab = !t ? null : tr ? sum(tr) : t; return o; }, RK);
       const look = () => page.evaluate(() => { const a = Merchant._app21, s = a.s; return s ? [a.mode, a.level.id, s.seed, 'turn ' + s.turn, s.phase, a.actions.length + ' moves', s.players[0].gold + ' Gold', 'hand ' + s.players[0].hand.join(',')].join(' ') : 'no game'; });
       const board = () => page.evaluate(() => [...document.querySelectorAll('.g21 .board .u')].map(u => u.dataset.u + '=' + u.dataset.sig + '@' + parseFloat(u.style.left).toFixed(1) + ',' + parseFloat(u.style.top).toFixed(1)).sort().join(' '));
-      const rows = () => page.evaluate(() => [...document.querySelectorAll('.menucol21 .btn')].map(b => b.textContent.replace(/\s+/g, ' ').trim() + (b.classList.contains('primary') ? ' [first]' : '')));
+      // rows: the main menu's top row (play), then the Play screen's buttons, opened from it; the page is left back on the main menu
+      const rows = async () => { const list = () => page.evaluate(() => [...document.querySelectorAll('.menucol21 .btn')].map(b => b.textContent.replace(/\s+/g, ' ').trim() + (b.classList.contains('primary') ? ' [first]' : '')));
+        const top = (await list())[0]; await playScreen(page); const r = await list(); await page.evaluate(() => { location.hash = '#'; }); await page.waitForSelector('.menu21'); r.play = top; return r; };
+      // Continue as a player finds it: Play on the main menu, then the gold button
+      const goOn = async () => { await page.click('.menu21 [data-go="#modes"]', quick); await page.waitForSelector('.modes21', quick); await page.click('.modes21 .btn.primary', quick); };
       const left = () => page.evaluate(() => { const a = Merchant._app21; return !a.deadline ? null : Math.round(typeof a.heldMs === 'number' ? a.heldMs : a.deadline - Date.now()); });
       const setLeft = ms => page.evaluate(ms => { const a = Merchant._app21; a.deadline = Date.now() + ms; a.heldMs = null; a.rerender(); }, ms);
       const asked = () => page.evaluate(() => { const b = document.querySelector('.ov21 .leave21'); return { card: b ? b.innerText.replace(/\s+/g, ' ').trim() : '', hash: location.hash, held: !!Merchant.playerHeld && Merchant.playerHeld() }; });
@@ -1190,9 +1243,9 @@ const MAIN_VERSUS_SAVE = JSON.stringify(require('./records/main-versus-save.json
           await page.waitForTimeout(hit ? 50 : 90); }
         return false; };
       const toMenu = async () => { await page.evaluate(() => { location.hash = '#'; }); await page.waitForSelector('.menucol21'); };
-      // a Versus game set out from the main menu, as a player does (the menu, Versus, a Leader, Set out), played to its first open Planning phase
+      // a Versus game set out from the main menu, as a player does (Play, Pick your Leader, a Leader, Set out), played to its first open Planning phase
       // (rivals: the table's size, set with the stepper as a player sets it; left as it stands when not given)
-      const toVersus = async rivals => { await page.click('.menucol21 [data-go="#versus"]'); await page.waitForSelector('[data-a=vspick]');
+      const toVersus = async rivals => { await page.click('.menu21 [data-go="#modes"]'); await page.waitForSelector('.modes21'); await page.click('.modes21 [data-go="#versus"]'); await page.waitForSelector('[data-a=vspick]');
         await page.click('[data-a=vspick][data-id=king-dom]'); await page.waitForSelector('[data-a=ffastart]');
         for (let i = 0; rivals && i < 8; i++) { const n = await page.evaluate(() => +document.querySelector('.step21 b').textContent); if (n === rivals) break; await page.click(`[data-a=vsrivals][data-d="${n > rivals ? -1 : 1}"]`); await page.waitForTimeout(40); }
         await page.click('[data-a=ffastart]'); await page.waitForSelector('.g21');
@@ -1200,9 +1253,10 @@ const MAIN_VERSUS_SAVE = JSON.stringify(require('./records/main-versus-save.json
       // the question, by the in-game menu's Main menu button
       const askByMenu = async () => { await page.click('[data-a=options]', quick); await page.waitForSelector('.ov21 .paused21', quick); await page.click('.ov21 [data-a=tomenu]', quick); await page.waitForSelector('.ov21 .leave21', quick); };
       const QUESTION = 'Leave this Versus game? Versus games are not saved. Leave Keep playing';
-      // the menu leads with the campaign's Continue and no row speaks of a Versus game in progress. Chapter 2 keeps its boss for the board (Show Boss
+      // Play leads to the campaign's Continue and no row speaks of a Versus game in progress. Chapter 2 keeps its boss for the board (Show Boss
       // no), so Continue names the chapter by its number there and on every other screen, never the boss.
       const campaignFirst = async (when, k1) => { const r = await rows(), k = await stores(), conts = r.filter(x => /^Continue/.test(x));
+        if (!/^Play ?Chapter 2: [^[]+ waits \[first\]$/.test(r.play)) say(`${when}: Play on the main menu does not name the chapter that waits`, r.play);
         if (!/^Continue ?Chapter 2, turn \d+ \[first\]$/.test(r[0]) || conts.length !== 1 || !/^New Game/.test(r[1]) || r.some(x => /standing|Versus (game|against)|Turn \d+, Versus/.test(x))) say(`${when}: Continue is not the campaign's game alone`, r.slice(0, 4));
         if (k.raw !== k1.raw || k.games.join() !== k1.games.join() || k.versus.length) say(`${when}: the campaign's saved game changed, or a Versus game is in the lasting store`, { games: k.games, versus: k.versus, same: k.raw === k1.raw }); };
 
@@ -1247,7 +1301,7 @@ const MAIN_VERSUS_SAVE = JSON.stringify(require('./records/main-versus-save.json
         if (!/^Continue ?Chapter 2, turn \d+$/.test(r.main) || r.over !== 'Start the chapter over' || r.other) say('the briefing of a chapter in play does not lead with Continue over Start the chapter over', r); }
       await hscroll('briefing, game in play'); await shot('briefing-in-play');
       { const boss = await page.evaluate(() => { const a = Merchant._app21; return a.db.leaders[a.s.players[1].leader].name; });
-        for (const h of ['#', '#campaigns/human-kingdoms', '#newgame/human-kingdoms', '#road/human-kingdoms/hk-2', '#campaigns/human-kingdoms/hk-2']) { await page.evaluate(h => { location.hash = h; }, h); await page.waitForTimeout(150);
+        for (const h of ['#', '#modes', '#campaigns/human-kingdoms', '#newgame/human-kingdoms', '#road/human-kingdoms/hk-2', '#campaigns/human-kingdoms/hk-2']) { await page.evaluate(h => { location.hash = h; }, h); await page.waitForTimeout(150);
           if ((await page.textContent('#app')).includes(boss)) say(`the screen at "${h}" names the boss chapter 2 keeps for its board`, boss); }
         await page.waitForSelector('.brief21 [data-a=resume]'); }
       await page.click('.brief21 [data-a=resume]'); await page.waitForSelector('.g21');
@@ -1256,7 +1310,7 @@ const MAIN_VERSUS_SAVE = JSON.stringify(require('./records/main-versus-save.json
       // Jacob's bug, first run: the chapter in play, back to the menu, a Versus game set out, played and left. In a campaign game the Main menu button
       // asks nothing: the game waits in its save, and the button says so.
       try { await page.click('[data-a=options]', quick); await page.waitForSelector('.ov21 .paused21', quick);
-        const line = (await page.textContent('.ov21 [data-a=tomenu]')).replace(/\s+/g, ' ').trim(); if (line !== 'Main menuYour game waits; Continue from the main menu') say('the Main menu button of a campaign game does not say the game waits', line);
+        const line = (await page.textContent('.ov21 [data-a=tomenu]')).replace(/\s+/g, ' ').trim(); if (line !== 'Main menuYour game waits; Continue is behind Play') say('the Main menu button of a campaign game does not say the game waits', line);
         await page.click('.ov21 [data-a=tomenu]', quick); await page.waitForSelector('.menucol21', quick); if (await page.$('.leave21')) say('the Main menu button of a campaign game asks a question', await asked()); }
       catch (err) { say('the Main menu button of a campaign game: stopped', err.message.split('\n')[0]); await toMenu(); }
       await campaignFirst('with the chapter in play', k1);
@@ -1331,7 +1385,7 @@ const MAIN_VERSUS_SAVE = JSON.stringify(require('./records/main-versus-save.json
       if (await page.$('.g21') || /^ffa /.test(await look())) say('a reload after Leave shows the Versus game', await look());
       await campaignFirst('after a Versus game was left and the page reloaded', k1);
       // Continue resumes the chapter on the same turn
-      await page.click('.menucol21 .btn.primary', quick).catch(() => {}); await page.waitForSelector('.g21', quick).catch(() => {});
+      await goOn().catch(() => {}); await page.waitForSelector('.g21', quick).catch(() => {});
       if (await look() !== chapter) say('after a Versus game was left, Continue did not resume the chapter on the same move', [chapter, await look()]);
 
       // second run: the Versus game is finished (one rival, and Forfeit concedes it: the result card). The reload copy is marked over, so a reload on
@@ -1342,7 +1396,7 @@ const MAIN_VERSUS_SAVE = JSON.stringify(require('./records/main-versus-save.json
       { const k = await stores(); if (k.raw !== k1.raw || k.versus.length || /^ffa:/.test(k.tab || '')) say('a finished Versus game changed the lasting store, or its reload copy still holds the game', { versusKeys: k.versus, tab: k.tab, same: k.raw === k1.raw }); }
       // From the standings straight to the menu and Continue, with no reload in between: the over mark goes with it, so a reload in the chapter
       // brings the chapter back and not the main menu.
-      await toMenu(); await page.click('.menucol21 .btn.primary', quick).catch(() => {}); await page.waitForSelector('.g21', quick).catch(() => {});
+      await toMenu(); await goOn().catch(() => {}); await page.waitForSelector('.g21', quick).catch(() => {});
       { const c0 = await look(), k = await stores(); await page.reload(); await page.waitForSelector('.menucol21, .g21'); await page.waitForTimeout(200);
         const c1 = await look(); if (c0 !== chapter || k.tab || c1 !== chapter || !await page.$('.g21')) say('Continue right after a finished Versus game, then a reload, did not bring the chapter back', [chapter, c0, k.tab, c1]); }
       // A duel left is no game played, no win and no loss; the same duel forfeited is a game played.
@@ -1359,7 +1413,7 @@ const MAIN_VERSUS_SAVE = JSON.stringify(require('./records/main-versus-save.json
       { const r = await page.evaluate(() => ({ game: !!document.querySelector('.g21'), menu: !!document.querySelector('.menucol21'), hash: location.hash, dealt: !!Merchant._app21.s }));
         if (r.game || !r.menu || r.hash === '#play' || r.dealt) say('a reload on the standings of a finished Versus game did not open the main menu with no game on the table', [r, await look()]);
         await campaignFirst('after a Versus game was finished and the page reloaded', k1); if ((await stores()).tab) say('the over mark outlived the reload', (await stores()).tab); }
-      await page.click('.menucol21 .btn.primary', quick).catch(() => {}); await page.waitForSelector('.g21', quick).catch(() => {});
+      await goOn().catch(() => {}); await page.waitForSelector('.g21', quick).catch(() => {});
       if (await look() !== chapter) say('after a Versus game was finished, Continue did not resume the chapter on the same move', [chapter, await look()]);
 
       // third run: the page is reloaded in the middle of the Versus game, then the game is left by the Main menu button, in a fight. Meanwhile a new tab of the
@@ -1386,11 +1440,11 @@ const MAIN_VERSUS_SAVE = JSON.stringify(require('./records/main-versus-save.json
         if (g.game || g.screen || !g.menu || g.hash === '#play' || g.timer || g.fight || g.busy || g.sounds || g.writes) say('something of a Versus game left in a fight went on after Leave', g); }
       await campaignFirst('after a Versus game was reloaded and then left', k1);
       // Continue from this very menu, with no reload in between: the chapter comes out of the store on the same move, and its saved game is as it was
-      await page.click('.menucol21 .btn.primary'); await page.waitForSelector('.g21', quick).catch(() => {});
+      await goOn(); await page.waitForSelector('.g21', quick).catch(() => {});
       { const k = await stores(); if (await look() !== chapter || k.raw !== k1.raw || k.tab) say('after a Versus game was reloaded and left, Continue from that menu did not resume the chapter on the same move with its saved game unchanged', { chapter, game: await look(), same: k.raw === k1.raw, tab: k.tab }); }
       await toMenu();
       await page.reload(); await page.waitForSelector('.menucol21, .g21'); await campaignFirst('after that and a reload of the menu', k1);
-      await page.click('.menucol21 .btn.primary', quick).catch(() => {}); await page.waitForSelector('.g21', quick).catch(() => {});
+      await goOn().catch(() => {}); await page.waitForSelector('.g21', quick).catch(() => {});
       if (await look() !== chapter) say('after a Versus game was reloaded and left, Continue did not resume the chapter on the same move', [chapter, await look()]);
 
       // the developer console's cheat marks the saved game as a dev game
@@ -1412,7 +1466,7 @@ const MAIN_VERSUS_SAVE = JSON.stringify(require('./records/main-versus-save.json
         else {
           await setLeft(20000); const timed = await look(); await toMenu(); await page.waitForTimeout(300); const kept = await left();
           await toVersus(); try { await askByMenu(); await page.click('.leave21 [data-a=leavego]', quick); await page.waitForSelector('.menucol21', quick); } catch (err) { say('Leave before the timed chapter came back: stopped', err.message.split('\n')[0]); }
-          await page.click('.menucol21 .btn.primary'); await page.waitForSelector('.g21'); await toPlanning();
+          await goOn(); await page.waitForSelector('.g21'); await toPlanning();
           const back = await left(), now = await look(); await page.waitForTimeout(700); const later = await left();
           if (now !== timed || kept === null || back === null || back > kept || back < kept - 2000 || later === null || !(later < back - 300)) say('a Versus game in between refilled the chapter\'s Planning timer, or stopped it', { kept, back, later, same: now === timed });
         }
@@ -1433,7 +1487,7 @@ const MAIN_VERSUS_SAVE = JSON.stringify(require('./records/main-versus-save.json
         await toMenu(); { const r = await rows(); if (!/^Continue ?Turn \d+, against [^[]+ \[first\]$/.test(r[0])) say('Continue does not name the boss of a chapter that shows him', r[0]); }
         await toVersus(); if (!(await kept()).meter) say('no fight of the Versus game filled its meter', await kept());
         try { await askByMenu(); await page.click('.leave21 [data-a=leavego]', quick); await page.waitForSelector('.menucol21', quick); } catch (err) { say('Leave before chapter 1 came back: stopped', err.message.split('\n')[0]); }
-        await page.click('.menucol21 .btn.primary'); await page.waitForSelector('.g21'); await page.waitForTimeout(150); const g1 = await look(), after = await kept();
+        await goOn(); await page.waitForSelector('.g21'); await page.waitForTimeout(150); const g1 = await look(), after = await kept();
         await page.reload(); await page.waitForSelector('.g21'); await page.waitForTimeout(150); const g2 = await look(), fresh = await kept();
         if (g1 !== g2 || !/^campaign hk-1 /.test(g1) || JSON.stringify(after) !== JSON.stringify(fresh) || after.map || after.walk || after.meter) say('Continue after a Versus game does not show the chapter as a reload does', { after, fresh, same: g1 === g2 });
       }
@@ -1458,13 +1512,13 @@ const MAIN_VERSUS_SAVE = JSON.stringify(require('./records/main-versus-save.json
         if (await page.evaluate(() => localStorage.getItem('merchant-save')) !== old) say('the old Versus save could not be planted', who);
         await page.goto('about:blank'); await page.goto(url + '?fast&nocoach' + at); await page.waitForSelector('.menucol21, .g21'); await page.waitForTimeout(200); // one fresh load
         const r = await rows(), k = await stores(), g = await page.evaluate(() => ({ game: !!document.querySelector('.g21'), hash: location.hash, dealt: !!Merchant._app21.s }));
-        if (k.raw !== null || k.games.length || k.versus.length || g.game || g.dealt || g.hash === '#play' || !/^New Game.*\[first\]$/.test(r[0]) || r.some(x => /^Continue/.test(x)) || problems.length !== before) say(`a Versus record ${who} saved was not removed quietly on a load at "${at || 'the menu'}"`, { k, g, rows: r.slice(0, 2), errors: problems.slice(before) });
+        if (k.raw !== null || k.games.length || k.versus.length || g.game || g.dealt || g.hash === '#play' || !/^Play ?Campaign or Versus \[first\]$/.test(r.play) || !/^New Game.*\[first\]$/.test(r[0]) || r.some(x => /^Continue/.test(x)) || problems.length !== before) say(`a Versus record ${who} saved was not removed quietly on a load at "${at || 'the menu'}"`, { k, g, rows: r.slice(0, 2), errors: problems.slice(before) });
       }
       // With nothing saved: a Versus game set out and left leaves the menu as it was, a reload shows no game, and the game screen is the main menu.
       await wipe(); await page.goto(url + '?fast&nocoach'); await page.reload(); await page.waitForSelector('.menucol21'); await toVersus();
       try { await askByMenu(); await page.click('.leave21 [data-a=leavego]', quick); await page.waitForSelector('.menucol21', quick); } catch (err) { say('Leave with nothing saved: stopped', err.message.split('\n')[0]); }
       { const r = await rows(), k = await stores();
-        if (!/^New Game.*\[first\]$/.test(r[0]) || r.some(x => /^Continue/.test(x)) || k.games.length || k.versus.length || k.tab || await look() !== 'no game') say('with nothing saved, a Versus game that was left is still somewhere', { rows: r.slice(0, 2), k, game: await look() });
+        if (!/^Play ?Campaign or Versus \[first\]$/.test(r.play) || !/^New Game.*\[first\]$/.test(r[0]) || r.some(x => /^Continue/.test(x)) || k.games.length || k.versus.length || k.tab || await look() !== 'no game') say('with nothing saved, a Versus game that was left is still somewhere', { rows: r.slice(0, 2), k, game: await look() });
         await hscroll('menu, nothing saved'); await shot('menu-nothing-saved'); }
       for (const at of ['#play', '']) { await page.goto('about:blank'); await page.goto(url + '?fast&nocoach' + at); await page.waitForSelector('.menucol21, .g21'); await page.waitForTimeout(150); // one fresh load at each address, the game screen first: a load on the menu drops any copy
         if (await look() !== 'no game' || await page.$('.g21')) say(`a load at "${at || 'the menu'}" after a Versus game was left shows a game`, await look()); }
@@ -1473,7 +1527,7 @@ const MAIN_VERSUS_SAVE = JSON.stringify(require('./records/main-versus-save.json
       await toVersus();
       try { await page.click('[data-a=options]', quick); await page.waitForSelector('.ov21 .paused21', quick); await page.click('.ov21 [data-a=guideopen]', quick); await page.waitForSelector('.ov21 .guide21', quick);
         await page.goBack(); await page.waitForSelector('.ov21 .leave21', quick); await page.click('.leave21 [data-a=leavego]', quick); await page.waitForSelector('.menucol21', quick);
-        await page.click('.menucol21 [data-go="#versus"]'); await page.waitForSelector('[data-a=vspick]', quick); await page.waitForTimeout(120);
+        await page.click('.menu21 [data-go="#modes"]', quick); await page.waitForSelector('.modes21', quick); await page.click('.modes21 [data-go="#versus"]'); await page.waitForSelector('[data-a=vspick]', quick); await page.waitForTimeout(120);
         if (await page.$('.guide21')) { say('after Leave on a question that took the place of How Versus works, the Versus screen opened the guide by itself, on page', await page.evaluate(() => Merchant._app21.guidePage)); await page.keyboard.press('Escape'); }
         await toMenu(); }
       catch (err) { say('Leave with How Versus works open: stopped', err.message.split('\n')[0]); await toMenu().catch(() => {}); }
@@ -1484,7 +1538,7 @@ const MAIN_VERSUS_SAVE = JSON.stringify(require('./records/main-versus-save.json
       { const blind = await browser.newPage(), errs = []; blind.on('pageerror', e => errs.push(e.message));
         await blind.addInitScript(() => { Object.defineProperty(window, 'sessionStorage', { get() { throw new DOMException('The operation is insecure.', 'SecurityError'); } }); });
         await blind.goto(url + '?fast&nocoach'); await blind.waitForSelector('.menucol21');
-        await blind.click('.menucol21 [data-go="#versus"]'); await blind.waitForSelector('[data-a=vspick]'); await blind.click('[data-a=vspick][data-id=king-dom]'); await blind.waitForSelector('[data-a=ffastart]'); await blind.click('[data-a=ffastart]'); await blind.waitForSelector('.g21');
+        await blind.click('.menu21 [data-go="#modes"]'); await blind.click('.modes21 [data-go="#versus"]'); await blind.waitForSelector('[data-a=vspick]'); await blind.click('[data-a=vspick][data-id=king-dom]'); await blind.waitForSelector('[data-a=ffastart]'); await blind.click('[data-a=ffastart]'); await blind.waitForSelector('.g21');
         for (let i = 0; i < 200 && await blind.evaluate(() => { const a = Merchant._app21; return !!a.s && a.s.turn < 2; }); i++) { // through the first fight on the road, as a player goes
           for (const q of ['[data-a=sceneok]', '[data-a=keep]', '[data-a=skip]', '[data-a=closeResult]', '[data-a=turnok]', '[data-a=windfall]']) { const el = await blind.$(q + ':not([disabled])'); if (el) { await el.click().catch(() => {}); break; } }
           await blind.waitForTimeout(80); }

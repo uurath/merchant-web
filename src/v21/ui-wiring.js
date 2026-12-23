@@ -4,7 +4,7 @@
 (function (M) {
   M.ui21Wiring = function (K) {
     const { V, app, $, esc, ME, FOE, isFFA, params, FAST, ICON, saveSettings, calmNow, SND, sfx, vol, applySound, entry, art, uniq, leaderName,
-      shortName, recordWords, secs, zoom, closeZoom, leaderLevelRows, popup, toast, vsAct, campaigns, menu, versus, startFFA, gallery, rules, lab,
+      shortName, recordWords, secs, zoom, closeZoom, leaderLevelRows, popup, toast, vsAct, campaigns, menu, modes, versus, startFFA, gallery, rules, lab,
       runSims, resName, ffaLeaders, screenTop, backBar, coll, trail, guide, roadUI, newGame, savedGame, resumeSaved, dropSaved, versusLive, askLeave, leaveVersus, autosave, saveCamp, flushAchievements,
       copyPlaytest, copyGame, playOut, act, opsInfo, graceDone, blocking, holdTimer, BD, previewUnits, mendHTML, campName, standingsInfo, rivalItems, rchip,
       fitFar, rivalCard, rivalSheet, rivalPile, infoStrip, startCountdown, stepReplay, meterHTML, renderBoardOnly, fitTiles, shownTurn, roundKind, ROUND_PIP,
@@ -212,7 +212,7 @@
       else if (a === 'respick') { app.camp = V.campaignResPick(app.camp, app.level.id, el.dataset.id); if (!params.has('seed') && !app.debug) saveCamp(); sfx('resource-found'); render(); } // v0.135 (Q-330)
       else if (a === 'rewardpick') { app.pickOpen = null; if (!params.has('seed') && !app.debug) { app.camp = V.campaignPick(app.camp, app.level.id, el.dataset.id); saveCamp(); } else app.camp = V.campaignPick(app.camp, app.level.id, el.dataset.id); sfx(el.dataset.id === V.NO_PICK ? 'gold-gain' : 'card-play-army'); render(); } // v0.106 (Q-308); v0.140 Take Nothing (Q-334)
       else if (a === 'freshstart' || a === 'freshgo') freshStart(el.dataset.c, a === 'freshgo'); // v0.127 (Q-325): New Game's Start, and Start over once asked
-      else if (a === 'freshno') { app.freshAsk = null; if (/\/replay$/.test(location.hash)) { location.hash = '#'; return; } render(); const b = $('[data-a=freshstart]'); if (b) b.focus(); } // v0.127: from Continue, Keep my run goes back to the menu
+      else if (a === 'freshno') { app.freshAsk = null; if (/\/replay$/.test(location.hash)) { location.hash = '#modes'; return; } render(); const b = $('[data-a=freshstart]'); if (b) b.focus(); } // v0.127: from Continue, Keep my run goes back to the Play screen
       else if (a === 'campres') campResInfo(el.dataset.c, el.dataset.id); // A Resource chip on the Campaigns screen or a briefing
       else if (a === 'quit') { if (window.MerchantDesktop && window.MerchantDesktop.quit) window.MerchantDesktop.quit(); else window.close(); }
       else if (a === 'ffastart') startFFA(el.dataset.id);
@@ -263,8 +263,9 @@
       if (onTable) dropSaved();
       location.hash = '#campaigns/' + cid + '/' + C.chapters[0].id;
     }
-    // v0.98: Back goes up one screen: a chapter briefing to its chapter list, any other sub-screen to the main menu.
-    function goBack() { const h = location.hash || '#', m = /^#(?:campaigns|road)\/([^/]+)\/./.exec(h); location.hash = m ? '#campaigns/' + m[1] : /^#deck\//.test(h) ? '#gallery/decks' : '#'; } // v0.101: a deck screen goes back to the Decks tab
+    // v0.98: Back goes up one screen: a chapter briefing to its chapter list; New Game, the chapter list and Versus to the Play screen that opens
+    // them; any other sub-screen to the main menu.
+    function goBack() { const h = location.hash || '#', m = /^#(?:campaigns|road)\/([^/]+)\/./.exec(h); location.hash = m ? '#campaigns/' + m[1] : /^#deck\//.test(h) ? '#gallery/decks' : /^#(newgame|campaigns|map|versus|ffa)\b/.test(h) ? '#modes' : '#'; } // v0.101: a deck screen goes back to the Decks tab
     // A short curtain sweep between scenes.
     function transition() {
       if (FAST) return;
@@ -354,8 +355,8 @@
         const m = /^#newgame\/([^/]+)\/replay$/.exec(h), C = m && V.campaignById(m[1]);
         if (C && C.status === 'live' && V.campaignShown(C, app.unlockAll) && (app.unlockAll || V.campaignUnlocked(app.db, C, app.ach, app.camp)) && V.campaignRun(app.camp, C).complete) app.freshAsk = C.id; }
       if (h === '#play') {
-        // v0.161 (Q-347, audit F3): the game screen deals nothing by itself. With no game on the table it shows the main menu, whose Continue leads on
-        // (a saved game, or the run's next chapter). Only a test page (?seed) still deals its seeded game here.
+        // v0.161 (Q-347, audit F3): the game screen deals nothing by itself. With no game on the table it shows the main menu, whose Play leads on
+        // to Continue (a saved game, or the run's next chapter). Only a test page (?seed) still deals its seeded game here.
         if (!app.s && params.has('seed')) newGame();
         if (!app.s) { history.replaceState(null, '', location.pathname + location.search + '#'); return render(); }
         if (isFFA() && app.s.players[ME].out && app.s.phase !== 'over' && !app.result && !app.pendingReplay && !app.replay && !app.countdown) playOut();
@@ -390,6 +391,7 @@
       else if (h.startsWith('#road/')) { const [, cid, chid] = h.split('/'), out = roadUI.road(cid, chid); if (out === null) { location.hash = '#campaigns/' + (cid || '') + (chid ? '/' + chid : ''); return; } root.innerHTML = out; } // v0.144 (Q-336): the Road screen; a chapter with no road shows its briefing
       else if (h.startsWith('#campaigns') || h === '#map') { const [, cid, chid] = h.split('/'); root.innerHTML = campaigns(cid, chid); } // v0.98 (#map was the campaign map)
       else if (h === '#versus' || h === '#ffa') { guide.autoOpen(); root.innerHTML = versus() + (guide.isOpen() ? guide.html(false) : ''); } // v0.98 (#ffa was the free-for-all pick); v0.139 How Versus works over it
+      else if (h === '#modes') root.innerHTML = modes(); // the Play screen: Campaign and Versus
       else if (h === '#sounds') { root.innerHTML = soundsPage(); checkSounds(); }
       else root.innerHTML = menu();
       if (h !== '#play') fitNames(root); // a briefing's map names
