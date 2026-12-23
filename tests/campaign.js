@@ -7,7 +7,9 @@ const { Worker, isMainThread, parentPort, workerData } = require('worker_threads
 const { V, db, check, done } = require(path.join(__dirname, 'lib21.js'));
 const { playChapter, playChain, levels } = require(path.join(__dirname, '..', 'tools', 'campaign-sims.js'));
 const SEEDS = +(process.env.CAMPAIGN_SEEDS || 30);
-const CHAIN_SEEDS = +(process.env.CHAIN_SEEDS || 40);
+// v0.168: 200 chained runs, was 40. A band is a rate: 40 runs read it to about 13 points either way, 200 to about 6, so a chapter 5 points inside its
+// band no longer fails, or passes, on the luck of the seeds. CHAIN_SEEDS=40 is the quick look while you work.
+const CHAIN_SEEDS = +(process.env.CHAIN_SEEDS || 200);
 const RECRUIT_SEEDS = Math.min(12, CHAIN_SEEDS);
 // The chapter games and the chained runs are split over worker threads (one a core, up to 4, CAMPAIGN_THREADS), each playing its share of the
 // seeds and sending back the counts; the checks below read the merged counts, so the result is the one seed-by-seed play gives.

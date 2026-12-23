@@ -154,7 +154,7 @@
       holdTimer(); // v0.161 (Q-347 item 2): a card read large holds the Planning timer from this moment (a fight reads the page itself, ui-board.js)
       if (trail && trail.on()) requestAnimationFrame(placeCoach); // v0.104: the Armor coach mark points at the open card
     }
-    function closeZoom(heard) { const z = $('.zoom'); if (z) { z.remove(); holdTimer(); if (heard) sfx('ui-close'); if (trail && trail.on()) requestAnimationFrame(placeCoach); } } // heard: the player closed it (v0.69); v0.104: a trail coach mark may point at the card; v0.161 (Q-347 item 2): the timer goes on at once
+    function closeZoom(heard) { const z = $('.zoom'); if (z) { app.cardAt = Date.now(); z.remove(); holdTimer(); if (heard) sfx('ui-close'); if (trail && trail.on()) requestAnimationFrame(placeCoach); } } // heard: the player closed it (v0.69); v0.104: a trail coach mark may point at the card; v0.161 (Q-347 item 2): the timer goes on at once
     // v0.136 (Q-328 item 2, Q-332): the Leader level card's rows, grouped from leaderLevelGrowth and leaderStackLevel (the row holding the
     // Leader's level is marked), then the Leader's Attack and Health multiplier at that level.
     function leaderLevelRows(c, lv) {
@@ -439,12 +439,19 @@
       zoom(d, plays.map(btn).join('') + (sell ? `<button class="btn alt play" data-a="sellhand" data-idx="${idx}">Sell for ${e.sellPrice(id, 'hand', app.s.players[ME])} ${ICON.gold}</button>` : ''), why, { stack: stackOf(id) });
     }
     // v0.57: "Are you sure?" before a play that changes a card already played (a Peasant Stack of 4 mustering into Town Militia). The play is unchanged.
-    function playAsk(idx, into) {
-      const s = app.s, pl = s.players[ME], id = pl.hand[idx], d = entry(id), e = app.engine, f = pl.field.find(x => x.uid === into), mu = e.musterOnPlay(s, ME, id, into);
-      if (!mu || !f) return act({ type: 'play', idx, into });
+    // v0.168 (Q-350 B): a Civilian an effect finds joins a Stack too, so a pick that would fill a mustering Stack asks the same question first
+    // (pick: the card id picked on the Tabby Cat's card; Yes sends the pick, No goes back to the picks). app.cardAt: when this question last opened or a
+    // card read large last closed; for CARD_GRACE_MS after that ui-wiring.js drops a tap that answers a search, so the second tap of a double tap (on the
+    // Cat's own Play, on a pick, on No) never takes a pick, ends the search or says Yes.
+    function playAsk(idx, into, pick) {
+      const s = app.s, pl = s.players[ME], id = pick || pl.hand[idx], d = entry(id), e = app.engine, f = pick ? e.effectStack(s, ME, id) : pl.field.find(x => x.uid === into), mu = f && e.musterOnPlay(s, ME, id, f.uid);
+      if (!mu || !f) return act(pick ? { type: 'tutor', pick } : { type: 'play', idx, into });
+      app.cardAt = Date.now();
       const n = f.n + 1, up = mu.upkeep ? (mu.upkeepBasis === 'Card' ? mu.upkeep * n : mu.upkeep) + ' Upkeep a turn' : 'no Upkeep';
-      zoom(d, `<button class="btn play" data-a="play" data-idx="${idx}" data-into="${esc(into)}">Yes, muster into ${esc(mu.name)} · ${e.costOf(s, ME, id)} ${ICON.gold}</button><button class="btn alt play" data-a="closezoom">No, keep the Stack as it is</button>`, '',
-        { stack: stackOf(id), pin: true, pre: `<div class="why ask21"><b>Are you sure?</b> Adding this ${esc(d.name)} makes a Stack of ${n}, and a full Stack musters into ${n} ${esc(mu.name)}: an Army Stack that fights, with ${up}. The ${esc(d.name)}s and their effects are gone for good.</div>` });
+      const yes = pick ? `<button class="btn play" data-a="tutor" data-id="${esc(pick)}">Yes, muster into ${esc(mu.name)}</button><button class="btn alt play" data-a="closezoom">No, pick again</button>`
+        : `<button class="btn play" data-a="play" data-idx="${idx}" data-into="${esc(into)}">Yes, muster into ${esc(mu.name)} · ${e.costOf(s, ME, id)} ${ICON.gold}</button><button class="btn alt play" data-a="closezoom">No, keep the Stack as it is</button>`;
+      zoom(d, yes, '',
+        { stack: stackOf(id), pin: true, pre: `<div class="why ask21"><b>Are you sure?</b> Adding this ${esc(d.name)} makes a Stack of ${n}, and a full Stack musters into ${n} ${esc(mu.name)}: an Army Stack that fights, with ${up}. The ${esc(d.name.replace(/Elf$/, 'Elve'))}s and their effects are gone for good.</div>` });
     }
     function fieldZoom(uid) {
       const s = app.s, pl = s.players[ME], f = pl.field.find(x => x.uid === uid), e = app.engine, A = e.legalActions(s, ME);

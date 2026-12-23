@@ -494,7 +494,7 @@ const MAIN_VERSUS_SAVE = JSON.stringify(require('./records/main-versus-save.json
     if (name !== 'small-phone') await shot('scene-encounter');
     await page.click('.encounter21 [data-a=sceneok]');
     await fits('turn 1'); await hscroll('turn 1');
-    let placed3 = false, trained = false, extras = false, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false, askedMuster = false, shotLedger = false, raided = false, usedShown = false, disableShown = false, stackShown = false;
+    let placed3 = false, trained = false, extras = false, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false, askedMuster = false, catShown = false, shotLedger = false, raided = false, usedShown = false, disableShown = false, stackShown = false;
     const seen = new Set();
     for (let step = 0; step < 400; step++) {
       const st = await S();
@@ -786,6 +786,75 @@ const MAIN_VERSUS_SAVE = JSON.stringify(require('./records/main-versus-save.json
             if (await page.$('.zoom')) problems.push(name + ': zoom stayed open after the muster');
           }
           await page.evaluate(() => { const a = Merchant._app21; a.s = a._keep.s; a.actions = a._keep.actions; delete a._keep; a.rerender(); });
+          continue;
+        }
+        // v0.168 (Q-350 B): a Civilian the Tabby Cat finds joins your fullest Stack of it with room, so the pick card says where each one lands
+        // (the Stack, counted, or New Stack), and the pick that would fill a mustering Stack asks "Are you sure?" first. Staged: Stacks of 4
+        // Peasants and 2 Crown Factors, the Cat played from hand. No goes back to the picks, Yes musters. The game is put back afterwards.
+        if (st.turn === 3 && !catShown) {
+          catShown = true;
+          const posed = await page.evaluate(() => { const a = Merchant._app21, s = a.s, pl = s.players[0], e = a.engine; a._keep = { s: JSON.parse(JSON.stringify(s)), actions: a.actions.slice() };
+            pl.field = pl.field.filter(f => !['peasant', 'crown-factor', 'village-reeve', 'tabby-cat'].includes(f.id));
+            pl.field.push({ uid: 'cat4', id: 'peasant', n: 4, turn: s.turn - 1, slot: null, bench: false }, { uid: 'cat2', id: 'crown-factor', n: 2, turn: s.turn - 1, slot: null, bench: false });
+            pl.deck = ['peasant', 'crown-factor', 'village-reeve'].concat(pl.deck.filter(id => (e.def(id) || {}).type !== 'Civilian')); pl.hand.unshift('tabby-cat'); pl.gold = Math.max(pl.gold, 20); a.rerender();
+            const play = e.legalActions(s, 0).find(x => x.type === 'play' && x.idx === 0); if (!play) return 'the Tabby Cat cannot be played (' + s.phase + ')';
+            // Played from its card, with a second tap right behind the first: it falls on the pick card that has just opened, and must answer nothing.
+            const h = document.querySelector('[data-h="0"]'); if (h) h.click(); const b = document.querySelector('.zoom [data-a=play]'); if (!b) return 'the Tabby Cat\'s card has no Play button'; b.click();
+            const under = document.querySelector('.ov21 [data-a=tutor]'); if (!under) return 'the Tabby Cat opened no pick card'; under.click();
+            return a.s.players[0].tutor ? '' : 'a double tap on Play for the Tabby Cat answered its search'; });
+          if (posed) problems.push(name + ': ' + posed);
+          else {
+            await page.waitForSelector('.ov21 .opt .lands21', { timeout: 3000 }).catch(() => {});
+            const card = await page.evaluate(() => { const box = document.querySelector('.ov21 .box'), opts = [...document.querySelectorAll('.ov21 .opt')], bad = [];
+              const got = opts.map(o => o.dataset.id + ' ' + o.dataset.a + ' ' + ((o.querySelector('.lands21') || {}).textContent || 'no chip')).join(' | ');
+              if (got !== 'peasant playask Stack 4 → 5 | crown-factor tutor Stack 2 → 3 | village-reeve tutor New Stack') bad.push('the picks read "' + got + '"');
+              const warn = [...document.querySelectorAll('.ov21 .opt .muster21')].map(w => w.closest('.opt').dataset.id + ': ' + w.textContent).join(' | ');
+              if (warn !== 'peasant: Fills the Stack: it becomes 5 Town Militia.') bad.push('the muster line reads "' + warn + '"');
+              for (const o of opts) { const c = o.querySelector('.lands21'), n = o.querySelector('.bname'), r = c && c.getBoundingClientRect(), b = o.getBoundingClientRect();
+                if (!c) continue;
+                if (r.right > b.right - 2 || r.left < b.left) bad.push('the chip of ' + o.dataset.id + ' leaves its button');
+                if (parseFloat(getComputedStyle(c).fontSize) < 12) bad.push('the chip of ' + o.dataset.id + ' is under 12 px');
+                const words = [...n.childNodes].filter(x => x.nodeType === 3 && x.textContent.trim()).flatMap(x => { const g = document.createRange(); g.selectNodeContents(x); return [...g.getClientRects()]; })
+                  .filter(q => q.width > 1 && q.left < r.right - 1 && q.right > r.left + 1 && q.top < r.bottom - 1 && q.bottom > r.top + 1);
+                if (words.length) bad.push('the name of ' + o.dataset.id + ' runs under its chip'); }
+              if (box && (box.getBoundingClientRect().bottom > innerHeight || box.getBoundingClientRect().top < 0)) bad.push('the card leaves the screen');
+              const foot = document.querySelector('.ov21 [data-a=tutor]:not([data-id])'), fr = foot && foot.getBoundingClientRect();
+              if (!foot || fr.bottom > innerHeight || fr.top < 0) bad.push('Take none is off the screen');
+              return bad.join('; '); });
+            if (card) problems.push(`${name}: the Tabby Cat's pick card (${card})`);
+            await fits('tabby cat pick'); await shot('tabby-cat-pick');
+            await page.waitForTimeout(450); await page.click('.ov21 .opt[data-a=playask]').catch(() => {}); await page.waitForSelector('.zoom .ask21', { timeout: 3000 }).catch(() => {});
+            const ask = await page.evaluate(() => { const q = document.querySelector('.zoom .ask21'), yes = document.querySelector('.zoom [data-a=tutor][data-id=peasant]'), no = document.querySelector('.zoom [data-a=closezoom]');
+              if (!q || !yes || !no) return 'no question, Yes or No';
+              const bad = []; if (!/^Are you sure\? Adding this Peasant makes a Stack of 5, and a full Stack musters into 5 Town Militia/.test(q.innerText)) bad.push('it reads "' + q.innerText.slice(0, 80) + '"');
+              for (const b of [yes, no]) { const r = b.getBoundingClientRect(); if (r.bottom > innerHeight || r.top < 0) bad.push('"' + b.innerText + '" is off the screen'); }
+              if (Merchant._app21.s.players[0].field.some(f => f.id === 'town-militia' && f.uid === 'cat4')) bad.push('the Stack mustered before the answer');
+              return bad.join('; '); });
+            if (ask) problems.push(`${name}: the question before a Tabby Cat pick that musters (${ask})`);
+            else {
+              await fits('tabby cat ask'); await shot('tabby-cat-ask');
+              // No, tapped twice: the second tap falls on whatever the picks put under it, and must answer nothing.
+              const no = await page.evaluate(() => { const r = document.querySelector('.zoom [data-a=closezoom]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+              await page.click('.zoom [data-a=closezoom]');
+              const under = await page.evaluate(({ x, y }) => { const pickOf = el => el && el.closest('.ov21 [data-a=tutor], .ov21 [data-a=playask]'), hit = pickOf(document.elementFromPoint(x, y)), b = hit || document.querySelector('.ov21 [data-a=tutor]:not([data-id])'); b.click(); return hit ? 'under No' : 'Take none'; }, no);
+              await page.waitForTimeout(150);
+              if (await page.evaluate(() => !Merchant._app21.s.players[0].tutor || !!document.querySelector('.zoom'))) problems.push(`${name}: a double tap on "No, pick again" answered the Tabby Cat's search (${under})`);
+              const back = await page.evaluate(() => { const pl = Merchant._app21.s.players[0], f = pl.field.find(x => x.uid === 'cat4'); return (document.querySelector('.zoom') ? 'the question stayed open' : !document.querySelector('.ov21 .opt[data-a=playask]') ? 'the picks are gone' : !pl.tutor || f.id !== 'peasant' || f.n !== 4 ? 'the game moved' : ''); });
+              if (back) problems.push(`${name}: after No on the Tabby Cat's question, ${back}`);
+              const hand = await page.evaluate(() => Merchant._app21.s.players[0].hand.length);
+              await page.waitForTimeout(450); await page.click('.ov21 .opt[data-a=playask]').catch(() => {}); await page.waitForSelector('.zoom .ask21', { timeout: 3000 }).catch(() => {});
+              // The same on the way in: a Yes in the very moment the question opens is the pick's own second tap.
+              if (await page.evaluate(() => { const a = Merchant._app21, y = document.querySelector('.zoom [data-a=tutor][data-id=peasant]'); a.cardAt = Date.now(); if (y) y.click(); return !a.s.players[0].tutor; })) problems.push(name + ': a double tap on a pick answered Yes to the Tabby Cat\'s question');
+              await page.waitForTimeout(450); await page.click('.zoom [data-a=tutor][data-id=peasant]').catch(() => {}); await page.waitForTimeout(200);
+              const done = await page.evaluate(h => { const pl = Merchant._app21.s.players[0], f = pl.field.find(x => x.uid === 'cat4'), bad = [];
+                if (!f || f.id !== 'town-militia' || f.n !== 5) bad.push('the Stack is ' + (f ? f.id + ':' + f.n : 'gone') + ', not 5 Town Militia');
+                if (pl.tutor) bad.push('the search is still open'); if (document.querySelector('.zoom')) bad.push('the question stayed open'); if (document.querySelector('.ov21 .opt[data-a=playask], .ov21 .opt[data-a=tutor]')) bad.push('the pick card stayed open');
+                if (pl.hand.length !== h + 2) bad.push('the hand grew by ' + (pl.hand.length - h) + ', not the Peasant\'s card and the Cat\'s card');
+                return bad.join('; '); }, hand);
+              if (done) problems.push(`${name}: after Yes on the Tabby Cat's question, ${done}`);
+            }
+          }
+          await page.evaluate(() => { const a = Merchant._app21; [...document.querySelectorAll('.zoom')].forEach(z => z.remove()); a.s = a._keep.s; a.actions = a._keep.actions; delete a._keep; a.rerender(); });
           continue;
         }
         // v0.31 (audit pick 5A, from Jacob): the Leader XP card; Train spends Gold for XP. Dec 6 2026 (from Jacob): it sits under your

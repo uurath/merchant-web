@@ -4585,4 +4585,51 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     && css.includes(".g21 .board.tiles21 .u.spr .lead, .g21 .board.tiles21 .u.spr .lvl21 { display: none; }"));
 }
 
+// v0.168 (Q-350 B, ruled by Jacob on its decision card, Dec 23 2026): a copy an effect puts into play joins the seat's fullest Stack of that
+// card that still has room, and starts a new Stack only when none has. The card suite plays the cards (Almanac, Rally, Emergency Muster, the
+// Tabby Cat); here: the rule itself, chapter grants, the bot's pick and the pick card.
+{
+  const stack = (uid, id, n, more) => Object.assign({ uid, id, n, turn: 1, slot: null, bench: false }, more), ids = f => f.map(x => x.id + ':' + x.n).join();
+  let g0 = e.newGame({ seed: 3, leaders: ['king-dom', 'bandit-king-theratrix'] }); // turn 1's Planning phase, both hands kept
+  for (let n = 0; n < 20 && g0.phase === 'mulligan'; n++) { const p = e.actor(g0), A = e.legalActions(g0, p); g0 = e.apply(g0, A.find(x => x.type === 'keep') || A[0]); }
+  const at = field => { const t = clone(g0); t.players[0].field = field; return t; };
+  const pick = (field, id) => (e.effectStack(at(field), 0, id) || { uid: null }).uid, M5 = e.stackMaxOf('town-militia'), leg = Object.values(db.cards).find(c => c.rarity === 'Legendary' && c.type === 'Army');
+  check('v0.168 (Q-350 B): the engine names the Stack a copy from an effect joins: the fullest with room, never a full one, never another card\'s, and none when no Stack has room',
+    verAtLeast('0.168') && M5 === 5 && pick([stack('a', 'town-militia', 1), stack('b', 'town-militia', 3), stack('c', 'town-militia', 2)], 'town-militia') === 'b'
+    && pick([stack('a', 'town-militia', M5), stack('b', 'town-militia', 1)], 'town-militia') === 'b' && pick([stack('a', 'town-militia', M5)], 'town-militia') === null
+    && pick([stack('a', 'peasant', 2)], 'town-militia') === null && pick([], 'town-militia') === null && pick([stack('a', 'town-militia', 2)], 'no-such-card') === null);
+  { const t = at([stack('a', 'town-militia', 4)]); t.players[1].field = [stack('x', 'town-militia', 1), stack('y', 'town-militia', 3)]; const named = e.effectStack(t, 1, 'town-militia'); e.placeByEffect(t, 1, 'town-militia', null);
+    check('v0.168 (Q-350 B): every seat follows it on its own Field: a rival\'s Militia joins the rival\'s Stack of 3, and your Stack of 4 stays as it is',
+      !!named && named.uid === 'y' && ids(t.players[1].field) === 'town-militia:1,town-militia:4' && ids(t.players[0].field) === 'town-militia:4', [named, ids(t.players[1].field), ids(t.players[0].field)]); }
+  check('v0.168 (Q-350 B): of two Stacks as full, the one that fights is joined before a benched one, and the older one first; a Legendary never joins (v0.95)',
+    pick([stack('a', 'town-militia', 2, { bench: true }), stack('b', 'town-militia', 2)], 'town-militia') === 'b' && pick([stack('a', 'town-militia', 2), stack('b', 'town-militia', 2, { bench: true })], 'town-militia') === 'a'
+    && pick([stack('a', 'town-militia', 2), stack('b', 'town-militia', 2)], 'town-militia') === 'a' && pick([stack('a', 'town-militia', 3, { bench: true }), stack('b', 'town-militia', 2)], 'town-militia') === 'a'
+    && !!leg && pick([stack('a', leg.id, 1)], leg.id) === null, leg && leg.id);
+  { const t = at([stack('a', 'town-militia', 2)]), f = e.placeByEffect(t, 0, 'town-militia', null), sold = e.salePrice(t, 0, 'a');
+    check('v0.168 (Q-350 B): the copy that joins is still a free copy: sold the turn it came, the Stack\'s next sale pays nothing (Q-293 A)', f && f.uid === 'a' && f.n === 3 && sold === 0 && t.players[0].field.length === 1, [f, sold]); }
+  // a chapter's Start of Turn grant: the first copy lands by the rule, and so does each later copy once the first one's Stack is full
+  const grant = (field, cards) => { const en = V.createEngine(db, Object.assign(V.defaultConfig(), { chapter: 'x', grants: [{ turn: 3, cards }] })); let s = en.newGame({ seed: 4, leaders: ['king-dom', 'bandit-king-theratrix'] }), set = false;
+    for (let n = 0; n < 400 && s.turn < 3 && s.phase !== 'over'; n++) {
+      if (s.turn === 2 && s.phase === 'market' && !set) { s = clone(s); s.players[0].field = field; set = true; }
+      const p = en.actor(s), A = en.legalActions(s, p); s = en.apply(s, A.find(x => x.type === 'ready') || A.find(x => x.type === 'keep') || A[0]); }
+    return s.turn === 3 && set ? ids(s.players[0].field) : 'the game never reached turn 3'; };
+  const T3 = e.stackMaxOf('trebuchet'), g1 = grant([stack('a', 'trebuchet', 1)], ['trebuchet', 'trebuchet']), g2 = grant([stack('a', 'trebuchet', 2), stack('b', 'trebuchet', 1)], ['trebuchet', 'trebuchet']), gNone = grant([], ['trebuchet', 'trebuchet']);
+  check('v0.168 (Q-350 B): a chapter\'s granted copies join a Stack you already have (1 Trebuchet and a grant of 2 make a Stack of 3; Stacks of 2 and 1 become 3 and 2), and with none they form one Stack as before (v0.105)',
+    T3 === 3 && g1 === 'trebuchet:3' && g2 === 'trebuchet:3,trebuchet:2' && gNone === 'trebuchet:2', [g1, g2, gNone]);
+  { const g = grant([stack('a', 'peasant', 4), stack('b', 'peasant', 2)], ['peasant', 'peasant']);
+    check('v0.168 (Q-350 B): a granted Civilian that fills a Stack musters it, and the next copy joins the Stack that is left', g === 'town-militia:5,peasant:3', g); }
+  // the bot's Tabby Cat pick follows where each Civilian would land
+  { const bot = (field, picks) => { const t = at(field); t.players[0].deck = picks.concat(t.players[0].deck); t.players[0].tutor = { by: 'tabby-cat', picks }; return (V.botMove(e, t, 0, 'eco', V.seededRandom(1)) || {}).pick; };
+    const b1 = bot([stack('a', 'peasant', 3), stack('b', 'crown-factor', 1)], ['peasant', 'crown-factor']), b2 = bot([stack('a', 'peasant', 3)], ['peasant', 'crown-factor']), b3 = bot([stack('a', 'peasant', e.stackMaxOf('peasant')), stack('b', 'crown-factor', 1)], ['peasant', 'crown-factor']);
+    check('v0.168 (Q-350 B): the bot\'s Tabby Cat pick reads the same rule: a Civilian that would start a new Stack first (one with no Stack, or only full ones), else the one that joins the smallest Stack', b1 === 'crown-factor' && b2 === 'crown-factor' && b3 === 'peasant', [b1, b2, b3]); }
+  { const fs = require('fs'), path = require('path'), ui = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8'), css = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'style21.css'), 'utf8');
+    check('v0.168 (Q-350 B): the Tabby Cat\'s pick card says where each Civilian lands (the Stack it joins, counted, or New Stack) from the engine\'s rule, and a pick that fills a mustering Stack asks "Are you sure?" like a play from hand',
+      ui.includes("const lands = id => { const f = e.effectStack(s, ME, id), mu = f && e.musterOnPlay(s, ME, id, f.uid), n = f ? f.n + 1 : 1;") && ui.includes("chip: f ? 'Stack ' + f.n + ' → ' + n : 'New Stack'")
+      && ui.includes("data-a=\"${L.mu ? 'playask' : 'tutor'}\" data-id=\"${esc(id)}\"") && ui.includes("<i class=\"lands21${L.mu ? ' mu' : ''}\">${esc(L.chip)}</i>") && ui.includes("else if (a === 'playask') playAsk(+el.dataset.idx, el.dataset.into, el.dataset.id);")
+      && ui.includes("if (!mu || !f) return act(pick ? { type: 'tutor', pick } : { type: 'play', idx, into });") && ui.includes("<button class=\"btn play\" data-a=\"tutor\" data-id=\"${esc(pick)}\">Yes, muster into ${esc(mu.name)}</button><button class=\"btn alt play\" data-a=\"closezoom\">No, pick again</button>")
+      && css.includes(".ov21 .opt .bname .lands21 {") && css.includes(".lands21.mu, ") );
+    check('v0.168 (Q-350 B): the second tap of a double tap answers no search: a tap on a pick, on Take none or on Yes is dropped for a moment after the question opens or a card read large closes',
+      ui.includes("if ((a === 'tutor' || (a === 'playask' && el.dataset.id)) && Date.now() - (app.cardAt || 0) < CARD_GRACE_MS) return;") && ui.includes("if (z) { app.cardAt = Date.now(); z.remove();") && /app\.cardAt = Date\.now\(\);\n      const n = f\.n \+ 1/.test(ui)); }
+}
+
 done();

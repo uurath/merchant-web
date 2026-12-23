@@ -124,13 +124,13 @@
     // v0.113 Amber's Resin Seal (Q-313): take the dearest card back from the Discard Pile each time.
     if (pl.tutor && pl.tutor.from === 'discard') { const back = A.filter(a => a.type === 'tutor' && a.pick).sort((a, b) => (def(b.pick).cost || 0) - (def(a.pick).cost || 0) || (a.pick < b.pick ? -1 : 1))[0]; return back || A.find(a => a.type === 'tutor'); }
     // v0.96 Tabby Cat's search (Q-296): take the Civilian that starts a new Stack (another Stack is another Gold a turn from the Cat), else the one
-    // that tops up the smallest open Stack; never none while a Civilian is there.
+    // that joins the smallest Stack; never none while a Civilian is there. v0.168 (Q-350 B): a pick joins the fullest Stack of its card with
+    // room, so only a card with no such Stack starts a new one.
     const tut = A.filter(a => a.type === 'tutor' && a.pick);
     if (tut.length) {
-      const onField = id => pl.field.filter(f => f.id === id), fresh = tut.find(a => !onField(a.pick).length);
+      const joins = a => engine.effectStack(s, p, a.pick), fresh = tut.find(a => !joins(a));
       if (fresh) return fresh;
-      const room = tut.filter(a => onField(a.pick).some(f => f.n < engine.stackMaxOf(a.pick)));
-      return (room.length ? room : tut).sort((a, b) => Math.min(...onField(a.pick).map(f => f.n)) - Math.min(...onField(b.pick).map(f => f.n)))[0];
+      return tut.slice().sort((a, b) => joins(a).n - joins(b).n)[0];
     }
     // v0.78 Royal Decree (Human Kingdoms): Tax when it pays 2 or more, Levy with an affordable Army card in hand, else Muster.
     const dec = A.filter(a => a.type === 'decree');
