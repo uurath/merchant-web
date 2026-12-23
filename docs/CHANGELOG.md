@@ -6,6 +6,131 @@ Since Dec 13 2026 a PR never edits this file: it adds docs/changes/<branch>.md, 
 puts that entry on top with the merge date and PR number (tools/changes.js fold; docs/changes/README.md). One entry per PR:
 what changed, the source ("from Jacob, <date>" or the Q number).
 
+## v0.162 Fight order and step time (Dec 23 2026, Q-347)
+
+_Merged Dec 23 2026, PR #302._
+
+From Jacob, Dec 22 2026, answering the audit's questions (Q-347). Item 9, his first answer: C ("Pick the first side for each fight from the fight seed. Fair on average, but each fight still has a favoured seat."). Item 9, his second answer, picked on a card, Dec 22 2026, 9:17 PM Kelowna (Dec 23, 04:17 UTC): "Player fights only". Item 10: A ("Fix the code so a step is 0.8 as written, then run the ladder again."). The ladder was run again; the result is under "Numbers".
+
+Why item 9 has two answers. Built as first answered, the seed picked the first side in every fight, Monster and boss rounds too. That was fair between players, but against a boss the side that acts second does better, so chapter 8 got about 10 points easier on the first try and tests/campaign.js failed its band. So he was asked on a card, and picked: the seed picks the first side in Versus pairs and ghost fights; against Monsters and bosses the player still acts first.
+
+- **Which side acts first (Q-347 item 9).** In every tick of a fight (a tenth of a second) one side's starting units all take their turns, then the other side's. Was: side 0 went first in every fight, which is you in your own Versus fight. Now:
+  - Two players' armies outside a story chapter (every Versus pair and ghost fight, and the pair of the plain two seat game): the fight's seed picks the side, once for the whole fight. A replay picks the same side.
+  - Monsters and bosses (Monster rounds of the Caravan and of an Excursion, boss rounds, the survive round, trail fights): the player's side acts first, as before.
+  - A story chapter's fight with a rival Leader's own army (chapter 7, where Corvin plays a seat of his own): the player's side acts first, as before. The card did not name this fight, so this is Claude's reading and a follow-up question for Jacob; it plays as built until he rules.
+  - The pick rolls none of the fight's dice: it is its own hash of the seed (`V.fightFirst`), so a fight whose seed names side 0 plays event for event as before, but for the step.
+  - Not changed: Tokens made in a fight act after both sides' starting units, in the order they were made. What happens as a fight starts (opening shots, Canopy Volley, start Tokens, the Wild Card dice) still resolves side 0 first, and so do the rocks of the Rockslide effect at 5 s and the Eruption at 6 s; only the order of their dice follows it, and no edge for a seat was found there. Each side keeps its own Field order.
+  - A bot's estimate of a fight uses the first side the real fight of that kind will. In a player fight that is the side its own salted seed names, so it learns nothing about the real one.
+- **A step takes 0.8 s (Q-347 item 10).** Was: the rule number says 0.8 s a hex, but a walking unit started each new step 0.9 s after the one before. The walk timer is counted down a tenth at a time, which leaves a crumb just above 0, and the walk gate compared it with exactly 0, so it waited one more tick. The attack and cast gates already allowed for the crumb (v0.118); now the walk gate does too. The rule number stays 0.8.
+  - Measured, a lone Soldier walking 8 hexes: steps at 0.1, 1.0, 1.9 ... 6.4 s and first hit at 7.2 s before; steps at 0.1, 0.9, 1.7 ... 5.7 s and first hit at 6.5 s now.
+  - A walker that never stops is still struck. With steps back to back, a unit that walks on past its enemies (Blight Spectre's drift, a taunted unit, one passing a foe hidden in smoke) lands and sets off again in the same tick, so a melee unit whose turn came after its step would never have found it standing (v0.142: a melee strike needs a foe that has landed). It now stands in the hex it lands in for that whole tick, whichever side acts first, for a melee swing, a Club Sweep and a Slam or Whirl cast around the striker. Before this change it stood there for the extra 0.1 s.
+  - On screen a Chip slides for 0.8 s, so it used to stand still for 0.1 s between steps and now walks without the pause. No screen code changed.
+  - Checked and not changed: the attack timer has the same crumb, so a swing can land one tick late, but the remainder carries into the next swing and the pace stays right.
+
+Numbers. All of them are taken on main v0.167 with the balance list (PR #300, v0.166, merged since) and the Stack rule (PR #301, v0.168, open) in, before and after this change, so they are the numbers of the game once all three are merged.
+
+- The ladder, `node tools/leader-sims.js 30` (30 games a seat, 780 games a Leader in each frame). No Leader moved by more than the noise (up to about 5 points between two such runs). The largest move is 2.4 points (Corvin Blackpurse, eco v eco); the average is 0.7 in eco v eco and 1.0 in boss v boss. Win % of decided games, before then after:
+  - Ancient King: eco 68.1 then 67.5; boss 70.8 then 69.4.
+  - Eldewyhen: eco 64.2 then 63.1; boss 64.9 then 66.7.
+  - Symbrollic the Strong: eco 59.7 then 59.3; boss 60.0 then 58.1.
+  - Merchant King Farhollow: eco 58.8 then 57.9; boss 55.3 then 55.2.
+  - Goldraham: eco 57.8 then 57.5; boss 57.1 then 56.8.
+  - Bandit King Theratrix: eco 57.1 then 57.4; boss 61.0 then 60.6.
+  - Gorblash of the Mountain: eco 53.7 then 53.3; boss 50.9 then 51.4.
+  - Priestess Kari: eco 50.5 then 51.2; boss 54.7 then 53.7.
+  - Skreellem de Booma: eco 48.3 then 48.2; boss 50.8 then 48.9.
+  - Corvin Blackpurse: eco 41.9 then 44.3; boss 34.8 then 36.7.
+  - Rockbomb the Mad: eco 44.2 then 43.8; boss 44.5 then 44.5.
+  - King Dom: eco 37.4 then 37.1; boss 37.6 then 38.3.
+  - Prince Thibault: eco 35.0 then 36.5; boss 35.0 then 36.2.
+  - Forest King Illendhevar: eco 23.6 then 23.0; boss 22.8 then 23.7.
+  - Outside the 40 to 60 band: 5 Leaders before and after in eco v eco, 7 before and after in boss v boss. Nothing is retuned here.
+- Chained campaigns, 400 runs each, first try wins: chapter 8 294 (73.5%, 69 to 78) then 304 (76.0%, 72 to 80), inside its 40 to 80% band; chapter 4 396 then 399; every other chapter 397 or more of 400 on both. tests/campaign.js passes (77 checks, its own 200 chained runs, chapter 8 at 152 of 200) with no band touched.
+- Corvin's assault in chapter 4, 800 runs each, never lost on the first try: 551 (68.9%) then 592 (74.0%), inside its 55 to 85% band.
+- This change waited for the balance list (PR #300, v0.166), and with it in every band passes and the assault reads the same 74.0%. On main v0.167 without it the assault fell from 66.8% to 57.3% over 800 runs, near its floor, and one band of tests/campaign.js failed (The Lakebog rises, 39 of its 40 runs, over the 95% ceiling; 186 of 200 over a longer run, the same as before).
+- The seat edge between players: the same real Versus army on both seats (273 armies, 8 seeds). With one army turned half a turn, the two ways to turn it, seat 0 won 58.1% and 56.0% of decided fights before (intervals 54 to 62 and 52 to 60), 48.5% and 48.2% now (46 to 51 and 46 to 51). As ruled, each single fight still favours the side that acts first (58.7% and 57.1% of decided mirror fights).
+- What is left comes from the board, not from who acts first: with both armies in the very same slots, as the game seats two players, seat 0 won 62.1% before and wins 55.3% now (51 to 60), because hex rows do not mirror.
+- The balance guard: King Dom 53% then 47% (100 games, about 10 points of noise), average turn 16.1 then 16.0, every game finished.
+- Games in progress: a saved game replays its moves on the rules of the build that loads it, so a chapter saved a few turns in may not resume after this merge, as after any change to fights.
+
+Tests added (tests/v21.js, 23 checks): the step (0.8 s each, any moveTime, every board size); a drifting walker struck in the hex it lands in, the same strikes whichever side acts first and never out of reach, and a Slam filled by such a strike hits it too; the first side between two players (the seed's side wins an even duel on 400 seeds, about half each, the same side in every tick, no die rolled, auras in the same order); Monsters, Excursions, bosses (in a two seat game and in a chapter), the survive round, trail fights and chapter 7 with the player first on 200 seeds each; Tokens last on either seat; a bot's estimate; and 48 fights that must play event for event as before with only the step fixed. Four older checks were set right for the step (a held Smite reads the step before the cast; two pathing checks name the first side; the dead Fort fight gives the rival a clear edge). No card spec changed.
+
+Code: src/v21/battle.js (`V.fightFirst`, the `first` option and result, the tick's turn order for units and aura pulses, the walk gate, the hex a walker stands in on the tick it lands) and src/v21/engine.js (fights against an encounter, and a story chapter's pair, name the player's side). No data, card text, rule number or screen changed; docs/CARD-COVERAGE.md names the new Blight Spectre check.
+
+## v0.168 A copy an effect puts into play joins your fullest Stack with room (Dec 23 2026, Q-350)
+
+_Merged Dec 23 2026, PR #301._
+
+From Jacob, Dec 23 2026: his pick on the Q-350 decision card in the thread "Show game timer and Leader levels", B, "Join the fullest Stack with room". Q-350 was Claude's question, found while fixing his Dec 22 2026 note "terrace farms 2/2 stack only showing 1/2 on card": a played Terrace Farm and the Farm the Almanac found sat side by side as two Stacks of 1.
+
+### The rule
+- Old (as built since v0.41, never written in the Rules Doc): a copy an effect put into play started a Stack of its own every time, even beside an open Stack of the same card. Rally beside a Stack of 2 Town Militia left three Stacks (2, 1 and 1), each holding one of your Army Stack slots.
+- New: the copy joins your fullest Stack of that card that still has room, and starts a new Stack only when none has. The same Rally now makes one Stack of 4.
+- Rules Doc, Core terms, Stack. Old: "When you play a unit or a Technology card you already have, you choose a new Stack or an existing one." New, added after it: "A copy an effect puts into play (the Almanac's Farm, a Militia from Rally or Emergency Muster, the Tabby Cat's Civilian, a Village Reeve's Worker, a card a chapter grants) joins your fullest Stack of that card that still has room, and starts a new Stack only when none has (v0.168, Q-350)."
+- No card text and no workbook cell changes: no card says which Stack its copy lands in.
+- Reason, in one line: it is what the count on a hand card already shows, and a found Militia no longer takes an Army Stack slot of its own.
+
+### What it covers
+- The Almanac (a Farm), Rally and Emergency Muster (Militia), the Tabby Cat (a Civilian), the Dwarven Steam Drill (a Gold Mine), the Caravan Master from an opening hand, Windfall's search, the cards a chapter grants at the start of a turn, and the Village Reeve's Worker token. The Worker already joined an open Stack of its card, but the first one on the Field rather than the fullest.
+- A chapter's grant: the first copy joins a Stack you carried in or already played, and each later copy lands by the same rule (it used to follow the first copy only). With no Stack of the card the copies form one Stack, as before.
+- Unchanged: a card you play from hand (you choose), Tokens that keep one Stack each (Q-226), Tarot Decks (v0.91), a Legendary (never Stacks, v0.95), a Hero, and the campaign's Recruit and carried company (their own rule, Q-347 item 6).
+- A free copy is still a free copy: sold on the turn it came, it sells for nothing (Q-293 A).
+- Also closed here, an older gap: the Tabby Cat's search could offer a second Village Reeve past its Field limit of 1. Field limit already says an effect that would pass it is refused (v0.95), so a Civilian at its limit is no longer listed.
+
+### Claude's readings, flagged for Jacob
+1. Which Stack is fullest: only the count decides, so a fuller Stack on the bench beats a smaller one that fights, even with an Army Stack slot open, and the copies wait on the bench until you field that Stack. Of two Stacks as full as each other, one that fights comes before one on the bench, then the older Stack.
+2. A Civilian that joins a Stack of 4 fills it, and a full Stack of Peasants (Drudges, City Elves, Corpse Walkers, Ore Haulers) musters into its Army card for good. Under the old rule the Tabby Cat's Civilian never mustered anything. So the Cat's pick card now shows where each pick lands, and the one pick that would muster asks "Are you sure?" first, in the words a play from hand uses (v0.57). No still goes back to the picks; Take none is still there.
+3. The Village Reeve's Worker follows the rule too. It comes at the Start of Turn with no question, as before: beside Stacks of 2 and 4 it now always fills the 4, which musters; before, only when the 4 was the older Stack.
+4. Chapter grants are included (the question named the first granted copy). A granted Civilian could muster a carried Stack of 4 without a question; no chapter grants a Civilian that musters today.
+5. Cards that count Stacks can count fewer. The Tabby Cat pays for each Civilian Stack, up to 4: a found Civilian that joins a Stack no longer raises that by itself, though a tap on the Stack and "Move 1 to a new Stack" still splits one off. Elderwood Court (Militia Stacks), Ironvault Assayer and Tariff (Structure Stacks) lose the extra Stack for good, since only Civilian Stacks split. An Army Stack filled to its Max Stack this way also pays that Stack's extra Upkeep, as a play from hand does.
+6. A sale takes this turn's copies first (Q-293 A), so on the turn a free copy joins, it sells for 0 before a card you paid for sells at its price. Selling the whole Stack pays the same total as before.
+
+### On screen
+- The Tabby Cat's pick card: each Civilian carries a small plate, "Stack 2 → 3" or "New Stack", read from the engine's rule. The pick that would fill a mustering Stack reads "Stack 4 → 5" in red with the line "Fills the Stack: it becomes 5 Town Militia." and opens the "Are you sure?" card: "Yes, muster into Town Militia" or "No, pick again". The question and the picks share the same spot on the screen, so for 0.4 seconds after the question opens, or a card read large closes, a tap on a pick, on Take none or on Yes is dropped: the second tap of a double tap answers nothing. That also mends an older slip: a double tap on Play for the Tabby Cat could end its search unread, or take a Civilian nobody chose.
+- The question said "The City Elfs" for a Stack of City Elves, from hand too; it now says City Elves.
+- The other effects have no choice to show: the play log says what joined for free, and the Field of Play shows the Stack it joined.
+- Screenshots: the pick card and the question on phone, small phone and desktop; the Field of Play after the Almanac and Rally, before and after the rule, on phone and desktop.
+
+### The bots
+- The Tabby Cat pick (v0.96) read the Field for itself: a Civilian with no Stack first, else the one with the smallest Stack. It now asks the engine where each pick would land: a Civilian that would start a new Stack first (none on the Field, or only full Stacks), else the one that joins the smallest Stack. The bots never split a Stack, so this is how they keep the Cat's Gold up. No ladder deck runs the Cat or the Village Reeve.
+- Nothing else in the bots chooses a Stack for an effect.
+
+### The ladder before and after
+Standard Leader ladder (`node tools/leader-sims.js 30`): every Leader on its real deck, 30 games a seat in every pairing on the same seeds, 5,460 games a frame and 780 a Leader. Main at v0.167, before the balance list (v0.166) went in, against this branch on that same main. No deck changes, so deck parity is main's. A single rate is good to about 3.5 points either way; the two columns share their seeds, so a change between them is firmer than that.
+- Game length does not move: the average end turn is 12.1 before and 12.2 after in the eco frame, 11.7 and 11.8 in the boss frame. No eco game runs out of turns.
+- Eco v eco, win rate before to after: Ancient King 67.4 to 66.3; Eldewyhen 63.4 to 67.2; Symbrollic the Strong 62.8 to 61.3; Bandit King Theratrix 58.6 to 58.8; Goldraham 58.0 to 57.1; Skreellem de Booma 52.8 to 52.1; Priestess Kari 52.1 to 52.8; Gorblash of the Mountain 51.3 to 50.6; Merchant King Farhollow 44.5 to 47.2; King Dom 43.1 to 41.2; Rockbomb the Mad 41.9 to 40.4; Prince Thibault 39.6 to 38.3; Corvin Blackpurse 37.5 to 37.5; Forest King Illendhevar 27.2 to 29.1.
+- Boss v boss, win rate before to after: Ancient King 71.2 to 70.0; Eldewyhen 63.0 to 66.2; Symbrollic the Strong 61.5 to 60.6; Goldraham 59.4 to 59.5; Bandit King Theratrix 58.8 to 59.2; Priestess Kari 54.2 to 55.3; Skreellem de Booma 53.7 to 53.7; Gorblash of the Mountain 49.5 to 48.3; Merchant King Farhollow 44.5 to 45.5; King Dom 42.9 to 42.1; Rockbomb the Mad 40.9 to 40.0; Prince Thibault 40.1 to 39.0; Corvin Blackpurse 32.1 to 31.7; Forest King Illendhevar 28.1 to 28.8.
+- Outside the 40 to 60 band: the same 6 Leaders before and after in the eco frame; 5 and then 6 in the boss frame, the new one Prince Thibault (40.1 to 39.0).
+- The largest move in both frames is Eldewyhen, up 3 to 4 points from a rate that was already over the band. Her deck is 10 Elven Spearmen, 10 Elven Wardens and 2 Rallies: each Rally used to leave two Stacks of 1 that took two Army Stack slots, and now tops up a Stack toward its Max Stack bonus.
+- Five more decks run 1 Rally: Merchant King Farhollow, Priestess Kari and Forest King Illendhevar go up, King Dom and Symbrollic the Strong go down.
+- Prince Thibault's dip is a small real effect, not luck. He runs no Rally: he wins 10 fewer games (145 to 135 of 360, eco) against the six Leaders who do, and the same 164 against everyone else. A reviewer replayed those pairings on v0.165 with fresh seeds and he fell there too. Whether his true rate is over or under 40 is inside the 3.5 points.
+- Sized on v0.165, not built: with one of her two Rallies swapped for a fifth Glade Bulwark, Eldewyhen wins 61% (eco) and 62% (boss) of her 780 games under the new rule, about where she stood on main (63% and 64%). That is a deck change and Jacob's call; this pull request leaves every deck alone.
+
+### The campaign before and after
+Main at v0.167, before the balance list went in, against this branch on that same main, same seeds.
+- Only chapter 8 moves. 200 chained campaigns a side (`node tools/campaign-sims.js --chain --seeds 200`): won first try 135 times before and 150 after, 67.5% to 75%, inside its 40 to 80% band. Runs that never got past it in five tries: 2 before, 1 after. The same runs on v0.165 read 129 to 138, so a rise of 4 to 8 points is likely real: the player's chapter 8 deck holds a Rally and an Almanac, Corvin's side holds neither.
+- Chapters 1 to 6 win the same number of first tries on both sides, and chapter 7 goes 198 to 199.
+- `tests/campaign.js` judged that band on 40 of those runs, where chapter 8 reads 27 before and 33 after: 83%, one win over the ceiling, so the check failed. Forty runs read a rate to about 13 points either way. The band is unchanged; the check now plays 200 runs (about 6 points either way) and every band holds. `CHAIN_SEEDS=40` still gives the quick look.
+- With the balance list (v0.166, Q-349, Vorrakh at Scale 4.6) in as well, which is main now: chapter 8 is won first try 150 times in 200, 75%, the Lakebog 177 times, and every band holds.
+
+### Saved games
+- A saved game is its list of moves, replayed on load and checked against the saved turn, phase, Gold, hand, deck and Health. A game saved right after such an effect, before this version, usually resumes with the copies joined by the new rule; one saved some turns later usually no longer matches and is dropped, as after any rules change. Campaign progress between chapters is not touched.
+
+### Build
+- engine.js: effectStack(s, p, id) names the Stack (null for a new one); placeByEffect uses it; chapter grants use it for every copy and the Village Reeve's Worker for each token; the Tabby Cat's search skips a Civilian at its Field limit. The engine's public list gains effectStack.
+- bot.js: the Tabby Cat pick. ui-overlays.js: the pick card's plates and muster line. ui-cards.js and ui-wiring.js: playAsk takes the pick's card id and answers with the pick, and app.cardAt marks when the question opened or a card read large closed, for the double tap. style21.css: the plate and the red line.
+
+### Tests
+- tests/card-specs.js, six new specs: the Almanac (a Glade Farm Stack of 1 becomes 2; beside a full Stack a new one starts; with none, one Stack of 1), Rally (two Militia make one Stack of 2; they fill a Stack of 3 to 5 and leave a Stack of 1 alone; past a Stack of 4 the second starts a new Stack; a full Stack is passed over; the fighting Stack before the benched one; the older Stack on a tie), Emergency Muster (three Militia, one Stack of 3) and the Tabby Cat (a Peasant beside 2 makes 3 and still draws; beside 4 it musters into 5 Town Militia; a Crown Factor with no Stack starts one), all four failing with the rule undone; the Village Reeve's Worker (Stacks of 1 and 3 become 1 and 4) and the Tabby Cat's list with a Village Reeve standing.
+- tests/v21.js, nine checks: the rule itself, its tie order and a rival's seat, a joined copy still selling for nothing on its turn, chapter grants (1 Trebuchet and a grant of 2 make a Stack of 3; Stacks of 2 and 1 become 3 and 2; none, one Stack of 2), a granted Civilian that musters, the bot's pick, the pick card's markup, and the double tap guard.
+- tests/ui21-shots.js, on phone, small phone and desktop: the pick card staged with Stacks of 4 Peasants and 2 Crown Factors. It plays the Cat from its card with a second tap right behind the first (the search stays open), reads the three plates and the muster line, checks nothing leaves its button or the screen, opens the question, answers No with a second tap right behind it (the picks are back, the search still open, nothing moved), checks that a Yes in the moment the question opens is dropped, and then answers Yes (5 Town Militia, the search closed, two cards drawn).
+- tests/campaign.js: the chained bands are judged on 200 runs instead of 40 (see The campaign, above). The bands themselves do not change. About two more minutes of the engine checks in CI.
+- The other suites pass unchanged: nothing in them pinned the old rule.
+- Reviewed by three independent readers (engine and bots, screens and words, tests and numbers), each finding checked by a second one; every confirmed point is fixed or written down above.
+
+### Seen, not changed
+- A chapter's second granted copy notes its sale price as the seat number instead of 0 (engine.js, the grants loop). For the player that is 0 and right; a grant to seat 1 would note 1 Gold. Left for the audit thread.
+
 ## v0.166 Jacob's balance list: Caravan 20 and Trading Post 60, Interest 5, the Leader heal, three Leaders and the siege units (Dec 23 2026, Q-349)
 
 _Merged Dec 23 2026, PR #300._
