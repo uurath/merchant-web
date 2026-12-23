@@ -1794,6 +1794,40 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   for (let i = 0; i < 3000 && r.phase !== 'over' && r.turn < 8; i++) { const p = F.actor(r), a = V.botMove(F, r, p, 'boss', rnd); acts.push(a); r = F.apply(r, a); }
   const rec = V.gameRecord(r, acts, { level: 'ffa', mode: 'ffa' }), back = V.replayRecord(V.recordEngine(db, rec), rec);
   check('v0.52: a free-for-all record replays to the same state', rec.mode === 'ffa' && rec.leaders.length === 5 && JSON.stringify(back) === JSON.stringify(r));
+  // v0.161 (Q-347 item 5, Jacob's Dec 23 2026 ruling): one saved game, the campaign's. A Versus game is never written to the lasting store, a
+  // Versus record an older build left there is removed, and the hidden reload copy sits in the tab's own store under its own key, so nothing a
+  // Versus game does can change or remove the campaign's saved game. (The page itself is walked in tests/ui21-shots.js.)
+  {
+    const box = o => ({ m: Object.assign({}, o), getItem(k) { return k in this.m ? this.m[k] : null; }, setItem(k, v) { this.m[k] = String(v); }, removeItem(k) { delete this.m[k]; } });
+    const K = V.SAVE_KEYS || {}, has = !!(V.readSave && V.writeSave && V.dropVersusSave && V.keepReload && V.readReload && V.endReload && V.dropReload);
+    const chRec = V.gameRecord(e.newGame({ seed: 7 }), [], { level: 'hk-0', mode: 'campaign' }), vs = JSON.stringify(rec), ch = JSON.stringify(chRec), duel = Object.assign(JSON.parse(ch), { level: 'ffa', mode: 'ffa' });
+    check('v0.161 (Q-347 item 5): one saved game, under the key every save had before; only a campaign record (a chapter or Level 1) reads as a saved game, and a broken or empty store reads as none',
+      verAtLeast('0.161') && has && Object.keys(K).join() === 'campaign' && K.campaign === 'merchant-save' && JSON.stringify(V.readSave(box({ 'merchant-save': ch }))) === ch
+      && JSON.stringify(V.readSave(box({ 'merchant-save': JSON.stringify({ level: 'level-1', actions: [] }) }))) === '{"level":"level-1","actions":[]}' && V.readSave(box({ 'merchant-save': vs })) === null && V.readSave(box({ 'merchant-save': JSON.stringify(duel) })) === null
+      && V.readSave(box({})) === null && V.readSave(box({ 'merchant-save': 'null' })) === null && V.readSave(box({ 'merchant-save': '{broken' })) === null, Object.keys(K));
+    { const empty = box({}), full = box({ 'merchant-save': ch }), refused = has && [V.writeSave(empty, JSON.parse(vs)), V.writeSave(empty, duel), V.writeSave(full, JSON.parse(vs)), V.writeSave(full, duel)], wrote = has && V.writeSave(empty, chRec);
+      check('v0.161 (Q-347 item 5): a Versus game is never written to the lasting store: the save refuses a Versus record (a table or a duel) and writes nothing, with or without a campaign game saved; a campaign record is written',
+        has && refused.join() === 'false,false,false,false' && full.getItem('merchant-save') === ch && Object.keys(full.m).length === 1 && wrote === true && empty.getItem('merchant-save') === ch && Object.keys(empty.m).length === 1, [refused, Object.keys(empty.m), Object.keys(full.m)]); }
+    { const local = box({ 'merchant-save': ch, 'merchant-campaign': '{"wins":3}' }), tab = box({}), steps = [];
+      if (has) { const same = () => local.getItem('merchant-save') === ch && Object.keys(local.m).length === 2;
+        steps.push(V.readReload(tab) === null);
+        steps.push(V.keepReload(tab, JSON.parse(vs)) === true && same() && Object.keys(tab.m).join() === V.RELOAD_KEY && V.RELOAD_KEY !== 'merchant-save' && JSON.stringify(V.readReload(tab).rec) === vs); // started and played
+        steps.push(V.keepReload(tab, chRec) === false && JSON.stringify(V.readReload(tab).rec) === vs); // a campaign record is never the copy
+        V.endReload(tab); steps.push(same() && V.readReload(tab).over === true && !V.readReload(tab).rec); // finished
+        V.dropReload(tab); steps.push(same() && V.readReload(tab) === null && Object.keys(tab.m).length === 0); // left, or a new game
+        steps.push(V.dropVersusSave(local) === false && same() && V.readReload(box({ [V.RELOAD_KEY]: ch })) === null && V.readReload(box({ [V.RELOAD_KEY]: '{broken' })) === null); }
+      check('v0.161 (Q-347 item 5): the hidden reload copy of a Versus game is kept, marked over and dropped in the tab\'s store under its own key, and none of it changes or removes the campaign\'s saved game',
+        has && steps.length === 6 && steps.every(Boolean), steps); }
+    { const old = box({ 'merchant-save': vs, 'merchant-campaign': '{"wins":3}', 'merchant-settings': '{}' }), gone = has && V.dropVersusSave(old), again = has && V.dropVersusSave(old), camp = box({ 'merchant-save': ch }), kept = has && V.dropVersusSave(camp);
+      check('v0.161 (Q-347 item 5): a Versus record an older build saved under the key is removed on load, and nothing else in the store; a campaign record there is untouched',
+        gone === true && again === false && old.getItem('merchant-save') === null && Object.keys(old.m).sort().join() === 'merchant-campaign,merchant-settings' && V.readSave(old) === null
+        && kept === false && camp.getItem('merchant-save') === ch && V.dropVersusSave(box({})) === false && V.dropVersusSave(box({ 'merchant-save': '{broken' })) === false, [gone, again, kept, Object.keys(old.m)]); }
+    // the very save main's build wrote for a Versus game (rules v0.164, kept as written in tests/records): it never reads as the saved game, and a load removes it
+    { const mainSave = JSON.stringify(require('./records/main-versus-save.json')), old = box({ 'merchant-save': mainSave, 'merchant-campaign': '{"wins":3}' });
+      const is = has && V.versusRecord(JSON.parse(mainSave)), read = has ? V.readSave(old) : 'no save code', gone = has && V.dropVersusSave(old);
+      check('v0.161 (Q-347 item 5): a Versus game saved by main\'s own build never reads as the saved game, and a load removes it and nothing else',
+        is === true && read === null && gone === true && old.getItem('merchant-save') === null && old.getItem('merchant-campaign') === '{"wins":3}', [is, read === null, gone, Object.keys(old.m)]); }
+  }
 }
 // ---------- v0.50: the Blightborne buff and One per deck (from Jacob's Q-181 and Q-182 answers, Dec 4 2026) ----------
 {
@@ -2138,6 +2172,12 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const odd = V.parseDeckCode('d1~king-dom~Odd~man-at-arms.12~thrall.2~no-such-card~windfall', db);
   check('v0.101 ruling 5 A: Import always makes the deck and flags what is wrong: copies over the limit stay for the builder to show, an old id maps to its new one, unknown cards are listed and left out', odd.ok && odd.cards['man-at-arms'] === 12 && odd.cards.bonebound === 2 && odd.cards.windfall === 1 && odd.unknown.join() === 'no-such-card');
   check('v0.101: only a code with no Leader the game knows is refused, and plain text is not a code', !V.parseDeckCode('d1~nobody~x~peasant', db).ok && !V.parseDeckCode('hello there', db).ok && V.stripDeckLink('hello') === '');
+  // v0.161 (Q-347, audit F6): a play link may ask for any number of copies; no count goes past the deck size, so the deck still imports and the
+  // check still reads it.
+  { const huge = V.parseDeckCode('d1~king-dom~Free%20Gold%20deck~man-at-arms.999999999999', db), cap = e.cfg.deckSize;
+    const twice = V.parseDeckCode('d1~king-dom~x~peasant.40~peasant.40~windfall.' + '9'.repeat(400), db);
+    check('v0.161 (audit F6): a deck code never counts a card past the deck size (55), however large the number, and the check still reads the deck', verAtLeast('0.161') && huge.ok && huge.cards['man-at-arms'] === cap
+      && twice.ok && twice.cards.peasant === cap && twice.cards.windfall === cap && V.deckList(huge.cards).length === cap && V.deckProblemsOf(e, { leader: 'king-dom', cards: huge.cards }).some(p => /Man-at-Arms/.test(p)), [huge.cards, twice.cards]); }
   // filters and the pool
   const poolKD = V.deckPool(db, e, 'king-dom', false), poolAll = V.deckPool(db, e, 'king-dom', true);
   check('v0.101 ruling 4 A: the Leader\'s pool is the cards its deck may run (no Retainers, Tokens, Seats or Retired cards); Every card is the whole live pool', poolKD.length > 60 && poolKD.length < poolAll.length && (() => { const kd = V.newDeck(db, e, 'king-dom', '', ''); return poolKD.every(c => V.deckAddProblem(e, db, kd, c.id) === ''); })() && !poolKD.some(c => c.rarity === 'Token' || c.rarity === 'Retainer' || c.status === 'Retired' || c.subtype === 'Seat'));
@@ -2154,6 +2194,12 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   V.saveDecks(storage, [std, { id: 'dkold', leader: 'king-dom', name: 'Old', cards: { thrall: 2, peasant: 1 } }, { broken: true }]);
   const loaded = V.loadDecks(storage);
   check('v0.101: decks save to and load from the browser store, a saved deck with an old id loads with the new one, and a broken entry is dropped', loaded.length === 2 && loaded[0].id === std.id && loaded[1].cards.bonebound === 2 && !loaded[1].cards.thrall && V.loadDecks({ getItem: () => 'not json' }).length === 0);
+  // v0.161 (Q-347, audit F6): a store that already holds a deck with a huge or broken count mends itself on the next load.
+  { const bad = {}; const st2 = { getItem: k => (k in bad ? bad[k] : null), setItem: (k, v) => { bad[k] = String(v); } };
+    bad[V.DECKS_KEY] = JSON.stringify([{ id: 'dkhuge', name: 'Free Gold deck', leader: 'king-dom', cards: { 'man-at-arms': 999999999999, peasant: 3 } }, { id: 'dkodd', name: 'Odd', leader: 'king-dom', cards: { 'man-at-arms': -5, pikeman: 2.5, archer: 'abc', peasant: null, windfall: 1 } }, { id: 'dktext', name: 'Text', leader: 'king-dom', cards: 'peasant' }]);
+    const got = V.loadDecks(st2), kept = JSON.parse(bad[V.DECKS_KEY]);
+    check('v0.161 (audit F6): a stored deck with a huge or broken count loads with every count a whole number from 1 to the deck size, and the store is written back clean', got.length === 2 && got[0].cards['man-at-arms'] === e.cfg.deckSize && got[0].cards.peasant === 3
+      && JSON.stringify(got[1].cards) === JSON.stringify({ pikeman: 2, windfall: 1 }) && JSON.stringify(kept) === JSON.stringify(got) && V.deckProblemsOf(e, got[0]).length > 0 && V.loadDecks(st2).length === 2, [got, kept]); }
   // a game with a deck from the builder records and replays
   const mine = V.deckList(std.cards);
   const g = e.newGame({ seed: 11, leaders: ['king-dom', 'bandit-king-theratrix'], decks: [mine, null], deckNames: [std.name, null] });
@@ -3020,7 +3066,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   check('v0.127: ?unlock in the address or the console\'s unlock opens every campaign for the visit, saving nothing',
     /app\.unlockAll = params\.has\('unlock'\)/.test(ui) && /const opened = C => shown\(C\) && \(!!app\.unlockAll \|\| V\.campaignUnlocked/.test(menus) && /unlockAll\(\) \{ app\.unlockAll = true; render\(\); \}/.test(ui) && /name: 'unlock'/.test(src('console.js')));
   check('v0.127: Start on a campaign with a run under way, or a game of it on the table, asks first (Start over or Keep my run); Start over clears the run, that game\'s autosave, and opens the first chapter\'s briefing',
-    /if \(!sure && \(V\.campaignRun\(app\.camp, C\)\.started \|\| onTable\)\) \{ app\.freshAsk = cid;/.test(ui) && /app\.camp = V\.campaignFresh\(app\.camp, cid\);/.test(ui) && /if \(onTable\) \{ app\.s = null; try \{ localStorage\.removeItem\(SAVE_KEY\);/.test(ui)
+    /if \(!sure && \(V\.campaignRun\(app\.camp, C\)\.started \|\| onTable\)\) \{ app\.freshAsk = cid;/.test(ui) && /app\.camp = V\.campaignFresh\(app\.camp, cid\);/.test(ui) && /if \(onTable\) dropSaved\(\);/.test(ui)
     && /location\.hash = '#campaigns\/' \+ cid \+ '\/' \+ C\.chapters\[0\]\.id;/.test(ui) && /data-a="freshgo"/.test(menus) && /data-a="freshno">Keep my run</.test(menus) && /Your achievements stay/.test(menus));
   check('v0.127: a locked campaign shows Locked, says what unlocks it, keeps its chapters locked and offers no Set out; the last chapter won names what it unlocked',
     /bandOf = C => C\.status !== 'live' \? 'Coming soon' : opened\(C\) \? '' : 'Locked'/.test(menus) && /ch\.level && opened\(C\) \? `<div class="chplay21">/.test(menus) && /Unlocks when you earn/.test(menus)
