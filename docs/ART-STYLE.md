@@ -555,3 +555,15 @@ From Jacob's ask (Dec 17 2026) and Sarah's review of the mock (Dec 17 2026: keep
 _Merged Dec 22 2026, PR #290._
 
 From Sarah (SPG), Dec 18 2026: her 67-colour palette (tools/art-src/merchant-palette.hex) replaces the 126-colour one game-wide. Every ramp step is the nearest of her colours to the step it replaced; Human and Slate backs keep navy at their darkest step, the Dwarf back keeps a dark leather brown, Starmetal Inlay and Moonbloom Night stay blue, paper stays a warm cream, the outline is #110c0e. Every icon, skin, scene, tile map, sprite, effect strip, UI icon and frame was re-rendered from code; no drawing changed. Signal colours (sides, Factions, combat text, Legendary, effect rings) moved onto her palette as well (her 2 B), and the home menu sky is navy #131435 (her 1 B). Six main-menu button tiles (menu-primary and menu-secondary with hover and pressed, 24 x 24 nine-slices) are drawn in ui_frames.py as drafts for her hand-finished lane; the game keeps the CSS rows until hers land. Sarah redrew 41 of the 45 UI icons by hand (tools/art-src/hand/ui/, Dec 18 2026): more room in the cell, angled and moving subjects, one bottom-right shadow shape instead of stripes, darker cooler shadows and paler warmer highlights, colour that carries the meaning.
+
+## The Play screen's strips, the Versus emblem and the chapter marks (Dec 23 2026)
+
+_Merged Dec 23 2026, PR #307._
+
+From Jacob, Dec 23 2026 (his pick 2B, the Play screen as two cards). Six new pictures, drawn from code; three takes were drawn, read cold and revised, and the best of each piece shipped. Sarah signs off on the looks.
+
+- `tools/art-src/strips.py`, a new lane in the family of the campaign panoramas: `art/title/strip-<scene>.png`, 256 x 36, ordered dither only, nothing random; `--check` runs in CI, `--sheet FILE` writes a 4x review sheet. The game shows a strip centred at the backdrop's own scale (about 2 on phones, 3 or 4 on laptops, 5 at 1920) and the card crops the ends, so the subject stands inside columns 86 to 170.
+  - `strip-human-kingdoms`: golden hour on the Badlands Road. Prince Thibault on a grey at the head of his Caravan, one arm out to the walled sandstone town, small against the low sun with its gate open.
+  - `strip-versus`: a cold clear morning, close up. You in a blue hood on the left; a Drowned merchant in a violet cap with hair like weed, a Dwarf in gold, an Elf in green and a Bandit in black on the right; blades crossed in front of the one Trading Post still flying its pennant, a burnt one behind you.
+- `versus` (icons.py, 64 x 64, the Neutral green back, shown at 32 px): a straight sword with a blue grip and a curved sabre with a violet one, crossed over a gold coin struck with a Trading Post's tower. The two grips match the two merchants whose blades cross in the strip.
+- `chapter-won`, `chapter-next`, `chapter-ahead` (ui_icons.py, 16 x 16): a gold flag, a lit campfire and a bare grey signpost, all on the same road stone so a row keeps one base line. Each differs from the others in shape and value, not only in colour. They are code drawings: `hand.py sheet ui` puts them at the end of Sarah's next edit sheet.

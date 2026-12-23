@@ -1,9 +1,0 @@
-## The Play screen's strips, the Versus emblem and the chapter marks (Dec 23 2026)
-
-From Jacob, Dec 23 2026 (his pick 2B, the Play screen as two cards). Six new pictures, drawn from code; three takes were drawn, read cold and revised, and the best of each piece shipped. Sarah signs off on the looks.
-
-- `tools/art-src/strips.py`, a new lane in the family of the campaign panoramas: `art/title/strip-<scene>.png`, 256 x 36, ordered dither only, nothing random; `--check` runs in CI, `--sheet FILE` writes a 4x review sheet. The game shows a strip centred at the backdrop's own scale (about 2 on phones, 3 or 4 on laptops, 5 at 1920) and the card crops the ends, so the subject stands inside columns 86 to 170.
-  - `strip-human-kingdoms`: golden hour on the Badlands Road. Prince Thibault on a grey at the head of his Caravan, one arm out to the walled sandstone town, small against the low sun with its gate open.
-  - `strip-versus`: a cold clear morning, close up. You in a blue hood on the left; a Drowned merchant in a violet cap with hair like weed, a Dwarf in gold, an Elf in green and a Bandit in black on the right; blades crossed in front of the one Trading Post still flying its pennant, a burnt one behind you.
-- `versus` (icons.py, 64 x 64, the Neutral green back, shown at 32 px): a straight sword with a blue grip and a curved sabre with a violet one, crossed over a gold coin struck with a Trading Post's tower. The two grips match the two merchants whose blades cross in the strip.
-- `chapter-won`, `chapter-next`, `chapter-ahead` (ui_icons.py, 16 x 16): a gold flag, a lit campfire and a bare grey signpost, all on the same road stone so a row keeps one base line. Each differs from the others in shape and value, not only in colour. They are code drawings: `hand.py sheet ui` puts them at the end of Sarah's next edit sheet.
