@@ -75,6 +75,13 @@ From Jacob: "Increase the damage and range of all siege units (double their dama
 - Tutorial line hk-4.scouts.in04. Was: "Two Trebuchets came in the wagons. Artillery: range 5, it cannot hit within 3 hexes and never moves. Made for a wall." Now the same line with "range 6".
 - The Artillery keyword's Rules screen line carries the new ranges.
 
+### Chapter 8: a stronger Vorrakh, and chapter 6: a stronger Lakebog
+
+Doubled siege units, the longer Health and the Leader heal all help the player in the campaign. His pick for chapter 8: "Stronger Vorrakh if Post 60 ships" (Q-349 item 12). It replaces his Dec 17 ruling that 4.5 stays (Q-344 item 5).
+
+- Vorrakh the Sealed, Scale 4.6 (was 4.5). The option he picked named 4.7 and a first try near 80%, read before the pathing fix; on main v0.167 the same 4.7 reads 59% with 9 of 200 runs stuck, so 4.6 is set instead: 71% with 5 of 200 stuck. The whole row is in Sims.
+- The Lakebog rises (chapter 6, the twelve seconds Thibault has to stand), Company Scale 3.9 (was 3.8). With this change he was never beaten there on a first try in 193 of 200 runs, past the test's ceiling of 95%, and the fight is meant to press him. At 3.9 it is 177 of 200 (88%); main has 186 (93%). Claude's draft, Q-349 item 14.
+
 ### Tests
 
 - tests/card-specs.js: Gorblash 36 and 15; the Flourish at 0, 20, 60 and 100 Gold; no damage for 0.8 s from the cast on a leap, on a mark beside him and in Thick Fog, damage again after it, and no cover for Theratrix; the wall's three by melee first and distance on pinned units; each Artillery piece hits at its range and never a hex past it, and its splash or line lands in the same shot; Counting House, Royal Mint, Crown Factor, Deep Vault and Treasury Seal at the new cap. Each new spec was run against a build with its rule broken and failed there.
@@ -83,13 +90,22 @@ From Jacob: "Increase the damage and range of all siege units (double their dama
 
 ### Sims
 
-Bot sims of this change on main v0.163 (v0.165 plays the same ladder games): the standard ladder with eco bots at 20 games a seat, and a single Leader against the field at 30 a seat (the two themed siege decks at 20). Every row has only its own change switched on unless it says otherwise.
+Two sets. The first tried each change alone, for Jacob's picks; the second is the finished change on the current main.
 
-- Interest 5: no Leader moves more than 1 point and the average end turn stays 12.2. A bot that banks to 50 Gold for the fifth Interest does not win more than one that stops at 30 (49.2% against 51.0% over 1,456 games, a gap inside the noise), so `V.BOT_TUNE.tiers` stays at eco 3 and boss 2.
+Each change alone, on main v0.163, eco bots, 20 games a seat (a single Leader's row at 30 a seat):
+
+- Interest 5: no Leader moves more than 1 point. A bot that banks to 50 Gold for the fifth Interest does not win more than one that stops at 30 (49.2% against 51.0% over 1,456 games, a gap inside the noise), so `V.BOT_TUNE.tiers` stays at eco 3 and boss 2.
 - The Leader heal: no Leader moves more than 1.2 points (the Ancient King, 68.5% to 69.6%).
 - Symbrollic: 63% to 57%. With himself counted as one of the 3: 54%.
-- Farhollow: 44% to 51%. The Gold cap's removal alone is worth 0 points with a bot that banks to 30 Gold and 1 point with one that banks to 50; the leap's cover is the rest. A cover of 1.5 s: 65%.
-- Gorblash: 52% to 66%, above the 40 to 60% band. Attack 41 alone: 59%. Ground Slam 20 alone: 59%. Attack 36 with Slam 15: 59%. Attack 36 with Slam 20: 63%. Built as Jacob asked; the options are in front of him (Q-349).
-- Siege units, Rockbomb's ladder deck: 42% today, 49% with double damage, 51% with 1 more hex, 51% with 2. The Dwarven Artillery Crew deck: 31%, 44%, 48%, 49%. The Goblin Artillery Squad deck: 31%, 37%, 39%, 39%. So the range is 1 more hex.
-- All six together: five Leaders outside the band in the eco frame, as today (Gorblash 64% joins, Symbrollic 55% leaves; the Ancient King 67%, Eldewyhen 60.2%, Corvin 35% and Illendhevar 27% stay). Average end turn 12.2 and Versus with 4 rivals 17.3 turns, both unchanged.
-- Campaign, the chained run's first try at chapter 8, on main v0.165: 27 of 40 today, 34 of 40 with this change (the test allows 32); on v0.163 it read 31 and 35. The player holds 2 Trebuchets and 1 or 2 Ballistas by then and no foe fields Artillery. On v0.163 the siege change alone gave 35 where Interest alone gave 33 and the heal and the three Leaders 31, all within the scatter of 40 runs; with the heal on and the siege change off, chapter 6's "The Lakebog rises never lost" read 39 of 40, past its ceiling of 38, and 37 with everything on. A stronger Vorrakh (a Scale above its 4.5) leaves 3 of 40 runs losing the chapter five times in a row, one more than the test allows, unless Caravan 20 and Trading Post 60 ship with it (then 4.7 reads 32 of 40 with none stuck). Which way to settle it is Jacob's call (Q-349 item 12); until then tests/campaign.js fails on that one line.
+- Gorblash: 52% to 66% as asked (41 and 20). Attack 41 alone: 59%. Ground Slam 20 alone: 59%. Attack 36 with Slam 15, his pick: 59%. Attack 36 with Slam 20: 63%.
+- Siege units, Rockbomb's ladder deck: 42% before, 49% with double damage, 51% with 1 more hex, 51% with 2. The Dwarven Artillery Crew deck: 31%, 44%, 48%, 49%. The Goblin Artillery Squad deck: 31%, 37%, 39%, 39%. So the range is 1 more hex.
+- Farhollow, on main v0.167 at 30 a seat, his own changes only: 44% before, 48% with cover on a real leap only, 50% with 0.4 s on every Flourish, 57% with 0.8 s on every Flourish, as built.
+- Health 20 and 60 alone: 1v1 games go from 12.2 to 14.9 turns, Versus with 4 rivals from 17.3 to 20.9.
+
+Everything together, on main v0.167 (56d28f4: the pathing fix is in, v0.162's fight order and 0.8 s step are not):
+
+- The ladder at 30 games a seat (about 775 games a Leader, so 3 to 4 points either way), eco frame, main then this change: Ancient King 67 to 68%, Eldewyhen 63 to 62%, Symbrollic 63 to 61%, Goldraham 58 to 59%, Theratrix 59 to 56%, Farhollow 44 to 56%, Gorblash 51 to 55%, Kari 52 to 50%, Skreellem 53 to 50%, Rockbomb 42 to 45%, Corvin 38 to 42%, King Dom 43 to 38%, Thibault 40 to 37%, Illendhevar 27 to 22%.
+- Outside the 40 to 60% band in the eco frame: six on main, six with this change. King Dom leaves the band (38% in both frames) and Corvin comes into it (36% in the boss frame, still out). In the boss frame it goes from five to eight: King Dom, Thibault and Theratrix (60.2%) join. The longer Health does most of King Dom's and Illendhevar's drop: alone, on v0.163 at 20 a seat, it took King Dom from 45 to 41% and Illendhevar from 30 to 27%. Not tuned here; it is reported to Jacob with the PR.
+- Game length. 1v1 ladder: 12.1 to 14.9 turns on average, the longest 27. King Dom v Theratrix (the CI guard, 12 to 18): 13.3 to 16.1. Versus with 4 rivals: 17.1 to 21.0 turns, the longest 26; in minutes about 16.6 to 21.5 with timers used as usual, 20.9 to 26.9 if every Planning timer runs out. Every game finished.
+- The campaign, 200 chained runs a setting, eco. Chapter 8, first try and runs stuck after 5 tries: main 135 of 200 (67%), 2 stuck; this change with Vorrakh at 4.5, 150 (75%), 2 stuck; at 4.55, 148 (74%), 3; at 4.6, as built, 142 (71%), 5; at 4.7, 119 (59%), 9. Chapter 6's Lakebog, never lost on the first try: main 186 of 200; this change at 3.8, 193; at 3.85, 183; at 3.9, as built, 177; at 4.0, 162. The rows for chapter 8 were read with the Lakebog at 3.9.
+- v0.162 moves the step to a true 0.8 s and merges after this; its own thread rechecks chapter 8 on top of these numbers.
