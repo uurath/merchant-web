@@ -196,7 +196,7 @@
       else if (a === 'vsclose') { app.vsPick = null; app.vsSeatOpen = null; render(); }
       else if (a === 'overdetails') { app.overDetails = !app.overDetails; render(); }
       else if (a === 'respick') { app.camp = V.campaignResPick(app.camp, app.level.id, el.dataset.id); if (!params.has('seed') && !app.debug) saveCamp(); sfx('resource-found'); render(); } // v0.135 (Q-330)
-      else if (a === 'rewardpick') { if (!params.has('seed') && !app.debug) { app.camp = V.campaignPick(app.camp, app.level.id, el.dataset.id); saveCamp(); } else app.camp = V.campaignPick(app.camp, app.level.id, el.dataset.id); sfx(el.dataset.id === V.NO_PICK ? 'gold-gain' : 'card-play-army'); render(); } // v0.106 (Q-308); v0.140 Take Nothing (Q-334)
+      else if (a === 'rewardpick') { app.pickOpen = null; if (!params.has('seed') && !app.debug) { app.camp = V.campaignPick(app.camp, app.level.id, el.dataset.id); saveCamp(); } else app.camp = V.campaignPick(app.camp, app.level.id, el.dataset.id); sfx(el.dataset.id === V.NO_PICK ? 'gold-gain' : 'card-play-army'); render(); } // v0.106 (Q-308); v0.140 Take Nothing (Q-334)
       else if (a === 'freshstart' || a === 'freshgo') freshStart(el.dataset.c, a === 'freshgo'); // v0.127 (Q-325): New Game's Start, and Start over once asked
       else if (a === 'freshno') { app.freshAsk = null; if (/\/replay$/.test(location.hash)) { location.hash = '#'; return; } render(); const b = $('[data-a=freshstart]'); if (b) b.focus(); } // v0.127: from Continue, Keep my run goes back to the menu
       else if (a === 'campres') campResInfo(el.dataset.c, el.dataset.id); // A Resource chip on the Campaigns screen or a briefing
