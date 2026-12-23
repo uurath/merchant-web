@@ -326,6 +326,15 @@ module.exports = function (T) {
     const s = game({ leaders: ['corvin-blackpurse', 'king-dom'] });
     return all(is(e.costOf(s, 0, 'raider'), 3), is(e.costOf(s, 0, 'mercenary-knight'), 3), is(e.costOf(s, 0, 'man-at-arms'), 3), is(e.costOf(s, 1, 'raider'), 4));
   }, { keywords: ['Mercenary'] });
+  // v0.163 (Q-347 item 14): a Mercenary printed at no Gold stays free for Corvin; the floor of 1 is only for a Mercenary that costs Gold.
+  spec('corvin-blackpurse', 'Passive', 'a free Mercenary stays free: he plays Captain Odile Varrow and Dorran Halfpenny for 0 Gold, as King Dom does; a Cutthroat (2) costs him 1, and a Mercenary printed at 1 would still cost 1', () => {
+    const paid = (leader, id) => { let s = hand(game({ leaders: [leader, 'priestess-kari'], gold: 10 }), 0, [id]); const c = e.costOf(s, 0, id); s = play(s, 0); return [c, pl(s, 0).gold, pl(s, 0).field.some(f => f.id === id)]; };
+    const s = game({ leaders: ['corvin-blackpurse', 'king-dom'] }), was = db.cards.cutthroat.cost;
+    let atOne; try { db.cards.cutthroat.cost = 1; atOne = e.costOf(s, 0, 'cutthroat'); } finally { db.cards.cutthroat.cost = was; }
+    return all(is(db.cards['captain-odile-varrow'].cost, 0), is(db.cards['dorran-halfpenny'].cost, 0),
+      is(paid('corvin-blackpurse', 'captain-odile-varrow').join(), '0,10,true'), is(paid('corvin-blackpurse', 'dorran-halfpenny').join(), '0,10,true'), is(paid('king-dom', 'captain-odile-varrow').join(), '0,10,true'),
+      is(e.costOf(s, 0, 'cutthroat'), 1), is(atOne, 1), is(e.costOf(s, 0, 'hired-sellsword'), 0));
+  }, { keywords: ['Mercenary'] });
   spec('corvin-blackpurse', 'Ability', 'Smoke Bomb: untargetable for 2 s and his next attack deals double (40, v0.66 Attack 20)', () => {
     const [k] = leaderSide('corvin-blackpurse', front), r = fight([k], [D('x', Object.assign({ atk: 5 }, front))], Object.assign({ fightCap: 8 }, QUICK)), tc = cast(r, k.key)[0].t;
     const next = hitsBy(r, k.key).find(h => h.t > tc), onHim = hitsOn(r, k.key).filter(h => h.t > tc && h.t <= tc + 2);
@@ -546,6 +555,17 @@ module.exports = function (T) {
     let s = field(game(), 0, [['dwarven-miner', 5]]), o = Object.fromEntries(e.economyOf(s, 0).other); s = endTurn(s);
     return all(is(o['Dwarven Miner (Max Stack)'], 1), is(ledger(s, 0, /Dwarven Miner \(Max Stack\)/)[0].gold, 1), is(Object.fromEntries(e.economyOf(field(game(), 0, [['dwarven-miner', 4]]), 0).other)['Dwarven Miner (Max Stack)'], undefined));
   }, { keywords: ['Max Stack'] });
+  // v0.163 (Q-347 item 15): a Stack mustered from Civilians that cost no Gold sells for 0 Gold on the turn it forms and on every later turn, and its
+  // copies leave the game (no Discard Pile, no Exhaust Pile). Every sale is the engine's own legal sell.
+  const sellStack = (s, uid) => { const got = []; for (let k = 0; k < 9; k++) { const a = e.legalActions(s, 0).find(x => x.type === 'sell' && x.uid === uid); if (!a) break; const g = pl(s, 0).gold; s = e.apply(s, a); got.push(pl(s, 0).gold - g); } return [s, got]; };
+  const musteredSale = (id, army) => spec(id, 'Max Stack', 'the ' + db.cards[army].name + ' Stack mustered from 5 free ' + db.cards[id].name + ' cards sells for 0 Gold a copy, the turn it forms and a turn later, and its copies leave the game (a bought ' + db.cards[army].name + ' still sells for its ' + db.cards[army].cost + ' Gold)', () => {
+    const formed = () => { let s = hand(field(game(), 0, [[id, 4]]), 0, [id]); pl(s, 0).deck = Array(12).fill('wall'); pl(s, 1).deck = Array(12).fill('wall'); return play(s, 0, 0, 'f00'); };
+    let a = formed(), b = endTurn(formed()), gotA, gotB; const fa = pl(a, 0).field[0], price = e.salePrice(a, 0, fa.uid), d0 = pl(b, 0).discard.length;
+    [a, gotA] = sellStack(a, fa.uid); [b, gotB] = sellStack(b, pl(b, 0).field.find(f => f.id === army).uid);
+    const bought = field(game(), 0, [[army, 5]]);
+    return all(is(db.cards[id].cost, 0), is(price, 0), is(gotA.join(), '0,0,0,0,0'), is(gotB.join(), '0,0,0,0,0'), is(pl(a, 0).discard.includes(army), false), is(pl(b, 0).discard.length, d0), is(pl(a, 0).exhaust.length, 0),
+      is(pl(a, 0).field.some(f => f.id === army), false), is(e.salePrice(bought, 0, 'f00'), db.cards[army].cost), is(fa.mustered, 5));
+  }, { keywords: ['Max Stack'] });
   // Civilians: 1 Gold per 2 in the Stack, draw 1 on play, a full Stack musters into an Army card.
   [['peasant', 'town-militia'], ['drudge', 'goblin-rabble'], ['city-elf', 'elven-warden'], ['ore-hauler', 'dwarven-miner'] /* v0.152 (Q-341) */].forEach(([id, army]) => {
     spec(id, 'Passive', '1 Gold per 2 in the Stack at Start of Turn (4 pay 2, 3 pay 1)', () => {
@@ -560,6 +580,7 @@ module.exports = function (T) {
       let s = hand(field(game(), 0, [[id, 4]]), 0, [id]); s = play(s, 0, 0, 'f00'); const f = pl(s, 0).field[0];
       return all(is(f.id, army), is(f.n, 5), is(e.buildSide(s, 0).some(u => u.id === army && u.n === 5), true));
     }, { keywords: ['Max Stack'] });
+    musteredSale(id, army);
   });
   spec('corpse-walker', 'Passive', 'after a fight, 1 Gold for each enemy unit that died', () => {
     let s = field(game(), 0, [['corpse-walker', 2], ['man-at-arms', 5]]); field(s, 1, [['town-militia', 1]]); s = endTurn(s);
@@ -567,6 +588,16 @@ module.exports = function (T) {
     return all(is(kills > 0, true), is(ledger(s, 0, /^Corpse Walker: /)[0].gold, kills));
   });
   spec('corpse-walker', 'Max Stack', 'a 5th Corpse Walker musters the Stack into 5 Skeleton Levy', () => { let s = hand(field(game(), 0, [['corpse-walker', 4]]), 0, ['corpse-walker']); s = play(s, 0, 0, 'f00'); return all(is(pl(s, 0).field[0].id, 'skeleton-levy'), is(pl(s, 0).field[0].n, 5)); }, { keywords: ['Max Stack'] });
+  musteredSale('corpse-walker', 'skeleton-levy');
+  // v0.163 (Q-347 item 15): a mustered Stack that later takes in a bought copy. The bought copy sells for what was paid the turn it is played; from
+  // the next turn the mustered copies are sold first (0 Gold, gone from the game) and the bought one last, for its cost, to the Discard Pile.
+  spec('peasant', 'Max Stack', 'a Town Militia bought into a mustered Stack keeps its price: sold the turn it is bought 2, then 0s; a turn later the 4 mustered copies go first for 0 and the bought one last for 2, and only it reaches the Discard Pile', () => {
+    const mixed = () => { let s = hand(field(game(), 0, [['peasant', 4]]), 0, ['peasant', 'town-militia']); pl(s, 0).deck = Array(12).fill('wall'); pl(s, 1).deck = Array(12).fill('wall'); s = play(s, 0, 0, 'f00');
+      s = e.apply(s, e.legalActions(s, 0).find(x => x.type === 'sell' && x.uid === 'f00')); return play(s, 0, 0, 'f00'); };
+    let a = mixed(), b = endTurn(mixed()), gotA, gotB; const f = pl(a, 0).field[0];
+    [a, gotA] = sellStack(a, 'f00'); [b, gotB] = sellStack(b, 'f00');
+    return all(is(f.n, 5), is(gotA.join(), '2,0,0,0,0'), is(gotB.join(), '0,0,0,0,2'), is(pl(a, 0).discard.filter(x => x === 'town-militia').length, 1), is(pl(b, 0).discard.filter(x => x === 'town-militia').length, 1), is(f.mustered, 4));
+  }, { keywords: ['Max Stack'] });
   spec('lens-crafter', 'Start of Turn', 'Scry 1 once per Stack (v0.70), and 1 Gold for each other Lens Crafter in the Stack (a Stack of 3: one look, +2 Gold)', () => {
     let s = field(game(), 0, [['lens-crafter', 3]]); const o = Object.fromEntries(e.economyOf(s, 0).other); s = endTurn(s); const top = pl(s, 0).deck[0];
     const A = e.legalActions(s, 0).filter(a => a.type === 'scry');
@@ -680,6 +711,13 @@ module.exports = function (T) {
     const phys = hitsBy(r, u.key).filter(h => h.ty === 'phys' && h.to === 'x'), holy = hitsBy(r, u.key).filter(h => h.sc === 'Light' && h.to === 'x');
     const share = holy.length / phys.length, spellHeals = ev(r, 'heal', x => x.u === u.key && x.to === u.key && x.amt === 5);
     return all(is(!u.ability && !u.focusMax, true), is(share > 0.1 && share < 0.45, true, [holy.length, phys.length]), is(holy.every(h => phys.some(p => p.t === h.t)), true), is(spellHeals.length > 0, true, spellHeals.length), is(spellHeals.every((h, i) => !i || h.t - spellHeals[i - 1].t >= 0.5 - 1e-9), true, spellHeals.map(h => h.t).slice(0, 6)), is(spellHeals.length < ev(r, 'hit', x => x.u === 'w' && x.to === u.key).length, true));
+  });
+  // v0.163 (Q-347 item 16): a real engine fight on turn 5, so an amount is read at the fight's own pacing scale (the fight record's hpScale).
+  const paced = (leaders, mine, theirs, gold) => { let s = field(field(game({ leaders, gold: gold || 0 }), 0, mine), 1, theirs); pl(s, 0).deck = Array(20).fill('wall'); pl(s, 1).deck = Array(20).fill('wall'); s = endTurn(s); return s.battles[0]; };
+  spec('aldric-the-lightsworn', 'Passive', 'at the fight\'s pacing scale his spell heal grows like every heal: in a turn 5 fight (scale 4.62) against Goblin Pyromancers each one gives back 23 Health, not 5', () => {
+    const b = paced(['prince-thibault', 'skreellem-de-booma'], [['aldric-the-lightsworn', 1]], [['goblin-pyromancer', 3]]), S = b.hpScale, al = b.result.start.find(u => u.id === 'aldric-the-lightsworn');
+    const heals = ev(b.result, 'heal', x => x.to === al.key && x.u === al.key).map(x => x.amt), open = ev(b.result, 'heal', x => x.to === al.key && x.u === al.key && x.hp < al.max).map(x => x.amt);
+    return all(is(S, 4.62), is(heals.length > 2, true, heals), is(open.length > 0, true), is(open.every(h => h === Math.round(5 * S)), true, heals), is(Math.round(5 * S), 23), is(al.max, Math.round(db.cards['aldric-the-lightsworn'].health * S)));
   });
   const whirlSpec = (id, amt, atkOverride) => spec(id, 'Ability', amt + ' damage to every adjacent enemy, none 2 hexes away', () => {
     const u = Object.assign(real(id, 1), front, atkOverride ? { atk: atkOverride } : {}), r = fight([u], [D('n', front), D('m', front2), D('far', { slot: { c: 3, r: 2 } })], QUICK), tc = cast(r, u.key)[0].t;
@@ -1536,6 +1574,13 @@ module.exports = function (T) {
     const q = fight([Object.assign({}, p), D('un', Object.assign({ race: 'Blightborne' }, front2)), Object.assign({}, h)], [D('x', { atk: 1 })], Object.assign({ opening: [[], [{ amount: 300, target: 'mostHealth' }]] }, QUICK));
     return all(is(heals[0], 'hu:30'), is(ev(q, 'heal', x => x.u === h.key)[0].amt, 25), is(p.fx.oathmark.bonus, 5));
   });
+  // v0.163 (Q-347 item 16): Oathmark's 5 grows with the fight's pacing scale. Two real engine fights on turn 5, with and without a Paladin.
+  spec('Oathmark', 'Keyword', 'at the fight\'s pacing scale the 5 more grows like every heal: on turn 5 (scale 4.62) a Temple Priest\'s Mending Prayer of 25 lands 116 on a Man-at-Arms Stack, and 139 (23 more) with a Gilded Flame Paladin in the fight', () => {
+    const run = pal => { const b = paced(['priestess-kari', 'king-dom'], [['temple-priest', 1], ['man-at-arms', 5]].concat(pal ? [['gilded-flame-paladin', 1]] : []), [['man-at-arms', 5], ['longbowman', 3]]), st = b.result.start, pr = st.find(u => u.id === 'temple-priest' && u.side === 0);
+      return [b.hpScale, ev(b.result, 'heal', x => x.u === pr.key && x.hp < (st.find(u => u.key === x.to) || {}).max).map(x => x.amt)]; };
+    const [S, alone] = run(false), [, sealed] = run(true), base = Math.ceil(25 * S), more = Math.round(5 * S);
+    return all(is(S, 4.62), is(alone.length > 0 && alone.every(h => h === base), true, alone), is(sealed.length > 0 && sealed.every(h => h === base + more), true, sealed), is(base, 116), is(more, 23));
+  });
   // v0.68 Merchants (Q-223, approved by Jacob Dec 5 2026 on the Peasant frame): a Civilian Merchant per race, Max Stack 5, every Stack pays on its own.
   spec('crown-factor', 'Passive', 'whenever you earn Interest, 1 more per 2 Factors in the Stack (12 Gold, a Stack of 4 and one of 1: 3; 70 Gold: 5; 5 Gold: nothing)', () => {
     const run = (gold, list) => e.incomeOf(field(game({ gold }), 0, list), 0).interest;
@@ -1905,6 +1950,15 @@ module.exports = function (T) {
     const h = c ? ev(r, 'hit', x => x.u === u.key && x.t === c.t && x.to === 'tg') : [];
     return all(is(z(25), 2), is(z(90), 3), is(z(-5), 0), is(h[0] && h[0].dmg, 18, h), is(u.fx.oathmark && u.fx.oathmark.bonus, 5), is(/Gilded Zeal/.test(db.cards['orla-kindlevow'].effects.Passive), true));
   }, { keywords: ['Oathmark'] });
+  // v0.163 (Q-347 item 16): Gilded Zeal joins the printed amount before the pacing scale, and Orla's own Oathmark is scaled too. Real engine fights.
+  spec('orla-kindlevow', 'Passive', 'at the fight\'s pacing scale Gilded Zeal grows like the amount it adds to: on turn 5 (scale 4.62) with 30 Gold Light Flame is 19 and 11 scaled (88 and 51 before Ward, not 74 + 3 and 37 + 3) and heals 51, plus 23 from her own Oathmark', () => {
+    const run = gold => { const b = paced(['goldraham', 'king-dom'], [['orla-kindlevow', 1], ['ironbreaker', 5]], [['man-at-arms', 5], ['man-at-arms', 5]], gold), st = b.result.start, o = st.find(u => u.id === 'orla-kindlevow'), c = cast(b.result, o.key)[0];
+      const hits = c ? ev(b.result, 'hit', x => x.u === o.key && x.t === c.t && !x.b) : [], heals = c ? ev(b.result, 'heal', x => x.u === o.key && x.t === c.t && x.hp < (st.find(u => u.key === x.to) || {}).max).map(x => x.amt) : [];
+      return { S: b.hpScale, hits: hits.map(x => x.dmg), ward: hits.map(x => (st.find(u => u.key === x.to) || {}).ward || 0), heals }; };
+    const a = run(0), g = run(30), S = g.S, cut = (n, w) => Math.round(n * (1 - w / 100)), seal = Math.round(5 * S);
+    return all(is(S, 4.62), is(a.hits.length > 1, true, a), is(a.hits[0], cut(Math.ceil(16 * S), a.ward[0])), is(g.hits[0], cut(Math.ceil(19 * S), g.ward[0]), g), is(g.hits[1], cut(Math.ceil(11 * S), g.ward[1]), g), is(Math.ceil(19 * S), 88), is(Math.ceil(11 * S), 51),
+      is(a.heals.length > 0 && a.heals.every(h => h === Math.ceil(8 * S) + seal), true, a.heals), is(g.heals.length > 0 && g.heals.every(h => h === Math.ceil(11 * S) + seal), true, g.heals));
+  }, { keywords: ['Oathmark'] });
   spec('hodric-palebane', 'Ability', 'Stake Shot: 20 to the lowest-Health enemy, 40 if it is below half Health', () => {
     // an opening shot on the dummies' own side (self) wounds the one with the most Health, 'big', from 2000 to 400, below half
     const shot = wound => { const u = real('hodric-palebane', 1, Object.assign({ atk: 1 }, back)), r = fight([u], [D('big', Object.assign({ hp: 2000 }, front)), D('low', { hp: 1000, slot: { c: 0, r: 0 } })],
@@ -1990,16 +2044,18 @@ module.exports = function (T) {
     const h = ev(r, 'heal', x => x.u === them.key);
     return all(is(h.length > 0, true), is(h[0] && h[0].amt, 10), is(db.cards['blight-knight'].tags.includes('Corrupted'), true));
   });
-  spec('harrow-knight', 'Passive', 'Sworn to the Fields: 1 more Attack and 2 more Armor a card for each Population, up to 4 and 8 (2 Population: +2/+4; 6: +4/+8)', () => {
-    const at = civs => unit(field(game({ leaders: ['priestess-kari', 'king-dom'] }), 0, [['harrow-knight', 2]].concat(civs)), 0, 'harrow-knight');
-    const u0 = at([]), u2 = at([['peasant', 2]]), u6 = at([['peasant', 3], ['poet', 3]]);
-    return all(is(u2.atk - u0.atk, 4), is(u2.armor - u0.armor, 8), is(u6.atk - u0.atk, 8), is(u6.armor - u0.armor, 16));
+  // v0.163 (Q-347 item 11): the Population bonus is given once for the Stack, so a Stack of 5 gains what a single card gains.
+  spec('harrow-knight', 'Passive', 'Sworn to the Fields: 1 more Attack and 2 more Armor for each Population, up to 4 and 8, once for the Stack (2 Population: +2/+4; 6: +4/+8; a Stack of 5 the same as 1 card)', () => {
+    const at = (civs, n) => unit(field(game({ leaders: ['priestess-kari', 'king-dom'] }), 0, [['harrow-knight', n || 2]].concat(civs)), 0, 'harrow-knight');
+    const u0 = at([]), u2 = at([['peasant', 2]]), u6 = at([['peasant', 3], ['poet', 3]]), one = [at([], 1), at([['peasant', 4]], 1)], five = [at([], 5), at([['peasant', 4]], 5)];
+    return all(is(u2.atk - u0.atk, 2), is(u2.armor - u0.armor, 4), is(u6.atk - u0.atk, 4), is(u6.armor - u0.armor, 8),
+      is(one[1].atk - one[0].atk, 4), is(one[1].armor - one[0].armor, 8), is(five[1].atk - five[0].atk, 4), is(five[1].armor - five[0].armor, 8));
   });
-  spec('harrow-blight', 'Passive', 'Blighted Harvest: 1 more Attack a card for each Population, up to 4, and its hits heal it for a quarter of the damage', () => {
-    const at = civs => unit(field(game({ leaders: ['ancient-king', 'king-dom'] }), 0, [['harrow-blight', 1]].concat(civs)), 0, 'harrow-blight');
-    const u0 = at([]), u3 = at([['corpse-walker', 3]]), u6 = at([['corpse-walker', 3], ['clerk', 3]]);
+  spec('harrow-blight', 'Passive', 'Blighted Harvest: 1 more Attack for each Population, up to 4, once for the Stack (a Stack of 5 gains 4, as 1 card does), and its hits heal it for a quarter of the damage', () => {
+    const at = (civs, n) => unit(field(game({ leaders: ['ancient-king', 'king-dom'] }), 0, [['harrow-blight', n || 1]].concat(civs)), 0, 'harrow-blight');
+    const u0 = at([]), u3 = at([['corpse-walker', 3]]), u6 = at([['corpse-walker', 3], ['clerk', 3]]), five = [at([], 5), at([['corpse-walker', 4]], 5)];
     const u = real('harrow-blight', 1, Object.assign({ atk: 20 }, front)), r = fight([u], [D('x', front)], Object.assign({ fightCap: 3 }, WOUND(20))), h = ev(r, 'heal', x => x.u === u.key && x.to === u.key);
-    return all(is(u3.atk - u0.atk, 3), is(u6.atk - u0.atk, 4), is(u6.armor, u0.armor), is(h.length > 0, true), is(h.every(x => x.amt === 5), true, h.slice(0, 2)));
+    return all(is(u3.atk - u0.atk, 3), is(u6.atk - u0.atk, 4), is(u6.armor, u0.armor), is(five[1].atk - five[0].atk, 4), is(five[1].armor, five[0].armor), is(h.length > 0, true), is(h.every(x => x.amt === 5), true, h.slice(0, 2)));
   });
   spec('pilgrim', 'On Play', 'puts a Blessed card from the deck into the hand (not a Pilgrim, not a Hero) and shuffles; with none it finds nothing and still lands', () => {
     let a = hand(game(), 0, ['pilgrim']); pl(a, 0).deck = ['man-at-arms', 'pilgrim', 'aldric-the-lightsworn', 'temple-priest', 'wall']; a = play(a, 0);
@@ -2053,6 +2109,27 @@ module.exports = function (T) {
     let c = field(game({ leaders: ['king-dom', 'priestess-kari'] }), 0, [['village-reeve', 1], ['peasant', 4]]); c = endTurn(c);
     return all(is((pl(a, 0).field.find(f => f.id === 'peasant') || {}).n, 3), is((pl(b, 0).field.find(f => f.id === 'ore-hauler') || {}).n, 1), is(ledger(b, 0, /^Village Reeve: an Ore Hauler joins/).length, 1),
       is((pl(c, 0).field.find(f => f.id === 'town-militia') || {}).n, 5), is(db.cards['village-reeve'].cost, 4), is(db.cards['village-reeve'].fieldLimit, 1));
+  });
+  // v0.163 (Q-347 item 15): the Reeve's Worker token is a token wherever it goes. Sold, it leaves the game; mustered, it stays a token.
+  spec('village-reeve', 'Start of Turn', 'its Worker token counts as Population and pays like its card; sold for 0 Gold it leaves the game (no Discard Pile, so the Resin Seal finds nothing), and in a Stack with real Peasants the token is sold first', () => {
+    const quiet = s => { pl(s, 0).deck = Array(12).fill('wall'); pl(s, 1).deck = Array(12).fill('wall'); return s; };
+    let a = quiet(field(game({ leaders: ['king-dom', 'priestess-kari'] }), 0, [['village-reeve', 1]])); pl(a, 0).resources = { amber: 1 }; a = endTurn(a);
+    const tok = pl(a, 0).field.find(f => f.id === 'peasant'), pop = e.economyOf(a, 0).population, g = pl(a, 0).gold; a = e.apply(a, e.legalActions(a, 0).find(x => x.type === 'sell' && x.uid === tok.uid));
+    const seal = e.legalActions(a, 0).find(x => x.type === 'resource' && x.id === 'amber'); if (seal) a = e.apply(a, seal);
+    let b = quiet(field(game({ leaders: ['king-dom', 'priestess-kari'] }), 0, [['village-reeve', 1], ['peasant', 1]])); b = endTurn(b); const st = pl(b, 0).field.find(f => f.id === 'peasant'), pay = e.economyOf(b, 0).other.filter(x => /^Peasant x2/.test(x[0])).map(x => ({ gold: x[1] }));
+    b = e.apply(b, e.legalActions(b, 0).find(x => x.type === 'sell' && x.uid === st.uid)); const first = pl(b, 0).discard.slice();
+    b = e.apply(b, e.legalActions(b, 0).find(x => x.type === 'sell' && x.uid === st.uid));
+    return all(is(tok.n, 1), is(pop, 2), is(pl(a, 0).gold, g), is(pl(a, 0).discard.includes('peasant'), false), is(pl(a, 0).exhaust.length, 0), is(((pl(a, 0).tutor || {}).picks || []).includes('peasant'), false),
+      is(st.n, 2), is(pay.length, 1), is(pay[0] && pay[0].gold, 1), is(first.includes('peasant'), false), is(pl(b, 0).discard.filter(x => x === 'peasant').length, 1), is(tok.token, 1), is(st.token, 1));
+  });
+  spec('village-reeve', 'Start of Turn', 'tokens that muster stay tokens: Town Militia formed from 5 Reeve tokens sell for 0 Gold each and leave the game; a split moves the token; the campaign company leaves tokens behind', () => {
+    const quiet = s => { pl(s, 0).deck = Array(20).fill('wall'); pl(s, 1).deck = Array(20).fill('wall'); return s; };
+    let a = quiet(field(game({ leaders: ['king-dom', 'priestess-kari'] }), 0, [['village-reeve', 1]])); for (let k = 0; k < 5; k++) a = endTurn(a);
+    const m = pl(a, 0).field.find(f => f.id === 'town-militia') || {}, marks = [m.n, m.token, m.mustered || 0].join(), co = JSON.stringify(V.companyOf(db, pl(a, 0))); let got; [a, got] = sellStack(a, m.uid);
+    let b = quiet(field(game({ leaders: ['king-dom', 'priestess-kari'] }), 0, [['village-reeve', 1], ['peasant', 2]])); b = endTurn(b); const co3 = JSON.stringify(V.companyOf(db, pl(b, 0)).filter(x => x.id === 'peasant'));
+    b = e.apply(b, e.legalActions(b, 0).find(x => x.type === 'split')); const parts = pl(b, 0).field.filter(f => f.id === 'peasant').map(f => f.n + ':' + (f.token || 0)).join();
+    return all(is(got.join(), '0,0,0,0,0'), is(pl(a, 0).discard.includes('town-militia'), false), is(pl(a, 0).exhaust.length, 0), is(co, JSON.stringify([{ id: 'village-reeve', n: 1 }])),
+      is(co3, JSON.stringify([{ id: 'peasant', n: 2 }])), is(parts, '2:0,1:1'), is(marks, '5,5,0'));
   });
   spec('aimless-retainer', 'Passive', 'it gains Enrage when its Leader dies', () => {
     const s = field(game({ leaders: ['priestess-kari', 'king-dom'] }), 0, [['aimless-retainer', 1]]), side = e.buildSide(s, 0), k = side.find(u => u.isLeader), g = side.find(u => u.id === 'aimless-retainer');

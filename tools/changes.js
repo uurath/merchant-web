@@ -9,6 +9,7 @@
 //   node tools/changes.js check          every note in docs/changes is well formed and src/v21 comments carry no history (CI data checks)
 //   node tools/changes.js pr BASE        this PR is merge-friendly against BASE (CI, pull requests only)
 //   node tools/changes.js fold           after a merge: fold the notes in, set the version, delete the notes
+//   node tools/changes.js folded [V]     after the fold, before the push: the tree lost nothing and rules.js changed only its version (to V)
 //   node tools/changes.js version        the version main will have once the waiting notes are folded
 const fs = require('fs'), path = require('path'), cp = require('child_process');
 
@@ -19,6 +20,7 @@ const ARTLOG = path.join(ROOT, 'docs', 'ART-STYLE.md');
 const RULES = path.join(ROOT, 'src', 'v21', 'rules.js');
 const SHEETS = ['docs/art-sheet.png', 'docs/ui-icons-sheet.png']; // redrawn on main after each merge
 const VERSION_LINE = /(V\.RULES_VERSION\s*=\s*')([^']*)(')/;
+const NOTE_VERSION = /^Version:\s*(\S+)\s*$/i; // a note's first line; the folded guard counts lines of the same form
 const rel = f => path.relative(ROOT, f).split(path.sep).join('/');
 
 // Versions compare by parts, so 0.100 is after 0.99 (Jacob's ruling 2 A; the same rule as V.versionAtLeast).
@@ -33,14 +35,14 @@ const maxVersion = list => list.filter(Boolean).reduce((m, v) => (m === null || 
 // docs/changes/<name>.art.md is a "## " heading and its text for the art log. README.md is the guide, never a note.
 const noteFiles = (dir = DIR) => (fs.existsSync(dir) ? fs.readdirSync(dir) : [])
   .filter(f => f.endsWith('.md') && f !== 'README.md').sort().map(f => path.join(dir, f));
-const parse = file => {
+const parse = (file, given) => {
   const name = path.basename(file), art = name.endsWith('.art.md');
-  const text = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+  const text = (typeof given === 'string' ? given : fs.readFileSync(file, 'utf8')).replace(/\r\n/g, '\n'); // given: the note's text when it is not on disk (a map index is not one)
   const lines = text.split('\n'), errors = [];
   let version = null, i = 0;
   while (i < lines.length && !lines[i].trim()) i++;
   if (!art) {
-    const m = /^Version:\s*(\S+)\s*$/i.exec(lines[i] || '');
+    const m = NOTE_VERSION.exec(lines[i] || '');
     if (!m) errors.push(`${name}: the first line must be "Version: 0.117" (the version this PR claims) or "Version: none"`);
     else if (/^none$/i.test(m[1])) version = null;
     else if (/^\d+\.\d+$/.test(m[1])) version = m[1];
@@ -102,6 +104,66 @@ const fold = () => {
   return { count: notes.length, before, after, summary };
 };
 
+// The after-merge guard (audit F10, Q-347 item 8 B): the commit the workflow pushes to main starts no Tests run, so before the push
+// the folded tree is held against HEAD (main as merged). The fold may only add entries to the changelog and the art log, change the
+// one version number in rules.js and delete the notes. Anything else means the fold wrote a bad line, and the push is called off.
+const show = f => { try { return git(['show', 'HEAD:' + f], { quiet: true }); } catch (e) { return null; } };
+// Every note HEAD holds, read by the same rules as a note on disk (the fold has deleted the files by now); null when git cannot list them.
+const headNotes = () => {
+  try {
+    return git(['ls-tree', '-z', '--name-only', 'HEAD', rel(DIR) + '/'], { quiet: true }).split('\0')
+      .filter(f => f.endsWith('.md') && path.posix.basename(f) !== 'README.md').map(f => parse(f, show(f) || ''));
+  } catch (e) { return null; }
+};
+const text = n => n.body === undefined ? '' : n.body;
+const headingOf = n => text(n).split('\n')[0];
+const versionLines = text => text.replace(/\r\n/g, '\n').split('\n').filter(l => NOTE_VERSION.test(l)).length;
+const foldedCheck = want => {
+  const problems = [];
+  noteFiles().forEach(f => problems.push(`${rel(f)} is still there: the fold deletes every note it folds`));
+  const held = headNotes();
+  const was = show(rel(RULES)), now = fs.readFileSync(RULES, 'utf8'), v = rulesVersion(now), old = was === null ? null : rulesVersion(was);
+  if (!/^\d+\.\d+$/.test(v || '')) problems.push(`src/v21/rules.js: V.RULES_VERSION reads "${v}", not a version like 0.117`);
+  else {
+    if (want && v !== want) problems.push(`src/v21/rules.js: V.RULES_VERSION is ${v} but the fold said ${want}`);
+    if (old && cmp(v, old) < 0) problems.push(`src/v21/rules.js: V.RULES_VERSION went down, from ${old} to ${v}`);
+    // The version is the highest of main's number and every number a folded note claimed: no more, no less.
+    const due = held && old ? maxVersion([old, ...held.map(n => n.version)]) : null;
+    if (due && v !== due && cmp(v, old) >= 0) problems.push(`src/v21/rules.js: V.RULES_VERSION is ${v} but main held ${old} and the folded notes claim up to ${due}`);
+  }
+  try { new (require('vm').Script)(now, { filename: rel(RULES) }); } catch (e) { problems.push('src/v21/rules.js no longer parses: ' + e.message); }
+  if (was !== null) {
+    const a = was.split('\n'), b = now.split('\n');
+    const changed = a.length !== b.length ? ['the line count'] : a.map((l, i) => (l === b[i] ? null : i)).filter(i => i !== null);
+    if (changed.some(i => typeof i !== 'number' || !VERSION_LINE.test(a[i]) || a[i].replace(VERSION_LINE, '$1$3') !== b[i].replace(VERSION_LINE, '$1$3')))
+      problems.push('src/v21/rules.js changed somewhere other than the number in V.RULES_VERSION');
+  }
+  // The changelog keeps its opening paragraph and every old entry, in place; new entries sit between the two.
+  const logWas = show(rel(CHANGELOG)), logNow = fs.readFileSync(CHANGELOG, 'utf8');
+  if (logWas !== null) {
+    const at = logWas.search(/^## /m), head = at < 0 ? logWas.trimEnd() : logWas.slice(0, at), tail = at < 0 ? '' : logWas.slice(at);
+    if (!logNow.startsWith(head)) problems.push('docs/CHANGELOG.md lost or changed its opening paragraph');
+    if (!logNow.endsWith(tail)) problems.push('docs/CHANGELOG.md lost or changed an entry that was already there');
+    const added = logNow.slice(head.length, logNow.length - tail.length).trim();
+    if (added && !/^## \S/.test(added)) problems.push('docs/CHANGELOG.md: the folded text does not start with a "## " heading');
+    // A note gives up its first line and nothing else, so the folded text holds one "Version:" line fewer than each note did. An
+    // entry may show such a line in its own text (a note about notes), and that never stops the fold.
+    const logs = held ? held.filter(n => !n.art) : null;
+    if (logs && versionLines(added) > logs.reduce((n, t) => n + versionLines(text(t)), 0)) problems.push('docs/CHANGELOG.md: a note\'s "Version:" line was folded into the changelog');
+    // Every folded note's entry arrived: its heading is a line of the new text.
+    const lines = added.split('\n');
+    (logs || []).filter(n => !lines.includes(headingOf(n))).forEach(n => problems.push(`docs/CHANGELOG.md: the entry of ${n.name} did not arrive ("${headingOf(n)}")`));
+  }
+  // The art log only grows at its end, and every folded art note's entry is in what was added.
+  const artWas = show(rel(ARTLOG)), artNow = fs.readFileSync(ARTLOG, 'utf8');
+  if (artWas !== null) {
+    if (!artNow.startsWith(artWas.trimEnd())) problems.push('docs/ART-STYLE.md lost or changed text that was already there');
+    else { const lines = artNow.slice(artWas.trimEnd().length).split('\n');
+      (held || []).filter(n => n.art && !lines.includes(headingOf(n))).forEach(n => problems.push(`docs/ART-STYLE.md: the entry of ${n.name} did not arrive ("${headingOf(n)}")`)); }
+  }
+  return problems;
+};
+
 // The PR guard: what a PR may not touch, so it never collides with the next one. Each problem says how to fix it.
 const prCheck = base => {
   const problems = [], status = git(['diff', '--name-status', base, 'HEAD']).trim().split('\n').filter(Boolean).map(l => l.split('\t'));
@@ -129,7 +191,7 @@ const prCheck = base => {
   return problems;
 };
 
-module.exports = { parse, check, pendingVersion, rulesVersion, noteFiles, maxVersion, cmp, fold, prCheck, DIR };
+module.exports = { parse, check, pendingVersion, rulesVersion, noteFiles, maxVersion, cmp, fold, foldedCheck, prCheck, DIR };
 
 if (require.main === module) {
   const [cmd, arg] = process.argv.slice(2);
@@ -148,10 +210,15 @@ if (require.main === module) {
     const r = fold();
     console.log(r.count ? r.summary : 'No change notes to fold; rules stay v' + r.after);
     if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `summary=${r.summary}\nversion=${r.after}\n`);
+  } else if (cmd === 'folded') {
+    const problems = foldedCheck(arg);
+    problems.forEach(p => console.log('FAIL ' + p));
+    console.log(problems.length ? `${problems.length} problem(s): the folded tree is not what the fold should write, so it is not pushed` : 'Folded tree: nothing lost, rules.js changed only its version (v' + rulesVersion() + ')');
+    process.exit(problems.length ? 1 : 0);
   } else if (cmd === 'version') {
     console.log(pendingVersion());
   } else {
-    console.log('Usage: node tools/changes.js check | pr BASE | fold | version');
+    console.log('Usage: node tools/changes.js check | pr BASE | fold | folded [VERSION] | version');
     process.exit(2);
   }
 }

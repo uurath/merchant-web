@@ -120,7 +120,7 @@
     c.wins++; c.games++;
     const L = c.levels[levelId] = c.levels[levelId] || { wins: 0, games: 0 }; L.wins++; L.games++;
     if (leadXp >= 0) L.leadXp = leadXp;
-    if (Array.isArray(army)) L.army = army.map(x => ({ id: x.id, n: x.n }));
+    if (Array.isArray(army)) L.army = army.map(x => (x.mustered > 0 ? { id: x.id, n: x.n, mustered: x.mustered } : { id: x.id, n: x.n })); // v0.163 (Q-347 item 15): the mark of copies mustered from Civilians that cost no Gold rides along
     if (more && Number.isFinite(more.gold)) L.gold = Math.max(0, Math.floor(more.gold));
     if (more && Array.isArray(more.camp)) L.camp = more.camp.map(x => ({ id: x.id, n: x.n }));
     if (more && Array.isArray(more.cut) && more.cut.length) L.cut = more.cut.map(x => ({ id: x.id, n: x.n })); // v0.157 (Q-344): what the story took from the company that night, so a later chapter can name it

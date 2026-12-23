@@ -159,7 +159,8 @@
       const wither = units.reduce((m, o) => o.side !== x.side && alive(o) && o.fx.witherHeal && dist(o, x) <= o.fx.witherHeal.radius ? Math.max(m, o.fx.witherHeal.cut) : m, 0);
       if (wither) n = Math.round(n * (1 - wither));
       // v0.49 Oathmark (Q-170): a Paladin, or a Human, Elf or Dwarf ally within a Paladin's 2 hexes, receives 5 more.
-      if (n > 0) { const seal = x.fx.oathmark || units.reduce((m, o) => !m && o !== x && o.side === x.side && alive(o) && o.fx.oathmark && o.fx.oathmark.races.some(r => V.hasRace(x, r)) && dist(o, x) <= o.fx.oathmark.radius ? o.fx.oathmark : m, null); if (seal) { n += seal.bonus; x.sealed = (x.sealed || 0) + seal.bonus; } }
+      // v0.163 (Q-347 item 16): the bonus grows with the fight's pacing scale, as every heal amount does.
+      if (n > 0) { const seal = x.fx.oathmark || units.reduce((m, o) => !m && o !== x && o.side === x.side && alive(o) && o.fx.oathmark && o.fx.oathmark.races.some(r => V.hasRace(x, r)) && dist(o, x) <= o.fx.oathmark.radius ? o.fx.oathmark : m, null); if (seal) { const more = sc(seal.bonus); n += more; x.sealed = (x.sealed || 0) + more; } }
       const d = Math.min(x.maxHp - x.hp, n);
       if (d > 0) { x.hp += d; const by = from || x; by.healed = (by.healed || 0) + d; out.events.push(Object.assign({ t, k: 'heal', u: by.key, to: x.key, amt: d, hp: x.hp }, drain ? { drain: true } : {})); }
       return Math.max(0, d);
@@ -199,7 +200,7 @@
       // v0.99: opts.firstRise [side0, side1] gives a side the Ancient Battlefield rise on any road (Kingsbarrow Road passive).
       if (x.hp <= 0 && !staked && (FX === 'ancient-battlefield' || (opts.firstRise || [])[x.side]) && !firstRise[x.side] && !x.isToken) { firstRise[x.side] = true; x.hp = Math.ceil(x.maxHp / 2); out.events.push({ t, k: 'revive', u: x.key, c: x.c, r: x.r, hp: x.hp, why: 'Ancient Battlefield' }); }
       if (x.hp > 0 && x.bonus.lowHeal && !x.lowHealed && x.hp <= x.maxHp / 2) { x.lowHealed = true; heal(x, sc(x.bonus.lowHeal)); }
-      if (x.hp > 0 && type === 'magic' && x.fx.spellHeal && !(x.spellHealT >= t - (x.fx.spellHealCd || 0) + 1e-9)) { x.spellHealT = t; heal(x, x.fx.spellHeal, x); } // v0.70 Aldric: heals 5 when spell damage hits him; Q-234: at most once every 0.5 s
+      if (x.hp > 0 && type === 'magic' && x.fx.spellHeal && !(x.spellHealT >= t - (x.fx.spellHealCd || 0) + 1e-9)) { x.spellHealT = t; heal(x, sc(x.fx.spellHeal), x); } // v0.70 Aldric: heals 5 when spell damage hits him; Q-234: at most once every 0.5 s; v0.163 (Q-347 item 16): scaled with the fight's pacing like every heal
       out.events.push(Object.assign({ t, k: 'hit', u: from ? from.key : null, to: x.key, dmg, hp: Math.max(0, x.hp), ty: type, sc: sch, fo: from ? from.focus : undefined }, basic ? { b: 1 } : {} /* A basic attack, for the screen's combat animations (ui-fx.js) */, from && from.chargeAt === t ? { charge: true } : {}, x.focusMax ? { tfo: x.focus } : {}, crit ? { crit: true } : {}));
       if (x.hp > 0 && !x.enraged && x.hp <= x.maxHp / 2 && x.enrageOn.includes('half')) enrage(x, 'half'); // v0.71 Enrage trigger
       // v0.88 Volcanic Beetle (Q-286): at half Health it starts to channel Explode; it stops moving and attacking until it goes off.
@@ -281,10 +282,11 @@
       else if (A.kind === 'summon') { const near = A.at === 'target' && x.target && alive(x.target) ? x.target : null; for (let i = 0; i < (x.bonus.summonCount || A.count); i++) spawn(x, A.token, x.bonus.tokenX, near); }
       else if (A.kind === 'drain') foes.slice().sort((a, b) => a.hp - b.hp || a.order - b.order).slice(0, x.bonus.drainTargets || A.targets).forEach(o => { damage(o, amt(A.amount), x, 'magic'); heal(x, amt(A.amount), x); });
       // v0.114: a fireball may carry its own school (Light Flame), two schools each dealing the amount (Twin Flare), a heal for allies round the target
-      // (Light Flame) and Gilded Zeal (x.gilded: Orla's extra damage and heal from the Gold held; engine.js).
+      // (Light Flame) and Gilded Zeal (x.gilded: Orla's extra damage and heal from the Gold held; engine.js). v0.163 (Q-347 item 16): Gilded Zeal
+      // joins the printed amount before it is scaled, so it grows with the fight's pacing as the amount does.
       else if (A.kind === 'fireball' && x.target && alive(x.target)) { const tg = x.target, ty = A.dmgType || 'magic', z = x.gilded || 0, schs = A.schools || [A.school];
-        schs.forEach(sch => damage(tg, amt(A.amount) + z, x, ty, sch)); foesOf(x).filter(o => o !== tg && dist(o, tg) <= 1).forEach(o => schs.forEach(sch => damage(o, amt(x.bonus.splash || A.splash) + z, x, ty, sch)));
-        if (A.healSplash) units.filter(o => o.side === x.side && alive(o) && dist(o, tg) <= 1).forEach(o => heal(o, amt(A.healSplash) + z, x));
+        schs.forEach(sch => damage(tg, amt(A.amount + z), x, ty, sch)); foesOf(x).filter(o => o !== tg && dist(o, tg) <= 1).forEach(o => schs.forEach(sch => damage(o, amt((x.bonus.splash || A.splash) + z), x, ty, sch)));
+        if (A.healSplash) units.filter(o => o.side === x.side && alive(o) && dist(o, tg) <= 1).forEach(o => heal(o, amt(A.healSplash + z), x));
         volatile(x, tg, amt(x.bonus.splash || A.splash), ty); } // v0.64: dmgType 'phys' for the War Wagon's Shrapnel Shell; v0.67: Volatile
       else if (A.kind === 'song') allies.filter(o => dist(o, x) <= A.radius).forEach(o => { o.haste = A.haste; o.hasteUntil = t + (x.bonus.songDuration || A.duration); });
       else if (A.kind === 'loyalty' && foes.length) { const top = foes.slice().sort((a, b) => b.atk - a.atk || a.order - b.order)[0]; top.silentUntil = t + A.duration * pw; cev.to = top.key; } // To, for the screen's purse (screen only)

@@ -163,8 +163,14 @@
         i = j + 1;
       }
       const m = app.engine.leaderGrowth(lv);
+      // v0.163 (Q-347 item 13): a second list names what auraHasteLevel and auraPowerLevel add to every Leader's Aura or Ability (a row the
+      // Leader has reached is marked), and one line says what stronger means for an amount, a timed effect and a stun.
+      const more = [[c.auraHasteLevel, 'Aura ticks 2 s faster'], [c.auraPowerLevel, 'Aura and Ability 50% stronger']]
+        .map(([at, what]) => `<li${lv >= at ? ' class="on"' : ''}><span>Level ${at}</span><b>${what}</b></li>`).join('');
       return `<ul class="lvl21"><li class="hd"><span>Leader Attack and Health</span><b>per level</b></li>${rows.join('')}</ul>`
-        + `<p>At level ${lv} your Leader fights with ${m === 1 ? 'its printed Attack and Health.' : '<b>' + m + ' times</b> its printed Attack and Health.'}</p>`;
+        + `<p>At level ${lv} your Leader fights with ${m === 1 ? 'its printed Attack and Health.' : '<b>' + m + ' times</b> its printed Attack and Health.'}</p>`
+        + `<ul class="lvl21"><li class="hd"><span>Aura and Ability</span><b>from level</b></li>${more}</ul>`
+        + `<p>50% stronger: an amount is rounded up and a timed effect lasts 50% longer. A stun keeps its time.</p>`;
     }
     function popup(html) {
       closeZoom(); { const tp = $('.tip21'); if (tp) tp.remove(); }
@@ -599,7 +605,7 @@
       app.debug = true; app.overlayOpen = null; app.scenes = []; app.replay = null; app.countdown = null; // a fight on screen belongs to the old turn
       for (let i = 0; i < 5000 && app.s.phase !== 'over' && app.s.turn < to; i++) {
         const p = e.actor(app.s); if (p === null) break;
-        const a = p === ME ? V.botMove(e, app.s, ME, 'eco', app.rnd) : V.CONTROLLERS[aiBrain()].move(e, app.s, p, app.rnd);
+        const a = (app.watch = app.watch || V.botWatch())(e, app.s, p === ME ? V.botMove(e, app.s, ME, 'eco', app.rnd) : V.CONTROLLERS[aiBrain()].move(e, app.s, p, app.rnd)); // Q-347 (F1): under the safety net
         app.s = e.apply(app.s, a); app.actions.push(a);
       }
       app.shownBattle = app.s.battleTurn; app.result = null; app.pendingReplay = null; app.hold = null; app.turnShown = app.s.turn; app.timerTurn = null;
