@@ -1226,13 +1226,14 @@ const MAIN_VERSUS_SAVE = JSON.stringify(require('./records/main-versus-save.json
       // and nothing of the ended game fires afterwards: no Ready, no sound, no write, for 10 s
       if (!await toPlanning()) say('the Versus game is not in a Planning phase after the reload in a fight', await look());
       await setLeft(1500);
-      await watch();
+      await watch(); const ach0 = await page.evaluate(() => localStorage.getItem('merchant-achievements')); // games played, wins and achievements are one record
       try { await page.goBack(); await page.waitForSelector('.ov21 .leave21', quick); await page.click('.leave21 [data-a=leavego]', quick); await page.waitForSelector('.menucol21', quick); }
       catch (err) { say('Leave on the question: stopped', err.message.split('\n')[0]); }
       const gone = () => page.evaluate(() => { const a = Merchant._app21, W = window.__after; return { game: !!a.s, screen: !!document.querySelector('.g21'), menu: !!document.querySelector('.menucol21'), hash: location.hash, timer: a.deadline || a.heldMs || null, fight: !!(a.replay || a.countdown || a.pendingReplay || a.result), busy: !!(a.thinking || a.scenes.length || a.overlayOpen), sounds: W.sounds, writes: W.writes.join() }; });
       { const g = await gone(), k = await stores();
         if (g.game || g.screen || !g.menu || g.hash === '#play' || g.timer || g.fight || g.busy) say('Leave did not end the Versus game and open the main menu', g);
         if (k.tab) say('Leave did not drop the hidden reload copy', k.tab);
+        { const ach1 = await page.evaluate(() => localStorage.getItem('merchant-achievements')); if (ach1 !== ach0) say('leaving a Versus game was recorded', [ach0, ach1]); }
         await campaignFirst('after a Versus game was left', k1); await hscroll('menu after a Versus game'); await shot('menu-after-versus');
         if (name !== 'small-phone') { await page.evaluate(() => { window.__after.sounds = 0; window.__after.writes = []; }); await page.waitForTimeout(10000); const h = await gone();
           if (h.game || h.screen || !h.menu || h.timer || h.fight || h.busy || h.sounds || h.writes) say('something of the left Versus game fired in the 10 s after Leave', h); } }
@@ -1250,6 +1251,21 @@ const MAIN_VERSUS_SAVE = JSON.stringify(require('./records/main-versus-save.json
       try { await page.click('[data-a=options]', quick); await page.waitForSelector('.ov21 .paused21', quick); await page.click('.ov21 [data-a=forfeit]', quick); await page.waitForSelector('.over21', quick); }
       catch (err) { say('Forfeit did not end the Versus game on its standings', err.message.split('\n')[0]); }
       { const k = await stores(); if (k.raw !== k1.raw || k.versus.length || /^ffa:/.test(k.tab || '')) say('a finished Versus game changed the lasting store, or its reload copy still holds the game', { versusKeys: k.versus, tab: k.tab, same: k.raw === k1.raw }); }
+      // From the standings straight to the menu and Continue, with no reload in between: the over mark goes with it, so a reload in the chapter
+      // brings the chapter back and not the main menu.
+      await toMenu(); await page.click('.menucol21 .btn.primary', quick).catch(() => {}); await page.waitForSelector('.g21', quick).catch(() => {});
+      { const c0 = await look(), k = await stores(); await page.reload(); await page.waitForSelector('.menucol21, .g21'); await page.waitForTimeout(200);
+        const c1 = await look(); if (c0 !== chapter || k.tab || c1 !== chapter || !await page.$('.g21')) say('Continue right after a finished Versus game, then a reload, did not bring the chapter back', [chapter, c0, k.tab, c1]); }
+      // A duel left is no game played, no win and no loss; the same duel forfeited is a game played.
+      const achNow = () => page.evaluate(() => localStorage.getItem('merchant-achievements')); let ach = null;
+      await toMenu(); await toVersus(1); ach = await achNow();
+      try { await askByMenu(); await page.click('.leave21 [data-a=leavego]', quick); await page.waitForSelector('.menucol21', quick); }
+      catch (err) { say('leaving a duel by the Main menu button: stopped', err.message.split('\n')[0]); }
+      if (await achNow() !== ach) say('leaving a duel was recorded as a game', [ach, await achNow()]);
+      await toVersus(1);
+      try { await page.click('[data-a=options]', quick); await page.waitForSelector('.ov21 .paused21', quick); await page.click('.ov21 [data-a=forfeit]', quick); await page.waitForSelector('.over21', quick); }
+      catch (err) { say('Forfeit did not end the second Versus game on its standings', err.message.split('\n')[0]); }
+      if (await achNow() === ach) say('a forfeited duel was not recorded as a game', ach);
       await page.reload(); await page.waitForSelector('.menucol21, .g21'); await page.waitForTimeout(200);
       { const r = await page.evaluate(() => ({ game: !!document.querySelector('.g21'), menu: !!document.querySelector('.menucol21'), hash: location.hash, dealt: !!Merchant._app21.s }));
         if (r.game || !r.menu || r.hash === '#play' || r.dealt) say('a reload on the standings of a finished Versus game did not open the main menu with no game on the table', [r, await look()]);
