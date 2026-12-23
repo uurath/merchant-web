@@ -6,7 +6,7 @@
     const { V, app, $, esc, ME, FOE, isFFA, params, FAST, ICON, saveSettings, calmNow, SND, sfx, vol, applySound, entry, art, uniq, leaderName,
       shortName, recordWords, secs, zoom, closeZoom, leaderLevelRows, popup, toast, vsAct, campaigns, menu, versus, startFFA, gallery, rules, lab,
       runSims, resName, ffaLeaders, screenTop, backBar, coll, trail, guide, roadUI, newGame, savedGame, resumeSaved, dropSaved, autosave, saveCamp, flushAchievements,
-      copyPlaytest, copyGame, playOut, act, opsInfo, graceDone, blocking, BD, previewUnits, mendHTML, campName, standingsInfo, rivalItems, rchip,
+      copyPlaytest, copyGame, playOut, act, opsInfo, graceDone, blocking, holdTimer, BD, previewUnits, mendHTML, campName, standingsInfo, rivalItems, rchip,
       fitFar, rivalCard, rivalSheet, rivalPile, infoStrip, startCountdown, stepReplay, meterHTML, renderBoardOnly, fitTiles, shownTurn, roundKind, ROUND_PIP,
       trackSpan, shownGold, fopChip, fopItems, fitFop, stackOf, needsTurnCard, roadNow, game, saveCoach, coachDone, placeCoach, kwTip, marketNudge,
       placeKey, handZoom, playAsk, fieldZoom, perkText, perkLive, heraldryInfo, popInfo, resourceInfo, campResInfo, tcsInfo, exportLog, fastForward,
@@ -353,6 +353,7 @@
         if (isFFA() && app.s.players[ME].out && app.s.phase !== 'over' && !app.result && !app.pendingReplay && !app.replay && !app.countdown) playOut();
         trail.prime(); // a chapter's title card or loading screen is in the first paint (ui-trail.js)
         root.innerHTML = game();
+        holdTimer(); // v0.161 (Q-347 item 2): a card this paint put over the board, or took off it, holds or frees the Planning timer at once
         fitFop();
         fitTiles(); // a town board drawn for the box it has (ui-board.js)
         fitNames(root); // a loading screen's map names (ui-loading.js)

@@ -1184,6 +1184,8 @@ details.tiny { text-align: left; }
 .g21 .timer.low::before { background: #5e1b13; }
 .g21 .timer.ctimer { background: conic-gradient(var(--hp-light) 360deg, #110c0e00 0); }
 .g21 .timer.ctimer.ot::before { background: var(--hp); }
+/* v0.161 (Q-347 item 2): the clock under a card over the board is held: it dims and its last-seconds beat stops (ui21.js markHeld). */
+.g21 .timer.held21 { opacity: .45; animation: none; }
 
 /* Your Field of Play (sweep items 2 and 3): chips at a whole 32 px (64 px on desktop), thin dividers between groups, +N opens the rest */
 .g21 .fop .gcards { flex-wrap: nowrap; gap: 4px; align-items: center; }

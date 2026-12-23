@@ -650,15 +650,34 @@
   const graceOpen = () => { if (params.has('nocoach')) return false; try { return localStorage.getItem(GRACE_KEY) !== 'done'; } catch (e) { return false; } };
   const graceDone = () => { try { localStorage.setItem(GRACE_KEY, 'done'); } catch (e) { /* private mode */ } };
   function blocking() { return !!(app.thinking || app.scenes.length || app.replay || app.pendingReplay || app.countdown || app.result || app.overlayOpen || needsTurnCard()); }
-  // v0.161 (Q-347 item 2): the Planning timer counts only while the board is open to plan on. A card over it (Paused, Settings, How Versus works, the
-  // Ledger), a scene, the thinking beat or another screen (the main menu) holds it: holdTimer keeps the time left, to the millisecond, when the hold
-  // begins (app.heldMs) and sets the deadline again from it when the board is back, so a hold never takes or adds time. It runs before every paint
-  // of the game screen (syncTimer), when the screen changes and on the timer's own tick. The pause button's own pause is left to togglePause.
-  const timerHeld = () => blocking() || location.hash !== '#play';
+  // v0.161 (Q-347 item 2): a card open over the board. It is read from the page at the moment of asking and never kept as a count, so whatever
+  // takes a card off the screen (OK, a tap outside, Escape, a repaint, a move made in it, a screen change) ends its hold with it. cardOpen: a card
+  // the player opened that sets no state of its own: a card read large or an info popup (the .zoom element, ui-cards.js), or Plays & Dice while it
+  // lies over the board as a drawer; on a wide screen Plays & Dice is a column beside the board and holds nothing. cardOver adds the game screen's
+  // own cards (.ov21: Paused, Settings, the Ledger, a scene, a choice such as Scry).
+  const logOver = () => { const l = $('.g21 .log21'); return !!l && getComputedStyle(l).position !== 'static'; };
+  const cardOpen = () => !!$('.zoom') || logOver();
+  const cardOver = () => cardOpen() || !!$('.ov21');
+  // v0.161 (Q-347 item 2): the Planning timer counts only while the board is open to plan on. Every card over it (cardOver), a scene, the thinking
+  // beat or another screen (the main menu) holds it: holdTimer keeps the time left, to the millisecond, when the hold begins (app.heldMs) and sets
+  // the deadline again from it when the board is back, so a hold never takes or adds time. It runs before and after every paint of the game screen
+  // (syncTimer, render), when a card read large or a popup opens or closes (ui-cards.js), when the screen changes and on the timer's own tick. The
+  // pause button's own pause is left to togglePause.
+  const timerHeld = () => blocking() || location.hash !== '#play' || cardOver();
   function holdTimer() {
-    if (!app.s || !app.deadline || app.paused) return;
-    if (timerHeld()) { if (app.heldMs === null) app.heldMs = Math.max(0, app.deadline - Date.now()); }
-    else if (app.heldMs !== null) { app.deadline = Date.now() + app.heldMs; app.heldMs = null; }
+    if (app.s && app.deadline && !app.paused) {
+      if (timerHeld()) { if (app.heldMs === null) app.heldMs = Math.max(0, app.deadline - Date.now()); }
+      else if (app.heldMs !== null) { app.deadline = Date.now() + app.heldMs; app.heldMs = null; }
+    }
+    markHeld();
+  }
+  // The clock shows a hold: it dims (.held21) and its number stands still, at the time kept, while a card holds the Planning timer or a fight's
+  // clock. The pause button's own pause keeps its look.
+  function markHeld() {
+    const el = $('.g21 .timer'); if (!el) return;
+    const fight = el.classList.contains('ctimer'), held = fight ? !!(app.overlayOpen || cardOpen()) : app.heldMs !== null && !app.paused;
+    el.classList.toggle('held21', held);
+    if (held && !fight) { const b = el.querySelector('b'), left = String(timeLeft()); if (b && b.textContent !== left) b.textContent = left; }
   }
   function syncTimer() {
     const s = app.s, t = app.engine.timerFor(s);
@@ -682,7 +701,7 @@
   }
   setInterval(() => {
     holdTimer();
-    if (!app.s || location.hash !== '#play' || app.paused || !app.deadline || blocking()) return;
+    if (!app.s || app.paused || !app.deadline || timerHeld()) return; // held: no count, no tick sound, no Ready
     const left = timeLeft(), el = $('.g21 .timer');
     if (el) { el.querySelector('b').textContent = left; el.classList.toggle('low', left <= 10); const T = app.engine.timerFor(app.s); if (T) el.style.setProperty('--p', Math.max(0, Math.min(1, left / T)).toFixed(3)); }
     if (left > 0 && left <= 5 && app.tickAt !== app.s.turn + ':' + left) { app.tickAt = app.s.turn + ':' + left; sfx('timer-tick'); }
@@ -700,7 +719,7 @@
     ROUND_PIP, trackSpan, bar, shownGold, rail, fopChip, syncFopFx, fopItems, fieldHTML, fitFop, combatSecs, stackOf, pipsHTML, handHTML, placeKey,
     handZoom, playAsk, fieldZoom, offLeft, offWhy, perkText, perkLive, heraldryInfo, popInfo, resEntry, resourceInfo, campResInfo, unlockHTML,
     keptHTML, tcsInfo, exportLog, fastForward, togglePause } = M.ui21Cards({ V, app, $, esc, ME, FOE, isFFA, UI, ICON, sfx, entry, art, raceBg, dressCls,
-    isLeg, uniq, shortName, rangeOf, toast, trail, record, autosave, aiBrain, act, blocking, timeLeft, hpScaleNow: (...a) => hpScaleNow(...a),
+    isLeg, uniq, shortName, rangeOf, toast, trail, record, autosave, aiBrain, act, blocking, timeLeft, holdTimer, hpScaleNow: (...a) => hpScaleNow(...a),
     rivalView: (...a) => rivalView(...a), fireMap: (...a) => fireMap(...a), growPct: (...a) => growPct(...a),
     legDotsHTML: (...a) => legDotsHTML(...a), coachDone: (...a) => coachDone(...a), placeCoach: (...a) => placeCoach(...a),
     render: (...a) => render(...a) }));
@@ -709,7 +728,7 @@
     standingsInfo, gaugeHTML, hiddenNow, rivalItems, rchip, rivalHTML, fitFar, growPct, rivalCard, rivalSheet, rivalPile, xpHTML, infoStrip,
     startCountdown, stepReplay, meterHTML, LOGICON, fmtT, renderBoardOnly, fitTiles } = M.ui21Board({ V, app, $, esc, ME, ENR_WHY, enrPct, enrTaken, FOE, dressCls,
     isFFA, FAST, REVEAL_PAUSE, unitSprite, spriteFig, ICON, calmNow, sfx, entry, art, isLeg, uniq, leaderName, shortName, lines, secs, zoom, popup,
-    trail, arcanaRow, blocking, syncFopFx, combatSecs, miniCard: (...a) => miniCard(...a), encounterScene: (...a) => encounterScene(...a), offLeft,
+    trail, arcanaRow, blocking, cardOpen, syncFopFx, combatSecs, miniCard: (...a) => miniCard(...a), encounterScene: (...a) => encounterScene(...a), offLeft,
     offWhy, render: (...a) => render(...a) }));
   // the overlays, results and scenes (src/v21/ui-overlays.js)
   ({ needsTurnCard, miniCard, cfgNow, roadNow, legDotsHTML, encounterScene, settingsHTML, game, saveCoach, coachDone, placeCoach, goldOut, kwTip,
@@ -722,7 +741,7 @@
   ({ devContext, onClick, goBack, onHover, fitNames, render } = M.ui21Wiring({ V, app, $, esc, ME, FOE, isFFA, params, FAST, ICON, saveSettings,
     calmNow, SND, sfx, vol, applySound, entry, art, uniq, leaderName, shortName, recordWords, secs, zoom, closeZoom, leaderLevelRows, popup, toast,
     vsAct, campaigns, menu, versus, startFFA, gallery, rules, lab, runSims, resName, ffaLeaders, screenTop, backBar, coll, trail, guide, roadUI,
-    newGame, savedGame, resumeSaved, dropSaved, autosave, saveCamp, flushAchievements, copyPlaytest, copyGame, playOut, act, opsInfo, graceDone, blocking, BD, previewUnits,
+    newGame, savedGame, resumeSaved, dropSaved, autosave, saveCamp, flushAchievements, copyPlaytest, copyGame, playOut, act, opsInfo, graceDone, blocking, holdTimer, BD, previewUnits,
     mendHTML, campName, standingsInfo, rivalItems, rchip, fitFar, rivalCard, rivalSheet, rivalPile, infoStrip, startCountdown, stepReplay, meterHTML,
     renderBoardOnly, fitTiles, shownTurn, roundKind, ROUND_PIP, trackSpan, shownGold, fopChip, fopItems, fitFop, stackOf, needsTurnCard, roadNow, game,
     saveCoach, coachDone, placeCoach, kwTip, marketNudge, placeKey, handZoom, playAsk, fieldZoom, perkText, perkLive, heraldryInfo, popInfo,

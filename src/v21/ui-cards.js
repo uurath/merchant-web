@@ -5,7 +5,7 @@
 (function (M) {
   M.ui21Cards = function (K) {
     const { V, app, $, esc, ME, FOE, isFFA, UI, ICON, sfx, entry, art, raceBg, dressCls, isLeg, uniq, shortName, rangeOf, toast, trail, record, autosave,
-      aiBrain, act, blocking, timeLeft, hpScaleNow, rivalView, fireMap, growPct, legDotsHTML, coachDone, placeCoach, render } = K;
+      aiBrain, act, blocking, timeLeft, holdTimer, hpScaleNow, rivalView, fireMap, growPct, legDotsHTML, coachDone, placeCoach, render } = K;
 
     // ---------- card faces ----------
     const routeFx = x => [['Passive', x.passive], ['Start of Turn', x.startOfTurn], ['Combat', x.combat]].filter(l => l[1]);
@@ -149,9 +149,10 @@
       z.innerHTML = `<div class="zoombox">${cardHTML(x, Object.assign({ px: 192 }, copts))}${pin ? (copts.pre || '') : buttons || ''}${detHTML}${kwHTML}${why ? `<div class="why">${esc(why)}</div>` : ''}${pin ? `<div class="zfoot21">${buttons}</div>` : ''}</div><div class="hint">Tap outside to close</div>`; // v0.47: buttons before the keyword reminders, so Play stays in reach on a small phone
       z.addEventListener('click', e => { if (!e.target.closest('[data-a]')) closeZoom(true); });
       document.body.appendChild(z);
+      holdTimer(); // v0.161 (Q-347 item 2): a card read large holds the Planning timer from this moment (a fight reads the page itself, ui-board.js)
       if (trail && trail.on()) requestAnimationFrame(placeCoach); // v0.104: the Armor coach mark points at the open card
     }
-    function closeZoom(heard) { const z = $('.zoom'); if (z) { z.remove(); if (heard) sfx('ui-close'); if (trail && trail.on()) requestAnimationFrame(placeCoach); } } // heard: the player closed it (v0.69); v0.104: a trail coach mark may point at the card
+    function closeZoom(heard) { const z = $('.zoom'); if (z) { z.remove(); holdTimer(); if (heard) sfx('ui-close'); if (trail && trail.on()) requestAnimationFrame(placeCoach); } } // heard: the player closed it (v0.69); v0.104: a trail coach mark may point at the card; v0.161 (Q-347 item 2): the timer goes on at once
     // v0.136 (Q-328 item 2, Q-332): the Leader level card's rows, grouped from leaderLevelGrowth and leaderStackLevel (the row holding the
     // Leader's level is marked), then the Leader's Attack and Health multiplier at that level.
     function leaderLevelRows(c, lv) {
@@ -174,6 +175,7 @@
       z.innerHTML = `<div class="pop21">${html}<div class="foot21"><button class="btn" data-a="closepop">OK</button></div></div>`;
       z.addEventListener('click', e => { if (!e.target.closest('.pop21') || e.target.closest('[data-a=closepop]')) closeZoom(true); });
       document.body.appendChild(z);
+      holdTimer(); // v0.161 (Q-347 item 2): an info popup holds the Planning timer, as a card read large does
     }
 
     // ---------- the game screen ----------
@@ -538,6 +540,7 @@
       <ul class="ledger res21list">${rows || '<li>None yet.</li>'}</ul><div class="foot21"><button class="btn" data-a="closepop">OK</button></div></div>`;
       z.addEventListener('click', ev => { if (!ev.target.closest('.pop21') || ev.target.closest('[data-a=closepop]')) closeZoom(); });
       document.body.appendChild(z);
+      holdTimer(); // v0.161 (Q-347 item 2)
     }
     function resourceInfo(onlyId) {
       const list = heldNow();
