@@ -192,6 +192,7 @@
     const alivePs = s => s.players.filter(pl => !isOut(pl)).map(pl => pl.index);
     // Your rival right now: the player you are paired with this turn (or whose ghost you fight), else, on a Monster turn, the
     // standing rival with the most Trading Post Health (Night Raid compares to that one). null when none is left.
+    const fightsGhost = (s, p) => !!(s.ghost && s.ghost.p === p && s.players.length > 2 && !(s.pairs || []).some(x => x.includes(p))); // v0.163 (Q-347 item 17): seat p's fight this turn is against a ghost
     function foeOf(s, p) {
       if (s.players.length === 2) return 1 - p;
       const pair = (s.pairs || []).find(x => x.includes(p));
@@ -301,7 +302,7 @@
       const pl = s.players[p], d = def(id) || {};
       if ((pl.sworn || {})[id] > 0) return 0; // v0.126 (Q-322 1 A): a Sworn copy is already yours
       let c = d.cost || 0;
-      if (V.hasTag(d, 'Mercenary') && pl.leader === 'corvin-blackpurse') c = Math.max(1, c - 1);
+      if (V.hasTag(d, 'Mercenary') && pl.leader === 'corvin-blackpurse' && c > 0) c = Math.max(1, c - 1); // v0.163 (Q-347 item 14): a Mercenary printed at no Gold stays free; the cut never takes a paid one below 1
       if (d.type === 'Army' && decreeNow(s, pl, 'levy') && !pl.decree.used) c = Math.max(0, c - ffx(pl).decree.levy); // v0.78 Royal Decree: Levy
       if ((pl.captives || {})[id] > 0) c = Math.max(0, c - ((ffx(pl).captives || {}).discount || 1)); // v0.78 a Captive costs 1 less
       if (d.type === 'Technology' && perk(pl).techCut && pl.techTurn !== s.turn) c = Math.max(0, c - perk(pl).techCut); // v0.109 Tinkers' Consortium (Q-311): the first Technology card each turn
@@ -341,10 +342,15 @@
     const sellable = pl => pl.field.filter(f => f.id !== 'bank-loan' && !f.raid && (def(f.id) || {}).type !== 'Structure');
     // v0.95 (Q-293 A): a card sold from the Field of Play the turn it was played sells for what was paid for it (a Levy, Captive or Corvin discount is not
     // free Gold; a copy an effect played for free sells for 0). f.paid lists this turn's plays into the Stack; the Start of Turn forgets them.
-    const paidNote = (s, f, cost) => { if (f) (f.paid = f.paid || []).push({ turn: s.turn, cost }); };
+    // v0.163 (Q-347 item 15): a play that musters its Stack leaves no note (every copy is then a token or a mustered copy, which sell for nothing).
+    const paidNote = (s, f, cost) => { if (!f || (f.token || 0) + (f.mustered || 0) >= f.n) return null; const note = { turn: s.turn, cost }; (f.paid = f.paid || []).push(note); return note; };
     const paidIndex = (s, f) => { const P = f.paid || []; for (let i = P.length - 1; i >= 0; i--) if (P[i].turn === s.turn) return i; return -1; };
     // v0.126 (Q-322 1 A, Q-324): a copy that marched on from the chapter before, or a Sworn copy, sells for half its cost.
-    const salePriceOf = (s, f, pl) => { const i = paidIndex(s, f); if (i >= 0) return f.paid[i].cost; const g = sellPrice(f.id, 'field', pl);
+    // v0.163 (Q-347 item 15): a Stack counts its Worker tokens (f.token, the copies a Village Reeve made) and the copies that formed at a muster from
+    // Civilians that cost no Gold (f.mustered). Both sell for no Gold on every turn and leave the game: no Discard Pile, so nothing brings them back.
+    // A sale takes this turn's play first, then a Captive, then a token, then a mustered copy, then the Stack's other cards.
+    const freeCopy = (s, f) => (paidIndex(s, f) >= 0 || f.captive > 0 ? '' : f.token > 0 ? 'token' : f.mustered > 0 ? 'mustered' : '');
+    const salePriceOf = (s, f, pl) => { const i = paidIndex(s, f); if (i >= 0) return f.paid[i].cost; if (freeCopy(s, f)) return 0; const g = sellPrice(f.id, 'field', pl);
       return g > 0 && f.carried > 0 && !(pl && pl.marketDay) ? Math.floor(((def(f.id) || {}).cost || 0) * cfg.sellFraction) : g; }; // v0.137: a carried Civilian still sells for 0
     const salePrice = (s, p, uid) => { const f = s.players[p].field.find(x => x.uid === uid); return f ? salePriceOf(s, f, s.players[p]) : 0; };
     const heroCard = d => d.type === 'Hero' || d.rarity === 'Legendary' || d.rarity === 'Retainer'; // Hero and Legendary cards never sell from hand
@@ -410,8 +416,11 @@
     // Passives, Structures, route and boons that change stats. v0.28 (Q-140): each buff has a TCS category (leader, field, route, used, boons) so the TCS
     // popup can split it; leave cats out for all. v0.41: Mercenary Knight counts as every race. v0.124 (Q-321 4 A): a two-race card counts as each race.
     const raceIs = (u, r) => V.hasRace(u, r) || !!(u.fx && u.fx.allRaces);
-    function applyMods(s, p, units, cats) {
-      const pl = s.players[p], built = builtField(s, pl), rf = routeFx(s), on = c => !cats || cats.includes(c);
+    // v0.163 (Q-347 item 17): ghostFor is the seat that fights this side as a ghost. A ghost brings its board only: none of the one-fight cards the
+    // seat it copies used this turn (U is then an empty hand of them), and the cards the seat fighting it used count against it.
+    const NO_USE = {};
+    function applyMods(s, p, units, cats, ghostFor) {
+      const pl = s.players[p], built = builtField(s, pl), rf = routeFx(s), on = c => !cats || cats.includes(c), U = ghostFor === undefined ? pl : NO_USE;
       const per = (u, k) => u.isLeader ? 1 : (u.n || 1);
       units.forEach(u => {
         // v0.124 (Q-321 3 A): a Hero is never one of "your Armies", so the Army buffs below skip Heroes. Effects worded for units, a subtype or a tag still
@@ -469,12 +478,12 @@
         }
         if (on('used')) {
           if (army && pl.sharpen) u.atk += pl.sharpen * n;           // Blacksmith Sharpen: +1 Attack per card
-          if (army && pl.fireTome) u.fireHit = (u.fireHit || 0) + pl.fireTome; // Fire Tome (v0.24): Fire damage per hit
-          if (army && pl.whet) u.atk = Math.max(0, u.atk + pl.whet); // Whetstone (v0.24); v0.91 Strength, Reversed can lower it
-          if ((u.isLeader || u.isRetainer) && pl.rations) u.hp += pl.rations; // Field Rations (v0.24)
-          if (army && pl.useArmor) u.armor += pl.useArmor;                 // Granite Rune (v0.58)
-          if (army && pl.useSpeed) u.spd *= 1 + pl.useSpeed;               // Blood Rite (v0.58)
-          if (pl.useFocus && u.focusMax) u.focus0 = Math.max(u.focus0 || 0, Math.min(u.focusMax - 1, Math.floor(u.focusMax * pl.useFocus))); // Dawn Blessing (v0.58)
+          if (army && U.fireTome) u.fireHit = (u.fireHit || 0) + U.fireTome; // Fire Tome (v0.24): Fire damage per hit
+          if (army && U.whet) u.atk = Math.max(0, u.atk + U.whet); // Whetstone (v0.24); v0.91 Strength, Reversed can lower it
+          if ((u.isLeader || u.isRetainer) && U.rations) u.hp += U.rations; // Field Rations (v0.24)
+          if (army && U.useArmor) u.armor += U.useArmor;                 // Granite Rune (v0.58)
+          if (army && U.useSpeed) u.spd *= 1 + U.useSpeed;               // Blood Rite (v0.58)
+          if (U.useFocus && u.focusMax) u.focus0 = Math.max(u.focus0 || 0, Math.min(u.focusMax - 1, Math.floor(u.focusMax * U.useFocus))); // Dawn Blessing (v0.58)
         }
         if (on('boons')) pl.boons.forEach(b => { const B = V.BOONS[b] || {}; if (B.attack) u.atk += B.attack; if (B.armor) u.armor += B.armor; if (B.speed) u.spd *= 1 + B.speed; });
         // v0.43 Resources: passives per copy held, and this turn's actives (Forge, Feast, Attune).
@@ -491,7 +500,8 @@
         }
       });
       // v0.28 Caltrops (Q-135 4th card): the rival's Armies fight with less Attack. Applied to the side being hurt.
-      if (on('used') && !isNeutralTurn(s.turn)) { const q = foeOf(s, p), foe = q === null ? null : s.players[q]; if (foe && foe.caltrops) units.forEach(u => { if (!u.isLeader && !u.isRetainer && !u.isHero) u.atk = Math.max(0, u.atk - foe.caltrops); });
+      // v0.163 (Q-347 item 17): a ghost is hurt by the cards of the seat that fights it, and the seat that fights a ghost by none (the ghost used no card).
+      if (on('used') && !isNeutralTurn(s.turn)) { const q = ghostFor !== undefined ? ghostFor : fightsGhost(s, p) ? null : foeOf(s, p), foe = q === null ? null : s.players[q]; if (foe && foe.caltrops) units.forEach(u => { if (!u.isLeader && !u.isRetainer && !u.isHero) u.atk = Math.max(0, u.atk - foe.caltrops); });
         if (foe && foe.useSlow) units.forEach(u => { if (!u.isLeader && !u.isRetainer && !u.isHero) u.spd *= 1 - foe.useSlow; }); // v0.58 Moonlit Veil
         if (foe && foe.tarotFoeHp) units.forEach(u => { if (u.isLeader) u.hp += foe.tarotFoeHp; }); } // v0.91 Temperance, Reversed (the rival's Tarot Deck)
       return units;
@@ -505,7 +515,7 @@
       if (add) mine.forEach(u => { if (u.isLeader) { u.atk += add; u.glow = 'evil'; } });
       return mine;
     }
-    function buildSide(s, p, raw, cats) {
+    function buildSide(s, p, raw, cats, ghostFor) {
       const pl = s.players[p];
       const units = [leaderUnit(pl, raw)];
       units[0].n = 1;
@@ -515,13 +525,14 @@
       // v0.78 The Grave Remembers (Drowned Kingdoms): a Risen Soldier raised at this Start of Turn fights this turn only.
       const B = ffx(pl).bones; if (B && pl.risen === s.turn && def(B.token)) { const u = cardUnit(s, pl, B.token, 1, 'p' + p + ':risen', null, raw); u.n = 1; u.isToken = true; units.push(u); }
       if (raw) return units;
-      const out = applyMods(s, p, units, cats);
+      const out = applyMods(s, p, units, cats, ghostFor);
       // v0.78 Royal Decree, Muster (Human Kingdoms): your Soldiers get more Armor in this turn's fight.
       if (decreeNow(s, pl, 'muster') && (!cats || cats.includes('leader'))) out.forEach(u => { if (u.subtype === 'Soldier') u.armor += ffx(pl).decree.musterArmor; });
       // v0.109 Guild perks in the fight (Q-311): Order of the Crown's Soldiers +5 Armor and the Gilded Flame's Paladins +5 Ward (Army units), the
       // Black Iron Raiders' full Stacks of 5 +1 Attack a card, the Bandit Gang's Mercenaries +1 Attack a card.
-      // v0.152 (Q-341) Harrow Knight and Harrow Blight: more Attack (and Armor) a card for each Population, capped.
-      if (!cats || cats.includes('field')) out.forEach(u => { const pb = (u.fx || {}).popBonus; if (pb) { const k = Math.min(pb.max, Math.floor(population(pl) / pb.per)), n = u.n || 1; u.atk += pb.attack * k * n; u.armor += pb.armor * k * n; } });
+      // v0.152 (Q-341) Harrow Knight and Harrow Blight: more Attack (and Armor) for each Population, capped.
+      // v0.163 (Q-347 item 11): the bonus is given once for the Stack, as the card reads, whatever the Stack's size.
+      if (!cats || cats.includes('field')) out.forEach(u => { const pb = (u.fx || {}).popBonus; if (pb) { const k = Math.min(pb.max, Math.floor(population(pl) / pb.per)); u.atk += pb.attack * k; u.armor += pb.armor * k; } });
       const PK = perk(pl);
       if (!cats || cats.includes('leader')) out.forEach(u => { const d = def(u.id) || {}, n = u.n || 1, army = !u.isLeader && d.type === 'Army';
         if (PK.armor && army && u.subtype === PK.armor[0]) u.armor += PK.armor[1];
@@ -776,10 +787,12 @@
         (Co.field || []).forEach(c => { if (!def(c.id) || !(c.n > 0)) return; for (let k = 0; k < c.n; k++) { const i = pl.deck.indexOf(c.id); if (i >= 0) pl.deck.splice(i, 1); }
           // v0.160 (Q-347 item 6): the copies join a Stack of the card that has room, up to its Max Stack; the rest start a new Stack, as a played copy
           // does, so no Stack starts a chapter above its Max Stack. A Hero keeps a Stack of its own.
+          // v0.163 (Q-347 item 15): marched-on copies that were mustered from Civilians that cost no Gold keep the mark, in whichever Stack they join.
           const hero = def(c.id).type === 'Hero', max = hero ? c.n : stackMaxOf(c.id);
-          for (let left = c.n; left > 0;) { let f = hero ? null : pl.field.find(x => x.id === c.id && !x.raid && x.n < max);
+          for (let left = c.n, must = Math.min(c.n, c.mustered > 0 ? c.mustered : 0); left > 0;) { let f = hero ? null : pl.field.find(x => x.id === c.id && !x.raid && x.n < max);
             if (!f) { f = { uid: 'u' + (s.nextUid++), id: c.id, n: 0, turn: 0, slot: null, bench: false, carried: 0 }; pl.field.push(f); }
-            const add = Math.min(left, max - f.n); f.n += add; f.carried = (f.carried || 0) + add; left -= add; } });
+            const add = Math.min(left, max - f.n), m = Math.min(add, must); f.n += add; f.carried = (f.carried || 0) + add; left -= add;
+            if (m > 0) { f.mustered = (f.mustered || 0) + m; must -= m; } } });
         if (Co.sworn) pl.sworn = Object.fromEntries(Object.entries(Co.sworn).filter(([id, n]) => def(id) && n > 0));
         armyStacks(pl).filter(f => !f.bench).slice(unitCap(pl)).forEach(f => { f.bench = true; }); });
       if (CHAPTER) s.camp = { round: 0, won: [], lastWin: 0 };
@@ -890,7 +903,8 @@
           // never goes (Odile passes over the Hermit's Tabby Cat)
           const gone = D.card ? pool.slice(0, 1) : D.largest ? pool.slice().sort((a, b) => b.n - a.n || a.uid.localeCompare(b.uid)).slice(0, 1) : D.smallest ? pool.slice().sort((a, b) => a.n - b.n || cost(a) - cost(b) || a.uid.localeCompare(b.uid)).slice(0, 1)
             : D.weakest ? pool.map(f => [f, power(f)]).sort((a, b) => a[1] - b[1] || a[0].n - b[0].n || cost(a[0]) - cost(b[0]) || a[0].uid.localeCompare(b[0].uid)).slice(0, 1).map(x => x[0]) : pool;
-          let n = 0; gone.forEach(f => { const k = D.largest || D.smallest || D.weakest || D.card ? f.n : Math.min(f.n, Math.max(D.min || 1, Math.floor(f.n * (D.share || 0.5)))); for (let i = 0; i < k; i++) pl.exhaust.push(f.id); f.n -= k; n += k; (pl.deserted = pl.deserted || []).push({ turn: s.turn, id: f.id, n: k }); });
+          let n = 0; gone.forEach(f => { const k = D.largest || D.smallest || D.weakest || D.card ? f.n : Math.min(f.n, Math.max(D.min || 1, Math.floor(f.n * (D.share || 0.5)))); const tok = Math.min(k, f.token || 0); if (tok) f.token -= tok; /* v0.163 (Q-347 item 15): a token that goes leaves the game, so it skips the Exhaust Pile */ if (f.mustered > f.n - k - (f.token || 0)) f.mustered = Math.max(0, f.n - k - (f.token || 0));
+            for (let i = 0; i < k - tok; i++) pl.exhaust.push(f.id); f.n -= k; n += k; (pl.deserted = pl.deserted || []).push({ turn: s.turn, id: f.id, n: k }); });
           pl.field = pl.field.filter(f => f.n > 0);
           if (n && D.card && ev.why) { ledger(pl, 'event', ev.why, 0); log(s, ev.why, 0); } // v0.149: a named card's row says it all
           else if (n) { const what = gone.length === 1 ? n + ' ' + (def(gone[0].id) || {}).name : n + ' Mercenaries'; ledger(pl, 'event', (ev.why || 'Deserters') + ': ' + what + ' gone', 0); log(s, (ev.why || 'Deserters') + ': ' + what + ' left in the night', 0); }
@@ -990,7 +1004,7 @@
         builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).workerToken && s.turn > f.turn && (s.turn - f.turn) % V.CARD_FX[f.id].workerToken === 0).forEach(f => {
           const wid = V.WORKER_OF[racesOf(pl)[0]] || 'peasant', own = pl.field.find(x => x.id === wid && x.n < stackMaxOf(wid));
           const wn = (def(wid) || {}).name || wid, line = (def(f.id) || {}).name + ': ' + (/^[AEIOU]/.test(wn) ? 'an ' : 'a ') + wn + ' joins';
-          addToField(s, p, wid, own ? own.uid : 'new'); ledger(pl, 'token', line, 0); log(s, line, p);
+          addToField(s, p, wid, own ? own.uid : 'new', true); ledger(pl, 'token', line, 0); log(s, line, p); // v0.163 (Q-347 item 15): the copy is a token wherever it goes
         });
         // v0.28 Scry (Q-129): a Lens Crafter placed before this turn lets you look at your top card and keep it or bottom it.
         // v0.35: each Lens Crafter card in a Stack gives its own Scry 1, one after the other.
@@ -1153,7 +1167,7 @@
         });
         // v0.52 ghost fight: the odd player out meets a copy of another standing player's board. Only the live player is affected.
         if (s.ghost) {
-          const { p, of } = s.ghost, a0 = buildSide(s, p), b0 = buildSide(s, of), a = evilGlow(s, p, a0, b0), b = evilGlow(s, of, b0, a0), weaker = tcsB(s, a) === tcsB(s, b) ? null : tcsB(s, a) < tcsB(s, b) ? 0 : 1;
+          const { p, of } = s.ghost, a0 = buildSide(s, p), b0 = buildSide(s, of, false, undefined, p) /* v0.163 (Q-347 item 17): the copy's board only, against this seat's cards */, a = evilGlow(s, p, a0, b0), b = evilGlow(s, of, b0, a0), weaker = tcsB(s, a) === tcsB(s, b) ? null : tcsB(s, a) < tcsB(s, b) ? 0 : 1;
           const r = V.runBattle([a, b], opts({ seed: (sd * 31 + s.turn * 7 + p * 107 + of * 109) >>> 0, opening: [opening(p), []], weaker, twists: [pcfgOf(p).twist || null, null], volley: [!!ffx(s.players[p]).volley, false], avenge: [perk(s.players[p]).avenge || 0, 0], gold: [s.players[p].gold, s.players[of].gold] }));
           s.battles.push({ kind: 'ghost', p, of, ps: [p, of], turn: s.turn, hpScale, effect: s.effect, tcs: [tcsB(s, a), tcsB(s, b)], result: r });
         }
@@ -1241,7 +1255,7 @@
     // v0.22 siege Technology: Battering Rams add to it, and a Siege Tower played this turn makes Walls not count and
     // adds its amount.
     function fortHit(s, p, survivors, q) {
-      const pl = s.players[p], foe = s.players[q === undefined ? foeOf(s, p) : q] || {}, tower = foe.siegeTower || 0;
+      const pl = s.players[p], foe = s.players[q === undefined ? foeOf(s, p) : q] || {}, tower = fightsGhost(s, p) ? 0 : foe.siegeTower || 0; // v0.163 (Q-347 item 17): a ghost brings no Siege Tower
       const walls = tower ? 0 : builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).fortGuard).reduce((a, f) => a + f.n, 0);
       const rams = builtField(s, foe).filter(f => (V.CARD_FX[f.id] || {}).fortDmg).reduce((a, f) => a + V.CARD_FX[f.id].fortDmg * f.n, 0);
       return Math.max(1, survivors + Math.floor(s.turn / cfg.fortDamageGrowth) + rams + tower - walls - resFx(pl, 'fortGuard')); // v0.43 Salt
@@ -1546,7 +1560,7 @@
     }
 
     // ---------- playing cards ----------
-    function addToField(s, p, id, into) {
+    function addToField(s, p, id, into, token) {
       const pl = s.players[p], max = stackMaxOf(id), d = def(id);
       // v0.70 (Q-226): one Stack of each Token, up to its Max Stack; a Token with no room is not made.
       if (isToken(id)) { const own = pl.field.find(x => x.id === id); if (own && own.n >= max) return null; if (own) into = own.uid; }
@@ -1557,11 +1571,15 @@
         pl.field.push(f);
       }
       f.n++;
+      if (token) f.token = (f.token || 0) + 1; // v0.163 (Q-347 item 15): a Village Reeve's Worker token, counted on its Stack
       if (max > 1 && f.n === max) tallyOf(pl).maxStack++; // v0.115 (Q-315): Full Stack
       // Muster (Civilians, Q-126 draft): a full Stack of 5 becomes a Stack of 5 of an Army card, which pays Upkeep and fights.
       const mu = (V.CARD_FX[id] || {}).muster;
       if (mu && f.n >= stackMaxOf(id)) {
         f.id = mu; f.turn = s.turn; f.slot = null;
+        // v0.163 (Q-347 item 15): copies mustered from a Civilian that costs no Gold are marked (tokens keep their own mark), and the notes of this
+        // turn's plays go, so every one of them sells for nothing from the turn the Stack forms. A Civilian that costs Gold musters as before.
+        if (!(d.cost > 0)) { f.mustered = f.n - (f.token || 0); delete f.paid; }
         f.bench = armyStacks(pl).filter(x => x !== f && !x.bench).length >= unitCap(pl);
         log(s, d.name + ' muster into ' + f.n + ' ' + (def(mu) || {}).name, p);
       }
@@ -1624,7 +1642,7 @@
       pl.plays = (pl.plays || 0) + 1;
       if (d.type === 'Hero') tallyOf(pl).hero++; // v0.115 (Q-315): No Heroes Needed
       if (FIELD_TYPES.includes(d.type) || fx.use || fx.play === 'gold' && fx.turns) {
-        if (!fx.play || fx.turns) { const f = addToField(s, p, id, into); if (f && fx.turns) f.loanTurns = fx.turns; if (f && captive) f.captive = (f.captive || 0) + 1; if (f && sworn) f.carried = (f.carried || 0) + 1; paidNote(s, f, cost); if (f && sworn) f.paid[f.paid.length - 1].sworn = true; /* v0.95 (Q-293 A) */ }
+        if (!fx.play || fx.turns) { const f = addToField(s, p, id, into); if (f && fx.turns) f.loanTurns = fx.turns; if (f && captive) f.captive = (f.captive || 0) + 1; if (f && sworn) f.carried = (f.carried || 0) + 1; const note = paidNote(s, f, cost); if (note && sworn) note.sworn = true; /* v0.95 (Q-293 A) */ }
       }
       if (fx.play === 'draw') draw(s, p, fx.amount, d.name);
       if (fx.playDraw) draw(s, p, fx.playDraw, d.name); // v0.38 Peasant, Drudge and City Elf draw 1 on play
@@ -1851,11 +1869,13 @@
       else if (a.type === 'draw') { const c = drawPrice(s, a.p); pl.gold -= c; if (c) ledger(pl, 'buy', 'Bought a draw', -c); pl.drawsBought++; pl.haggle = 0; draw(s, a.p, 1); log(s, 'Bought a draw for ' + c + ' Gold', a.p); }
       else if (a.type === 'sell') {
         const f = pl.field.find(x => x.uid === a.uid), g = salePriceOf(s, f, pl);
+        const free = freeCopy(s, f); // v0.163 (Q-347 item 15): a token or a mustered copy is the one sold; it leaves the game
         { const i = paidIndex(s, f); if (i >= 0) { if (f.paid[i].sworn && f.carried > 0) f.carried--; f.paid.splice(i, 1); } else if (f.carried > 0) f.carried--; } // v0.95 (Q-293 A): the copy played this turn goes first, for what was paid; v0.126: then a carried copy, for half
+        if (free === 'token') f.token--; else if (free === 'mustered') f.mustered--;
         // v0.87 (Q-281 A): a Captive never joins your deck. A Stack holding Captive cards sells them first, and a sold Captive goes
         // to the Exhaust Pile.
         const cap = f.captive > 0; if (cap) f.captive--;
-        pl.gold += g; f.n--; if (cap) pl.exhaust.push(f.id); else if (!isToken(f.id)) pl.discard.push(f.id); pl.sold += g;
+        pl.gold += g; f.n--; if (cap) pl.exhaust.push(f.id); else if (!isToken(f.id) && !free) pl.discard.push(f.id); pl.sold += g;
         if (!f.n) pl.field = pl.field.filter(x => x !== f);
         log(s, 'Sold ' + def(f.id).name + ' for ' + g + ' Gold', a.p);
         ledger(pl, 'sell', 'Sold ' + def(f.id).name, g, { at: s.phase === 'upkeep' ? 'end' : 'plan' }); // a Planning-phase sale is a Gold change too, so it is a ledger line in every phase
@@ -1884,8 +1904,8 @@
           f.armed = !f.armed; if (!f.armed) delete f.target;
         }
       } else if (a.type === 'split') {
-        const f = pl.field.find(x => x.uid === a.uid); f.n--;
-        pl.field.push({ uid: 'u' + (s.nextUid++), id: f.id, n: 1, turn: f.turn, slot: null, bench: false });
+        const f = pl.field.find(x => x.uid === a.uid), tok = f.token > 0; f.n--; if (tok) f.token--; // v0.163 (Q-347 item 15): a token moves first and stays a token
+        pl.field.push(Object.assign({ uid: 'u' + (s.nextUid++), id: f.id, n: 1, turn: f.turn, slot: null, bench: false }, tok ? { token: 1 } : {}));
         log(s, 'Moved 1 ' + def(f.id).name + ' to a new Stack', a.p);
       } else if (a.type === 'mend') {
         // v0.109 Church of Light (Q-311): pay X Gold to heal your Trading Post X, up to 5 a turn, in the Planning phase.

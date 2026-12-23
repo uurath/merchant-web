@@ -33,7 +33,7 @@ else (async () => {
   // merge the tallies
   const t = V.newSimTally(); t.places = {}; t.ghosts = 0; t.you = [];
   const addArr = (a, b) => a.concat(b), addMap = (A, B) => Object.entries(B || {}).forEach(([k, v]) => { A[k] = (A[k] || []).concat(v); });
-  parts.forEach(p => { t.you = t.you.concat(p.you || []); t.games += p.games; t.draws += p.draws; t.unfinished += p.unfinished; t.turns = addArr(t.turns, p.turns); t.fights += p.fights; t.durations = addArr(t.durations, p.durations); t.timeouts += p.timeouts; t.ghosts += p.ghosts || 0; t.debtTurns += p.debtTurns;
+  parts.forEach(p => { t.you = t.you.concat(p.you || []); t.games += p.games; t.draws += p.draws; t.unfinished += p.unfinished; t.stuck += p.stuck || 0; t.stuckAt = t.stuckAt.concat(p.stuckAt || []); t.netFired += p.netFired || 0; t.turns = addArr(t.turns, p.turns); t.fights += p.fights; t.durations = addArr(t.durations, p.durations); t.timeouts += p.timeouts; t.ghosts += p.ghosts || 0; t.debtTurns += p.debtTurns;
     addMap(t.dur, p.dur); addMap(t.playerDur, p.playerDur); Object.entries(p.neutral).forEach(([k, v]) => { t.neutral[k] = t.neutral[k] || [0, 0]; t.neutral[k][0] += v[0]; t.neutral[k][1] += v[1]; });
     Object.entries(p.places || {}).forEach(([id, P]) => { const Q = t.places[id] = t.places[id] || { games: 0, places: [], outTurns: [] }; Q.games += P.games; Q.places = Q.places.concat(P.places); Q.outTurns = Q.outTurns.concat(P.outTurns); }); });
   const avg = V.avg, pc = (n, d) => d ? Math.round(100 * n / d) : 0;
@@ -41,6 +41,9 @@ else (async () => {
   if (diff) { const S = require('./sim-stats.js'), w = t.you.filter(x => x === 1).length, ci = S.wilson(w, t.you.length);
     console.log(`seat 1 (you): average place ${avg(t.you)} of ${seats}, 1st ${pc(w, t.you.length)}% (95% ${Math.round(100 * ci[0])} to ${Math.round(100 * ci[1])}), top half ${pc(t.you.filter(x => x <= Math.ceil(seats / 2)).length, t.you.length)}%; an even table gives 1st ${Math.round(100 / seats)}%`); }
   console.log(`game length: average turn ${avg(t.turns)}, shortest ${Math.min(...t.turns)}, longest ${Math.max(...t.turns)}; draws ${t.draws}, unfinished ${t.unfinished} (cap ${maxT})`);
+  // Q-347 (F1): a table that stopped under the turn cap had a seat that never got through a phase; it is named, and so is the safety net (V.botWatch) stepping in
+  if (t.stuck) console.log(`STUCK: ${t.stuck} of the unfinished stopped before the turn cap: ` + t.stuckAt.map(x => `seed ${x.seed} turn ${x.turn} (${x.phase}${x.seat === null ? '' : ', seat ' + (x.seat + 1)})`).join(', '));
+  if (t.netFired) console.log(`SAFETY NET: Ready was pressed ${t.netFired} time${t.netFired > 1 ? 's' : ''} for a seat that kept benching and fielding one Stack`);
   console.log(`fights: ${t.fights} (${Math.round(10 * t.fights / t.games) / 10} a game), average ${avg(t.durations)} s, timed out ${t.timeouts}, ghost fights ${t.ghosts}; player-turns in debt ${t.debtTurns}`);
   console.log('average fight length by turn: ' + V.SIM_STAGES.filter(k => t.dur[k]).map(k => `${k}: ${avg(t.dur[k])} s`).join(', '));
   console.log('Monster rounds won (turn: won/lost): ' + Object.entries(t.neutral).map(([k, [w, l]]) => `${k}: ${w}/${l}`).join(', '));

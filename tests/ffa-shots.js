@@ -296,6 +296,48 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     }
     await page.close();
   }
+  // Q-347 (F1, Dec 22 2026): a rival that never presses Ready cannot hold the screen. On Versus seed 92 (Normal, four rivals) a rival at its Stack limit
+  // benched and fielded one Stack for ever from turn 8: the tap that handed the rivals their moves ran 20,000 of them, froze the page for minutes, put
+  // them all in the save and still left the fight unstarted. Your seat is played by the eco bot through the page's own hook (act), which hands the
+  // rivals their moves exactly as a tap does.
+  {
+    const open = async seed => { const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+      page.on('pageerror', e => problems.push('stuck rival: ' + e.message));
+      await page.goto(url + '?seed=' + seed + '&fast&nocoach&noscenes&nobeat&noreplay&mode=ffa&leader=king-dom&difficulty=normal#play');
+      await page.waitForFunction(() => globalThis.Merchant && Merchant._app21 && Merchant._app21.s); return page; };
+    // 1. The seed itself, through turn 9 (or to your fall): no move of yours hands the rivals more than 100 moves, and the safety net is never needed.
+    { const page = await open(92);
+      const g = await page.evaluate(() => { const V = Merchant.V21, a = Merchant._app21; let most = 0;
+        for (let k = 0; k < 400 && a.s.phase !== 'over' && !a.s.players[0].out && a.s.turn < 10 && most <= 1000; k++) { const m = V.botMove(a.engine, a.s, 0, 'eco', a.rnd); if (!m) break; const n0 = a.actions.length; a.act(m); most = Math.max(most, a.actions.length - n0 - 1); }
+        return { turn: a.s.turn, done: a.s.turn >= 10 || a.s.phase === 'over' || !!a.s.players[0].out, most, net: a.watch ? a.watch.fired : 'none', save: (localStorage.getItem('merchant-save') || '').length }; }).catch(e => ({ error: String(e).slice(0, 200) }));
+      if (!g.done || g.most > 100 || g.net !== 0 || g.save > 100000) problems.push('stuck rival: Versus seed 92 should play through turn 9 with no step over 100 rival moves, the safety net unused and a small save, got ' + JSON.stringify(g));
+      await page.close(); }
+    // 2. The bug forced on another table: from turn 5 one rival's brain only benches and fields its first Army Stack. The safety net (V.botWatch, the one
+    //    the sims play under) presses Ready for it the third time it asks for the same move, the page says so in the console, and the game goes on.
+    // 3. The same brain with the safety net switched off never stops, and the page ends the call at its cap of 600 rival moves, with a console warning.
+    { const page = await open(11), warned = []; page.on('console', m => { if (m.type() === 'warning') warned.push(m.text()); });
+      const g = await page.evaluate(() => { const V = Merchant.V21, a = Merchant._app21, e = a.engine, ctl = V.CONTROLLERS[V.difficultyOf(e.cfg).brain], brain = ctl.move;
+        const army = pl => pl.field.find(f => (e.def(f.id) || {}).type === 'Army'), mine = () => { const m = V.botMove(e, a.s, 0, 'eco', a.rnd); if (m) a.act(m); return !!m; };
+        const live = () => a.s.phase !== 'over' && !a.s.players[0].out;
+        for (let k = 0; k < 300 && live() && !(a.s.turn >= 5 && a.s.phase === 'market' && !a.s.players[0].ready && a.s.players.some(pl => pl.index && !pl.out && army(pl))); k++) if (!mine()) break;
+        const seat = (a.s.players.find(pl => pl.index && !pl.out && army(pl)) || {}).index; if (!seat || !live()) return { error: 'no rival with an Army Stack to force by turn ' + a.s.turn };
+        ctl.move = (en, s, p, rnd) => p === seat && s.phase === 'market' && army(s.players[p]) ? { type: 'bench', p, uid: army(s.players[p]).uid } : brain(en, s, p, rnd);
+        // with the net: play your seat on until the rivals have planned two more Planning phases
+        const n0 = a.actions.length, net0 = a.watch.fired, t0 = a.s.turn; let most = 0;
+        for (let k = 0; k < 80 && live() && a.s.turn < t0 + 2; k++) { const n = a.actions.length; if (!mine()) break; most = Math.max(most, a.actions.length - n - 1); }
+        const its = a.actions.slice(n0).filter(x => x.p === seat), withNet = { turns: a.s.turn - t0, most, benches: its.filter(x => x.type === 'bench').length, readies: its.filter(x => x.type === 'ready').length, net: a.watch.fired - net0 };
+        // without it: the first call that reaches the rival's Planning phase runs into the cap
+        const keep = V.BOT_NET.repeats; V.BOT_NET.repeats = Infinity; let capped = 0;
+        for (let k = 0; k < 80 && live() && capped < 500; k++) { const n = a.actions.length; if (!mine()) break; capped = Math.max(capped, a.actions.length - n - 1); }
+        V.BOT_NET.repeats = keep; ctl.move = brain;
+        return { seat, withNet, capped }; }).catch(e => ({ error: String(e).slice(0, 200) }));
+      const w = g.withNet || {};
+      if (g.error || !(w.net >= 1 && w.turns === 2 && w.readies >= w.net && w.benches <= 4 * w.net && w.most <= 100)) problems.push('stuck rival: a rival that only benches and fields one Stack should have Ready pressed for it after four bench moves a Planning phase, got ' + JSON.stringify(g));
+      if (!warned.some(t => /Ready was pressed for it/.test(t))) problems.push('stuck rival: the page should say in the console that Ready was pressed for a rival, got ' + JSON.stringify(warned.slice(0, 3)));
+      if (!g.error && g.capped !== 600) problems.push('stuck rival: with the safety net off, one call should stop at the cap of 600 rival moves, got ' + g.capped);
+      if (!g.error && !warned.some(t => /stopped after 600 moves/.test(t))) problems.push('stuck rival: hitting the cap should warn in the console, got ' + JSON.stringify(warned.slice(-3)));
+      await page.close(); }
+  }
   // The walk-on (Jacob, Dec 16 2026: "kind of like an establishing shot"): at full pace, not ?fast. Behind the story and road cards the board shows no
   // Chips; once the road card closes your Leader and Retainer walk up hex by hex from past the bottom edge and the Monsters down from the top, a fight's
   // 0.8 s a hex, no threat bubble yet; the bubble comes when everyone stands on their hexes, a few seconds later. With Calm motion on there is no walk

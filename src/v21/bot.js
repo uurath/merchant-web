@@ -232,10 +232,18 @@
       const weak = pl.field.filter(f => !f.bench && def(f.id).type === 'Army').map(f => ({ f, v: power(def(f.id), f.n) })).sort((x, y) => x.v - y.v)[0];
       const bench = weak && A.find(a => a.type === 'bench' && a.uid === weak.f.uid);
       // The new card must still be affordable once it fights; at the cap a new Stack goes to the bench, so never bench a Stack for a card that can't be fielded.
-      const fits = a => { try { const s2 = engine.apply(s, bench), e2 = engine.economyOf(s2, p), s3 = engine.apply(s2, a), up = engine.upkeepOf(s3, p);
-        return s3.players[p].gold - up >= reserve && e2.net - Math.max(0, up - e2.upkeep) >= -3; } catch (err) { return false; } };
-      const best = bench && units.filter(a => a.into === 'new' && fits(a)).map(a => ({ a, v: power(kind(a), 1) })).sort((x, y) => y.v - x.v)[0];
-      if (best && weak && bench && best.v > weak.v * 1.25) return bench;
+      // Q-347 (F1): affordable is the play rule's own Gold test (ok above), asked of the board as it will stand once the Stack is benched. The
+      // bench takes the Stack's Upkeep off, which can lift the Interest tier, and the fight ahead is read without the Stack, which can turn a
+      // fight in doubt into one the eco style banks: either way the reserve grows. A card that only fits the reserve held now would be refused
+      // on the benched board, the next rule would field the Stack again, and the seat would swap for ever and never press Ready.
+      let benched = null; // the benched board, read once: its state, its economy and (only for a card that fits with no reserve at all) its reserve
+      const fits = a => { try {
+        const b = benched = benched || (s2 => ({ s: s2, eco: engine.economyOf(s2, p), reserve: null }))(engine.apply(s, bench)), me = b.s.players[p];
+        const up = Math.max(0, engine.upkeepOf(engine.apply(b.s, a), p) - b.eco.upkeep), left = me.gold - engine.costOf(b.s, p, me.hand[a.idx]) - up - b.eco.upkeep;
+        if (left < 0 || b.eco.net - up < floor) return false;
+        if (b.reserve === null) b.reserve = V.botReserve(engine, b.s, p, style, b.eco, ease.blind ? null : V.botOutlook(engine, b.s, p)).reserve;
+        return left >= b.reserve; } catch (err) { return false; } };
+      if (bench && units.some(a => a.into === 'new' && power(kind(a), 1) > weak.v * 1.25 && fits(a))) return bench;
     }
     // 3b. support for the army on the Field (role support: Wall, Blacksmith, Barracks, Armaments, Infirmary, Hall of Champions...): after units, and a
     //     subtype or race buff only once a Stack it serves stands.
@@ -417,14 +425,39 @@
   };
   const seeded = seed => { let r = seed >>> 0; return () => { r = (r + 0x6D2B79F5) >>> 0; let t = r; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
   V.seededRandom = seeded;
+  // Q-347 (F1): the safety net under every loop that moves a bot's seat: the rivals on the game screen (ui21.js bossActs), V.botGame, V.simGame, the
+  // tools and the tests. Each loop makes one watch a game and hands it every move a bot picks before applying it: watch(engine, s, a) gives back
+  // the move to make. A bench move is the same move when it is the same seat, the same Stack and the same way (onto the bench, or back into the
+  // fight). A seat that picks the same one a third time (V.BOT_NET.repeats) in one Planning phase, with nothing but bench moves in between, is
+  // undoing its own moves and would never press Ready, so Ready is pressed for it instead. Any other move is progress (it spends Gold, a card or
+  // a use) and starts the seat's count over, so a seat that is getting somewhere is never stopped: the planner benches only for a card its
+  // next move can play. watch.fired counts the times this game needed the net and watch.last says where; V.BOT_NET.fired counts every game of
+  // the process, so a suite can check it stayed at 0.
+  V.BOT_NET = { repeats: 3, fired: 0 };
+  V.botWatch = function () {
+    let phase = null, seen = {};
+    const watch = (engine, s, a) => {
+      if (!a || s.phase !== 'market') return a;
+      if (phase !== s.seed + '|' + s.turn) { phase = s.seed + '|' + s.turn; seen = {}; }
+      if (a.type !== 'bench') { delete seen[a.p]; return a; }
+      const f = s.players[a.p].field.find(x => x.uid === a.uid), mine = seen[a.p] = seen[a.p] || {}, k = a.uid + (f && f.bench ? '|in' : '|out');
+      mine[k] = (mine[k] || 0) + 1;
+      const ready = mine[k] >= V.BOT_NET.repeats && engine.legalActions(s, a.p).find(x => x.type === 'ready');
+      if (!ready) return a;
+      watch.fired++; V.BOT_NET.fired++; watch.last = { seat: a.p, turn: s.turn, card: f ? f.id : null };
+      return ready;
+    };
+    watch.fired = 0; watch.last = null;
+    return watch;
+  };
   // Play a whole game between two bots. Returns the final state.
   V.botGame = function (engine, seed, styles, maxTurns, opts) {
     let s = engine.newGame(Object.assign({ seed }, opts || {}));
-    const rnd = seeded((seed * 2654435761) >>> 0);
+    const rnd = seeded((seed * 2654435761) >>> 0), watch = V.botWatch();
     for (let i = 0; i < 20000 && s.phase !== 'over' && s.turn <= (maxTurns || 40); i++) {
       const p = engine.actor(s);
       if (p === null) throw new Error('no actor in phase ' + s.phase);
-      s = engine.apply(s, V.botMove(engine, s, p, styles[p], rnd));
+      s = engine.apply(s, watch(engine, s, V.botMove(engine, s, p, styles[p], rnd)));
     }
     return s;
   };

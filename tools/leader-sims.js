@@ -113,7 +113,7 @@ function pairSeed(seed, leaders, shared) {
 function playGame(engine, seed0, leaders, decks, styles, maxT, sameDeck, sameLeader, sharedSeeds) {
   const seed = pairSeed(seed0, leaders, sharedSeeds);
   let s = engine.newGame({ seed, leaders: sameLeader ? [sameLeader, sameLeader] : leaders, decks: leaders.map(l => decks[sameDeck || l]) });
-  const rnd = V.seededRandom((seed * 2654435761) >>> 0);
+  const rnd = V.seededRandom((seed * 2654435761) >>> 0), watch = V.botWatch(); // Q-347 (F1): the safety net every bot loop plays under
   const per = [0, 1].map(() => ({ tcs: {}, net: {}, upkeep: {}, gold: {}, level: {}, exc: [0, 0] }));
   const T = S.newTrack(s);
   let lastTurn = 0, seen = 0;
@@ -129,11 +129,11 @@ function playGame(engine, seed0, leaders, decks, styles, maxT, sameDeck, sameLea
     }
     const p = engine.actor(s);
     if (p === null) break;
-    const a = V.botMove(engine, s, p, styles[p], rnd), next = engine.apply(s, a);
+    const a = watch(engine, s, V.botMove(engine, s, p, styles[p], rnd)), next = engine.apply(s, a);
     S.trackStep(T, s, next, a);
     s = next;
   }
-  return { winner: s.phase === 'over' ? s.winner : null, turn: s.turn, per, cards: T };
+  return { winner: s.phase === 'over' ? s.winner : null, turn: s.turn, per, cards: T, net: watch.fired, stuck: s.phase !== 'over' && s.turn <= maxT };
 }
 
 if (!isMainThread) {
@@ -217,6 +217,10 @@ function report(all, agg) {
   const done = games.filter(g => g.winner !== null).map(g => g.turn);
   console.log(`\n${games.length} games (${N} per seat per pairing), ${styles.join(' v ')}, cap ${maxT} turns, ${flag('shared-seeds') ? 'shared seeds (before Dec 13 2026)' : 'a seed per pairing'}, ${Math.round((Date.now() - t0) / 1000)} s${styleSets.length > 1 ? ' (with the ' + (frames ? 'boss v boss frame' : '--spread runs') + ', ' + all.length + ' games in all)' : ''}`);
   console.log(`All games: average end turn ${f1(avg(done))}, unfinished ${games.filter(g => g.winner === null).length}, draws ${games.filter(g => g.winner === 'draw').length}`);
+  // Q-347 (F1): a game that stopped under the turn cap had a seat that never got through a phase; it is named, and so is the safety net (V.botWatch) stepping in
+  { const stuck = games.filter(g => g.stuck), net = games.reduce((n, g) => n + (g.net || 0), 0);
+    if (stuck.length) console.log(`STUCK: ${stuck.length} of the unfinished stopped before the turn cap: ` + stuck.map(g => `${g.a} v ${g.b} seed ${g.seed} turn ${g.turn}`).join(', '));
+    if (net) console.log(`SAFETY NET: Ready was pressed ${net} time${net > 1 ? 's' : ''} for a seat that kept benching and fielding one Stack`); }
   console.log('\nLeaders by win rate (decided games; 95% interval): win % (low to high) | avg end turn | TCS on turns 6 / 10 / 14 | Income after Upkeep on turns 4 / 8 / 12 (Upkeep) | level on turn 12 | Excursions won');
   ids.slice().sort((a, b) => winShare(L[b]) - winShare(L[a])).forEach(id => {
     const r = L[id], dec = r.wins + r.losses;
