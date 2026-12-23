@@ -23,6 +23,8 @@ permissions:
   contents: write
   pages: write # a commit pushed with the workflow's token starts no Pages build, so the job asks for one
   issues: write # the alert when the after-merge job fails (tools/main-alert.js)
+  pull-requests: read # tools/claims.js reads every open pull request's change notes
+  statuses: write # and puts a line about its version number on each
 
 concurrency:
   group: latest-build
@@ -94,6 +96,15 @@ jobs:
         run: |
           gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" --silent \
             || echo "::warning::Pages did not take the rebuild request; the play link shows the new version after the next merge"
+      - name: Hold every open pull request's version number against main's new one
+        # A merge can leave another pull request's number behind, and GitHub does not run that one's checks again. The fold is pushed by
+        # now, so nothing that goes wrong here may turn the job red.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch -q origin main # main as it is now, with the commit above in it
+          node tools/claims.js FETCH_HEAD
       # A run cancelled by the next merge is neither: the next run speaks for it.
       - name: Open an issue when this job fails
         if: failure()

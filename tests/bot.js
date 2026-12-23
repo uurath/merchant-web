@@ -87,7 +87,7 @@ check('every card in every ladder deck has a role the bot plays from the hand', 
     return { over: s.phase === 'over', turn: s.turn, moves, most, twice, stuck };
   };
   const fine = g => g.over && !g.stuck && !g.twice && g.most <= 100, brief = g => ({ over: g.over, turn: g.turn, moves: g.moves, mostMovesInAPhase: g.most, backAndForth: g.twice, stuck: g.stuck });
-  // The CI guard matchup (tools/sim21.js --guard: the frozen King Dom and Theratrix decks, eco v eco): seed 28 stuck on the eco style's lost fight, seed 46 the same in seat 2.
+  // The CI guard matchup (the guard line of tools/balance-check.js: the frozen King Dom and Theratrix decks, eco v eco): seed 28 stuck on the eco style's lost fight, seed 46 the same in seat 2.
   const G = {}; globalThis.Merchant.parseCSV(fs.readFileSync(path.join(__dirname, '..', 'tools', 'guard-decks.csv'), 'utf8')).forEach(r => { (G[r['Deck']] = G[r['Deck']] || []).push(...Array(+r['Copies']).fill(r['Card'])); });
   [28, 46].forEach(seed => {
     const e = V.createEngine(db), rnd = V.seededRandom((seed * 2654435761) >>> 0);

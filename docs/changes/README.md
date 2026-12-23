@@ -15,8 +15,8 @@ left every other open PR conflicting. Now a PR writes its notes into this folder
 
     From Jacob, Dec 12 2026 ("..."): what changed, the source, the numbers, the tests. Written exactly as a changelog entry.
 
-- The first line is `Version: 0.117` for a PR that claims a version (take the next free number and Q from the rules doc and
-  project memory, as before) or `Version: none` for a PR with no bump (art, screens, tools).
+- The first line is `Version: 0.117` for a PR that claims a version (take the next free number and Q from the Rules Doc's "Next
+  new question number" line) or `Version: none` for a PR with no bump (art, screens, tools).
 - Then one `## ` heading (it must name `v0.117` when a version is claimed) and the entry. Deeper headings are fine.
 
 `docs/changes/<branch>.art.md` (optional): the art log entry for new or redrawn icons, a `## ` heading and the text, written as
@@ -33,10 +33,25 @@ the entries at the end of docs/ART-STYLE.md.
   values go in this note instead (docs/code-history/README.md).
 
 The "merge-friendly" check on every pull request (`node tools/changes.js pr HEAD^1`) fails, with the fix, if a PR breaks one of
-these or has no note. `node tools/changes.js check` (in the data checks) checks the notes' form and the comments.
+these, has no note or claims a number it cannot have. `node tools/changes.js check` (in the data checks) checks the notes' form and the comments.
 
 Tests that gate on a version keep working: tests/v21.js reads the version a waiting note claims
 (`require('../tools/changes.js').pendingVersion()`), so `verAtLeast('0.117')` passes in the PR and after the merge.
+
+## The number has to be free
+
+Versions only go up and each number is used once, so a number names one state of the game. Two checks hold that:
+
+- On every push, `node tools/changes.js pr` refuses a PR whose number is not above main's (a note waiting to be folded counts as
+  main's), or is more than 20 above it (a typo such as 0.1600: the highest number always wins, so main could never come back down).
+- A number also goes stale with no push, when another PR merges first. So after every merge, and on every PR's run,
+  `node tools/claims.js` looks at all open PRs and puts a line called "version number" on each that claims one: a tick, or a cross
+  that says which number to take. Two open PRs with the same number: the one opened first keeps it.
+
+A PR with a cross takes the number the line names, or the next one up when the Rules Doc's "Next new question number" line shows that
+one claimed (the check sees open PRs only), and writes its claim there. Change the note, its heading and the Rules Doc, then `git grep`
+the old number: code comments, tests, docs and data/v21 carry it too, and a data note changes in the workbook as well. GitHub still lets
+a PR with a cross merge, so don't merge one.
 
 ## What happens at the merge
 
@@ -55,12 +70,24 @@ The "Latest build" workflow (.github/workflows/build.yml) runs on every push to 
 4. It commits that to main as github-actions ("After merge: fold 1 change note (#196), rules v0.116 -> v0.117"), asks GitHub
    Pages to rebuild (a commit made by the workflow does not start a Pages build by itself), then builds the Latest build release
    from it.
+5. It holds the open PRs' numbers against main's new one (above).
 
 So main's number trails the merge by about a minute. Open PRs are never touched, and they only conflict when two of them really
 change the same lines of code or data.
 
-## Still done by hand after a merge
+## Done by hand after a merge
 
-The rules doc's version line and the version number in its one-line Build pointer (since Dec 16 2026 the Build line only points
-here: this file's fold makes docs/CHANGELOG.md the merge history, so no per-PR notes go in the doc), the workbook's Start Here A2
-and project memory (merchant-status).
+Two things, both in the Rules Doc, by the thread whose PR merged:
+
+1. The version line, the first line of the Rules tab, when the PR claimed a version. Set it to V.RULES_VERSION on main after the fold
+   (about a minute after the merge); it never goes down. It is the one place outside the repo that carries main's number.
+2. The Q entry, when the PR settles or opens a Q: mark it merged, and move it under Ruled questions once it is fully ruled.
+
+In project memory, delete the PR's line in merchant-status. Nothing else in the docs or the repo repeats a number or a state, so nothing
+else needs a visit:
+
+- The doc's Build line points at docs/CHANGELOG.md and the workbook's Start Here points at the version line. Neither holds a number.
+- The version's heading in the doc's Changelog and the Status cells in the Merchant Scenes Sheet name the PR ("PR #310") from the
+  day it opens. Don't write "open" or "merged" beside it: the PR's own page says which.
+- A claim on the "Next new question number" line is spent once the version line reaches its number. Whoever writes on that line
+  next takes the spent ones out.

@@ -31,7 +31,7 @@ layout as an .xlsx from the CSV (how the Sheet was first made).
    is a rules change: name the Q and follow the rules process. A changed Route Lore goes into the workbook's Trade Routes tab as well.
 3. Run the tests (`node tests/scenes.js` first), open one PR (no version bump for words alone), and log the change with its source and date.
 4. In the Sheet: copy each New text into Text now, clear New text, and write "Applied <date>, PR #<n>" in Status (and in Status for each
-   Note handled).
+   Note handled). Write it once, with no "open" or "merged" beside it, so the merge leaves nothing to update.
 
 ## Adding a line in code
 

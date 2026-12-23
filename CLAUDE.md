@@ -1,16 +1,19 @@
 # Merchant: standing rules for every build thread
 
-Project memory (merchant-status) says where main is, which PRs are open and the next free version and Q number. This file holds what does not change between threads. Jacob (uurath) designs and merges; Sarah (SPG) leads art.
+Project memory (merchant-status) says which threads are running and what waits on whom. Main's version is `V.RULES_VERSION` in src/v21/rules.js, and the claims in flight (versions and Q numbers) are on the Rules Doc's "Next new question number" line. This file holds what does not change between threads. Jacob (uurath) designs and merges; Sarah (SPG) leads art.
 
 ## Before you start
-- Take a version or Q number only after re-reading the Rules Doc's version line and its "Next new question number" line, and say in the thread which you took.
-- Fast checks, in this order: `node tests/data.js`, `node tests/v21.js`, `node tests/cards.js`, `node tests/console.js`, `node tests/campaign.js`, `node tests/bot.js`, `node tests/continuity.js`, `node tests/map.js`, `node tests/scenes.js`, `node tests/art.js`, `node tools/changes.js check`. Screens: `node tests/ui21-shots.js <dir>`, `tests/campaign-shots.js`, `tests/ffa-shots.js` (Playwright; CI installs it).
+- Take a version or Q number only after re-reading the Rules Doc's version line and its "Next new question number" line, and say in the thread which you took. The number has to be above main's and above every claim in flight. CI refuses one that is not above main's, and puts a cross on one that another open pull request claimed first; it does not know the claims on that line, so read it.
+- Fast checks, in this order: `node tests/data.js`, `node tests/v21.js`, `node tests/cards.js`, `node tests/console.js`, `node tests/campaign.js`, `node tests/bot.js`, `node tests/continuity.js`, `node tests/map.js`, `node tests/scenes.js`, `node tests/art.js`, `node tests/changes.js`, `node tests/balance.js`, `node tools/changes.js check`. Screens: `node tests/ui21-shots.js <dir>`, `tests/campaign-shots.js`, `tests/ffa-shots.js` (Playwright; CI installs it).
 - Never read docs/CHANGELOG.md or docs/ART-STYLE.md whole: grep them. The game screen is ui21.js plus its parts ui-cards.js, ui-board.js, ui-overlays.js and ui-wiring.js (each under 70 KB; ui21.js's head comment says what lives where): read the part you need. engine.js and rules.js are large; read the section you need.
 
 ## Every pull request
 - One PR against main per change, never stacked. Jacob merges one at a time; after any merge, recheck every other open PR's mergeable state against main. Never call a PR ready from CI alone.
 - Add `docs/changes/<branch with / as ->.md`: line 1 `Version: 0.xxx` or `Version: none`, then one `## ` heading and the changelog entry (docs/changes/README.md). Never add a `## ` entry to docs/CHANGELOG.md, append to docs/ART-STYLE.md, change `V.RULES_VERSION` or commit docs/art-sheet.png or docs/ui-icons-sheet.png: the Latest build job folds all of that after the merge.
 - A src/v21 comment says what the code does and why, with a version or Q tag. No dates, names, quotes or old values in comments (tools/comments.js fails CI); those go in the change note.
+- A pull request that claims a number carries a line "version number" on its page. A cross there means the number is passed, taken or a typo: before Jacob merges, take the number it names, or the next one up when the Rules Doc's "Next new question number" line shows that one claimed, and write your claim there. Change the note, its heading and the Rules Doc, then `git grep` the old number: code comments, tests, docs and data/v21 carry it too (data notes change in the workbook as well).
+- A change to rules, cards, the engine or the bots: run `node tools/balance-check.js origin/main` (a little over two minutes, so allow five; it plays the same seeds on both sides) and put its lines in the change note. When it, or CI's "balance" job, says A REAL SWING, say in the pull request whether the swing is meant. It is one matchup: balance itself is read on the Leader ladder.
+- After a merge two things are done by hand, the Rules Doc's version line and the Q entry (docs/changes/README.md, "Done by hand after a merge"). Never type main's version anywhere else.
 - Any screen change ships with phone and desktop screenshots. CSS and JS never read prefers-reduced-motion; calm styles live under `.calm21`.
 
 ## Rules and data

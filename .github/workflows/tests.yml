@@ -15,10 +15,16 @@ jobs:
   # Pull requests only, about 20 seconds: the PR adds a change note and leaves the lines every PR used to collide on (the top
   # of docs/CHANGELOG.md, the end of docs/ART-STYLE.md, V.RULES_VERSION, the contact sheets) to the after-merge job in
   # build.yml (from Jacob, Dec 13 2026; docs/changes/README.md). The checkout is the PR merged into main, so HEAD^1 is main.
+  # A version number in the note has to be above main's; tools/claims.js then puts a line on every open PR that claims a number (one
+  # taken twice, one that fell behind), and build.yml runs it again after each merge, because a number goes stale without a push.
   merge-friendly:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,6 +34,37 @@ jobs:
           node-version: 20
       - name: Change note, no shared lines
         run: node tools/changes.js pr HEAD^1
+      - name: The version numbers of every open pull request
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch -q --depth 1 origin main # main as it is now: it can have moved since this run was queued
+          node tools/claims.js FETCH_HEAD
+
+  # The bots play the same seeds on this code and on main before it (HEAD^1), and every game whose winner changed is counted (audit F9,
+  # tools/balance-check.js). A job of its own beside the test job, so it adds nothing to the time a run takes. It fails on a stuck
+  # game or outside the guard's bands; a swing inside them is a warning and a line on the pull request, for the reviewer to judge.
+  balance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      statuses: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Balance, seed by seed against main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_SHA: ${{ github.event.pull_request.head.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node tools/balance-check.js HEAD^1
 
   test:
     runs-on: ubuntu-latest
@@ -48,13 +85,14 @@ jobs:
           node tests/continuity.js
           node tools/changes.js check
           node tests/changes.js
+          node tests/balance.js
       - name: Engine checks
         # Two lanes on the runner's cores (the planner bot plays the fight ahead, so the suites that play games take longer): the engine
-        # suite, card specs and console in one; the campaign (itself over worker threads), the bot suite and the guard sims in the other.
+        # suite, card specs and console in one; the campaign (itself over worker threads) and the bot suite in the other. The guard sims are the balance job.
         # The shell runs with -e, so each wait sits in an || list: a failing lane must still reach the cat that prints both logs.
         run: |
           (node tests/v21.js && node tests/cards.js && node tests/console.js) > lane1.txt 2>&1 & A=$!
-          (node tests/campaign.js && node tests/bot.js && node tools/sim21.js 100 eco,eco 40 --guard && node tools/sim21.js 50 eco,rush 40) > lane2.txt 2>&1 & B=$!
+          (node tests/campaign.js && node tests/bot.js) > lane2.txt 2>&1 & B=$!
           ra=0; rb=0
           wait $A || ra=$?
           wait $B || rb=$?
@@ -107,11 +145,11 @@ jobs:
           retention-days: 90
 
   # Pushes to main only (audit F10, Q-347 item 8 B). The play link updates about 25 minutes before this workflow ends, and a red main
-  # used to show only on the Actions tab. When the test job does not pass (it failed or was cut off) this opens an issue assigned
+  # used to show only on the Actions tab. When the test or balance job does not pass (it failed or was cut off) this opens an issue assigned
   # to the repository's owner, or adds a comment to the one already open; the next pass on main closes it (tools/main-alert.js).
   alert:
     name: Open an issue when main turns red
-    needs: test
+    needs: [test, balance]
     if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.test.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -126,5 +164,5 @@ jobs:
       - name: Open, update or close the issue
         env:
           GH_TOKEN: ${{ github.token }}
-          STATE: ${{ needs.test.result == 'success' && 'green' || 'red' }}
+          STATE: ${{ needs.test.result == 'success' && needs.balance.result == 'success' && 'green' || 'red' }}
         run: node tools/main-alert.js "$STATE" tests "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
