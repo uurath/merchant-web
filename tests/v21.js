@@ -3823,6 +3823,12 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     check('v0.160 (Q-347 item 6): the company joins a chapter split at Max Stack: 5 and 1 Sellswords stay 5 and 1 (two Upkeep lines), 3 and 2 still join as 5, 4 and 3 make 5 and 2, a Stack of 7 from an older save makes 5 and 2, and 5 and 1 with Recruit make 5 and 2',
       split.stacks('sellsword') === '5+1' && split.up === '2+1' && split.pl.field.filter(f => f.carried).map(f => f.id).join() === 'sellsword,free-company-pikeman,sellsword' && join.stacks('sellsword') === '5' && spill.stacks('sellsword') === '5+2' && older.stacks('sellsword') === '5+2' && both.stacks('sellsword') === '5+2'
       && [split, join, spill, older, both].every(x => !x.over.length && x.pl.field.filter(f => f.id === 'sellsword').every(f => f.carried === f.n)), [split.stacks('sellsword'), split.up, join.stacks('sellsword'), spill.stacks('sellsword'), older.stacks('sellsword'), both.stacks('sellsword')]);
+    // v0.160 with v0.163 (Q-347 items 6 and 15): the mark of copies mustered from Civilians that cost no Gold goes with them through the split, so no
+    // Stack holds more marked copies than it has copies, and none of the marks is lost or doubled.
+    const mark = pl => pl.field.filter(f => f.id === 'town-militia').map(f => f.n + ':' + (f.mustered || 0)).join('+');
+    const m7 = start2(wonA([{ id: 'town-militia', n: 7, mustered: 6 }])), m2 = start2(wonA([{ id: 'town-militia', n: 4, mustered: 4 }, { id: 'town-militia', n: 3, mustered: 1 }])), m0 = start2(wonA([{ id: 'town-militia', n: 6 }]));
+    check('v0.160 with v0.163 (Q-347 items 6 and 15): mustered copies keep their mark through the split at Max Stack: 7 Town Militia with 6 marked start as 5 (5 marked) and 2 (1 marked); 4 (4 marked) and 3 (1 marked) start as 5 (5 marked) and 2 (0 marked); a Stack with no mark gains none',
+      verAtLeast('0.163') && mark(m7.pl) === '5:5+2:1' && mark(m2.pl) === '5:5+2:0' && mark(m0.pl) === '5:0+1:0' && [m7, m2, m0].every(x => !x.over.length && x.pl.field.every(f => (f.mustered || 0) <= f.n)), [mark(m7.pl), mark(m2.pl), mark(m0.pl)]);
   }
   const cfgRest = V.campaignConfig(lv('hk-2'), undefined, sRest.flags, sRest.purse, sRest.road), cfgNone = V.campaignConfig(lv('hk-2'), undefined, sNone.flags, sNone.purse, sNone.road);
   const game = (cfg, s0) => V.createEngine(db, cfg).newGame({ seed: 1, leaders: [lv('hk-2').player, lv('hk-2').boss], route: 'sunscorch-trail', decks: V.levelDecks(db, lv('hk-2'), []) || undefined, company: s0.company || undefined });
