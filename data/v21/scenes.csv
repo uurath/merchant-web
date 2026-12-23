@@ -541,7 +541,7 @@ Hired Sellsword,"A rider from Gloriandum, Sire. The Royal Coffers paid your swor
 Corvin,"The prince who pays tolls. My men on the Greywater Road drank your health, prince.",Dialogue (only if you paid the Greywater toll in chapter 5),Ch 7,hk-7.t1.in10
 Corvin,"You burned my post on the Greywater Road, prince. Somebody pays for that.",Dialogue (only if you fought the Greywater toll post in chapter 5),Ch 7,hk-7.t1.in11
 Corvin,Every road in the south pays Blackpurse. Even the Elves' road.,Dialogue,Ch 7,hk-7.t1.in12
-,"A full game: Corvin has his own Caravan, his own Trading Post and a deck of Bandits. Break his Trading Post (30 Health: a camp, not a town) to win. Marked Coin holds all game: his force hits harder for the Gold you carry into a fight. And Corvin won't wait: from here on, every Planning phase runs on a timer.",Tutorial,Ch 7,hk-7.t1.in13
+,"A full game: Corvin has his own Caravan, his own Trading Post and a deck of Bandits. Break his Trading Post (70 Health) to win. Marked Coin holds all game: his force hits harder for the Gold you carry into a fight. And Corvin won't wait: from here on, every Planning phase runs on a timer.",Tutorial,Ch 7,hk-7.t1.in13
 ,"New: the Royal Decree. Each Planning phase, tap your Heraldry and issue one Decree: Levy (your first Army card costs 1 less), Tax (Gold for your Civilians) or Muster (your Soldiers get 5 Armor this fight).",Tutorial,Ch 7,hk-7.t1.in14
 ,"Chapter end, after the last win",Scene,Ch 7,hk-7.end
 Hired Sellsword,"He left this in his tent, Sire. A letter, unsealed.",Dialogue,Ch 7,hk-7.end01

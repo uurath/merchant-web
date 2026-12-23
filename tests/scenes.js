@@ -47,6 +47,10 @@ check('scenes.csv route lore equals trade-routes.csv Lore (change both, and the 
 const chapterRoutes = new Set(V.CAMPAIGNS.filter(C => C.status === 'live').flatMap(C => C.chapters).filter(ch => ch.level && ch.where && ch.where.route).map(ch => ch.where.route));
 check('every live chapter\'s loading screen lore is in scenes.csv', [...chapterRoutes].every(r => !(R(r) || {}).lore || lore.some(x => routeOf(x['ID']) === r)), [...chapterRoutes].filter(r => (R(r) || {}).lore && !lore.some(x => routeOf(x['ID']) === r)));
 
+// The chapter 7 lesson prints the Health of Corvin's Trading Post (chapters.csv Boss Post Health): the number in the line is the number in play.
+const post7 = ((db.scenes['hk-7.t1.in13'] || '').match(/Trading Post \((\d+) Health/) || [])[1], boss7 = V.campaignConfig(V.campaignLevel('hk-7')).players[1].fortHealth;
+check('hk-7.t1.in13 names the Health Corvin\'s Trading Post has in chapter 7', !!boss7 && Number(post7) === boss7, [post7, boss7]);
+
 // The words stay replaceable: loading another scenes.csv swaps them again, and the original words come back.
 const L1 = V.campaignLevel('hk-1'), b = L1.towns.wellsend.people.innkeeper.talks[0].beats.find(x => x.say && V.sceneIdOf(x.say, 1) === 'hk-1.goons.in03'); // v0.144: the tavern is the Innkeeper's talk in the walkable town
 const swapped = texts.scenes.replace(/^(.*),hk-1\.goons\.in03$/m, 'Innkeeper,"Starmetal? Never, Highness.",Dialogue,Ch 1,hk-1.goons.in03');
