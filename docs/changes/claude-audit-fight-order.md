@@ -19,7 +19,7 @@ Why item 9 has two answers. Built as first answered, the seed picked the first s
   - On screen a Chip slides for 0.8 s, so it used to stand still for 0.1 s between steps and now walks without the pause. No screen code changed.
   - Checked and not changed: the attack timer has the same crumb, so a swing can land one tick late, but the remainder carries into the next swing and the pace stays right.
 
-Numbers. All of them are taken on main v0.167 with the open balance list (PR #300, v0.166) and the Stack rule (PR #301, v0.168) already in, before and after this change, so they are the numbers of the game once all three are merged.
+Numbers. All of them are taken on main v0.167 with the balance list (PR #300, v0.166, merged since) and the Stack rule (PR #301, v0.168, open) in, before and after this change, so they are the numbers of the game once all three are merged.
 
 - The ladder, `node tools/leader-sims.js 30` (30 games a seat, 780 games a Leader in each frame). No Leader moved by more than the noise (up to about 5 points between two such runs). The largest move is 2.4 points (Corvin Blackpurse, eco v eco); the average is 0.7 in eco v eco and 1.0 in boss v boss. Win % of decided games, before then after:
   - Ancient King: eco 68.1 then 67.5; boss 70.8 then 69.4.
@@ -39,7 +39,7 @@ Numbers. All of them are taken on main v0.167 with the open balance list (PR #30
   - Outside the 40 to 60 band: 5 Leaders before and after in eco v eco, 7 before and after in boss v boss. Nothing is retuned here.
 - Chained campaigns, 400 runs each, first try wins: chapter 8 294 (73.5%, 69 to 78) then 304 (76.0%, 72 to 80), inside its 40 to 80% band; chapter 4 396 then 399; every other chapter 397 or more of 400 on both. tests/campaign.js passes (77 checks, its own 200 chained runs, chapter 8 at 152 of 200) with no band touched.
 - Corvin's assault in chapter 4, 800 runs each, never lost on the first try: 551 (68.9%) then 592 (74.0%), inside its 55 to 85% band.
-- This change is built to merge after the balance list (PR #300). On main v0.167 without it the assault falls from 66.8% to 57.3% over 800 runs, near its floor, and one band of tests/campaign.js fails (The Lakebog rises, 39 of its 40 runs, over the 95% ceiling; 186 of 200 over a longer run, the same as before). With only the balance list in, every band passes and the assault reads 74.0%.
+- This change waited for the balance list (PR #300, v0.166), and with it in every band passes and the assault reads the same 74.0%. On main v0.167 without it the assault fell from 66.8% to 57.3% over 800 runs, near its floor, and one band of tests/campaign.js failed (The Lakebog rises, 39 of its 40 runs, over the 95% ceiling; 186 of 200 over a longer run, the same as before).
 - The seat edge between players: the same real Versus army on both seats (273 armies, 8 seeds). With one army turned half a turn, the two ways to turn it, seat 0 won 58.1% and 56.0% of decided fights before (intervals 54 to 62 and 52 to 60), 48.5% and 48.2% now (46 to 51 and 46 to 51). As ruled, each single fight still favours the side that acts first (58.7% and 57.1% of decided mirror fights).
 - What is left comes from the board, not from who acts first: with both armies in the very same slots, as the game seats two players, seat 0 won 62.1% before and wins 55.3% now (51 to 60), because hex rows do not mirror.
 - The balance guard: King Dom 53% then 47% (100 games, about 10 points of noise), average turn 16.1 then 16.0, every game finished.
