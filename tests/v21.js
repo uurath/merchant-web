@@ -252,7 +252,7 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   // "Units will sometimes run into random hexes after killing an enemy before backtracking or correcting course to the correct hex (where the closest
   // enemy is). As well as sometimes at the starts of fights they will move to an adjacent hex before beginning attack when they should start attacking
   // the enemy closest to them. A lot of times the move will be redundant; moving from a hex that already had attack access to the enemy into the
-  // adjacent hex to begin attacking" (Jacob, Dec 23 2026). Measured on v0.163 over 3,015 bot fights: 907 steps were taken with an enemy already in
+  // adjacent hex to begin attacking" (Jacob, Dec 23 2026). Measured on v0.164 over 3,015 bot fights: 907 steps were taken with an enemy already in
   // reach, every one by an Assassin (a fresh pick took the weakest enemy anywhere), and 551 steps went straight back to the hex just left.
   // Boards below: side 0 slot (c, r) is board hex (c, 4 + r), side 1 slot (c, r) is hex (c, 3 - r); a slot row may run past a side's own half.
   const U = (key, subtype, hp, atk, slot, more) => Object.assign({ key, id: key, name: key, subtype, hp, atk, spd: 1, armor: 0, ward: 0, n: 1, fx: {}, slot }, more || {});
@@ -272,6 +272,12 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   // Among the enemies in reach an Assassin keeps its own taste: the lowest Health of those, whatever the side's unit order (B is listed first).
   const rb2 = V.runBattle([[U('A', 'Assassin', 400, 10, { c: 3, r: 0 })], [U('B', 'Soldier', 400, 0, { c: 2, r: 0 }, still), U('K', 'Soldier', 50, 0, { c: 3, r: 0 }, still), U('W', 'Soldier', 10, 0, { c: 6, r: 3 }, still)]], { seed: 3, fightCap: 6 });
   check('pathing (b): with two enemies in reach an Assassin takes the lowest-Health one of those, not the first in the side\'s order and not the weakest across the board', first(rb2, 'A') === 'K' && stepsOf(rb2, 'A') === 0, { first: hitsBy(rb2, 'A')[0] });
+  // Reach is the unit's own range: an Assassin that shoots 2 hexes (Royal Scout) takes the lowest-Health enemy within 2, not the one beside it.
+  const rb3 = V.runBattle([[U('A', 'Assassin', 400, 10, { c: 3, r: 0 }, { range: 2 })], [U('B', 'Soldier', 400, 0, { c: 3, r: 0 }, still), U('K', 'Soldier', 50, 0, { c: 3, r: 1 }, still)]], { seed: 3, fightCap: 6 });
+  // In Thick Fog an Assassin has no taste of its own, among enemies in its reach too: it takes them as every other unit does (the first in the side's order).
+  const rb4 = V.runBattle([[U('A', 'Assassin', 400, 10, { c: 3, r: 0 })], [U('B', 'Soldier', 400, 0, { c: 2, r: 0 }, still), U('K', 'Soldier', 50, 0, { c: 3, r: 0 }, still), U('W', 'Soldier', 10, 0, { c: 6, r: 3 }, still)]], { seed: 3, fightCap: 6, effect: 'thick-fog' });
+  check('pathing (b): an Assassin with range 2 takes the lowest-Health enemy within its 2 hexes; in Thick Fog it takes the enemies in reach as every other unit does',
+    first(rb3, 'A') === 'K' && stepsOf(rb3, 'A') === 0 && first(rb4, 'A') === 'B' && stepsOf(rb4, 'A') === 0, { ranged: hitsBy(rb3, 'A')[0], fog: hitsBy(rb4, 'A')[0] });
   // (c) The closest enemy is the one fewest steps away. X is 2 hexes off but both hexes between hold A's own allies, so reaching it means 3 steps
   // round them; Y is 3 hexes off down an open row, 2 steps. A used to set off round its own line at X.
   const c0 = [U('A', 'Soldier', 400, 10, { c: 3, r: 1 }), U('p1', 'Soldier', 400, 0, { c: 3, r: 0 }, still), U('p2', 'Soldier', 400, 0, { c: 4, r: 0 }, still)];
@@ -304,11 +310,11 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   // Strictly fewer does switch. A walks at T; its own P, walking too, takes the hex beside T that A was headed for, so T is now 2 steps away and
   // E, the same hex distance, 1: on the tick it steps A turns on E (3 steps in all; holding T costs 4). A hunting Assassin keeps its mark; under
   // 'closest', and in Thick Fog under any setting, an Assassin walks as the Soldier does.
-  const k15 = (sub, mode, fog) => { const r = V.runBattle([[U('A', sub, 400, 10, { c: 5, r: 2 }), U('P', 'Soldier', 400, 0, { c: 2, r: 1 })], [U('T', 'Soldier', 400, 0, { c: 3, r: 1 }, still), U('E', 'Soldier', 400, 0, { c: 4, r: 1 }, still)]],
+  const k15 = (sub, mode, fog, more) => { const r = V.runBattle([[U('A', sub, 400, 10, { c: 5, r: 2 }, more), U('P', 'Soldier', 400, 0, { c: 2, r: 1 })], [U('T', 'Soldier', 400, 0, { c: 3, r: 1 }, still), U('E', 'Soldier', 400, 0, { c: 4, r: 1 }, still)]],
     withMode(Object.assign({ seed: 3, fightCap: 8 }, fog ? { effect: 'thick-fog' } : {}), mode)); return first(r, 'A') + ' after ' + stepsOf(r, 'A'); };
-  const gk = { soldier: k15('Soldier'), closest: k15('Assassin', 'closest'), weakest: k15('Assassin', 'weakest'), fogWeakest: k15('Assassin', 'weakest', true) };
-  check('pathing (c): a walking unit whose way fills up turns, on the tick it steps, on an enemy strictly fewer steps away; a hunting Assassin keeps its mark, except in Thick Fog',
-    gk.soldier === 'E after 3' && gk.closest === 'E after 3' && gk.weakest === 'T after 4' && gk.fogWeakest === 'E after 3', gk);
+  const gk = { soldier: k15('Soldier'), built: k15('Assassin'), closest: k15('Assassin', 'closest'), closestLeader: k15('Assassin', 'closest', false, { isLeader: true }), weakest: k15('Assassin', 'weakest'), fogWeakest: k15('Assassin', 'weakest', true) };
+  check('pathing (c): a walking unit whose way fills up turns, on the tick it steps, on an enemy strictly fewer steps away; so does an Assassin as built, card or Leader; a hunting Assassin keeps its mark, except in Thick Fog',
+    gk.soldier === 'E after 3' && gk.built === 'E after 3' && gk.closest === 'E after 3' && gk.closestLeader === 'E after 3' && gk.weakest === 'T after 4' && gk.fogWeakest === 'E after 3', gk);
   // Among enemies the same fewest steps away the switch takes the nearer hex, then the lower Health (F, 200), not the first found (E, 300).
   const rkt = V.runBattle([[U('P', 'Soldier', 400, 0, { c: 5, r: 2 }), U('A', 'Soldier', 400, 10, { c: 3, r: 2 })], [U('T', 'Soldier', 400, 0, { c: 4, r: 2 }, still), U('E', 'Soldier', 300, 0, { c: 3, r: 2 }, still), U('F', 'Soldier', 200, 0, { c: 2, r: 2 }, still)]], { seed: 3, fightCap: 8 });
   check('pathing (c): a switch between enemies the same fewest steps away goes by the nearer hex, then the lower Health', first(rkt, 'A') === 'F' && stepsOf(rkt, 'A') === 4, { first: hitsBy(rkt, 'A')[0], steps: stepsOf(rkt, 'A'), path: movesOf(rkt, 'A').map(m => m.c + ',' + m.r) });
@@ -358,16 +364,26 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   // (f) Q-351 (ruled A): whom an Assassin walks at with no enemy in its reach. N stands one step off, the weakest enemy W across the board.
   // closest (as built): N, like every other unit. weakest (the rule before v0.167): W. leaders: a Leader takes N, any other Assassin W.
   const walk = (mode, more) => first(V.runBattle([[U('A', 'Assassin', 400, 10, { c: 1, r: 1 }, more)], [U('N', 'Soldier', 400, 0, { c: 0, r: 0 }, still), U('W', 'Soldier', 10, 0, { c: 6, r: 3 }, still)]], withMode({ seed: 3, fightCap: 12 }, mode)), 'A');
-  const got = { built: walk(null), closest: walk('closest'), weakest: walk('weakest'), leadersCard: walk('leaders'), leadersLeader: walk('leaders', { isLeader: true }), weakestLeader: walk('weakest', { isLeader: true }), closestLeader: walk('closest', { isLeader: true }) };
+  const got = { built: walk(null), closest: walk('closest'), weakest: walk('weakest'), leadersCard: walk('leaders'), leadersLeader: walk('leaders', { isLeader: true }), weakestLeader: walk('weakest', { isLeader: true }), closestLeader: walk('closest', { isLeader: true }),
+    kinds: [{ isHero: true }, { isRetainer: true }].map(k => walk(null, k)).join('') }; // as built a Hero or a Retainer keeps no hunt either
   check('pathing (f), Q-351 A: with nobody in reach an Assassin walks at the closest enemy, like every other unit; the old hunt (weakest) and Leaders-only are one setting away',
-    V.defaultConfig().assassinWalk === 'closest' && got.built === got[V.defaultConfig().assassinWalk] && got.closest === 'N' && got.closestLeader === 'N' && got.weakest === 'W' && got.weakestLeader === 'W' && got.leadersCard === 'W' && got.leadersLeader === 'N', got);
+    V.defaultConfig().assassinWalk === 'closest' && got.built === got[V.defaultConfig().assassinWalk] && got.closest === 'N' && got.closestLeader === 'N' && got.kinds === 'NN' && got.weakest === 'W' && got.weakestLeader === 'W' && got.leadersCard === 'W' && got.leadersLeader === 'N', got);
   // The hunt is the whole rule, caster half included: C, a caster with less Health than A and nearer than the weakest enemy W, is the hunter's mark
   // (N is the closest enemy). And in Thick Fog nobody hunts: on the boxed-in board above a hunter would go at X; in fog A walks at Y like any unit.
   const cast = mode => first(V.runBattle([[U('A', 'Assassin', 400, 10, { c: 1, r: 1 })], [U('C', 'Wizard', 300, 0, { c: 1, r: 1 }, still), U('W', 'Soldier', 10, 0, { c: 6, r: 3 }, still), U('N', 'Soldier', 400, 0, { c: 3, r: -2 }, still)]], withMode({ seed: 3, fightCap: 15 }, mode)), 'A');
   const fogWalk = (mode, fog) => first(V.runBattle([box('Assassin'), xy()], withMode(Object.assign({ seed: 3, fightCap: 15 }, fog ? { effect: 'thick-fog' } : {}), mode)), 'A');
-  const got2 = { casterWeakest: cast('weakest'), casterClosest: cast('closest'), casterLeaders: cast('leaders'), clearWeakest: fogWalk('weakest', false), fogWeakest: fogWalk('weakest', true), fogLeaders: fogWalk('leaders', true) };
+  const got2 = { casterWeakest: cast('weakest'), casterClosest: cast('closest'), casterLeaders: cast('leaders'), clearWeakest: fogWalk('weakest', false), fogWeakest: fogWalk('weakest', true), fogLeaders: fogWalk('leaders', true), clearBuilt: fogWalk(null, false), clearClosest: fogWalk('closest', false) };
   check('pathing (f), Q-351: a hunting Assassin still takes a nearer weaker caster over the weakest enemy, and in Thick Fog nobody hunts',
     got2.casterWeakest === 'C' && got2.casterLeaders === 'C' && got2.casterClosest === 'N' && got2.clearWeakest === 'X' && got2.fogWeakest === 'Y' && got2.fogLeaders === 'Y', got2);
+  // The built rule counts steps for an Assassin as for any unit: on the boxed-in board in clear weather it goes at Y (fewest steps), not at X (the nearer hex).
+  check('pathing (f), Q-351 A: as built an Assassin with nobody in reach picks by the fewest steps, not by the nearer hex', got2.clearBuilt === 'Y' && got2.clearClosest === 'Y', { built: got2.clearBuilt, closest: got2.clearClosest });
+  // Two more ways an Assassin could keep a taste of its own while it walks: breaking a tie in steps by the lower Health (Y, 300) instead of the nearer
+  // hex (X), and a ranged Assassin (range 2, the Royal Scout) still setting off at the weakest enemy W instead of the closest, N.
+  const rtie = V.runBattle([[U('A', 'Assassin', 400, 10, { c: 3, r: 1 }), U('p1', 'Soldier', 400, 0, { c: 3, r: 0 }, still), U('p2', 'Soldier', 400, 0, { c: 4, r: 0 }, still)], [U('Y', 'Soldier', 300, 0, { c: 6, r: -4 }, still), U('X', 'Soldier', 400, 0, { c: 3, r: 0 }, still)]], { seed: 3, fightCap: 10 });
+  const walkR = mode => first(V.runBattle([[U('A', 'Assassin', 400, 10, { c: 1, r: 3 }, { range: 2 })], [U('N', 'Soldier', 400, 0, { c: 0, r: 0 }, still), U('W', 'Soldier', 10, 0, { c: 6, r: 3 }, still)]], withMode({ seed: 3, fightCap: 14 }, mode)), 'A');
+  const got3 = { tie: first(rtie, 'A') + ' after ' + stepsOf(rtie, 'A'), rangedBuilt: walkR(null), rangedWeakest: walkR('weakest') };
+  check('pathing (f), Q-351 A: a walking Assassin breaks a tie in steps by the nearer hex like every other unit, and an Assassin with range 2 walks at the closest enemy too',
+    got3.tie === 'X after 3' && got3.rangedBuilt === 'N' && got3.rangedWeakest === 'W', got3);
   // (g) Left as they were. A flying unit goes for the back line whoever is in reach: with the back line out of reach it takes its one step toward
   // it before the standing rule turns it on the enemy beside it. A unit that cannot move keeps turning on a strictly nearer enemy while its
   // target is out of range, so its cast (which lands whatever the range) hits the enemy that has walked nearer, not a stale first pick.
@@ -396,11 +412,19 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   const rsm = V.runBattle([[U('S', 'Archer', 400, 1, { c: 3, r: 0 }, { range: 3, focusMax: 20, focus0: 20, ability: { kind: 'smite', radius: 1, amount: 10, name: 'Smite Heretic', school: 'Light' } })], [U('B', 'Soldier', 400, 0, { c: 3, r: 2 }, still)]], { seed: 3, fightCap: 4 });
   const sva = rta.stats.find(x => x.key === 'V'), ssm = rsm.stats.find(x => x.key === 'S');
   check('pathing (g): a taunted unit\'s steps at its taunter and a held Smite\'s walk-in, each past an enemy in reach, are not counted as wasted', rta.events.some(ev => ev.k === 'taunt' && ev.to === 'V') && sva.steps === 2 && sva.wasted === 0 && ssm.steps === 2 && ssm.wasted === 0, { taunted: { steps: sva.steps, wasted: sva.wasted }, smite: { steps: ssm.steps, wasted: ssm.wasted } });
+  // The standing rule that a walking unit turns at once on an enemy that comes into its reach holds for an Assassin that no longer hunts, card
+  // or Leader: M leaps beside A just after A's first step at T, and A strikes M on the tick that step lands, the same tick a Soldier does.
+  const turn = more => { const r = V.runBattle([[U('A', more ? 'Assassin' : 'Soldier', 400, 10, { c: 3, r: 1 }, more)], [U('T', 'Soldier', 400, 0, { c: 3, r: 1 }, still), U('M', 'Assassin', 300, 1, { c: 6, r: 3 }, { focusMax: 10, focus0: 10, ability: { kind: 'ambush', amount: 5 } })]], { seed: 3, fightCap: 4 });
+    const h = hitsBy(r, 'A')[0] || {}; return h.to + ' at ' + h.t + ' after ' + stepsOf(r, 'A'); };
+  const gt = { soldier: turn(null), card: turn({}), leader: turn({ isLeader: true }) };
+  check('pathing (g): a walking Assassin, card or Leader, turns at once on an enemy that comes into its reach, on the same tick as any other unit', /^M at [\d.]+ after 1$/.test(gt.soldier) && gt.card === gt.soldier && gt.leader === gt.soldier, gt);
   // (d) In real fights with Assassin Leaders, cards and Monsters no unit steps with an enemy already in reach (the pathing meter's wasted count),
   // under every Q-351 setting; the setting reaches the fights through the engine (the same seeded game plays three different ways). The count of
   // steps straight back to the hex just left is reported with a failure, not held (551 in 3,015 fights before v0.167, 196 to 359 after, by
   // setting). Each run starts with the bots' fight look-ahead cache empty: it is keyed without the rule settings, so one run would steer the next.
-  const real = (mode, games) => { V.BOT_FIGHT_CACHE.clear(); const ee = V.createEngine(db, Object.assign(V.defaultConfig(), mode ? { assassinWalk: mode } : {})); const T = { fights: 0, steps: 0, wasted: 0, back: 0, sum: 0 };
+  const real = (mode, games) => { V.BOT_FIGHT_CACHE.clear(); const ee = V.createEngine(db, Object.assign(V.defaultConfig(), mode ? { assassinWalk: mode } : {})); const T = { fights: 0, steps: 0, wasted: 0, back: 0, sum: 0, off: 0 };
+    const run0 = V.runBattle; V.runBattle = (sides, o) => { if ((o || {}).assassinWalk !== ee.cfg.assassinWalk) T.off++; return run0(sides, o); }; // every fight a game starts carries the engine's setting
+    try {
     games.forEach(([A, B, seed]) => {
       let g = ee.newGame({ seed, leaders: [A, B] }); const rnd = V.seededRandom(3); let seen = 0;
       for (let i = 0; i < 20000 && g.phase !== 'over'; i++) {
@@ -414,12 +438,13 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
             else if (ev.k === 'move') { const to = ev.c + ',' + ev.r; if (was[ev.u] === to && !hit[ev.u]) T.back++; was[ev.u] = at[ev.u]; at[ev.u] = to; hit[ev.u] = false; } }); }); }
         const p = ee.actor(g); if (p === null) break; g = ee.apply(g, V.botMove(ee, g, p, 'eco', rnd));
       } });
+    } finally { V.runBattle = run0; }
     return T; };
   const FT = ['merchant-king-farhollow', 'bandit-king-theratrix', 2], CK = ['corvin-blackpurse', 'king-dom', 5];
-  const rd = { built: real(null, [FT, CK]), weakest: real('weakest', [CK]), closest: real('closest', [CK]), leaders: real('leaders', [CK]) };
+  const rd = { built: real(null, [FT, CK]), weakest: real('weakest', [FT, CK]), closest: real('closest', [FT, CK]), leaders: real('leaders', [FT, CK]) };
   check('pathing (d): in real fights (Farhollow v Theratrix, Corvin v King Dom) no unit steps with an enemy already in reach, under every Q-351 setting',
     rd.built.fights > 20 && rd.built.steps > 300 && Object.keys(rd).every(k => rd[k].fights > 8 && rd[k].wasted === 0), rd);
-  check('pathing (d), Q-351: the setting reaches every fight through the engine (the same seeded game plays three different ways, one a setting)', rd.weakest.sum !== rd.closest.sum && rd.leaders.sum !== rd.weakest.sum && rd.leaders.sum !== rd.closest.sum, { weakest: rd.weakest.sum, closest: rd.closest.sum, leaders: rd.leaders.sum });
+  check('pathing (d), Q-351: the setting reaches the fights through the engine (the same two seeded games play three different ways, one a setting, the built game plays as closest, and every fight they start carries the setting)', rd.weakest.sum !== rd.closest.sum && rd.leaders.sum !== rd.weakest.sum && rd.leaders.sum !== rd.closest.sum && rd.built.sum === rd.closest.sum && Object.keys(rd).every(k => rd[k].off === 0), { built: rd.built.sum, weakest: rd.weakest.sum, closest: rd.closest.sum, leaders: rd.leaders.sum, off: Object.keys(rd).map(k => rd[k].off) });
   // A setting that is none of the three plays as the built rule, never as another answer by accident.
   const odd = ['Weakest', 'weakest ', 'B', 'hunt', 1, true].map(m => walk(m));
   check('pathing (f), Q-351: a setting value that is none of the three plays as the built rule (closest)', odd.every(w => w === got.built && w === 'N'), odd);
