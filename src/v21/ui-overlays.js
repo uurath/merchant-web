@@ -7,7 +7,7 @@
     const { V, app, $, esc, ME, FOE, isFFA, params, FAST, ICON, calmNow, sfx, vol, entry, art, raceBg, isLeg, leaderName, shortName, myColour,
       isDark, recordWords, routeFx, GLOSSARY, costMark, cardHTML, closeZoom, toast, vsAct, lineChart, trail, guide, achHTML, act, rollText,
       raidsOnMe, raidHead, usedOnMe, usedByMe, blocking, syncTimer, boardVars, fightOnScreen, rivalView, shownLife, lifeBar, boardHTML, gaugeHTML,
-      hiddenNow, rivalHTML, xpHTML, infoStrip, meterHTML, LOGICON, fmtT, roundName, bar, rail, fieldHTML, pipsHTML, handHTML, handZoom, resEntry,
+      hiddenNow, rivalHTML, xpHTML, infoStrip, meterHTML, LOGICON, fmtT, roundName, bar, gameClock, rail, fieldHTML, pipsHTML, handHTML, handZoom, resEntry,
       unlockHTML, keptHTML, goBack, render } = K;
     // ---------- Plays & Dice and the damage meter (v0.69) ----------
     // Every play, sale, roll and reward of the game, newest turn first, beside the damage meter; the result card's top 5 and the board carry the fight.
@@ -261,7 +261,8 @@
       const ser = k => [{ name: shortName(ME), vals: pl.history.map(h => h[k]) }].concat(rows.filter(x => x.p !== ME).map(x => ({ name: shortName(x.p), vals: s.players[x.p].history.map(h => h[k]) })));
       // v0.98 (menu pattern 12): the card is two layers, the standings first and the charts behind Details; Copy summary and Copy replay
       // live in Settings > Share. Play again leads, Pick a Leader goes back to Versus.
-      return `<div class="ov21"><div class="box over21 ${won ? 'win' : 'loss'}"><h2 class="big">${head}</h2><p>${sub} Turn ${s.turn}. ${esc(recordWords(pl.record))}.</p>
+      const G = gameClock(); // the game's time, stamped in the card's corner so the card is no taller for it (under the heading on a tall narrow phone)
+      return `<div class="ov21"><div class="box over21 ${won ? 'win' : 'loss'}"><h2 class="big">${head}</h2>${G ? `<span class="gstamp21" aria-label="Game time ${G.txt}"><b>${G.txt}</b>game time</span>` : ''}<p>${sub} Turn ${s.turn}. ${esc(recordWords(pl.record))}.</p>
       <ol class="standings21 final">${list}</ol>${achHTML()}
       ${overDetails(() => `${lineChart('Trading Post and Caravan Health', turns, ser('life'))}${lineChart('Gold at Start of Turn', turns, ser('gold'))}${lineChart('TCS', turns, ser('tcs'))}`)}
       <div class="foot21 two"><div class="btnrow"><button class="btn" data-a="again">Play again</button><button class="btn alt" data-a="finalboard">See final board</button></div>
