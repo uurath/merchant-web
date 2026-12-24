@@ -472,6 +472,10 @@ async function playScreen(page) {
     if (!await page.$('.dkdrawer21 .dkline21')) problems.push(name + ': the deck drawer shows no rows');
     const rowTxt = await page.textContent('.dkdrawer21');
     if (!/Man-at-Arms/.test(rowTxt) || !/Peasant/.test(rowTxt) || !/Army/.test(rowTxt) || !/Civilians/.test(rowTxt)) problems.push(name + ': the drawer is missing its groups or rows');
+    // A card's name starts where its Gold line starts (the ledger sheets' own rule sends every <b> to the right).
+    const askew = await page.evaluate(() => { const left = el => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().left; };
+      return [...document.querySelectorAll('.dkdrawer21 .dkname21')].filter(n => n.querySelector('small').textContent && Math.abs(left(n.querySelector('b')) - left(n.querySelector('small'))) > 1).map(n => n.dataset.id); });
+    if (askew.length) problems.push(name + ': a card name in the drawer does not line up with its Gold line (' + askew.join(', ') + ')');
     await page.click('.dkdrawer21 .dkline21 [data-k=minus][data-id="man-at-arms"]'); await page.waitForTimeout(150);
     if (!/^6 of 55/.test(await count())) problems.push(name + ': minus in the drawer did not take a copy out (' + await count() + ')');
     await hscroll('drawer'); if (name === 'phone') await shot('deck-drawer');
