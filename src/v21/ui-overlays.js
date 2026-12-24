@@ -35,9 +35,10 @@
       return `<aside class="log21"><div class="lh">${top}<button class="sbtn" data-a="chronicle" aria-label="Close">✕</button></div>
       <div class="lines">${html || '<div class="ln">Plays and dice rolls show here.</div>'}</div></aside>`;
     }
+    // False with no game on the table: a Versus game that was left leaves its board on the page for a moment (v0.170).
     function needsTurnCard() {
       const s = app.s;
-      return !trail.on() && !app.replay && !app.pendingReplay && !app.countdown && !app.result && app.turnShown !== s.turn && s.phase === 'market'; // v0.104: no Start of Turn card on a trail
+      return !!s && !trail.on() && !app.replay && !app.pendingReplay && !app.countdown && !app.result && app.turnShown !== s.turn && s.phase === 'market'; // v0.104: no Start of Turn card on a trail
     }
     // A compact card face (name and cost first, art at a whole 64 px, type, Stack pips) for hands shown in overlays.
     function miniCard(d, noPips) {

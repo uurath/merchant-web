@@ -243,7 +243,7 @@
     // v0.98: the chapter briefing names the level (data-level); Play again keeps the one on screen; Level 1 otherwise. v0.161 (Q-347, audit F3): that
     // last case is a test page's or the developer console's only: the game screen deals nothing for a player by itself (ui-wiring.js render).
     const L = V.campaignLevel(opts.level || (app.level && app.level.id !== 'ffa' ? app.level.id : 'level-1'));
-    app.level = L; app.deckLists = null;
+    app.level = L; app.deckLists = null; if (app.dropped) closeDropped(); // v0.170
     // v0.125 and v0.126 (Q-322 items 3 B and 1 A): what the chapter starts with from the campaign save (V.chapterStart): the Leader's XP, the company that
     // marches on (or the Sworn of a muster) and the flags, 'company' among them when a company rode in. The record keeps all three.
     const st = app.mode === 'campaign' ? V.chapterStart(app.db, app.camp, L.id) : null;
@@ -448,7 +448,7 @@
   }
   // v0.161 (Q-347 items 4 and 5): Continue on the campaign's saved game while it waits in the store (after a Versus game, or from a chapter's
   // screens): it comes back as on a reload, with the time left its Planning timer had when it left the game screen in this visit (timerBack). A
-  // record that cannot resume is removed. v0.170 (Q-347 follow-up 27): when it was a game still going, app.dropped notes it (V.noteDropped, kept in
+  // record that cannot resume is removed. v0.170 (Q-347 follow-up 27): when it was a game still going, app.dropped notes it (V.droppedOf, kept in
   // the browser beside the save), and the menus say so on a card until the player has closed it (ui-menus.js droppedCard). True when the game is on
   // the table.
   function resumeSaved() {
@@ -456,13 +456,14 @@
     let rec = null; try { rec = V.readSave(localStorage); } catch (e) { rec = null; }
     if (!rec) return false;
     reloadCopy(null);
-    if (putOnTable(rec)) timerBack();
+    if (putOnTable(rec)) { timerBack(); if (app.dropped) closeDropped(); }
     else {
       if (putFailed) { app.dropped = V.droppedOf(rec); app.askedAt = Date.now(); try { V.keepDropped(localStorage, app.dropped); } catch (e) { /* private mode: said in this visit only */ } }
       try { localStorage.removeItem(V.SAVE_KEYS.campaign); } catch (e) { /* ignore */ }
     }
     return !!app.s;
   }
+  // The note goes when its card is closed, and when a campaign game is on the table again (resumeSaved, newGame): then there is nothing left to tell.
   function closeDropped() { app.dropped = null; if (!TEST_PAGE) try { V.clearDropped(localStorage); } catch (e) { /* private mode */ } }
   // On load. v0.161 (Q-347 item 5): a Versus record an earlier build left in the lasting store is removed (V.dropVersusSave). The hidden reload copy
   // is read only on the game screen: there the Versus game it holds comes back as a reload of a campaign game does; if it holds the over mark, or
@@ -707,12 +708,12 @@
   // v0.161 (Q-347 item 2): a card open over the board. It is read from the page at the moment of asking and never kept as a count, so whatever
   // takes a card off the screen (OK, a tap outside, Escape, a repaint, a move made in it, a screen change) ends its hold with it. cardOpen: a card
   // the player opened that sets no state of its own: a card read large or an info popup (the .zoom element, ui-cards.js), or Plays & Dice while it
-  // lies over the board as a drawer and the board waits for the player's plan. v0.170 (Q-347 follow-up 32): the drawer holds the Planning phase only.
-  // While the game itself holds the board (blocking: the thinking beat, the 3, 2, 1, a fight, its result) the drawer holds nothing, so a fight plays
-  // on beside it and its Damage meter counts live. On a wide screen Plays & Dice is a column beside the board and never holds. cardOver adds the
+  // lies over the board as a drawer and the board is open to plan on. v0.170 (Q-347 follow-up 32): the drawer holds the Planning phase only. While the
+  // game itself holds the board (blocking: the thinking beat, the 3, 2, 1, a fight, its result; or a card of its own, .ov21: the opening hand, a
+  // Boon pick, a choice such as Scry) the drawer holds nothing, so a fight plays on beside it and its Damage meter counts live. On a wide screen Plays & Dice is a column beside the board and never holds. cardOver adds the
   // game screen's own cards (.ov21: Paused, Settings, the Ledger, a scene, a choice such as Scry).
   const logOver = () => { const l = $('.g21 .log21'); return !!l && getComputedStyle(l).position !== 'static'; };
-  const cardOpen = () => !!$('.zoom') || (logOver() && !blocking());
+  const cardOpen = () => !!$('.zoom') || (!!app.s && app.s.phase === 'market' && !blocking() && !$('.ov21') && logOver());
   const cardOver = () => cardOpen() || !!$('.ov21');
   // v0.161 (Q-347 item 2): the one test other code may ask: has the player set the game aside? True under the pause button, under a card the player
   // opened over the board (Paused, Settings, How Versus works, the Ledger, the question on leaving a Versus game, an info popup, a card read large,

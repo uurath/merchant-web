@@ -711,6 +711,9 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
           await setLeft(1200); await page.waitForSelector('.ov21 [data-a=scry]', quick);
           const u0 = await A(); await page.waitForTimeout(3000); const u1 = await A(), bad = [];
           await heldRow('under a choice card (Scry), which holds the timer by itself', false);
+          if (phone) { // v0.170: Plays & Dice open under the choice card holds nothing either (its button lies under the card, so a script presses it)
+            const log = () => page.evaluate(() => { document.querySelector('.bar [data-a=chronicle]').click(); return !!document.querySelector('.g21 .log21'); });
+            if (!await log()) bad.push('Plays & Dice did not open under it'); await heldRow('under a choice card with Plays & Dice open', false); if (await log()) bad.push('Plays & Dice did not close under it'); }
           if (u1.left !== u0.left || !u0.held) bad.push(`the time left moved under it (${u0.left} to ${u1.left} ms)`);
           if (u1.acts !== u0.acts || u1.ready || u1.turn !== u0.turn) bad.push('Ready fired with no tap');
           if (!await page.$('.ov21 [data-a=scry]')) bad.push('the card did not stay up');
@@ -926,6 +929,18 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
       const gone = () => page.evaluate(() => { const a = Merchant._app21; return { game: !!a.s, screen: !!document.querySelector('.g21'), menu: !!document.querySelector('.menucol21'), hash: location.hash, timer: a.deadline || a.heldMs || null, fight: !!(a.replay || a.countdown || a.pendingReplay || a.result), busy: !!(a.thinking || a.scenes.length || a.overlayOpen), sounds: window.__left.sounds }; });
       const g0 = await gone(); await page.waitForTimeout(10000); const g1 = await gone();
       for (const g of [g0, g1]) if (g.game || g.screen || !g.menu || g.hash === '#play' || g.timer || g.fight || g.busy || g.sounds || problems.length !== errs) { problems.push(`${tag}: Leave in the thinking beat: the game went on after it, or the page raised an error ${JSON.stringify(g)}`); break; }
+    });
+    await page.close();
+
+    // v0.170 (Q-347 follow-up 32): leaving a Versus game from a running fight with Plays & Dice open over the board. The game is off the table a moment
+    // before its board is off the page, and the drawer's hold is read in between: the main menu must open, with no error on the page.
+    page = await browser.newPage(opts); page.on('pageerror', e => problems.push(tag + ': ' + e.message)); lost = 0;
+    await page.goto(url + '?seed=7&fast&nocoach&mode=ffa&leader=king-dom#play'); await page.waitForSelector('.g21');
+    await step('Leave a fight with Plays & Dice open', async () => {
+      if (!await toFight(3)) { problems.push(tag + ': no running fight to leave with Plays & Dice open'); return; }
+      if (!await page.$('.g21 .log21')) await logOpen(); await toQuestion(); await page.click('.leave21 [data-a=leavego]', quick);
+      const left = await page.waitForSelector('.menucol21', quick).then(() => true, () => false);
+      if (!left || await page.evaluate(() => !!Merchant._app21.s || !!document.querySelector('.g21, .leave21'))) problems.push(`${tag}: Leave from a fight with Plays & Dice open ${left ? 'left the board on the page' : 'did not open the main menu'}`);
     });
     await page.close();
 

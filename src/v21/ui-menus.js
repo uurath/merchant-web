@@ -93,7 +93,6 @@
       const g = savedGame(), at = g ? V.chapterOfLevel(g.level) : null, run = g ? null : continueRun(), ch = g ? at && at.chapter : run && run.chapter;
       return { g, run, waits: !!g || !!(run && !run.done), title: ch ? V.chapterTitle(ch) : 'Your campaign', C: (at && at.campaign) || (run && run.C) || liveCampaign() || V.CAMPAIGNS[0] };
     }
-    // A save from an older build that can't resume clears quietly (the console still says why), and the menu shows no box for it.
     function menu() {
       const w = waiting(), set = app.settings || {}, soundOn = set.sound !== false;
       return `${duskLayer()}${ambience()}<div class="wrap menu21"><div class="hero">
@@ -113,11 +112,12 @@
     // v0.170 (Q-347 follow-up 27): the card over the menus when the campaign's saved game could not carry on (app.dropped, ui21.js resumeSaved): which
     // chapter and turn it was, why, and that the run is kept. The chapter goes by its number only, as under Continue, so no boss is given away. It
     // shows on the main menu, the Play screen and the campaign's own screens, on load or when Continue finds the game cannot open, and stays until
-    // OK, Escape or a tap outside it. Any other screen (the Collection, Versus) leaves it waiting.
+    // OK, Escape or a tap outside it. Any other screen (the Collection, Versus) leaves it waiting. A game of a campaign no menu offers any more
+    // (V.campaignShown) is only said to be gone, since none of its chapters can start over.
     const tellsDropped = h => !/^#(play|gallery|deck|rules|lab|versus|ffa|sounds)\b/.test(h);
     function droppedCard(h) {
       const d = app.dropped; if (!d || !tellsDropped(h)) return '';
-      const at = V.chapterOfLevel(d.level), no = at ? chapterNo(at) : '', the = /^Chapter/.test(no) ? no : 'the ' + no, turn = d.turn ? ` at turn ${d.turn}` : '';
+      const of = V.chapterOfLevel(d.level), at = of && V.campaignShown(of.campaign, app.unlockAll) ? of : null, no = at ? chapterNo(at) : '', the = /^Chapter/.test(no) ? no : 'the ' + no, turn = d.turn ? ` at turn ${d.turn}` : '';
       return `<div class="ov21" data-a="droppedok"><div class="box dropped21" role="alertdialog" aria-labelledby="dropped21h" aria-describedby="dropped21p">
         <h2 id="dropped21h">${at ? the.charAt(0).toUpperCase() + the.slice(1) + ' starts over' : 'Your saved game is gone'}</h2>
         <div id="dropped21p"><p>${d.changed ? `An update changed the rules, so your saved game${at ? ' in ' + the : ''}${turn} can't go on.` : `Your saved game${at ? ' in ' + the : ''}${turn} could not be opened.`}</p>
