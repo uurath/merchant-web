@@ -689,7 +689,7 @@ module.exports = function (T) {
   });
   spec('orc-brawler', 'Ability', 'Taunt: its target must attack it for 2.5 s, then goes back to the bait', () => {
     const u = real('orc-brawler', 1, { slot: { c: 4, r: 0 } }), r = fight([D('bait', front), u], [D('x', Object.assign({ atk: 1 }, front))], Object.assign({ fightCap: 8, focusPerAttack: 30 }, {})), tc = cast(r, u.key)[0].t;
-    const on = hitsBy(r, 'x'), during = on.filter(h => h.t > tc && h.t <= tc + 2.5), before = on.filter(h => h.t <= tc);
+    const on = hitsBy(r, 'x'), during = on.filter(h => h.t > tc && h.t <= tc + 2.5), before = on.filter(h => h.t < tc); // v0.171: a swing in the cast's own tick is left out (who acts first decides whom it hits)
     return all(is(before.every(h => h.to === 'bait'), true), is(during.length > 0 && during.every(h => h.to === u.key), true, during.map(h => h.to)));
   }, { keywords: ['Taunt'] });
   spec('mercenary-knight', 'Passive', 'counts as every race: Theratrix\'s +1 (Blightborne Mercenary) and Mountain Home\'s +5 Armor (Dwarf) both apply; Seal of Wrath (v0.90, from Jacob, Dec 7 2026): some melee hits strike again for their Attack as Light damage, as Aldric, without his spell heal', () => {

@@ -577,7 +577,9 @@
           // v0.118: a unit that has just stepped attacks only once the step is done (moveTime, the time its Chip takes to slide one hex). Its attack timer keeps
           // running while it walks, so it swings the moment it arrives. v0.142: a melee unit also waits for its target to land, so when two melee
           // units step in next to each other neither strikes until both have arrived; its timer runs on and it swings the moment the target lands.
-          if (x.atkCd <= 0 && x.silentUntil < t && x.moveCd <= 1e-9 && strikable(x, tg)) {
+          // v0.171 (Q-347 follow-up 28): the attack timer is counted down a tick at a time too, so it is read with the walk timer's allowance (stepNow):
+          // a swing due on this tick is not left a float crumb short of it and made a tick late.
+          if (x.atkCd <= 1e-9 && x.silentUntil < t && x.moveCd <= 1e-9 && strikable(x, tg)) {
             let dmg = x.atk;
             if (!x.charged && ((V.SUBTYPES[x.subtype] || {}).charge || x.fx.charge)) { /* v0.51: UNIT_FX charge too (Hired Lancer) */ x.charged = true; x.chargeAt = t; dmg *= 2; if (x.bonus.chargeAll) foes.filter(o => o !== tg && reachTo(x, o) <= 1 && strikable(x, o)).forEach(o => hits.push({ x, tg: o, dmg })); }
             if (x.fx.woundedBonus && tg.hp < tg.maxHp) dmg += x.fx.woundedBonus * (x.n || 1);
@@ -586,7 +588,10 @@
             let crit = false;
             if (CRIT && rand() < critChance(x)) { crit = true; dmg = Math.round(dmg * CRIT.mult); }
             hits.push({ x, tg, dmg, crit });
-            x.atkCd = Math.max(x.atkCd, -B.tick) + 1 / Math.max(0.1, speed);
+            // v0.171: a swing that came due in this tick hands the part of the tick it was over to the next one, so a 0.95 s unit keeps its pace on 0.1 s
+            // ticks. A swing that was due before and had to wait (a walk, a target still stepping in, a silence) starts the next one from now, so
+            // waiting never brings the swing after it forward.
+            x.atkCd = (x.atkCd > 1e-9 - B.tick ? x.atkCd : 0) + 1 / Math.max(0.1, speed);
             if (x.ability && x.focusMax) { x.focus += fpaOf(x); if (x.focus >= x.focusMax) { if (smiteHold(x, foes)) x.focus = x.focusMax; else { x.focus = 0; cast(x); } } }
           }
         } else if (stepNow) {
