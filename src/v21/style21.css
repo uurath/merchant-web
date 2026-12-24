@@ -226,6 +226,10 @@
 .ov21 .cards21 { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .ov21 ul { margin: 0; padding-left: 18px; color: var(--parch-2); }
 .ov21 .btnrow { width: 100%; }
+/* v0.170 (Q-347 follow-up 27): the menus' card that says a saved chapter could not carry on */
+.ov21 .box.dropped21 { width: min(420px, 100%); }
+.dropped21 p { margin: 0; font-size: 16px; line-height: 1.35; }
+.dropped21 p + p { margin-top: 8px; }
 .ov21 .sellgrid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
 .ledger { list-style: none; margin: 0; padding: 0 !important; display: grid; gap: 2px; font-size: 14px; }
 .ledger li { display: flex; justify-content: space-between; gap: 10px; padding: 3px 8px; border-radius: 6px; background: #110c0e33; color: var(--parch-2); }

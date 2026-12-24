@@ -110,6 +110,20 @@
           <span class="version21" data-a="devtap">Merchant v${V.RULES_VERSION}, rules in draft</span></div>
         ${app.db.warnings.length ? `<div class="warn"><b>Data warnings</b><br>${app.db.warnings.map(esc).join('<br>')}</div>` : ''}</div>${app.menuSettings ? settingsHTML() : ''}`;
     }
+    // v0.170 (Q-347 follow-up 27): the card over the menus when the campaign's saved game could not carry on (app.dropped, ui21.js resumeSaved): which
+    // chapter and turn it was, why, and that the run is kept. The chapter goes by its number only, as under Continue, so no boss is given away. It
+    // shows on the main menu, the Play screen and the campaign's own screens, on load or when Continue finds the game cannot open, and stays until
+    // OK, Escape or a tap outside it. Any other screen (the Collection, Versus) leaves it waiting.
+    const tellsDropped = h => !/^#(play|gallery|deck|rules|lab|versus|ffa|sounds)\b/.test(h);
+    function droppedCard(h) {
+      const d = app.dropped; if (!d || !tellsDropped(h)) return '';
+      const at = V.chapterOfLevel(d.level), no = at ? chapterNo(at) : '', the = /^Chapter/.test(no) ? no : 'the ' + no, turn = d.turn ? ` at turn ${d.turn}` : '';
+      return `<div class="ov21" data-a="droppedok"><div class="box dropped21" role="alertdialog" aria-labelledby="dropped21h" aria-describedby="dropped21p">
+        <h2 id="dropped21h">${at ? the.charAt(0).toUpperCase() + the.slice(1) + ' starts over' : 'Your saved game is gone'}</h2>
+        <div id="dropped21p"><p>${d.changed ? `An update changed the rules, so your saved game${at ? ' in ' + the : ''}${turn} can't go on.` : `Your saved game${at ? ' in ' + the : ''}${turn} could not be opened.`}</p>
+        <p>Your run is safe: every chapter you won and every pick you made is kept.</p></div>
+        <div class="btnrow"><button class="btn" data-a="droppedok">OK</button></div></div></div>`;
+    }
     // Sub-screens (v0.98): the title at the top, one Back at the bottom in thumb reach; Escape and the browser's Back do the same.
     const screenTop = title => `<div class="topbar"><h2>${title}</h2></div>`;
     const backBar = (to, label) => `<div class="backbar21"><button class="btn alt back21" data-go="${to || '#'}">${label || 'Back'}</button></div>`;
@@ -472,6 +486,6 @@
         <line x1="${P}" y1="${H - 18}" x2="${W - 8}" y2="${H - 18}" class="axis"/><text x="2" y="${y(max) + 4}">${Math.round(max)}</text><text x="2" y="${H - 18}">${Math.round(min)}</text>
         ${ticks}${paths}</svg><div class="legend">${series.map((s, si) => `<span class="${cls[si % cls.length]}">${esc(s.name)}</span>`).join('')}</div></figure>`;
     }
-    return { vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, modes, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar, isDesktopClient, chapterPlay };
+    return { vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, modes, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar, droppedCard, isDesktopClient, chapterPlay };
   };
 })(globalThis.Merchant = globalThis.Merchant || {});

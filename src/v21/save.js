@@ -123,6 +123,19 @@
     const rec = storedRecord(storage, V.RELOAD_KEY); return V.versusRecord(rec) ? { rec } : null;
   };
 
+  // v0.170 (Q-347 follow-up 27): the campaign's saved game that could not carry on. The game is gone (a record replays move by move, so rules that
+  // changed under it can refuse a move or land elsewhere), but the player is told: DROPPED_KEY keeps what the menus' card needs, through a reload,
+  // until the player has closed it. droppedOf reads it off the record: the level, the turn the game stood at, and changed, whether the rules moved on
+  // since the save. readDropped answers null for anything that is not such a note.
+  V.DROPPED_KEY = 'merchant-dropped';
+  V.droppedOf = rec => ({ level: V.newId(rec.level) || 'level-1', turn: rec.check && rec.check[0] > 0 ? rec.check[0] : null, changed: rec.rulesVersion !== V.RULES_VERSION });
+  V.keepDropped = (storage, d) => storage.setItem(V.DROPPED_KEY, JSON.stringify(d));
+  V.clearDropped = storage => storage.removeItem(V.DROPPED_KEY);
+  V.readDropped = function (storage) {
+    let d = null; try { d = JSON.parse(storage.getItem(V.DROPPED_KEY) || 'null'); } catch (e) { d = null; }
+    return d && typeof d.level === 'string' ? { level: d.level, turn: d.turn > 0 ? d.turn : null, changed: !!d.changed } : null;
+  };
+
   // The campaign save: wins, games and per-level tallies, kept in the browser next to the autosave. routes and resources stay in the shape so an older
   // save still loads; nothing reads them.
   V.CAMPAIGN_KEY = 'merchant-campaign';

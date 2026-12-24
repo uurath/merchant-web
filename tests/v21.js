@@ -2065,6 +2065,15 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
       check('v0.161 (Q-347 item 5): a Versus record an older build saved under the key is removed on load, and nothing else in the store; a campaign record there is untouched',
         gone === true && again === false && old.getItem('merchant-save') === null && Object.keys(old.m).sort().join() === 'merchant-campaign,merchant-settings' && V.readSave(old) === null
         && kept === false && camp.getItem('merchant-save') === ch && V.dropVersusSave(box({})) === false && V.dropVersusSave(box({ 'merchant-save': '{broken' })) === false, [gone, again, kept, Object.keys(old.m)]); }
+    // v0.170 (Q-347 follow-up 27): the note a saved chapter leaves when it cannot carry on. (The card and its closing are walked in tests/ui21-shots.js.)
+    { const NK = V.DROPPED_KEY, hasN = !!(NK && V.droppedOf && V.keepDropped && V.readDropped && V.clearDropped), store = box({ 'merchant-save': ch, 'merchant-campaign': '{"wins":3}' });
+      const old = Object.assign(JSON.parse(ch), { rulesVersion: '0.150', level: 'hk-3', check: [7, 'market'] }), d = hasN && V.droppedOf(old);
+      if (hasN) V.keepDropped(store, d); const back = hasN && V.readDropped(store); if (hasN) V.clearDropped(store);
+      check('v0.170 (Q-347 follow-up 27): a saved chapter that cannot carry on leaves a note under its own key: the level, the turn it stood at and whether the rules changed since; it reads back the same, clearing it leaves the save and the campaign alone, and a broken, empty or foreign note reads as none',
+        verAtLeast('0.170') && hasN && NK !== 'merchant-save' && NK !== V.CAMPAIGN_KEY && JSON.stringify(d) === '{"level":"hk-3","turn":7,"changed":true}' && JSON.stringify(back) === JSON.stringify(d)
+        && Object.keys(store.m).sort().join() === 'merchant-campaign,merchant-save' && store.getItem('merchant-save') === ch
+        && V.droppedOf(chRec).changed === false && V.droppedOf({ actions: [] }).level === 'level-1' && V.droppedOf({ actions: [] }).turn === null
+        && [undefined, 'null', '{broken', '{"turn":3}', '[]', '7'].every(v => V.readDropped(box(v === undefined ? {} : { [NK]: v })) === null), [NK, d, back, Object.keys(store.m)]); }
     // the very save main's build wrote for a Versus game (rules v0.164, kept as written in tests/records): it never reads as the saved game, and a load removes it
     { const mainSave = JSON.stringify(require('./records/main-versus-save.json')), old = box({ 'merchant-save': mainSave, 'merchant-campaign': '{"wins":3}' });
       const is = has && V.versusRecord(JSON.parse(mainSave)), read = has ? V.readSave(old) : 'no save code', gone = has && V.dropVersusSave(old);
