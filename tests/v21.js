@@ -286,6 +286,23 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
     flat.map(d => (d.rooted ? 'rooted ' : 'walking ') + d.cols + ' seat ' + d.seat + (d.own ? ', walker first ' : ', Soldiers first ') + d.n + ' of ' + d.walked + (d.far ? ' FAR ' + d.far : '')));
 }
 
+// ---------- v0.171 a swing is made on the tick it is due (Q-347 follow-up 28 B, from Jacob, Dec 24 2026) ----------
+{ // The attack timer is counted down 0.1 s at a time, which left a float crumb above 0 for some speeds: a 1.0 s unit swung at 0.6, 1.6 and 2.6 s where
+  // 0.5, 1.5 and 2.5 are due. And a swing that had waited (a walk, a target still stepping in) handed a whole tick to the next one, so a 1.5 s unit
+  // swung again 1.4 s after it arrived. Every attack speed printed on a card, a Leader or a Monster is played, from the data.
+  const speeds = [...new Set([].concat(Object.values(db.cards), Object.values(db.leaders), Object.values(db.monsters)).filter(c => c.attackSpeed).map(c => Math.round(1000 / c.attackSpeed) / 1000))].sort((a, b) => a - b);
+  const due = x => Math.round(Math.ceil(Math.round(x * 1000) / 100 - 1e-9)) / 10; // the first tick at or after x seconds
+  const wall = { key: 'w', atk: 0, hp: 1e6, armor: 0, ward: 0, spd: 1, subtype: 'Soldier', fx: { immobile: true }, slot: { c: 3, r: 0 } };
+  const swings = (sec, u, o) => V.runBattle([[Object.assign({ key: 'a', atk: 1, hp: 1000, armor: 0, ward: 0, spd: 1 / sec, subtype: 'Soldier' }, u)], [wall]], Object.assign({ seed: 1, fightCap: 20, moveTime: 0.8 }, o)).events.filter(ev => ev.k === 'hit' && ev.b && ev.u === 'a').map(ev => ev.t);
+  const beside = speeds.map(sec => ({ sec, t: swings(sec, { slot: { c: 3, r: 0 } }) })), late = beside.filter(x => x.t.length < 5 || x.t.some((t, i) => t !== due(x.sec / 2 + i * x.sec)));
+  check('v0.171 (Q-347 follow-up 28 B): a unit beside its target makes every swing on the tick it is due, the first at half its attack speed, at every attack speed in the data (1.0 s: 0.5, 1.5, 2.5 s; 0.95 s: 0.5, 1.5, 2.4 s)',
+    speeds.length >= 8 && speeds.includes(1) && speeds.includes(0.95) && !late.length && beside.find(x => x.sec === 1).t.slice(0, 3).join() === '0.5,1.5,2.5' && beside.find(x => x.sec === 0.95).t.slice(0, 3).join() === '0.5,1.5,2.4', late.map(x => [x.sec, x.t.slice(0, 5)]));
+  const walked = speeds.map(sec => ({ sec, t: swings(sec, { slot: { c: 3, r: 3 } }) })), off = walked.filter(x => x.t.length < 4 || x.t.some((t, i) => t !== due(x.t[0] + i * x.sec)));
+  check('v0.171: a unit whose swing came due while it walked swings as it arrives, and its next swings are due from that one, never earlier and never a tick late, at every attack speed (1.5 s: 1.5 s apart, not 1.4 s first)',
+    !off.length && walked.filter(x => x.sec / 2 < 2.4).every(x => x.t[0] === walked[0].t[0]) && walked[0].t[0] > 2, off.map(x => [x.sec, x.t.slice(0, 5)]));
+  const twin = speeds.map(sec => { const a = swings(sec, { slot: { c: 3, r: 0 } }, { fightCap: 60, overtime: 1e9 }); return { sec, n: a.length, want: Math.floor((60 - sec / 2) / sec + 1e-9) + 1 }; });
+  check('v0.171: over 60 s a unit makes as many swings as its attack speed says, at every attack speed (no crumb adds up and none is lost)', twin.every(x => x.n === x.want), twin.filter(x => x.n !== x.want));
+}
 // ---------- v0.162 the side that acts first comes from the fight's seed (Q-347 item 9 C, from Jacob, Dec 22 2026) ----------
 {
   // "Pick the first side for each fight from the fight seed. Fair on average, but each fight still has a favoured seat." (Jacob, Dec 22 2026.) Until
@@ -329,7 +346,7 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
     [hawk0, hawk1].every(list => list.every(r => dives(r) === 0 && firstDeath(r).t === 0.1 && firstDeath(r).u === 's:hawk1' && firstDeath(r).by === 'd')) && hawk0.every(r => r.winner === 1) && hawk1.every(r => r.winner === 0) && s60.some(s => F(s) === 0) && s60.some(s => F(s) === 1),
     [hawk0, hawk1].map(list => ({ dived: list.filter(r => dives(r) > 0).length, of: list.length, winners: [...new Set(list.map(r => r.winner))] })));
   // Tokens of both sides: two keepers with a Hawk each. The lower seat's Hawk is made first as the fight starts, so it dives first on every seed.
-  const hawks = s60.map(seed => V.runBattle([[H('s')], [H('z')]], { seed, fightCap: 1, tokens: TK }));
+  const hawks = s60.map(seed => V.runBattle([[H('s')], [H('z')]], { seed, fightCap: 0.9, tokens: TK })); // over before the Hawk's own first swing (1 s, v0.171), which would fill its bar for a second dive
   check('v0.162: the Tokens of both sides act in the order they were made, not by the side the seed names (of two Hawks made as the fight starts, the lower seat\'s dives first on every seed)',
     hawks.every(r => dives(r) === 1 && firstDeath(r).t === 0.1 && firstDeath(r).u === 'z:hawk2' && firstDeath(r).by === 's:hawk1'), hawks.slice(0, 8).map((r, i) => [F(seeds[i]), firstDeath(r).u, firstDeath(r).by]));
   // An aura on a Token pulses in the same place, after the auras of both sides' starting units: a Wisp with the burning aura above is burnt down by
@@ -369,12 +386,12 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
     [order1, order0].map(list => ({ fights: list.length, ticks: sum(list, 'ticks'), outOfOrder: sum(list, 'outOfOrder'), tokenAfterOther: sum(list, 'tokenAfterOther'), olderTokenFirst: sum(list, 'olderTokenFirst') })));
   // A fight whose seed names side 0 plays event for event as it did before v0.162 with the step fix in: then every unit of side 0 acted, then side 1's,
   // then the Tokens. The digests below (a hash of each fight's whole event list) were taken from that engine (main v0.167, with only the
-  // 0.8 s step applied): 24 fights with Tokens on both sides, 8 with Tokens on side 0 only, 8 on side 1 only and 8 with none, on the first seeds that
+  // 0.8 s step applied; v0.171: and the attack timer's fix): 24 fights with Tokens on both sides, 8 with Tokens on side 0 only, 8 on side 1 only and 8 with none, on the first seeds that
   // name side 0. A later change to what happens in a fight (not to who acts first) moves them: take them again then.
   const fnv = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193); return (h >>> 0).toString(36); };
   const digests = (list, a, b) => list.map(seed => fnv(JSON.stringify(packFight(seed, a, b).events))).join(' ');
-  const AS_BEFORE = { both: 'b7hkze 1haj9kj 1srupnf 1kjk0pw ijmep3 1i9r9r5 13ulkha 70sy1z 1w4rlai 1fiazyr uq3o1m kj8n7e yfez70 8ooey7 yjfmvh d9mmcv 1nxiap3 1j8nn3q 126lbz7 1tpcwqm 15dm868 1yb1rs7 1fwk115 kl56kg',
-    side0: '4w6l3m 181hn2a k30c30 5eis3k 8uzlck phumyg 113fc4l 1s3i6sw', side1: 'fytuff 1xo74dy a05ke9 j0h6j7 tu8ng1 gy4yq3 rkxits mbdgb1', none: 'x8ks0c 1xy0rkk csj0q7 1vtm9q0 1l9tacg 171gdte yapz5s wd7jq4' };
+  const AS_BEFORE = { both: '1v2najq 17fa0mx 7v2bxa 86rhvn ka0zks 1wbrgyv h2hxle diaith uadjnq 1k9ixiy 1q13o8b 1ln2wyi xujnza 1k7kgm6 196ll26 1jvi53k otoair 116w13a 1yjvx4j 1yy6yte wnu8zf 18o7i41 3kprzm 5j8jds',
+    side0: '19szk5i 1lej9dp 7srqpt bz8f5d ljllq6 ir4j1v 12avkua 766bow', side1: '1givqj6 mg6i0r xu1l7u 4cpe4n 19d0itu y5pvpi 1pyj2vo 1a4cmxx', none: 'gs23d3 dnhu1q 1cug23h 10s5wfu 14ths9u 19yz20 1737y7t 3ahq26' };
   const now = { both: digests(named(0).slice(0, 24)), side0: digests(named(0).slice(0, 8), pack, bare), side1: digests(named(0).slice(0, 8), bare, pack), none: digests(named(0).slice(0, 8), bare, bare) };
   const moved = Object.keys(AS_BEFORE).map(k => [k, now[k].split(' ').filter((d, i) => d !== AS_BEFORE[k].split(' ')[i]).length, AS_BEFORE[k].split(' ').length]);
   check('v0.162: a fight whose seed names side 0 plays event for event as before v0.162 with the step fix (side 0\'s starting units, side 1\'s, then the Tokens): 48 fights, 24 of them with Tokens on both sides',

@@ -687,10 +687,11 @@ module.exports = function (T) {
     const h = hitsOn(r, u.key);
     return all(is(h.find(x => x.u === 'x').dmg, 8), is(h.find(x => x.u === 'm').dmg, Math.round(10 * (1 - u.ward / 100))));
   });
-  spec('orc-brawler', 'Ability', 'Taunt: its target must attack it for 2.5 s, then goes back to the bait', () => {
-    const u = real('orc-brawler', 1, { slot: { c: 4, r: 0 } }), r = fight([D('bait', front), u], [D('x', Object.assign({ atk: 1 }, front))], Object.assign({ fightCap: 8, focusPerAttack: 30 }, {})), tc = cast(r, u.key)[0].t;
-    const on = hitsBy(r, 'x'), during = on.filter(h => h.t > tc && h.t <= tc + 2.5), before = on.filter(h => h.t <= tc);
-    return all(is(before.every(h => h.to === 'bait'), true), is(during.length > 0 && during.every(h => h.to === u.key), true, during.map(h => h.to)));
+  // v0.171: the cast comes after the enemy has struck the bait, so there is something to turn away from it
+  spec('orc-brawler', 'Ability', 'Taunt: an enemy that was hitting the bait must attack it for 2.5 s', () => {
+    const u = real('orc-brawler', 1, { slot: { c: 4, r: 0 } }), r = fight([D('bait', front), u], [D('x', Object.assign({ atk: 1 }, front))], { fightCap: 8, focusPerAttack: 10 }), tc = cast(r, u.key)[0].t;
+    const on = hitsBy(r, 'x'), during = on.filter(h => h.t > tc && h.t <= tc + 2.5), before = on.filter(h => h.t < tc); // a swing in the cast's own tick is left out (who acts first decides whom it hits)
+    return all(is(before.length > 0 && before.every(h => h.to === 'bait'), true, before.map(h => h.to)), is(during.length > 0 && during.every(h => h.to === u.key), true, during.map(h => h.to)));
   }, { keywords: ['Taunt'] });
   spec('mercenary-knight', 'Passive', 'counts as every race: Theratrix\'s +1 (Blightborne Mercenary) and Mountain Home\'s +5 Armor (Dwarf) both apply; Seal of Wrath (v0.90, from Jacob, Dec 7 2026): some melee hits strike again for their Attack as Light damage, as Aldric, without his spell heal', () => {
     const seal = () => { const u = Object.assign(real('mercenary-knight', 1), front, { hp: 5000 }), r = fight([u], [D('x', Object.assign({ hp: 100000, atk: 0 }, front))], { fightCap: 40 });
