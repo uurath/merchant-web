@@ -6,6 +6,72 @@ Since Dec 13 2026 a PR never edits this file: it adds docs/changes/<branch>.md, 
 puts that entry on top with the merge date and PR number (tools/changes.js fold; docs/changes/README.md). One entry per PR:
 what changed, the source ("from Jacob, <date>" or the Q number).
 
+## v0.172 Leader-only cards: a card marked for a Leader goes only in that Leader's decks (Dec 24 2026, Q-352)
+
+_Merged Dec 24 2026, PR #308._
+
+From Jacob, Dec 24 2026 ("yes to 1 2 and 3"; item 2 was "Leader-only cards: lock Blightborne Mercenary to Theratrix and Cathedral to Kari?").
+
+**The rule (Q-352).** The Cards tab has a Leader column, and nothing read it when a deck was checked.
+- Old: a deck may hold any card its Leader's Faction allows (Neutral, the core race, the Leader's own race, the opening tags), whatever the Leader column says.
+- New: the same, except that a card with a Leader in that column goes only in that Leader's decks. The refusal reads "Cathedral goes only in Priestess Kari's decks".
+- The column decides, not a list of names in the code (`poolProblem` in engine.js). Marking another card in the workbook locks it too, and a Leader id the game does not know there fails tests/data.js.
+
+**What it locks.** 31 cards have a Leader. 29 of them are Retainers, Seats, Tokens or Retired, which no deck may hold anyway. The two deck cards are the ones Jacob named:
+- Blightborne Mercenary: Theratrix only. Gorblash, Rockbomb, the Ancient King, Corvin and Skreellem could run it (and the bosses Borguth and Odile).
+- Cathedral: Kari only. King Dom and Thibault could run it. Kari also still raises hers from her Church for 30 Gold.
+
+**What does not change.**
+- No Standard deck, themed deck, chapter deck or boss deck held either card off its Leader, and no chapter reward gives one to another Leader.
+- Orc & Goblin Warclans can still take a Blightborne Mercenary from Theratrix with Take Captives: a captive goes to the hand for that game and never joins the deck.
+- Blightborne Mercenaries still march as foes in the chapters.
+
+**Decks made before this.** A saved deck or a deck code keeps every card (the import ruling of v0.101, 5 A). It is not ready until the card is swapped, so Versus does not offer it and falls back to the Standard deck. A recorded game with such a deck still plays.
+- A full deck with a problem now says "Needs a fix" on the Decks tab, in the builder's count and on its button in Versus. It said "55 of 55", which did not say why it could not play. This is Claude's addition.
+- A card with a Leader shows a "Theratrix only" or "Kari only" label. This is Claude's addition.
+- Fixed on the way: plus let you add more copies of a card the deck may never hold when it already held some (an imported deck, say). It now gives the reason.
+
+**Numbers.** `node tools/balance-check.js origin/main`: guard (300 games) King Dom 46%, turn 16.0, before 46%, turn 16.0; eco v rush (200 games) King Dom 28%, turn 14.6, before 28%, turn 14.6. Every game came out the same on both lines.
+
+**The one sim deck that broke the rule.** The Hero-less `--cast` diagnostic (tools/leader-sims/decks.csv, not the ladder and not in the game) gave the Ancient King 4 Blightborne Mercenaries. They are 4 Harrow Blights now: same race, subtype, Gold Cost and Upkeep. In that diagnostic (one frame, 780 games) he goes from 33% (30 to 36) to 36% (32 to 39), inside the noise.
+
+**Tests.** tests/v21.js: exactly those two deck cards are marked, a marked card is in its own Leader's pool and out of every other's, the column drives it (the Man-at-Arms marked for King Dom leaves Kari and Thibault), an unknown Leader warns, an old deck keeps its cards and turns ready once swapped, plus gives the reason, an old replay deals its deck. tests/card-specs.js: the Faction spec. tests/ui21-shots.js: an old play link on the Decks tab, in Versus, in the builder and on the card's sheet, at three screen sizes.
+
+## v0.171 Every swing lands on the tick it is due (Dec 24 2026, Q-347 follow-up 28 ruled)
+
+_Merged Dec 24 2026, PR #310._
+
+From Jacob, Dec 24 2026, 4:36 AM Kelowna ("yes to 1 2 and 3", item 3 being the six picks for the audit's follow-up questions): 6 B, fix the attack timer's 0.1 s slip and run the Leader ladder again. No card or number changes: a unit's printed attack speed is what it now plays at.
+
+- **The rule, unchanged:** a unit's first swing comes at half its attack speed (a unit called into the fight waits a whole one) and one every attack speed after that; a swing that comes due while it cannot strike (a walk, a target still stepping in, a silence) is made as soon as it can. A fight runs in ticks of 0.1 s, so a swing lands on the first tick at or after its time.
+- **The late swing.** The timer is counted down a tick at a time, which could leave it a rounding crumb short of zero, and the swing then came a tick late. Beside its target a 1.0 s unit swung at 0.6, 1.6 and 2.6 s; now 0.5, 1.5 and 2.5. Few have such a speed as printed: the Glade Sprite (1.0 s), the Ballista and Gorblash (2.0 s) and Farhollow (0.6 s); a unit whose speed a card or an aura changes could meet it too.
+- **The early swing.** Found while fixing the first. A swing that had waited handed a whole tick to the one after it, so a unit that walked up and struck struck again up to 0.1 s early: a 1.5 s unit at 2.5 and 3.9 s, now 2.5 and 4.0; a 0.95 s unit at 2.5 and 3.4 s, now 2.5 and 3.5. This one reached most units, once each time they had to wait. Fixing only the late swing would have made more of these, so both are fixed together: a swing that comes due in a tick hands on only the part of the tick it was over, and one that had waited starts the next from the swing itself.
+- **The pace is what it was.** Over 60 s in one place every attack speed makes the number of swings it did before. What moves is the tick a swing lands on.
+- **Seen, not changed.** Heavy Rain and Deep Dark slow attack speeds as a fight starts, but the first swing still comes at half the unslowed speed, as it did before. It is follow-up 34 of Q-347 for Jacob, and it plays as it did.
+- **Saved chapters.** A fight can now go another way, so a chapter in progress saved before this version may not carry on. Since v0.170 the menu says so.
+
+**Numbers.** Bots play both sides; "before" is v0.169's fight.
+
+- Leader ladder, 30 games a seat in every pairing, 780 a Leader, noise about 3.5 points either way. No Leader moved more than 1.6 points with the eco bot or 2 with the boss bot, and the same Leaders stand outside the 40 to 60% band as before. Eco v eco, before then after: Ancient King 67.5 then 68.4; Eldewyhen 63.1, 62.7; Symbrollic the Strong 59.3, 58.5; Merchant King Farhollow 57.9, 57.7; Goldraham 57.5, 57.1; Bandit King Theratrix 57.4, 56.2; Gorblash of the Mountain 53.3, 53.8; Priestess Kari 51.2, 51.0; Skreellem de Booma 48.2, 47.8; Corvin Blackpurse 44.3, 43.0; Rockbomb the Mad 43.8, 44.2; King Dom 37.1, 38.7; Prince Thibault 36.5, 36.9; Forest King Illendhevar 23.0, 24.1.
+- Boss v boss, the brain players meet, before then after: Ancient King 69 then 71; Eldewyhen 67, 66; Bandit King Theratrix 61, 60; Symbrollic 58, 58; Goldraham 57, 56; Farhollow 55, 56; Kari 54, 54; Gorblash 51, 51; Skreellem 49, 49; Rockbomb 44, 45; King Dom 38, 39; Corvin 37, 35; Thibault 36, 36; Illendhevar 24, 25.
+- The campaign, 400 runs of chapters 1 to 8 on the same seeds: chapter 8 on the first try 76.0% then 75.0% (37 runs went from lost to won, 41 the other way; the band's ceiling is 80%). Every other chapter stays at 99 to 100%.
+- Balance check against main (tools/balance-check.js): the guard decks, 300 games, King Dom 46% then 47%, 27 games changed winner (15 to 12), no clear swing. Eco v rush, 200 games, King Dom 28% then 25%, 15 games changed winner (4 to 11), no clear swing. No real swing is meant.
+
+Tests. tests/v21.js: at every attack speed printed in the data, beside its target every swing lands on its due tick; after a walk the next swings are due from the first; and 60 s holds the right number of swings. Main's fight and the fix of the late swing alone each fail it. The fights the v0.162 check holds event for event were taken again (they changed with the timer): an independent copy of the v0.167 fight, with v0.162's step fix and this one put in, plays the same 48. tests/card-specs.js: the Orc Brawler's Taunt spec now casts after the enemy has struck the bait twice, so it shows the enemy turning; before, the cast came first and that half checked nothing.
+
+## v0.170 The game waits while you are away, the Damage meter counts live on a phone, and the menu says when a saved chapter is gone (Dec 24 2026, Q-347 follow-ups 25, 27, 30, 31 and 32 ruled)
+
+_Merged Dec 24 2026, PR #309._
+
+From Jacob, Dec 24 2026, 4:36 AM Kelowna ("yes to 1 2 and 3", item 3 being the six picks for the audit's follow-up questions): 1 A, 2 B, 3 A, 4 B, 5 B, 6 B. This entry builds his 2, 4 and 5 and records 1 and 3, which already played as he ruled. His 6 (the attack timer) is v0.171. No card, number or fight changes here, so a saved game made on v0.169 carries on.
+
+- **A hidden tab or a locked phone holds the game (follow-up 30 B).** Was: with the page out of sight the Planning timer ran on and pressed Ready by itself, and a fight had gone on by the time away when you came back. Now the Planning timer, the 3, 2, 1 and a fight all wait until the page is back, and go on from where they stood. The Versus game clock already did. A device that sleeps without telling the page is caught too: more than five seconds with no look at the timer, or between two frames of a fight, counts as time away and not as play.
+- **A fight plays on under Plays & Dice on a phone (follow-up 32 B).** Was: the drawer held the fight, so its Damage meter could not be watched while it counted. Now the drawer holds the Planning timer only, and not under a card the game brings over the board (the opening hand, a Boon pick, a choice such as Scry). The 3, 2, 1 and the fight run with it open, the meter counts as the fight plays, and the result card comes up over it. On a wide screen Plays & Dice is a column beside the board and nothing changes there. Paused, Settings, the Ledger, a card read large and an info popup hold a fight as before.
+- **The menu says when a saved chapter is gone (follow-up 27 B).** A saved game is replayed move by move, so an update that changes a rule can leave it unable to carry on; it was then removed without a word. Now a card over the menu says it: "Chapter 3 starts over. An update changed the rules, so your saved game in Chapter 3 at turn 7 can't go on. Your run is safe: every chapter you won and every pick you made is kept." It shows on the main menu, the Play screen and the campaign's own screens, on load or when Continue finds that the game cannot open. It stays, through a reload, until OK, Escape or a tap outside it. The chapter goes by its number, as under Continue, so no boss is given away. If the rules did not change since the save, the card says the game "could not be opened" instead. A saved game of a campaign no menu offers any more is only said to be gone. Starting a chapter past the open card ends it too.
+- **Recorded as ruled, no change:** in chapter 7's fight with Corvin's own army your side acts first (follow-up 25 A); leaving a Versus game records nothing, so no loss is counted (follow-up 31 A).
+
+Tests. tests/ffa-shots.js: the page out of sight in a Planning phase with 1.2 s left, in a fight and in the 3, 2, 1; a device that slept a minute; Plays & Dice open on the Damage meter from Planning to the result card on a phone, with taps on its tabs while it counts; leaving a Versus game from a fight with it open. tests/ui21-shots.js: a real chapter 2 save changed as an update would change it, loaded on the menu and on the game screen, and found by Continue; a chapter started past the card; a saved game of a retired campaign. tests/v21.js: the note's shape and its own key. Each new check was seen to fail on a build without its part: main's code, the drawer still holding, hidden not holding, no sleep guard, and the fight's last frame kept.
+
 ## The main menu is Play, Collection, Settings, and Quit in the desktop client; Play opens a screen with a Campaign card and a Versus card (Dec 23 2026)
 
 _Merged Dec 23 2026, PR #307._
