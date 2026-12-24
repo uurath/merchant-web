@@ -87,7 +87,7 @@
       const road = V.chapterRoad(app.db, app.camp, ch.level), choice = road && road.choice;
       const purse = V.chapterPurse(app.db, app.camp, ch.level, true, choice && choice.gold ? [{ label: choice.ledger, gold: choice.gold }] : null);
       const fromName = P && P.camp && P.camp.name ? P.camp.name : V.chapterTitle(prev).split(':')[0].replace(/^Chapter/, 'chapter');
-      const co = V.chapterCompany(app.db, app.camp, ch.level);
+      const co = V.chapterCompany(app.db, app.camp, ch.level, true); // the company as it sets out: who the chapter's story takes is still with it
       const boss = L.showBoss !== false && app.db.leaders[L.boss], T = V.twistOf(L), wins = V.chapterWins(app.camp, ch);
       const pick = (L.players || [L.player]).includes(app.leaderPick) ? app.leaderPick : L.player, leader = app.db.leaders[pick] || {};
       const label = [V.chapterTitle(ch), where].filter(Boolean).join('. ');

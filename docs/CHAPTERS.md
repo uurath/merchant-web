@@ -52,7 +52,7 @@ One row per chapter, grouped by campaign, in play order. The first playable row 
 - The deck: Deck (`campaign` = the campaign deck as it stands at this chapter, `empty`, or blank for the Leader's own deck), Deck Adds (cards
   that join the campaign deck from this chapter on, `id xN`), Boss Deck (the boss seat's list, `id xN`), Deck Size (cut to this many with
   Trim, the cards dropped first, last copy first; a muster's Sworn copies the trim took go back on top of it, v0.160), Cut Drop / Cut Tag / Cut Keep (a story cut: drop these cards and keep this share of the
-  tagged ones).
+  tagged ones; the Road screen into the chapter still shows whoever the cut takes, so it gives nothing away).
 - The company (Q-322 item 1 A): Company (`march`, `muster`, `party`), Company Leaves (cards that stay behind), Company Race (who rides on in a
   party), Company Line (the line that says so). The Stacks that join split at Max Stack, and every Sworn copy of a muster has its card in the
   deck (v0.160, Q-347 items 6 and 7). A Legendary that a turn 1 Grant row of the muster's chapter stands on the Field (Chapter Turns: blank
