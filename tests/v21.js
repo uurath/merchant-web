@@ -1721,6 +1721,35 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
       && /not Dwarven Mountain Guilds/.test(P('aldruin-the-sword-master', 'merchant-king-farhollow')) && !P('brannoc-stonevow', 'goldraham')
       && Object.values(db.cards).filter(c => c.type === 'Hero' && c.status !== 'Retired').every(c => c.factions.length && c.factions.every(f => db.factions[f]));
   })());
+  // v0.172 (Q-352): the Cards tab's Leader column locks a card to that Leader's decks. The rule reads the column, never a card's name: the test marks
+  // another card for a Leader and the lock follows.
+  { const texts = require('./lib21.js').texts, live = Object.keys(db.leaders), marked = Object.values(db.cards).filter(c => c.leader), P = (c, l) => e.poolProblem(db.cards[c], l);
+    const deckable = V.deckPool(db, e, 'king-dom', true).filter(c => c.leader).map(c => c.id + ' ' + c.leader).sort();
+    check('v0.172 (Q-352): the deck cards marked for a Leader are the Blightborne Mercenary (Theratrix) and the Cathedral (Kari); every other marked card is a Retainer, Seat, Token or Retired, never a deck card. A new one here is a rule: name it to Jacob first',
+      verAtLeast('0.172') && deckable.join() === 'blightborne-mercenary bandit-king-theratrix,cathedral priestess-kari', deckable);
+    check('v0.172 (Q-352): a marked card is in its Leader\'s pool and out of every other Leader\'s, and the reason names whose it is', marked.every(c => live.every(l => l === c.leader ? !/goes only in/.test(P(c.id, l)) : P(c.id, l) === c.name + ' goes only in ' + db.leaders[c.leader].name + '\'s decks'))
+      && !P('blightborne-mercenary', 'bandit-king-theratrix') && !P('cathedral', 'priestess-kari') && ['corvin-blackpurse', 'ancient-king', 'gorblash-of-the-mountain'].every(l => P('blightborne-mercenary', l)) && ['king-dom', 'prince-thibault'].every(l => P('cathedral', l)));
+    const inPool = (l, id) => V.deckPool(db, e, l, false).some(c => c.id === id);
+    check('v0.172 (Q-352): the deck builder offers each only to its own Leader', live.every(l => inPool(l, 'blightborne-mercenary') === (l === 'bandit-king-theratrix') && inPool(l, 'cathedral') === (l === 'priestess-kari')));
+    const texts2 = Object.assign({}, texts, { cards: texts.cards.replace(/^(Man-at-Arms,(?:[^,]*,){11})(,)/m, '$1king-dom$2') }), was = V.CAMPAIGN.length, db2 = V.loadData(texts2), e2 = V.createEngine(db2);
+    check('v0.172 (Q-352): the column drives it: mark the Man-at-Arms for King Dom and Kari and Thibault lose it, with nothing else changed', V.CAMPAIGN.length === was && db2.cards['man-at-arms'].leader === 'king-dom' && !e2.poolProblem(db2.cards['man-at-arms'], 'king-dom')
+      && ['priestess-kari', 'prince-thibault'].every(l => !P('man-at-arms', l) && /only in King Dom's decks/.test(e2.poolProblem(db2.cards['man-at-arms'], l))));
+    check('v0.172 (Q-352): a Leader the game does not know in that column is a data warning (it would lock the card out of every deck)', V.loadData(Object.assign({}, texts, { cards: texts2.cards.replace(/^(Man-at-Arms,(?:[^,]*,){11})king-dom/m, '$1king-domm') })).warnings.some(w => /man-at-arms names unknown Leader king-domm/.test(w)));
+    V.loadData(texts); // the campaign tables are shared: back to the real ones
+    // A deck saved, or a code made, before the lock.
+    const std = V.newDeck(db, e, 'corvin-blackpurse', 'Old Corvin', 'standard'), drop = Object.keys(std.cards).find(id => std.cards[id] >= 3 && db.cards[id].type === 'Army'), box = {};
+    std.cards[drop] -= 2; std.cards['blightborne-mercenary'] = 2;
+    const store = { getItem: k => (k in box ? box[k] : null), setItem: (k, v) => { box[k] = String(v); } }; V.saveDecks(store, [std]);
+    const kept = V.loadDecks(store)[0], PP = V.deckProblemsOf(e, kept), code = V.parseDeckCode(V.deckCode(std), db);
+    check('v0.172 (Q-352): an older saved deck keeps every card and is not ready, with the one reason; a deck code still imports whole and says the same; changing the card makes it ready',
+      V.deckSize(kept.cards) === 55 && kept.cards['blightborne-mercenary'] === 2 && PP.length === 1 && PP[0] === 'Blightborne Mercenary goes only in Bandit King Theratrix\'s decks'
+      && code.ok && !code.unknown.length && code.cards['blightborne-mercenary'] === 2 && V.deckProblemsOf(e, { leader: code.leader, cards: code.cards }).join() === PP.join()
+      && (() => { const fix = JSON.parse(JSON.stringify(kept)); delete fix.cards['blightborne-mercenary']; fix.cards[drop] += 2; return V.deckProblemsOf(e, fix).length === 0; })(), [PP, kept.cards]);
+    check('v0.172 (Q-352): plus refuses one more copy of a card this deck may never hold, even when the deck already holds some', V.deckAddProblem(e, db, kept, 'blightborne-mercenary') === PP[0]
+      && /Token/.test(V.deckAddProblem(e, db, { leader: 'king-dom', cards: { bonebound: 1 } }, 'bonebound')) && /outside Human Kingdoms/.test(V.deckAddProblem(e, db, { leader: 'king-dom', cards: { 'elven-spearman': 1 } }, 'elven-spearman')));
+    const g = e.newGame({ seed: 5, leaders: ['corvin-blackpurse', 'king-dom'], decks: [V.deckList(kept.cards), null] });
+    check('v0.172 (Q-352): a game already recorded with such a deck still deals it, so an old replay plays', g.players[0].deck.concat(g.players[0].hand).filter(id => id === 'blightborne-mercenary').length === 2);
+  }
   check('v0.86 (Q-278 A): an opening tag never brings in a Hero: Betty and Silas are out of Gorblash\'s pool, Raider and Sabotage stay in; the Blightborne Bandits keep their tagged Heroes', /tag opens only non-Hero|serves Blightborne Bandits, not/.test(e.poolProblem(db.cards['betty-the-toll-tolliver'], 'gorblash-of-the-mountain')) && /tag opens only non-Hero|serves Blightborne Bandits, not/.test(e.poolProblem(db.cards['silas-two-penny-graves'], 'rockbomb-the-mad')) && !e.poolProblem(db.cards['sabotage'], 'gorblash-of-the-mountain') && !e.poolProblem(db.cards['raider'], 'gorblash-of-the-mountain') && !e.poolProblem(db.cards['dorran-halfpenny'], 'bandit-king-theratrix') && !e.poolProblem(db.cards['betty-the-toll-tolliver'], 'corvin-blackpurse'));
   check('v0.86 (Q-280): a Retired card is not a deck card', ['bandit', 'hut', 'glade-wayfinder'].every(id => e.deckProblems(fill([id])).some(x => /is Retired, not a deck card/.test(x))));
   check('v0.86 (Q-280): an old (renamed) card id counts as the card it became: 10 Drudges plus 1 Peon is 11 Drudges, 9 plus 1 is legal', e.deckProblems(fill(Array(10).fill('drudge').concat(['peon']))).some(x => /11 Drudge/.test(x)) && e.deckProblems(fill(Array(9).fill('drudge').concat(['peon']))).length === 0);

@@ -691,8 +691,11 @@
     // no Retainers or Tokens; Heroes 1 each. Returns a list of problems, empty when legal.
     // v0.77 Faction deck pool (Q-241 C, Q-242 A, Q-266 A, Q-267): why a card is outside a Leader's pool, or ''. Neutral cards are open to all; the
     // Faction's core race and the Leader's own race are in; an opening tag (V.FACTION_POOL.open) brings any race in; a banned tag keeps it out.
+    // v0.172 (Q-352): a card with a Leader (the Cards tab's Leader column) goes only in that Leader's decks, whatever the Faction allows.
     function poolProblem(d, leader) {
-      const Ld = db.leaders[leader], F = Ld && (db.factions || {})[Ld.faction]; if (!F || !d) return '';
+      const Ld = db.leaders[leader], F = Ld && (db.factions || {})[Ld.faction]; if (!Ld || !d) return '';
+      if (d.leader && d.leader !== leader) return d.name + ' goes only in ' + ((db.leaders[d.leader] || {}).name || d.leader) + '\'s decks';
+      if (!F) return '';
       const P = V.FACTION_POOL, tags = d.tags || [];
       const ban = ((P.ban || {})[F.id] || []).find(t => tags.includes(t));
       if (ban) return d.name + ' is ' + ban + ': ' + F.name + ' can\'t run it';

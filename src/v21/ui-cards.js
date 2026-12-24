@@ -112,6 +112,12 @@
       }
       return out.length ? `<div class="crest21">${out.join('')}</div>` : '';
     }
+    // v0.172 (Q-352): a deck card with a Leader on the Cards tab says whose decks may hold it. A Retainer, Seat or Token comes with its Leader and is
+    // never a deck card, so it needs no chip.
+    function ownerChip(x) {
+      const o = x.kind === 'card' && x.leader && !['Retainer', 'Token'].includes(x.rarity) && x.subtype !== 'Seat' ? app.db.leaders[x.leader] : null;
+      return o ? [`<span class="chip own" title="Only ${esc(o.name)}'s decks can hold this card">${esc(o.short || o.name)} only</span>`] : [];
+    }
     function cardHTML(x, opts) {
       opts = opts || {};
       // A Hero's corner shows its Gold cost like every card (Upkeep sits in the stat row); Retainers and Tokens show their mark (ui_icons.py) instead.
@@ -125,7 +131,7 @@
       // its next copy would join (stackOf); a card on a Field of Play counts its own Stack, and says so (opts.stackTitle).
       const stk = opts.stack ? `<span class="chip stk" title="${esc(opts.stackTitle || 'The Stack this card would join: copies in it / Max Stack')}">Stack ${esc(opts.stack)}</span>`
         : x.kind === 'card' && (x.stackMax || 1) > 1 ? `<span class="chip stk" title="Max Stack: the most copies one Stack can hold">Max Stack ${x.stackMax}</span>` : ''; // v0.145: a waiting Technology or Magic card's Stack counts too
-      const chips = (stk ? [stk] : []).concat(leg ? ['<span class="chip leg">Legendary</span>'] : []).concat(x.fieldLimit ? [`<span class="chip lim" title="Field limit: the most copies you may have on your Field of Play">Field limit ${esc(x.fieldLimit)}</span>`] : []) /* v0.95 */.concat(x.rarity === 'Rare' ? ['<span class="chip rare">Rare</span>'] : []).concat(x.rarity === 'Epic' ? ['<span class="chip epic">Epic</span>'] : []).concat(x.rarity === 'Retainer' ? ['<span class="chip">Retainer</span>'] : []); // v0.41: Rare chip // v0.29 (Q6): workbook Status tags (Drafting...) only in the debug panel
+      const chips = (stk ? [stk] : []).concat(leg ? ['<span class="chip leg">Legendary</span>'] : []).concat(x.fieldLimit ? [`<span class="chip lim" title="Field limit: the most copies you may have on your Field of Play">Field limit ${esc(x.fieldLimit)}</span>`] : []) /* v0.95 */.concat(x.rarity === 'Rare' ? ['<span class="chip rare">Rare</span>'] : []).concat(x.rarity === 'Epic' ? ['<span class="chip epic">Epic</span>'] : []).concat(x.rarity === 'Retainer' ? ['<span class="chip">Retainer</span>'] : []).concat(ownerChip(x)); // v0.41: Rare chip // v0.29 (Q6): workbook Status tags (Drafting...) only in the debug panel
       return `<div class="card${leg ? ' legendary' : ''}${x.type === 'Hero' ? ' herocard' : ''}${opts.cls ? ' ' + opts.cls : ''}" style="--race:${raceBg(x)}" data-id="${esc(x.id)}"${opts.tap ? ` data-card="${esc(x.id)}"` : ''}>
       <div class="head">${coin}<div class="name">${esc(x.name)}</div>${crestHTML(x)}</div>
       <div class="art">${art(x, opts.px || 128)}</div>
