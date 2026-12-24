@@ -11,6 +11,10 @@ const ASKED = 520;
 // v0.161 (Q-347 item 5): a Versus game as main's build saved it under merchant-save (rules v0.164, turn 2 of a five-seat table), kept as that build
 // wrote it. The saved-games walk plants it to check that a load removes it.
 const MAIN_VERSUS_SAVE = JSON.stringify(require('./records/main-versus-save.json'));
+// v0.172 (Q-352): Corvin's Standard deck with two Blightborne Mercenaries in it, as a deck saved before they were Theratrix's alone; OLD_SWAP is the
+// card they stand in for.
+const { V, db } = require('./lib21.js'), OLD_DECK = V.newDeck(db, V.createEngine(db), 'corvin-blackpurse', 'Old Corvin', 'standard');
+const OLD_SWAP = Object.keys(OLD_DECK.cards).find(id => OLD_DECK.cards[id] >= 3 && db.cards[id].type === 'Army'); OLD_DECK.cards[OLD_SWAP] -= 2; OLD_DECK.cards['blightborne-mercenary'] = 2;
 // The Play screen (Jacob's picks 1A and 2B, Dec 23 2026), opened by the main menu's Play and read off the page: its rows in order (* the gold one), the
 // two cards' names and lines, the chapter marks' states, and what is wrong with the way it stands on the screen (bad).
 async function playScreen(page) {
@@ -494,6 +498,31 @@ async function playScreen(page) {
     if (!/^#deck\/dk/.test(huge.hash) || !huge.builder || !huge.decks.includes('Free Gold deck:{"man-at-arms":55}')) problems.push(name + ': a play link with a huge copy count did not import capped at the deck size (' + JSON.stringify(huge) + ')');
     await page.evaluate(() => { location.hash = '#gallery/decks'; }); await page.waitForSelector('.dkhome21', { timeout: 8000 }).catch(() => problems.push(name + ': the Decks tab does not open after a play link with a huge copy count'));
     if (!/Free Gold deck/.test(await page.textContent('.dkhome21').catch(() => ''))) problems.push(name + ': the Decks tab does not list the deck from the huge-count link');
+    // v0.172 (Q-352): a play link made before Leader-only cards still imports whole. The deck's row, the builder's count and its button in Versus say it
+    // needs a fix, the drawer gives the reason, the card's sheet names its Leader, and swapping the card out makes the deck ready.
+    await page.evaluate(c => { localStorage.removeItem('merchant-decks'); location.hash = '#deck/' + c; }, V.deckCode(OLD_DECK)); await page.waitForSelector('.build21 .tile21');
+    await page.evaluate(() => { location.hash = '#gallery/decks'; }); await page.waitForSelector('.dkhome21 .dkrow21');
+    { const row = (await page.textContent('.dkhome21 .dkrow21 .mark21')).trim(); if (row !== 'Needs a fix') problems.push(name + ': a full deck with another Leader\'s card reads ' + row + ' on the Decks tab');
+      await hscroll('old deck'); if (name !== 'small-phone') await shot('deck-old');
+      await page.evaluate(() => { location.hash = '#versus'; }); await page.click('.lpick21[data-id="corvin-blackpurse"]'); await page.waitForSelector('.vsconfirm21 .deckpick21');
+      const vs = await page.evaluate(() => { const b = [...document.querySelectorAll('.vsconfirm21 .pick[data-deck^="my:"]')].find(x => /Old Corvin/.test(x.textContent)); return b ? { off: b.disabled, text: b.textContent, why: b.title } : null; });
+      await hscroll('old deck in Versus'); if (name !== 'small-phone') await shot('deck-old-versus'); await page.keyboard.press('Escape');
+      if (!vs || !vs.off || !/Needs a fix/.test(vs.text) || !/only in Bandit King Theratrix/.test(vs.why)) problems.push(name + ': Versus does not hold back the deck that needs a fix (' + JSON.stringify(vs) + ')');
+      await page.evaluate(() => { location.hash = '#gallery/decks'; }); await page.waitForSelector('.dkhome21 .dkrow21');
+      await page.click('.dkhome21 .dkrow21'); await page.waitForSelector('.build21 .tile21');
+      if (!/55 of 55\s*Needs a fix/.test(await page.textContent('.dkcount21'))) problems.push(name + ': the builder\'s count does not say the deck needs a fix (' + await page.textContent('.dkcount21') + ')');
+      if (await page.$('.dkgrid21 .tile21[data-id="blightborne-mercenary"]')) problems.push(name + ': the builder offers Corvin the Blightborne Mercenary');
+      if (name !== 'desktop') { await page.click('.dkdrawerbtn21'); await page.waitForTimeout(400); }
+      const only = 'Blightborne Mercenary goes only in Bandit King Theratrix\'s decks', foot = await page.evaluate(() => ({ why: document.querySelector('.dkstatus21').textContent.trim(), out: !!document.querySelector('.dkdrawer21 [data-k=setout]') }));
+      if (foot.why !== only || foot.out) problems.push(name + ': the drawer does not name the one problem, or lets the deck set out (' + JSON.stringify(foot) + ')');
+      if (name === 'phone') await shot('deck-old-drawer');
+      await page.click('.dkdrawer21 .dkline21 .dkname21[data-id="blightborne-mercenary"]'); await page.waitForSelector('.zoom .dkctl21');
+      const sheet = await page.evaluate(() => ({ chip: (document.querySelector('.zoom .chip.own') || {}).textContent, plus: document.querySelector('.zoom .dkctl21 [data-k=plus]').disabled, text: document.querySelector('.zoom .dkctl21').textContent }));
+      if (sheet.chip !== 'Theratrix only' || !sheet.plus || !sheet.text.includes(only)) problems.push(name + ': the card sheet does not say whose card it is (' + JSON.stringify(sheet) + ')');
+      await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+      for (let i = 0; i < 2; i++) { await page.click('.dkdrawer21 .dkline21 [data-k=minus][data-id="blightborne-mercenary"]'); await page.waitForTimeout(150); }
+      for (let i = 0; i < 2; i++) { await page.click('.dkdrawer21 .dkline21 [data-k=plus][data-id="' + OLD_SWAP + '"]'); await page.waitForTimeout(150); }
+      if (!await page.$('.dkdrawer21 [data-k=setout]') || !/^55 of 55\s*Ready/.test((await page.textContent('.dkcount21')).trim())) problems.push(name + ': swapping the card out does not make the deck ready (' + await page.textContent('.dkcount21') + ')'); }
     await page.evaluate(() => { localStorage.removeItem('merchant-decks'); });
     await page.evaluate(() => { location.hash = '#rules'; });
     await page.waitForSelector('h3'); await hscroll('rules');

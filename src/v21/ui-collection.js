@@ -31,14 +31,18 @@
     const problemsOf = d => V.deckProblemsOf(eng(), d);
     const ready = d => !problemsOf(d).length;
     const countLine = d => `${sizeOf(d)} of ${cap()}`;
+    // v0.172 (Q-352): what a deck that can't set out says on its row: its count while it is not 55, else that a card needs changing (a rule can put a
+    // card out of a finished deck, and "55 of 55" alone would not say why it can't play).
+    const notReady = d => sizeOf(d) === cap() ? 'Needs a fix' : countLine(d);
+    const whyNot = d => sizeOf(d) === cap() ? problemsOf(d)[0] || '' : countLine(d) + ', not ready yet';
     // The builder's own state (filters, search, sort, open panels), kept across decks for the visit; app.dk.id says which deck is open.
     const st = () => app.dk || (app.dk = { f: {}, q: '', sort: 'cost', drawer: false, fopen: false, totals: false, every: false });
 
     // ---------- the Decks tab of the Collection ----------
     function decksTab() {
       const list = decks().slice().sort((a, b) => (b.edited || 0) - (a.edited || 0));
-      const rows = list.map(d => { const ok = ready(d), n = sizeOf(d);
-        return `<button class="dkrow21${ok ? ' ready' : ''}" data-go="#deck/${esc(d.id)}">${art(L(d.leader), 32)}<span class="dktext21"><b>${esc(d.name)}</b><small>${esc(L(d.leader).name || d.leader)}${F(d.leader) ? ', ' + esc(F(d.leader).name) : ''}</small></span><span class="mark21${ok ? ' won' : ''}">${ok ? 'Ready' : n + ' of ' + cap()}</span></button>`; }).join('');
+      const rows = list.map(d => { const ok = ready(d);
+        return `<button class="dkrow21${ok ? ' ready' : ''}" data-go="#deck/${esc(d.id)}">${art(L(d.leader), 32)}<span class="dktext21"><b>${esc(d.name)}</b><small>${esc(L(d.leader).name || d.leader)}${F(d.leader) ? ', ' + esc(F(d.leader).name) : ''}</small></span><span class="mark21${ok ? ' won' : ''}">${ok ? 'Ready' : notReady(d)}</span></button>`; }).join('');
       return `<div class="dkhome21">
         <div class="btnrow dkactions21"><button class="btn" data-go="#deck/new">New deck<small>Pick a Leader, start empty or from a deck</small></button><button class="btn alt" data-a="dk" data-k="import">Import<small>Paste a deck code or a play link</small></button></div>
         ${rows ? `<div class="dklist21 navcol21">${rows}</div>` : `<p class="dkempty21">No decks yet. A deck is exactly ${cap()} cards for one Leader. Start one from a Leader's standard deck and swap cards, or paste a deck code a friend sent.</p>`}
@@ -76,7 +80,7 @@
       const costs = `<span class="dkcosts21" role="group" aria-label="Gold cost">${V.DECK_COSTS.map(c => `<button class="fchip cost${f.cost === c ? ' on' : ''}" data-a="dk" data-k="cost" data-v="${c}">${c}</button>`).join('')}</span>`;
       const tools = `<div class="dktools21"><button class="btn alt fbtn21${S.fopen ? ' on' : ''}${on ? ' set' : ''}" data-a="dk" data-k="fopen" aria-expanded="${!!S.fopen}">Filter${on ? ` <b>${on}</b>` : ''}</button>${on || f.cost || S.q ? '<button class="fchip" data-a="dk" data-k="clear">Clear</button>' : ''}${costs}</div>`;
       const bar = `<div class="dkbar21"><button class="btn alt back21" data-go="#gallery/decks">Back</button>
-        <button class="dkcount21${ready(d) ? ' ready' : ''}" data-a="dk" data-k="totals" aria-label="${countLine(d)} cards. Totals"><b>${countLine(d)}</b><small>${ready(d) ? 'Ready. Totals' : 'Totals'}</small></button>
+        <button class="dkcount21${ready(d) ? ' ready' : ''}" data-a="dk" data-k="totals" aria-label="${countLine(d)} cards. Totals"><b>${countLine(d)}</b><small>${ready(d) ? 'Ready. Totals' : sizeOf(d) === cap() ? notReady(d) + '. Totals' : 'Totals'}</small></button>
         <button class="btn alt dkdrawerbtn21${S.drawer ? ' on' : ''}" data-a="dk" data-k="drawer" aria-expanded="${!!S.drawer}">Deck</button></div>`;
       return `<div class="build21${S.drawer ? ' open' : ''}" data-deck="${esc(d.id)}">${head}
         <div class="dkmain21">${S.fopen ? filterPanel(d) : ''}<div class="dkgrid21">${gridHTML(d)}</div>${tools}</div>
@@ -270,7 +274,7 @@
     const myDecksFor = leader => decks().filter(d => d.leader === leader);
     const pickValid = (leader, pick) => { if (!pick || !pick.startsWith('my:')) return false; const d = deckById(pick.slice(3)); return !!(d && d.leader === leader && ready(d)); };
     const deckListFor = pick => { const d = pick && pick.startsWith('my:') ? deckById(pick.slice(3)) : null; return d ? { list: V.deckList(d.cards), name: d.name } : null; };
-    const myDeckButtons = (leader, on) => myDecksFor(leader).map(d => { const ok = ready(d); return `<button class="btn alt pick${'my:' + d.id === on ? ' on' : ''}" data-a="pickdeck" data-id="${esc(leader)}" data-deck="my:${esc(d.id)}" role="radio" aria-checked="${'my:' + d.id === on}"${ok ? '' : ' disabled'} title="${ok ? '' : esc(sizeOf(d) + ' of ' + cap() + ', not ready yet')}">${esc(d.name)}${ok ? '' : `<small>${sizeOf(d)} of ${cap()}</small>`}</button>`; }).join('');
+    const myDeckButtons = (leader, on) => myDecksFor(leader).map(d => { const ok = ready(d); return `<button class="btn alt pick${'my:' + d.id === on ? ' on' : ''}" data-a="pickdeck" data-id="${esc(leader)}" data-deck="my:${esc(d.id)}" role="radio" aria-checked="${'my:' + d.id === on}"${ok ? '' : ' disabled'} title="${ok ? '' : esc(whyNot(d))}">${esc(d.name)}${ok ? '' : `<small>${notReady(d)}</small>`}</button>`; }).join('');
     // ---------- the Achievements tab (v0.115, Q-315) ----------
     // A guild charter: each achievement a ruled line with a gold wax seal once earned (an empty ring until then), the date earned or a running count on the
     // right, and the total at the foot like a Ledger's.

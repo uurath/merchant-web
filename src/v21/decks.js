@@ -24,6 +24,10 @@
   V.deckAddProblem = function (engine, db, deck, id, progress) {
     if (!V.ownsCard(db, id, progress)) return 'Not unlocked yet';
     const sizeLine = /^\d+ cards \(/;
+    // v0.172 (Q-352): a card this deck may never hold (another Leader's, outside the pool, a Token) says so first, even when an imported or older
+    // deck already holds copies, which the before and after comparison below would read as nothing new.
+    const never = engine.deckProblems([id], deck.leader).find(p => !sizeLine.test(p));
+    if (never) return never;
     const before = engine.deckProblems(V.deckList(deck.cards), deck.leader).filter(p => !sizeLine.test(p));
     const after = engine.deckProblems(V.deckList(deck.cards).concat([id]), deck.leader).filter(p => !sizeLine.test(p));
     const fresh = after.filter(p => !before.includes(p));
@@ -153,8 +157,8 @@
     if (key === 'race') return (a, b) => String(a.race).localeCompare(String(b.race)) || num(a.cost, 99) - num(b.cost, 99) || byName(a, b);
     return (a, b) => num(a.cost, 99) - num(b.cost, 99) || byName(a, b); // cost (the default, as Hearthstone sorts by Mana)
   };
-  // The cards a Leader's deck may draw from: live, deck-legal kinds, in the Faction pool (engine poolProblem). everyCard = true keeps the
-  // rest too (the builder's "Every card" switch shows them greyed with the reason).
+  // The cards a Leader's deck may draw from: live, deck-legal kinds, in the Leader's pool (engine poolProblem: the Faction's cards, less those
+  // marked for another Leader). everyCard = true keeps the rest too (the builder's "Every card" switch shows them greyed with the reason).
   V.deckPool = function (db, engine, leader, everyCard) {
     return Object.values(db.cards).filter(c => c.status !== 'Retired' && !['Retainer', 'Token'].includes(c.rarity) && c.typeLabel !== 'Token' && c.subtype !== 'Seat'
       && (everyCard || !engine.poolProblem(c, leader)));

@@ -1776,14 +1776,14 @@ module.exports = function (T) {
     return all(is(m.length, 16 /* v0.110: Paymaster Hesk (Q-312); v0.152: Aimless Retainer (Q-341) */), is(Object.values(db.cards).some(d => d.subtype === 'Mercenary'), false), is(db.cards['sellsword-crossbowman'].subtype, 'Archer'), is(db.cards['pavise-guard'].subtype, 'Tank'), is(db.cards['camp-surgeon'].subtype, 'Cleric'));
   });
   // v0.77 (from Jacob, Dec 6 2026, doc 5c Q-241 to Q-247, Q-255, Q-266, Q-267): Factions, the deck pool, Light and Corrupted, Shakedown.
-  spec('Faction', 'Keyword', 'v0.77: every Leader has one of the six Factions; every Leader deck fits its pool; core race, Neutral, own race and opening tags are in, anything else is out', () => {
+  spec('Faction', 'Keyword', 'v0.77: every Leader has one of the six Factions; every Leader deck fits its pool; core race, Neutral, own race and opening tags are in, anything else is out; v0.172 (Q-352): another Leader\'s card is out whatever its race and tags', () => {
     const live = Object.values(db.leaders).filter(V.playableLeader), P = (d, L) => e.poolProblem(db.cards[d], L);
     return all(is(Object.keys(db.factions).length, 6), is(live.every(l => db.factions[l.faction]), true, live.filter(l => !db.factions[l.faction]).map(l => l.id)),
       is(live.every(l => e.deckProblems(e.deckFor(l.id), l.id).length === 0), true, live.map(l => [l.id, e.deckProblems(e.deckFor(l.id), l.id)]).filter(x => x[1].length)),
       is(P('elven-spearman', 'king-dom') !== '', true), is(e.deckProblems(e.deckFor('king-dom').slice(1).concat(['elven-spearman']), 'king-dom').some(x => /outside Human Kingdoms/.test(x)), true),
       is(P('raider', 'eldewyhen'), ''), is(P('man-at-arms', 'king-dom'), ''),
       is(P('cutthroat', 'gorblash-of-the-mountain'), ''), is(P('man-at-arms', 'gorblash-of-the-mountain') !== '', true),
-      is(P('blightborne-mercenary', 'corvin-blackpurse'), ''), is(P('skeleton-levy', 'corvin-blackpurse') !== '', true), is(P('skeleton-levy', 'bandit-king-theratrix'), ''),
+      is(P('cutthroat', 'corvin-blackpurse'), ''), is(/only in Bandit King Theratrix's decks/.test(P('blightborne-mercenary', 'corvin-blackpurse')), true), is(P('blightborne-mercenary', 'bandit-king-theratrix'), ''), is(P('skeleton-levy', 'corvin-blackpurse') !== '', true), is(P('skeleton-levy', 'bandit-king-theratrix'), ''),
       is(P('man-at-arms', 'corvin-blackpurse'), ''), is(P('pavise-guard', 'corvin-blackpurse'), ''),
       is(e.deckProblems(e.deckFor('king-dom').slice(1).concat(['elven-spearman'])).length, 0));
   });

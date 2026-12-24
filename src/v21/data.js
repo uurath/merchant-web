@@ -142,7 +142,9 @@
     Object.values(db.cards).forEach(c => { c.factions = [];
       (c.factionNames || []).forEach(nm => { const F = Object.values(db.factions || {}).find(f => f.name === nm);
         if (F) c.factions.push(F.id); else db.warnings.push('Card ' + c.id + ' names unknown Faction ' + nm); });
-      c.faction = c.factions[0] || ''; });
+      c.faction = c.factions[0] || '';
+      // v0.172 (Q-352): the Leader column sets which decks may hold the card, so an id no Leader has would lock it out of every deck.
+      if (c.leader && !db.leaders[c.leader]) db.warnings.push('Card ' + c.id + ' names unknown Leader ' + c.leader); });
     // v0.77: each Leader's Faction id, matched by the Faction's name (the Leaders tab names it).
     Object.values(db.leaders).forEach(l => { const F = Object.values(db.factions || {}).find(f => f.name === l.factionName);
       l.faction = F ? F.id : ''; if (l.factionName && !F) db.warnings.push('Leader ' + l.id + ' names unknown Faction ' + l.factionName); });
