@@ -1230,7 +1230,7 @@ async function playScreen(page) {
     {
       const RK = await page.evaluate(() => Merchant.V21.RELOAD_KEY || 'merchant-versus-reload');
       const seats0 = await page.evaluate(() => localStorage.getItem('merchant-vs-seats'));
-      const wipe = () => page.evaluate(() => { Object.keys(localStorage).filter(k => /^merchant-save/.test(k)).forEach(k => localStorage.removeItem(k)); sessionStorage.clear(); localStorage.setItem('merchant-campaign', 'null'); localStorage.setItem('merchant-achievements', 'null'); localStorage.setItem('merchant-vs-guide', 'seen'); });
+      const wipe = () => page.evaluate(() => { Object.keys(localStorage).filter(k => /^merchant-(save|dropped)/.test(k)).forEach(k => localStorage.removeItem(k)); sessionStorage.clear(); localStorage.setItem('merchant-campaign', 'null'); localStorage.setItem('merchant-achievements', 'null'); localStorage.setItem('merchant-vs-guide', 'seen'); });
       // What the two stores hold. games: every key of the lasting store whose value reads as a game record. versus: every key there that is, or
       // holds, a Versus game: a Versus record under any key, the words of one in any value, the seed of the Versus game on the table in any value
       // (seed and moves alone would bring it back), or a second save key. raw: the saved game as stored.
@@ -1297,7 +1297,7 @@ async function playScreen(page) {
       { const o = await page.$('.rd21 .rdopt21:not([disabled])'); if (o) await o.click(); }
       await page.click('.rd21 [data-a=setout]'); await page.waitForSelector('.g21');
       if (!await toPlanning()) say('chapter 2 did not reach a Planning phase', await look());
-      const chapter = await look(), k1 = await stores();
+      const chapter = await look(), k1 = await stores(), camp1 = await page.evaluate(() => localStorage.getItem('merchant-campaign'));
       if (k1.games.length !== 1 || !/^merchant-save=campaign:hk-2:/.test(k1.games[0]) || k1.versus.length || k1.tab) say('a chapter in play is not saved under the one key, alone', k1);
       await page.reload(); await page.waitForSelector('.g21, .menucol21');
       if (await look() !== chapter) say('a reload did not resume the chapter on the same move', [chapter, await look()]);
@@ -1530,6 +1530,55 @@ async function playScreen(page) {
         await goOn(); await page.waitForSelector('.g21'); await page.waitForTimeout(150); const g1 = await look(), after = await kept();
         await page.reload(); await page.waitForSelector('.g21'); await page.waitForTimeout(150); const g2 = await look(), fresh = await kept();
         if (g1 !== g2 || !/^campaign hk-1 /.test(g1) || JSON.stringify(after) !== JSON.stringify(fresh) || after.map || after.walk || after.meter) say('Continue after a Versus game does not show the chapter as a reload does', { after, fresh, same: g1 === g2 });
+      }
+
+      // v0.170 (Q-347 follow-up 27): chapter 2's saved game, as an update that changed a number leaves it: it replays to a state that is not the one it
+      // was saved in, so it cannot carry on. The menus say so on a card until it is closed: the chapter by its number (its boss is kept for the
+      // board), the turn, and that the run is safe. The saved game is gone, the campaign's own save is untouched, and Continue opens the briefing.
+      {
+        const lost = same => { const r = JSON.parse(k1.raw); r.check[2][0] += 1; if (!same) r.rulesVersion = '0.150'; return JSON.stringify(r); }, turn = (/turn (\d+)/.exec(chapter) || [])[1];
+        const plant = v => page.evaluate(([v, c]) => { localStorage.setItem('merchant-save', v); localStorage.setItem('merchant-campaign', c); }, [v, camp1]);
+        const told = () => page.evaluate(() => { const b = document.querySelector('.ov21 .dropped21'); return { card: b ? b.innerText.replace(/\s+/g, ' ').trim() : '', game: !!Merchant._app21.s, save: localStorage.getItem('merchant-save'), note: localStorage.getItem('merchant-dropped'), camp: localStorage.getItem('merchant-campaign'), hash: location.hash }; });
+        const fresh = async at => { await page.goto('about:blank'); await page.goto(url + '?fast&nocoach' + at); await page.waitForSelector('.dusk21, .g21, .wrap'); await page.waitForTimeout(200); };
+        const WORDS = `Chapter 2 starts over An update changed the rules, so your saved game in Chapter 2 at turn ${turn} can't go on. Your run is safe: every chapter you won and every pick you made is kept. OK`;
+        const n0 = problems.length; // the page warns the console each time it drops the game: expected here, so those lines are taken out again below
+        const tried = async (what, fn) => { try { await fn(); } catch (err) { say(`${what}: stopped`, err.message.split('\n')[0]); await page.keyboard.press('Escape').catch(() => {}); } };
+        await tried('a chapter an update dropped', async () => {
+          await wipe(); await plant(lost()); await fresh('');
+          { const t = await told(); if (t.card !== WORDS || t.game || t.save !== null || !t.note || t.camp !== camp1) say('a chapter an update dropped is not told on the main menu', t); }
+          await hscroll('dropped chapter'); await shot('dropped-chapter');
+          await page.evaluate(() => { location.hash = '#gallery/all'; }); await page.waitForTimeout(150); { const t = await told(); if (t.card || !t.note) say('the dropped chapter\'s card is over the Collection, or was lost there', t); }
+          await page.evaluate(() => { location.hash = '#modes'; }); await page.waitForSelector('.modes21'); { const t = await told(); if (t.card !== WORDS) say('the dropped chapter\'s card is not on the Play screen', t); }
+          await page.reload(); await page.waitForSelector('.modes21'); { const t = await told(); if (t.card !== WORDS) say('the dropped chapter\'s card did not outlive a reload', t); }
+          await page.waitForTimeout(ASKED); await page.click('.dropped21 p', quick); if (!(await told()).card) say('a tap on the dropped chapter\'s words closed the card', {});
+          await page.keyboard.press('Escape'); { const t = await told(); if (t.card || t.note !== null || t.hash !== '#modes' || t.camp !== camp1) say('Escape did not close the dropped chapter\'s card, in place', t); }
+          await toMenu(); { const r = await rows(); if (!/^Play ?Chapter 2: /.test(r.play) || !/^Continue ?Chapter 2: /.test(r[0])) say('after the dropped chapter\'s card the menus do not lead on to the chapter', [r.play, r[0]]); }
+          await page.reload(); await page.waitForSelector('.menu21'); if ((await told()).card) say('the dropped chapter\'s card came back after it was closed', {}); });
+        await tried('a dropped chapter on the game screen', async () => {
+          await wipe(); await plant(lost()); await fresh('#play'); const t = await told(); if (t.card !== WORDS || t.game || t.hash === '#play' || !await page.$('.menu21')) say('a reload of the game screen with a dropped chapter is not the main menu with the card', t);
+          await page.waitForTimeout(ASKED); await page.click('.dropped21 [data-a=droppedok]', quick); if ((await told()).card) say('OK did not close the dropped chapter\'s card', {}); });
+        // Continue finds it: the game was saved, then the page of the new version was opened with a Versus game coming back first, or in another tab
+        await tried('a dropped chapter found by Continue', async () => {
+          await wipe(); await fresh(''); await plant(lost(true)); await page.evaluate(c => { Merchant._app21.camp = JSON.parse(c); location.hash = '#modes'; }, camp1); await page.waitForSelector('.modes21 [data-a=resume]', quick);
+          const twice = await page.evaluate(() => { document.querySelector('.modes21 [data-a=resume]').click(); const b = document.querySelector('.dropped21 [data-a=droppedok]'); if (!b) return 'no card'; b.click(); return document.querySelector('.dropped21') ? 'stays' : 'gone'; });
+          const t = await told(); if (twice !== 'stays' || t.card !== WORDS.replace('An update changed the rules, so your', 'Your').replace("can't go on", 'could not be opened') || t.save !== null || t.game) say('Continue on a saved chapter that cannot open does not say so, or a double tap closed the card unread', [twice, t]);
+          await page.waitForTimeout(ASKED); await page.mouse.click(4, 4); if ((await told()).card) say('a tap outside did not close the dropped chapter\'s card', {});
+          await page.click('.modes21 .btn.primary', quick); await page.waitForSelector('.brief21, .rd21', quick); });
+        // The card left open while a chapter is started past it (the keyboard can): the new game ends the note, so no menu speaks of the old one again
+        await tried('a chapter started past the dropped chapter\'s card', async () => {
+          await wipe(); await plant(lost()); await fresh('#modes'); const a = await told();
+          await page.evaluate(() => document.querySelector('.modes21 .btn.primary').click()); await page.waitForSelector('.brief21, .rd21', quick);
+          for (let i = 0; i < 20 && !await page.$('.g21'); i++) { await page.evaluate(() => { const b = document.querySelector('[data-a=setout]:not([disabled]), .rd21 .btn.primary:not([disabled]), .brief21 .btn.primary:not([disabled])'); if (b) b.click(); }); await page.waitForTimeout(150); }
+          const b = await told(); await page.evaluate(() => { location.hash = '#modes'; }); await page.waitForSelector('.modes21', quick); const c = await told();
+          if (a.card !== WORDS || !b.game || b.note !== null || c.card || !c.save) say('a chapter started past the dropped chapter\'s card leaves the card on the menus', { a, b, c }); });
+        // A saved game of a campaign no menu offers any more: none of its chapters can start over, so the card only says that the game is gone
+        await tried('a dropped game of a retired campaign', async () => {
+          await wipe(); await fresh(''); const old = await page.evaluate(() => { const C = Merchant.V21.CAMPAIGNS.find(c => c.retired && c.chapters.length); return C ? C.chapters[0].level : null; });
+          if (!old) return; const r = JSON.parse(lost()); r.level = old; await plant(JSON.stringify(r)); await fresh(''); const t = await told();
+          if (!/^Your saved game is gone /.test(t.card) || /Chapter|starts over/.test(t.card)) say('a dropped game of a retired campaign is told as a chapter that starts over', t);
+          await page.waitForTimeout(ASKED); await page.click('.dropped21 [data-a=droppedok]', quick); });
+        await wipe();
+        for (let i = problems.length - 1; i >= n0; i--) if (/ console: Saved game could not resume/.test(problems[i])) problems.splice(i, 1);
       }
 
       // A Versus record from an older build under the one key (main saved Versus games there). Two are planted in turn: the very save main's build

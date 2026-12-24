@@ -186,7 +186,7 @@
   }
 
   // Menu screens live in src/v21/ui-menus.js; filled in just before startUI21 below.
-  let vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, modes, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar, chapterPlay;
+  let vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, modes, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar, droppedCard, chapterPlay;
   let coll = null; // v0.101: the Collection's deck screens (src/v21/ui-collection.js), filled in with the menus below
   let trail = null; // v0.104: the scripted trail chapters' scene player (src/v21/ui-trail.js), built with them
   let guide = null; // v0.139: How Versus works (src/v21/ui-guide.js), built with them
@@ -243,7 +243,7 @@
     // v0.98: the chapter briefing names the level (data-level); Play again keeps the one on screen; Level 1 otherwise. v0.161 (Q-347, audit F3): that
     // last case is a test page's or the developer console's only: the game screen deals nothing for a player by itself (ui-wiring.js render).
     const L = V.campaignLevel(opts.level || (app.level && app.level.id !== 'ffa' ? app.level.id : 'level-1'));
-    app.level = L; app.deckLists = null;
+    app.level = L; app.deckLists = null; if (app.dropped) closeDropped(); // v0.170
     // v0.125 and v0.126 (Q-322 items 3 B and 1 A): what the chapter starts with from the campaign save (V.chapterStart): the Leader's XP, the company that
     // marches on (or the Sworn of a muster) and the flags, 'company' among them when a company rode in. The record keeps all three.
     const st = app.mode === 'campaign' ? V.chapterStart(app.db, app.camp, L.id) : null;
@@ -416,8 +416,10 @@
     return `<p class="achline21"><small>${L.length > 1 ? 'Achievements earned' : 'Achievement earned'}</small>${L.map(a => `<span>${coll.sealHTML(a, true)}<b>${esc(a.name)}</b></span>`).join('')}`
       + (sk.length ? `<small class="achsk21">New Field of Play skin${sk.length > 1 ? 's' : ''}: ${sk.map(k => `<span class="skdot21 dress21 fsk-${esc(k.id)}"></span>${esc(k.name)}`).join(', ')}. Pick it in the Collection.</small>` : '') + '</p>'; };
   // Puts a game's record on the table, as a reload does: the record is replayed to its last move and the screen opens on the state it reached. True
-  // when a game still going is on the table; a record that ended, or that no longer replays on these rules, leaves the table empty.
+  // when a game still going is on the table; a record that ended, or that no longer replays on these rules (putFailed), leaves the table empty.
+  let putFailed = false;
   function putOnTable(rec) {
+    putFailed = false;
     V.renameOldIds(rec); // v0.75: a save from before an id rename
     try {
       app.mode = rec.mode === 'ffa' || rec.level === 'ffa' ? 'ffa' : 'campaign';
@@ -440,29 +442,36 @@
       if (app.s.phase === 'over') { app.s = null; autosave(); }
     } catch (err) {
       console.warn('Saved game could not resume:', err.message);
-      app.s = null; // No menu box for a lost save any more
+      app.s = null; putFailed = true;
     }
     return !!app.s;
   }
   // v0.161 (Q-347 items 4 and 5): Continue on the campaign's saved game while it waits in the store (after a Versus game, or from a chapter's
   // screens): it comes back as on a reload, with the time left its Planning timer had when it left the game screen in this visit (timerBack). A
-  // record that cannot resume is removed. True when the game is on the table.
+  // record that cannot resume is removed. v0.170 (Q-347 follow-up 27): when it was a game still going, app.dropped notes it (V.droppedOf, kept in
+  // the browser beside the save), and the menus say so on a card until the player has closed it (ui-menus.js droppedCard). True when the game is on
+  // the table.
   function resumeSaved() {
     if (TEST_PAGE) return false;
     let rec = null; try { rec = V.readSave(localStorage); } catch (e) { rec = null; }
     if (!rec) return false;
     reloadCopy(null);
-    if (putOnTable(rec)) timerBack();
-    else { try { localStorage.removeItem(V.SAVE_KEYS.campaign); } catch (e) { /* ignore */ } }
+    if (putOnTable(rec)) { timerBack(); if (app.dropped) closeDropped(); }
+    else {
+      if (putFailed) { app.dropped = V.droppedOf(rec); app.askedAt = Date.now(); try { V.keepDropped(localStorage, app.dropped); } catch (e) { /* private mode: said in this visit only */ } }
+      try { localStorage.removeItem(V.SAVE_KEYS.campaign); } catch (e) { /* ignore */ }
+    }
     return !!app.s;
   }
+  // The note goes when its card is closed, and when a campaign game is on the table again (resumeSaved, newGame): then there is nothing left to tell.
+  function closeDropped() { app.dropped = null; if (!TEST_PAGE) try { V.clearDropped(localStorage); } catch (e) { /* private mode */ } }
   // On load. v0.161 (Q-347 item 5): a Versus record an earlier build left in the lasting store is removed (V.dropVersusSave). The hidden reload copy
   // is read only on the game screen: there the Versus game it holds comes back as a reload of a campaign game does; if it holds the over mark, or
   // a record that no longer resumes, nothing is put on the table and the game screen opens the main menu (ui-wiring.js render), never the campaign's
   // game. On any other screen the copy is dropped. With no copy the campaign's saved game resumes, as it always did.
   function loadSave() {
     if (TEST_PAGE) return;
-    try { V.dropVersusSave(localStorage); } catch (e) { /* private mode */ }
+    try { V.dropVersusSave(localStorage); app.dropped = V.readDropped(localStorage); } catch (e) { /* private mode */ }
     let copy = null; try { copy = V.readReload(sessionStorage); } catch (e) { copy = null; }
     if (copy && location.hash === '#play') { if (!copy.rec || !putOnTable(copy.rec)) reloadCopy(null); return; }
     reloadCopy(null);
@@ -699,31 +708,45 @@
   // v0.161 (Q-347 item 2): a card open over the board. It is read from the page at the moment of asking and never kept as a count, so whatever
   // takes a card off the screen (OK, a tap outside, Escape, a repaint, a move made in it, a screen change) ends its hold with it. cardOpen: a card
   // the player opened that sets no state of its own: a card read large or an info popup (the .zoom element, ui-cards.js), or Plays & Dice while it
-  // lies over the board as a drawer; on a wide screen Plays & Dice is a column beside the board and holds nothing. cardOver adds the game screen's
-  // own cards (.ov21: Paused, Settings, the Ledger, a scene, a choice such as Scry).
+  // lies over the board as a drawer and the board is open to plan on. v0.170 (Q-347 follow-up 32): the drawer holds the Planning phase only. While the
+  // game itself holds the board (blocking: the thinking beat, the 3, 2, 1, a fight, its result; or a card of its own, .ov21: the opening hand, a
+  // Boon pick, a choice such as Scry) the drawer holds nothing, so a fight plays on beside it and its Damage meter counts live. On a wide screen Plays & Dice is a column beside the board and never holds. cardOver adds the
+  // game screen's own cards (.ov21: Paused, Settings, the Ledger, a scene, a choice such as Scry).
   const logOver = () => { const l = $('.g21 .log21'); return !!l && getComputedStyle(l).position !== 'static'; };
-  const cardOpen = () => !!$('.zoom') || logOver();
+  const cardOpen = () => !!$('.zoom') || (!!app.s && app.s.phase === 'market' && !blocking() && !$('.ov21') && logOver());
   const cardOver = () => cardOpen() || !!$('.ov21');
   // v0.161 (Q-347 item 2): the one test other code may ask: has the player set the game aside? True under the pause button, under a card the player
   // opened over the board (Paused, Settings, How Versus works, the Ledger, the question on leaving a Versus game, an info popup, a card read large,
-  // Plays & Dice over the board) and on any other screen. False while the game itself holds the board: the thinking beat, the 3, 2, 1, a fight,
-  // the result card, the Start of Turn card, a scene, a choice such as Scry. A fight on screen is held exactly when this is true (ui-board.js
-  // fightHeld). It reaches the parts through the kit and test pages and other scripts as Merchant.playerHeld.
-  const playerHeld = () => !!(app.paused || app.overlayOpen || cardOpen()) || location.hash !== '#play';
+  // Plays & Dice over a board to plan on), on any other screen and, v0.170 (Q-347 follow-up 30), while the page is out of sight (document.hidden:
+  // another tab in front, the window minimised, a locked phone). False while the game itself holds the board: the thinking beat, the 3, 2, 1, a
+  // fight, the result card, the Start of Turn card, a scene, a choice such as Scry. A fight on screen is held exactly when this is true
+  // (ui-board.js fightHeld). It reaches the parts through the kit and test pages and other scripts as Merchant.playerHeld.
+  const playerHeld = () => !!(app.paused || app.overlayOpen || cardOpen()) || location.hash !== '#play' || document.hidden;
   M.playerHeld = playerHeld;
   // v0.161 (Q-347 item 2): the Planning timer counts only while the board is open to plan on. Every card over it (cardOver), a scene, the thinking
   // beat or another screen (the main menu) holds it: holdTimer keeps the time left, to the millisecond, when the hold begins (app.heldMs) and sets
   // the deadline again from it when the board is back, so a hold never takes or adds time. It runs before and after every paint of the game screen
   // (syncTimer, render), when a card read large or a popup opens or closes (ui-cards.js), when the screen changes and on the timer's own tick. The
   // pause button's own pause is left to togglePause.
-  const timerHeld = () => blocking() || location.hash !== '#play' || cardOver();
+  // v0.170 (Q-347 follow-up 30): a page out of sight holds it too, from the moment the browser says so (visibilitychange, below), before the page can
+  // be frozen with the timer still running. A device that slept and never said so leaves a gap instead: when no look at the timer (seenTimer) came
+  // for SLEEP_MS, though it is taken every quarter second, the time in between is given back. A deadline set since the last look owes nothing.
+  const timerHeld = () => blocking() || location.hash !== '#play' || document.hidden || cardOver();
+  const SLEEP_MS = 5000;
+  let seenTimer = { at: 0, deadline: null };
   function holdTimer() {
+    const now = Date.now();
     if (app.s && app.deadline && !app.paused) {
-      if (timerHeld()) { if (app.heldMs === null) app.heldMs = Math.max(0, app.deadline - Date.now()); }
-      else if (app.heldMs !== null) { app.deadline = Date.now() + app.heldMs; app.heldMs = null; }
+      if (app.heldMs === null && seenTimer.deadline === app.deadline && now - seenTimer.at > SLEEP_MS) app.deadline += now - seenTimer.at;
+      if (timerHeld()) { if (app.heldMs === null) app.heldMs = Math.max(0, app.deadline - now); }
+      else if (app.heldMs !== null) { app.deadline = now + app.heldMs; app.heldMs = null; }
     }
+    seenTimer = { at: now, deadline: app.deadline };
     markHeld();
   }
+  // Out of sight and back: the timer is held or freed at once, and a fight's clock goes on from where it stood, because its last frame is forgotten
+  // (ui-board.js stepReplay). No frame is drawn in a hidden page, so the first one after it would otherwise add all the time away.
+  document.addEventListener('visibilitychange', () => { if (app.replay) app.replay.last = null; holdTimer(); });
   // The clock shows a hold: it dims (.held21) and its number stands still, at the time kept, while a card holds the Planning timer or a fight's
   // clock. The pause button's own pause keeps its look.
   function markHeld() {
@@ -763,7 +786,7 @@
   }, 250);
   // The parts are built after the menus and the other screens ui21.js builds, so those reach the parts' functions through
   // wrappers, (...a) => fn(...a), which look the function up when it is called; a part built before another reaches it the same way.
-  ({ vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, modes, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar, chapterPlay } = M.ui21Menus({ $, FOE, ICON, ME, V, app, art, cardHTML: (...a) => cardHTML(...a), cfgNow: (...a) => cfgNow(...a), esc, game: (...a) => game(...a), isFFA, leaderName, newGame, render: (...a) => render(...a), resEntry: (...a) => resEntry(...a), settingsHTML: (...a) => settingsHTML(...a), savedGame, get coll() { return coll; } })); // the getter: coll is built on the next line
+  ({ vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, modes, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar, droppedCard, chapterPlay } = M.ui21Menus({ $, FOE, ICON, ME, V, app, art, cardHTML: (...a) => cardHTML(...a), cfgNow: (...a) => cfgNow(...a), esc, game: (...a) => game(...a), isFFA, leaderName, newGame, render: (...a) => render(...a), resEntry: (...a) => resEntry(...a), settingsHTML: (...a) => settingsHTML(...a), savedGame, get coll() { return coll; } })); // the getter: coll is built on the next line
   coll = M.ui21Collection({ $, V, app, art, esc, render: (...a) => render(...a), zoom: (...a) => zoom(...a), closeZoom: (...a) => closeZoom(...a), popup: (...a) => popup(...a), toast, sfx, screenTop, backBar, ffaLeaders, raceBg }); // v0.101
   trail = M.ui21Trail({ $, V, app, esc, act, render: (...a) => render(...a), renderBoardOnly: (...a) => renderBoardOnly(...a), entry, pos: (...a) => pos(...a), previewUnits: (...a) => previewUnits(...a), FAST, params, ICON, saveCoach: (...a) => saveCoach(...a), goldOut: (...a) => goldOut(...a), tileRect: (...a) => tileRect(...a), redeal: (...a) => redeal(...a), bankFlags: (...a) => bankFlags(...a), sfx }); // goldOut: the purse count; tileRect: the tile maps // v0.104 scripted trail chapters
   guide = M.ui21Guide({ V, app, esc, ICON, art, render: (...a) => render(...a) }); // v0.139
@@ -790,12 +813,12 @@
     leaderName, shortName, myColour, isDark, recordWords, routeFx, GLOSSARY, costMark, cardHTML, closeZoom, toast, vsAct, lineChart, trail, guide,
     achHTML, act, rollText, raidsOnMe, raidHead, usedOnMe, usedByMe, blocking, playerHeld, syncTimer, boardVars, fightOnScreen, rivalView, shownLife, lifeBar,
     boardHTML, gaugeHTML, hiddenNow, rivalHTML, xpHTML, infoStrip, meterHTML, LOGICON, fmtT, roundName, bar, gameClock, rail, fieldHTML, pipsHTML, handHTML,
-    handZoom, resEntry, unlockHTML, keptHTML, goBack: (...a) => goBack(...a), render: (...a) => render(...a) }));
+    handZoom, resEntry, unlockHTML, keptHTML, closeDropped, goBack: (...a) => goBack(...a), render: (...a) => render(...a) }));
   // clicks, hovers and render (src/v21/ui-wiring.js)
   ({ devContext, onClick, goBack, onHover, fitNames, render } = M.ui21Wiring({ V, app, $, esc, ME, FOE, isFFA, params, FAST, ICON, saveSettings,
     calmNow, SND, sfx, vol, applySound, entry, art, uniq, leaderName, shortName, recordWords, secs, zoom, closeZoom, leaderLevelRows, popup, toast,
     vsAct, campaigns, menu, modes, versus, startFFA, gallery, rules, lab, runSims, resName, ffaLeaders, screenTop, backBar, coll, trail, guide, roadUI,
-    newGame, savedGame, resumeSaved, dropSaved, versusLive, askLeave, leaveVersus, playerHeld, autosave, saveCamp, flushAchievements, copyPlaytest, copyGame, playOut, act, opsInfo, graceDone, blocking, holdTimer, BD, previewUnits,
+    newGame, savedGame, resumeSaved, dropSaved, closeDropped, droppedCard, versusLive, askLeave, leaveVersus, playerHeld, autosave, saveCamp, flushAchievements, copyPlaytest, copyGame, playOut, act, opsInfo, graceDone, blocking, holdTimer, BD, previewUnits,
     mendHTML, campName, standingsInfo, rivalItems, rchip, fitFar, rivalCard, rivalSheet, rivalPile, infoStrip, startCountdown, stepReplay, meterHTML,
     renderBoardOnly, fitTiles, myView, shownTurn, roundKind, ROUND_PIP, trackSpan, gameClock, shownGold, fopChip, fopItems, fitFop, stackOf, needsTurnCard, roadNow, game,
     saveCoach, coachDone, placeCoach, kwTip, marketNudge, placeKey, handZoom, playAsk, fieldZoom, perkText, perkLive, heraldryInfo, popInfo,

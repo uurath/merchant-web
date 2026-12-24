@@ -404,8 +404,9 @@
 
     // ---------- replay ----------
     // v0.161 (Q-347 item 2): a fight on screen is held exactly when the player has set the game aside (playerHeld in ui21.js): the pause button, or
-    // a card open over the board: Paused, Settings, How Versus works, the Ledger, the question on leaving a Versus game, a card read large, an info
-    // popup or the Plays & Dice drawer. It is read from the page each time it is asked, so a card that leaves the screen by any path stops holding.
+    // a card open over the board: Paused, Settings, How Versus works, the Ledger, the question on leaving a Versus game, a card read large or an info
+    // popup, or a page out of sight (v0.170). The Plays & Dice drawer does not hold it (v0.170, Q-347 follow-up 32): its Damage meter counts the
+    // fight as it plays. It is read from the page each time it is asked, so a card that leaves the screen by any path stops holding.
     // The 3, 2, 1 and the fight's clock wait, so nothing moves and no fight sound plays under the card, and both go on from where they were when it
     // closes. Leaving the game screen stops them too (stepReplay, and the hashchange in ui21.js).
     const fightHeld = () => playerHeld();
@@ -446,12 +447,14 @@
     const splashMs = R => R.speed > 1 ? 700 : 1000;
     const splashOn = R => R.speed <= 2 && !calmNow() && document.visibilityState !== 'hidden' && !!$('.g21 .board');
     function nameOf(key) { const R = app.replay, u = R && R.units[key]; return u ? (entry(u.id).name || u.name) : key ? key : 'the road'; }
+    // v0.170 (Q-347 follow-up 30): a gap this long between two frames (ms) is a device that slept, not a slow frame: the fight goes on from where it stood.
+    const FRAME_GAP = 5000;
     function stepReplay(now) {
       const R = app.replay;
       if (!R || location.hash !== '#play') { if (R) R.running = false; return; }
       if (fightHeld()) { R.last = now; requestAnimationFrame(stepReplay); return; }
       if (R.hold) { if (now < R.hold && R.speed <= 2) { R.last = now; requestAnimationFrame(stepReplay); return; } R.hold = 0; } // a Leader splash holds the clock
-      if (R.last !== null) R.t += (now - R.last) / 1000 * R.speed;
+      if (R.last !== null && now - R.last < FRAME_GAP) R.t += (now - R.last) / 1000 * R.speed;
       R.last = now;
       while (R.sp && R.si < R.sp.length && R.sp[R.si].at <= R.t) { const c = R.sp[R.si++]; if (splashOn(R)) { R.t = c.at; R.hold = now + splashMs(R); break; } }
       const evs = R.b.result.events, board = $('.g21 .board'), done = [];

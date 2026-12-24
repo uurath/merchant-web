@@ -8,7 +8,7 @@
       isDark, recordWords, routeFx, GLOSSARY, costMark, cardHTML, closeZoom, toast, vsAct, lineChart, trail, guide, achHTML, act, rollText,
       raidsOnMe, raidHead, usedOnMe, usedByMe, blocking, syncTimer, boardVars, fightOnScreen, rivalView, shownLife, lifeBar, boardHTML, gaugeHTML,
       hiddenNow, rivalHTML, xpHTML, infoStrip, meterHTML, LOGICON, fmtT, roundName, bar, gameClock, rail, fieldHTML, pipsHTML, handHTML, handZoom, resEntry,
-      unlockHTML, keptHTML, goBack, render } = K;
+      unlockHTML, keptHTML, closeDropped, goBack, render } = K;
     // ---------- Plays & Dice and the damage meter (v0.69) ----------
     // Every play, sale, roll and reward of the game, newest turn first, beside the damage meter; the result card's top 5 and the board carry the fight.
     // Open by default on desktop, one tap on phones. A rival's Hidden card (Q-233) is not named while hidden.
@@ -35,9 +35,10 @@
       return `<aside class="log21"><div class="lh">${top}<button class="sbtn" data-a="chronicle" aria-label="Close">✕</button></div>
       <div class="lines">${html || '<div class="ln">Plays and dice rolls show here.</div>'}</div></aside>`;
     }
+    // False with no game on the table: a Versus game that was left leaves its board on the page for a moment (v0.170).
     function needsTurnCard() {
       const s = app.s;
-      return !trail.on() && !app.replay && !app.pendingReplay && !app.countdown && !app.result && app.turnShown !== s.turn && s.phase === 'market'; // v0.104: no Start of Turn card on a trail
+      return !!s && !trail.on() && !app.replay && !app.pendingReplay && !app.countdown && !app.result && app.turnShown !== s.turn && s.phase === 'market'; // v0.104: no Start of Turn card on a trail
     }
     // A compact card face (name and cost first, art at a whole 64 px, type, Stack pips) for hands shown in overlays.
     function miniCard(d, noPips) {
@@ -529,6 +530,7 @@
       if (e.key === 'Escape') {
         { const kt = $('.kwtip21'); if (kt) kt.remove(); }
         if ($('.zoom')) return closeZoom(true);
+        if ($('.dropped21')) { closeDropped(); render(); return; } // v0.170: the card that says a saved game is gone
         if (guide.isOpen()) { guide.close(); render(); return; } // v0.139: How Versus works closes to Paused in a game, else to the Versus screen
         if (app.overlayOpen) { app.overlayOpen = null; render(); return; }
         if (location.hash === '#play') { if (app.s && !$('.ov21') && !app.replay && !app.countdown) { app.overlayOpen = 'options'; render(); } return; }

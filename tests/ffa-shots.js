@@ -238,14 +238,14 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     let clockDone = false, clockFight = false, clockTurn = false, clockResult = false;
     let shotTable = false, shotGhost = false, shotStand = false, shotScout = false, shotResult = false, shotOut = false, shotThink = false, shotHold = false, lastTurn = 0;
     // v0.161 (Q-347 item 2 A): the cards a running fight is tried under, one after the other (the checks are in the walk below). Plays & Dice is a
-    // drawer over the board on a phone; on desktop it is a column beside the board, where the fight must play on.
+    // drawer over the board on a phone; on desktop it is a column beside the board. The fight must play on with either (v0.170, Q-347 follow-up 32).
     const quick = { timeout: 3000 };
     const FIGHTS = [
       ['the Paused card', async () => { await page.click('[data-a=options]', quick); await page.waitForSelector('.ov21 .paused21', quick); }, () => page.click('[data-a=closeopts]', quick)],
       ['an info popup (the Round tracker)', async () => { await page.click('[data-a=track]', quick); await page.waitForSelector('.zoom .pop21', quick); }, () => page.click('.zoom [data-a=closepop]', quick)],
       ['a card read large', async () => { await page.click('[data-a=route]', quick); await page.waitForSelector('.zoom .zoombox', quick); }, () => page.keyboard.press('Escape')],
       name === 'desktop' ? ['Plays & Dice beside the board', async () => { if (!await page.$('.g21 .log21')) await page.click('.bar [data-a=chronicle]', quick); await page.waitForSelector('.g21 .log21', quick); }, async () => {}, true]
-        : ['Plays & Dice', async () => { await page.click('.bar [data-a=chronicle]', quick); await page.waitForSelector('.g21 .log21', quick); }, () => page.click('.log21 [data-a=chronicle]', quick)],
+        : ['Plays & Dice over the board', async () => { await page.click('.bar [data-a=chronicle]', quick); await page.waitForSelector('.g21 .log21', quick); }, () => page.click('.log21 [data-a=chronicle]', quick), true],
     ];
     for (let step = 0; step < 600; step++) {
       const st = await S();
@@ -253,8 +253,8 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
       if (st.replay && !clockFight) { clockFight = true; await clockRuns('while a fight played', 700); }
       if (st.busy && !st.replay) { await page.waitForTimeout(100); continue; }
       // v0.161 (Q-347 item 2 A): a card open over the board holds a running fight: its clock stands still and no sound plays under the card, and the
-      // fight goes on from there when the card closes. Every kind of card is tried: Paused, an info popup, a card read large and Plays & Dice. (A
-      // fight that ended before the card opened is tried again on the next one.)
+      // fight goes on from there when the card closes. Every kind of card is tried: Paused, an info popup and a card read large; with Plays & Dice
+      // open the fight must play on. (A fight that ended before the card opened is tried again on the next one.)
       if (st.replay && FIGHTS.length) {
         const [card, open, close, beside] = FIGHTS[0];
         await page.evaluate(() => { const snd = Merchant.sound; window.__heldSounds = 0; if (snd && snd.play && !snd.__counted) { const f = snd.play; snd.play = function () { window.__heldSounds++; return f.apply(this, arguments); }; snd.__counted = true; } });
@@ -268,7 +268,7 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
         if (!opened || f0 === null) { await page.waitForTimeout(200); continue; } // the fight was over first: the next one
         const went = await moves();
         FIGHTS.shift();
-        if (beside) { if (!played) problems.push(`${name}: a running fight stands still with ${card} (clock ${f0.toFixed(2)} s for 5 s): there it is no card over the board`); }
+        if (beside) { if (!played) problems.push(`${name}: a running fight stands still with ${card} (clock ${f0.toFixed(2)} s for 5 s): Plays & Dice holds no fight`); }
         else if (f1[0] !== f0 || f1[1] > 0) problems.push(`${name}: ${card} does not hold a running fight (its clock went from ${f0.toFixed(2)} to ${f1[0] === null ? 'the end' : f1[0].toFixed(2)} s under the card, ${f1[1]} sounds played)`);
         else if (!went) problems.push(`${name}: the fight did not go on after ${card} closed (clock ${f0.toFixed(2)} s and still there 5 s later)`);
         continue;
@@ -563,6 +563,16 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     const step = async (what, fn) => { try { await fn(); } catch (err) { problems.push(`${tag}: ${what}: stopped: ${err.message.split('\n')[0]}`); await page.keyboard.press('Escape').catch(() => {}); } };
     const popRound = async () => { await page.click('[data-a=track]', quick); await page.waitForSelector('.zoom .pop21', quick); };
     const logShut = async () => { if (phone && await page.$('.g21 .log21')) { await page.click('.log21 [data-a=chronicle]', quick); await page.waitForTimeout(60); } };
+    // Plays & Dice closed again, and back on its first tab, for the steps after one that used the meter
+    const logOff = async () => { if (!phone) return; if (!await page.$('.g21 .log21')) await logOpen(); await page.click('.log21 [data-a=logtab][data-k=plays]', quick); await logShut(); };
+    // v0.170 (Q-347 follow-up 30): the page out of sight and back, as a browser does it: document.hidden, no frame drawn while it is hidden (a frame
+    // asked for waits until it is seen again), and one visibilitychange each way. asleep: the device slept that long and said nothing, so the clock
+    // on the wall and the frame's own clock have both moved on when the page runs again.
+    const sight = seen => page.evaluate(seen => { const W = window.__sight || (window.__sight = { raf: window.requestAnimationFrame.bind(window), wait: [] });
+      if (!seen) { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); window.requestAnimationFrame = f => { W.wait.push(f); return 0; }; }
+      else { delete document.hidden; delete document.visibilityState; window.requestAnimationFrame = W.raf; W.wait.splice(0).forEach(f => W.raf(f)); }
+      document.dispatchEvent(new Event('visibilitychange')); }, seen);
+    const asleep = ms => page.evaluate(ms => { const now = Date.now, raf = window.requestAnimationFrame.bind(window); Date.now = () => now.call(Date) + ms; window.requestAnimationFrame = f => raf(t => f(t + ms)); }, ms);
     const setLeft = ms => page.evaluate(ms => { const a = Merchant._app21; a.deadline = Date.now() + ms; a.heldMs = null; a.rerender(); }, ms);
     // One way a card leaves the screen in a Planning phase. The timer is set to 20 s and the card opened: the time left must stand still under it.
     // Then the card is taken away by the path: the time left must fall again, from no more than it was, with no card and no held mark left.
@@ -609,8 +619,8 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     });
 
     // v0.161 (Q-347 item 2): playerHeld() is the page's one test for "the player has set the game aside". It is true under every card the player
-    // opens over the board (the in-game menu and its sheets, the Ledger, a popup, a card read large, Plays & Dice over the board, the question on
-    // leaving), with the game paused, and away from the game screen. It is false in plain play and under a card the game itself brings (a story
+    // opens over the board (the in-game menu and its sheets, the Ledger, a popup, a card read large, Plays & Dice over a board to plan on, the
+    // question on leaving), with the game paused, with the page out of sight (v0.170), and away from the game screen. It is false in plain play and under a card the game itself brings (a story
     // card, a choice, the Start of Turn card, the result card, the thinking beat, the 3, 2, 1, a fight), so a clock that follows it never stops by
     // itself. The walk reaches each state by taps, as a player does, but for a story card, Scry and the knockout, which it sets up; it must read at least 12 of them.
     const heldRows = [], heldRow = async (state, want, got) => { if (got === undefined) got = await page.evaluate(() => Merchant.playerHeld()); heldRows.push(state); if (got !== want) problems.push(`${tag}: playerHeld() is ${got} ${state}: it must be ${want}`); };
@@ -701,6 +711,9 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
           await setLeft(1200); await page.waitForSelector('.ov21 [data-a=scry]', quick);
           const u0 = await A(); await page.waitForTimeout(3000); const u1 = await A(), bad = [];
           await heldRow('under a choice card (Scry), which holds the timer by itself', false);
+          if (phone) { // v0.170: Plays & Dice open under the choice card holds nothing either (its button lies under the card, so a script presses it)
+            const log = () => page.evaluate(() => { document.querySelector('.bar [data-a=chronicle]').click(); return !!document.querySelector('.g21 .log21'); });
+            if (!await log()) bad.push('Plays & Dice did not open under it'); await heldRow('under a choice card with Plays & Dice open', false); if (await log()) bad.push('Plays & Dice did not close under it'); }
           if (u1.left !== u0.left || !u0.held) bad.push(`the time left moved under it (${u0.left} to ${u1.left} ms)`);
           if (u1.acts !== u0.acts || u1.ready || u1.turn !== u0.turn) bad.push('Ready fired with no tap');
           if (!await page.$('.ov21 [data-a=scry]')) bad.push('the card did not stay up');
@@ -754,8 +767,42 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
         ['under a card read large', async () => { await page.click('[data-a=route]', quick); await page.waitForSelector('.zoom .zoombox', quick); }, () => page.keyboard.press('Escape')],
         ['under the in-game menu', menuCard, () => page.click('[data-a=closeopts]', quick)],
         ['under the question on leaving', toQuestion, () => page.click('.leave21 button[data-a=leavekeep]', quick)],
-      ].concat(phone ? [['under Plays & Dice over the board', logOpen, () => page.click('.log21 [data-a=chronicle]', quick)]] : [])) { await open(); await read(state, true); await close(); }
+        ['with the page out of sight', () => sight(false), () => sight(true)],
+      ]) { await open(); await read(state, true); await close(); }
+      // v0.170 (Q-347 follow-up 32): Plays & Dice over the board holds no fight, on either tab
+      if (phone) { await logOpen(); await read('under Plays & Dice over the board', false); await page.click('.log21 [data-a=chronicle]', quick); }
       await read('with every card closed again', false);
+    });
+    // v0.170 (Q-347 follow-up 30): the page out of sight. In a Planning phase with 1.2 s left, 3 s away: no Ready, the same time left, and it runs on
+    // from there. In a fight, 3 s away: the fight stands where it stood, and goes on from there with no jump. In the 3, 2, 1 the count waits.
+    await step('the page out of sight', async () => {
+      if (await walk(4) !== 'plan') { problems.push(tag + ': no Planning phase to leave out of sight'); return; }
+      const bad = []; await logShut(); await setLeft(1200); const s0 = await A(); await sight(false); const u0 = await A(); await page.waitForTimeout(3000); const u1 = await A();
+      if (u1.left !== u0.left || u1.acts !== s0.acts || u1.ready || u1.turn !== s0.turn) bad.push(`the Planning timer went on out of sight (${u0.left} to ${u1.left} ms${u1.acts !== s0.acts ? ', and Ready fired' : ''})`);
+      if (!bad.length) { const t0 = Date.now(); await sight(true); const r = await A(), dt = Date.now() - t0; if (r.held || r.left === null || r.left > u0.left || r.left < u0.left - dt - 100) bad.push(`back in sight the time left is ${r.left} ms, it was ${u0.left} ms (${dt} ms went by)`);
+        await setLeft(20000); const a = await A(); await page.waitForTimeout(650); const b = await A(); if (!(b.left < a.left - 300)) bad.push('the timer does not run back in sight'); }
+      else await sight(true);
+      if (!await toFight(4)) bad.push('no running fight to leave out of sight');
+      else { await logShut(); await page.waitForFunction(() => { const R = Merchant._app21.replay; return !R || (R.t > 0.3 && !R.hold); }, null, quick).catch(() => {});
+        await sight(false); const f0 = await A(); await page.waitForTimeout(3000); const f1 = await A(), t0 = Date.now(); await sight(true);
+        const went = await page.waitForFunction(t => { const R = Merchant._app21.replay; return !R || R.t > t; }, f1.t, { timeout: 5000 }).then(() => true, () => false), f2 = await A(), dt = (Date.now() - t0) / 1000;
+        if (!f0.replay || f1.t !== f0.t) bad.push(`the fight went on out of sight (${f0.t} to ${f1.t} s)`); else if (!went || f2.t === null || f2.t > f0.t + dt + 0.3) bad.push(`back in sight the fight jumped or stands still (${f0.t.toFixed(2)} to ${f2.t === null ? 'its end' : f2.t.toFixed(2)} s in ${dt.toFixed(2)} s)`); }
+      if (await walk(1) !== 'plan') bad.push('no Planning phase to start a fight from');
+      else { await logShut(); await setLeft(20000); await page.click('.handrow .ready21', quick); await page.waitForFunction(() => { const a = Merchant._app21; return !a.thinking && !!a.countdown; }, null, { timeout: 8000 }).catch(() => {});
+        await sight(false); const c0 = await A(); await page.waitForTimeout(1500); const c1 = await A(); await sight(true);
+        const ran = await page.waitForFunction(() => { const R = Merchant._app21.replay; return R && R.t > 0.2; }, null, { timeout: 12000 }).then(() => true, () => false);
+        if (c0.cd === null || c1.replay || c1.cd !== c0.cd || !ran) bad.push(c0.cd === null || c1.replay || c1.cd !== c0.cd ? 'the 3, 2, 1 did not wait out of sight' : 'the fight did not play back in sight'); }
+      if (bad.length) problems.push(`${tag}: the page out of sight: ${bad.join('; ')}`);
+    });
+    // A device that slept a minute and never said the page was hidden: the Planning timer gives the minute back, and a fight does not jump.
+    await step('a device that slept', async () => {
+      if (await walk(4) !== 'plan') { problems.push(tag + ': no Planning phase to sleep in'); return; }
+      const bad = []; await logShut(); await setLeft(20000); await page.waitForTimeout(400); const s0 = await A(); await asleep(60000); await page.waitForTimeout(400); const s1 = await A();
+      if (s1.acts !== s0.acts || s1.ready || s1.left === null || s1.left > s0.left || s1.left < s0.left - 1500) bad.push(`the Planning timer counted the sleep (${s0.left} to ${s1.left} ms${s1.acts !== s0.acts ? ', and Ready fired' : ''})`);
+      if (!await toFight(4)) bad.push('no running fight to sleep in');
+      else { await logShut(); await page.waitForFunction(() => { const R = Merchant._app21.replay; return !R || (R.t > 0.3 && !R.hold); }, null, quick).catch(() => {}); const f0 = await A(), t0 = Date.now(); await asleep(60000); await page.waitForTimeout(400); const f1 = await A(), dt = (Date.now() - t0) / 1000;
+        if (!f0.replay || !f1.replay || f1.t > f0.t + dt + 0.3) bad.push(`the fight jumped over the sleep (${f0.t === null ? 'gone' : f0.t.toFixed(2)} to ${f1.t === null ? 'its end' : f1.t.toFixed(2)} s in ${dt.toFixed(2)} s)`); }
+      if (bad.length) problems.push(`${tag}: a device that slept: ${bad.join('; ')}`);
     });
     // Ready lands with a popup open (the test hook presses it: a tap cannot reach Ready under a popup): the popup goes and the fight plays.
     await step('Ready with a popup open', async () => {
@@ -767,16 +814,31 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
         if (u1.left !== u0.left || !ran) problems.push(`${tag}: Ready with a popup open: ${u1.left !== u0.left ? `the popup did not hold the timer (${u0.left} to ${u1.left} ms)` : 'the fight did not start and play once the popup was gone'}`);
       }
     });
-    // Plays & Dice open over the board when the fight starts (a phone): the 3, 2, 1 waits for it, and the fight plays once it is closed.
+    // v0.170 (Q-347 follow-up 32): Plays & Dice over the board on a phone, with the Damage meter open, from the Planning phase to the end of the
+    // fight, never closed. It holds the Planning timer; from Ready on it holds nothing: the 3, 2, 1 runs and the fight plays, the meter's numbers
+    // grow as it does, a tap on its tabs lands while it counts, and at the end of the fight the result card lies over the drawer.
     await step('Plays & Dice open when the fight starts', async () => {
       if (phone && await walk(4) !== 'plan') problems.push(tag + ': no Planning phase to press Ready in with Plays & Dice open');
       else if (phone) {
-        await page.click('.bar [data-a=chronicle]', quick); await page.waitForSelector('.g21 .log21', quick);
-        await page.click('.handrow .ready21', quick); await page.waitForFunction(() => { const a = Merchant._app21; return !a.thinking && !!(a.countdown || a.replay); }, null, { timeout: 8000 }).catch(() => {});
-        const c0 = await A(); await page.waitForTimeout(1200); const c1 = await A();
-        await page.click('.log21 [data-a=chronicle]', quick);
-        const ran = await page.waitForFunction(() => { const R = Merchant._app21.replay; return R && R.t > 0.2; }, null, { timeout: 8000 }).then(() => true, () => false);
-        if (c0.cd === null || c1.replay || c1.cd !== c0.cd || !ran) problems.push(`${tag}: Plays & Dice open when the fight starts: ${c0.cd === null || c1.replay || c1.cd !== c0.cd ? 'the 3, 2, 1 did not wait under it' : 'the fight did not play once it closed'}`);
+        const bad = [], meter = () => page.evaluate(() => { const l = document.querySelector('.g21 .log21 .meter21'); return !l ? null : [...l.querySelectorAll('.mrow > b')].reduce((n, b) => n + parseInt(b.textContent, 10), 0); });
+        await logShut(); await setLeft(20000); await logOpen(); await page.click('.log21 [data-a=logtab][data-k=meter]', quick); await page.waitForSelector('.log21 .meter21', quick);
+        const p0 = await A(); await page.waitForTimeout(700); const p1 = await A(); if (p1.left !== p0.left || !p1.mark) bad.push(`the drawer does not hold the Planning timer (${p0.left} to ${p1.left} ms)`);
+        await page.click('.handrow .ready21', quick);
+        const ran = await page.waitForFunction(() => { const R = Merchant._app21.replay; return !!document.querySelector('.g21 .log21') && R && R.t > 0.2; }, null, { timeout: 12000 }).then(() => true, () => false);
+        if (!ran) bad.push('the 3, 2, 1 or the fight waits under it');
+        else {
+          const grew = await page.waitForFunction(() => { const l = document.querySelector('.g21 .log21 .meter21'); return Merchant._app21.replay && l && l.querySelector('.mrow > b'); }, null, { timeout: 15000 }).then(() => true, () => false), m0 = await meter();
+          const more = grew && await page.waitForFunction(m => { const l = document.querySelector('.g21 .log21 .meter21'); return Merchant._app21.replay && l && [...l.querySelectorAll('.mrow > b')].reduce((n, b) => n + parseInt(b.textContent, 10), 0) > m; }, m0, { timeout: 10000 }).then(() => true, () => false);
+          if (!more) bad.push(`the meter does not count while the fight plays (${m0})`); await page.screenshot({ path: `${out}/${name}-ffa-meter-live.jpg`, quality: 80 });
+          if ((await A()).mark) bad.push('the fight\'s clock shows the held mark');
+          for (const k of ['taken', 'dealt']) { await page.click(`.log21 [data-a=meterk][data-k=${k}]`, quick); if (!await page.$(`.log21 [data-a=meterk][data-k=${k}].on`)) bad.push(`a tap on the meter's ${k} tab did not land while it counts`); }
+          await page.waitForFunction(() => !Merchant._app21.replay, null, { timeout: 60000 }).catch(() => bad.push('the fight did not end under it'));
+          await page.waitForSelector('.ov21 [data-a=closeResult]', quick).catch(() => {}); await page.waitForTimeout(60);
+          const top = await page.evaluate(() => { const l = document.querySelector('.g21 .log21'), r = l && l.getBoundingClientRect(), el = r && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { log: !!l, over: !!(el && el.closest('.ov21')), held: Merchant.playerHeld() }; });
+          if (!top.log || !top.over || top.held) bad.push('the result card does not lie over the open drawer, or the drawer holds the game under it ' + JSON.stringify(top));
+        }
+        if (bad.length) problems.push(`${tag}: Plays & Dice open through a fight: ${bad.join('; ')}`);
+        await walk(1); await logOff();
       }
     });
     // The developer console's turn jump in a fight with a popup open: the fight and the popup go, and the next Planning timer runs.
@@ -870,9 +932,21 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     });
     await page.close();
 
+    // v0.170 (Q-347 follow-up 32): leaving a Versus game from a running fight with Plays & Dice open over the board. The game is off the table a moment
+    // before its board is off the page, and the drawer's hold is read in between: the main menu must open, with no error on the page.
+    page = await browser.newPage(opts); page.on('pageerror', e => problems.push(tag + ': ' + e.message)); lost = 0;
+    await page.goto(url + '?seed=7&fast&nocoach&mode=ffa&leader=king-dom#play'); await page.waitForSelector('.g21');
+    await step('Leave a fight with Plays & Dice open', async () => {
+      if (!await toFight(3)) { problems.push(tag + ': no running fight to leave with Plays & Dice open'); return; }
+      if (!await page.$('.g21 .log21')) await logOpen(); await toQuestion(); await page.click('.leave21 [data-a=leavego]', quick);
+      const left = await page.waitForSelector('.menucol21', quick).then(() => true, () => false);
+      if (!left || await page.evaluate(() => !!Merchant._app21.s || !!document.querySelector('.g21, .leave21'))) problems.push(`${tag}: Leave from a fight with Plays & Dice open ${left ? 'left the board on the page' : 'did not open the main menu'}`);
+    });
+    await page.close();
+
     // A reload with a card open, on a page without ?seed. v0.161 (Q-347 item 5): a Versus game is not saved; the page's hidden reload copy, in the
-    // tab's own store, brings it back. No card and no hold come back with it, except Plays & Dice, which is a setting and so is open again: it holds
-    // until it is closed. The lasting store never holds the game.
+    // tab's own store, brings it back. No card and no hold come back with it, except Plays & Dice, which is a setting and so is open again: in a
+    // Planning phase it holds the timer until it is closed. The lasting store never holds the game.
     page = await browser.newPage(opts); page.on('pageerror', e => problems.push(tag + ': ' + e.message)); lost = 0;
     await page.goto(url + '?fast&nocoach'); await page.waitForSelector('img.logo21');
     await page.evaluate(() => { localStorage.setItem('merchant-vs-guide', 'seen'); location.hash = '#versus'; }); await page.waitForSelector('.picks21');

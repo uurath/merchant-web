@@ -5,14 +5,15 @@
   M.ui21Wiring = function (K) {
     const { V, app, $, esc, ME, FOE, isFFA, params, FAST, ICON, saveSettings, calmNow, SND, sfx, vol, applySound, entry, art, uniq, leaderName,
       shortName, recordWords, secs, zoom, closeZoom, leaderLevelRows, popup, toast, vsAct, campaigns, menu, modes, versus, startFFA, gallery, rules, lab,
-      runSims, resName, ffaLeaders, screenTop, backBar, coll, trail, guide, roadUI, newGame, savedGame, resumeSaved, dropSaved, versusLive, askLeave, leaveVersus, autosave, saveCamp, flushAchievements,
+      runSims, resName, ffaLeaders, screenTop, backBar, coll, trail, guide, roadUI, newGame, savedGame, resumeSaved, dropSaved, closeDropped, droppedCard, versusLive, askLeave, leaveVersus, autosave, saveCamp, flushAchievements,
       copyPlaytest, copyGame, playOut, act, opsInfo, graceDone, blocking, holdTimer, BD, previewUnits, mendHTML, campName, standingsInfo, rivalItems, rchip,
       fitFar, rivalCard, rivalSheet, rivalPile, infoStrip, startCountdown, stepReplay, meterHTML, renderBoardOnly, fitTiles, shownTurn, roundKind, ROUND_PIP,
       trackSpan, myView, gameClock, shownGold, fopChip, fopItems, fitFop, stackOf, needsTurnCard, roadNow, game, saveCoach, coachDone, placeCoach, kwTip, marketNudge,
       placeKey, handZoom, playAsk, fieldZoom, perkText, perkLive, heraldryInfo, popInfo, resourceInfo, campResInfo, tcsInfo, exportLog, fastForward,
       togglePause } = K;
     const CARD_GRACE_MS = 400; // v0.168: a tap on a search's card this soon after the card over it opened or closed (app.cardAt, playAsk) is the second tap of a double tap, and
-    // so is the gold button of a question that clears something (Start over, Replay, Set out over another chapter's game) this soon after it opened (app.askedAt)
+    // so is the gold button of a question that clears something (Start over, Replay, Set out over another chapter's game) this soon after it opened (app.askedAt),
+    // and so is a tap on the card that says a saved game is gone (v0.170), which Continue opens
     // ---------- developer console (src/v21/console.js) ----------
     // Five quick taps on the turn label (in a game) or the rules version (on the menu) open it on a phone; ~ opens it on a keyboard.
     function devTap() {
@@ -92,7 +93,7 @@
       }
       const a = el.dataset.a;
       if ((a === 'tutor' || (a === 'playask' && el.dataset.id)) && Date.now() - (app.cardAt || 0) < CARD_GRACE_MS) return; // v0.168: the second tap of a double tap (playAsk)
-      if ((a === 'chapterovergo' || a === 'freshgo') && Date.now() - (app.askedAt || 0) < CARD_GRACE_MS) return; // it opens under the finger that asked
+      if ((a === 'chapterovergo' || a === 'freshgo' || a === 'droppedok') && Date.now() - (app.askedAt || 0) < CARD_GRACE_MS) return; // it opens under the finger that asked
       if (a === 'ready') act({ type: 'ready' }, { beat: true }); // the thinking beat (ui21.js think), as on every tap that hands the rivals their turns
       else if (a === 'train') act({ type: 'train' });
       // Short phones fold the rival panel to its strength line; a tap opens it over the rival half of the board, another closes it.
@@ -191,6 +192,7 @@
       else if (a === 'leavego') leaveVersus();
       else if (a === 'leavekeep') { if (el.classList.contains('ov21') && ev.target.closest('.box')) return; app.overlayOpen = null; render(); }
       else if (a === 'newgame') { app.s = null; app.mode = 'campaign'; if (location.hash === '#play') render(); else location.hash = '#play'; }
+      else if (a === 'droppedok') { if (el.classList.contains('ov21') && ev.target.closest('.box')) return; closeDropped(); render(); } // v0.170 (Q-347 follow-up 27)
       // v0.161 (Q-347 items 4 and 5): Continue on the campaign's saved game: the one on the table as it stands, else the stored one (resumeSaved in ui21.js)
       else if (a === 'resume') { const g = savedGame();
         if (!g || (!g.live && !resumeSaved())) { render(); return; }
@@ -400,6 +402,7 @@
       else if (h === '#sounds') { root.innerHTML = soundsPage(); checkSounds(); }
       else root.innerHTML = menu();
       if (h !== '#play') fitNames(root); // a briefing's map names
+      { const card = droppedCard(h); if (card) { root.insertAdjacentHTML('beforeend', card); const b = $('.dropped21 button'); if (b) b.focus({ preventScroll: true }); } } // v0.170 (Q-347 follow-up 27)
       // v0.98: the one motion moment, a panel sliding over the scene when a menu button is tapped; nothing on load.
       if (h !== '#play') { const panel = $('.wrap'); if (panel && app.slide && !FAST && !calmNow()) panel.classList.add('slide21'); app.slide = false; }
       music();
