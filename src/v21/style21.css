@@ -1963,7 +1963,7 @@ button.chrow21:hover { border-color: var(--gold); background: #110c0e66; }
 .dkline21 .dkname21:hover, .dkline21 .dkname21:focus-visible { background: #d9c79a99; outline: none; }
 .dkline21 .dkname21 img { image-rendering: pixelated; }
 .dkline21 .dkname21 span { display: grid; min-width: 0; }
-.dkline21 .dkname21 b { font-weight: 700; font-size: 14px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dkline21 .dkname21 b { text-align: left; /* .sheet21 li b sends a ledger's figures right; this one is the name */ font-weight: 700; font-size: 14px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dkline21 .dkname21 small { font-size: 12px; color: #78512e; }
 .dkline21.cap .dkname21 b { color: #5a3820; }
 .dkstep21 { display: inline-flex; align-items: center; gap: 6px; }
