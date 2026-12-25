@@ -4830,6 +4830,14 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   check('v0.159 (Q-346 4 B): a road with one open choice shows all three (two greyed), lights none, asks for the tap and holds Set out until it comes; tapped, Set out goes',
     (one.match(/role="radio"/g) || []).length === 3 && !/aria-checked="true"/.test(one) && /class="ask">Tap Rest before you set out\.</.test(one) && /data-walked="1" disabled aria-disabled="true">Set out<small>Choose Rest first</.test(one)
     && /aria-checked="true" data-a="roadpick" data-level="hk-4" data-id="rest"/.test(oneR) && !/class="ask"/.test(oneR) && !/disabled aria-disabled="true">Set out/.test(oneR) && UI.waits(V.chapterRoad(db, c4n, 'hk-4')) && !UI.waits(V.chapterRoad(db, V.campaignRoad(c4n, 'hk-4', 'rest'), 'hk-4')));
+  // The road into chapter 6 gives nothing away: the company sets out with Odile, and the chapter she leaves in starts without her
+  const band = ['sellsword', 'captain-odile-varrow', 'battle-mage'].map(id => ({ id, n: 1 })), c5o = V.campaignWon(V.emptyCampaign(), 'hk-5', [], 20, band, { gold: 18, camp: [] }), ids = co => co.field.map(x => x.id + ' x' + x.n).join();
+  K.app.camp = c5o; UI.road('human-kingdoms', 'hk-6', { w: 390, h: 844, dpr: 3 }); UI.tap(); const six = UI.road('human-kingdoms', 'hk-6', { w: 390, h: 844, dpr: 3 });
+  check('the Road screen into chapter 6 shows the company as it sets out, Odile and her pay with it; the chapter still starts without her',
+    /<b>Captain Odile Varrow<\/b>/.test(six) && six.includes('Upkeep ' + band.reduce((t, x) => t + (db.cards[x.id].upkeep || 0), 0) + ' a turn') && ids(V.chapterCompany(db, c5o, 'hk-6', true)) === band.map(x => x.id + ' x' + x.n).join()
+    && ids(V.chapterCompany(db, c5o, 'hk-6')) === 'sellsword x1,battle-mage x1' && ids(V.chapterStart(db, c5o, 'hk-6').co) === 'sellsword x1,battle-mage x1', six.slice(six.indexOf('rdco21'), six.indexOf('rdco21') + 600));
+  check('a story line that sends someone off on purpose still shows on the road: the Trebuchets stay on the pit wall in the company chapter 5 sets out with',
+    ids(V.chapterCompany(db, V.campaignWon(V.emptyCampaign(), 'hk-4', [], 20, [{ id: 'trebuchet', n: 2 }, { id: 'sellsword', n: 2 }], { gold: 5, camp: [] }), 'hk-5', true)) === 'sellsword x2');
 }
 
 // v0.158 (Q-345): Field of Play skins (Jacob, Dec 17 2026: every Field of Play wears its Faction's colours and Heraldry; cosmetic skins earned from

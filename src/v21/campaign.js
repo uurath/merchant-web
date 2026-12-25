@@ -76,6 +76,8 @@
   //   and every Sworn copy is in the chapter's deck, on top of its Deck Size where the trim took it)
   //   party (chapter 8): the Heroes and the named race's Stacks ride on; the rest stay behind, with a line
   // A carried copy leaves the deck and sells for half. Null with no army on record: the chapter deals its own grants.
+  // before: as the Road screen shows it, with the level's cut not yet made. The cut is the story's (chapter 6's betrayal), so whoever goes in it still
+  // rides on the road and the screen gives nothing away; the chapter itself starts without them.
   const cardOf = (db, id) => (db && db.cards && db.cards[id]) || {};
   // v0.160 (Q-347 item 6): an Army card's Max Stack, as the engine counts it (engine.js stackMaxOf): a Legendary holds 1
   const stackMax = (db, id) => { const d = cardOf(db, id); return d.rarity === 'Legendary' ? 1 : d.stackMax || 1; };
@@ -86,13 +88,13 @@
   V.companyOf = (db, pl) => (pl && pl.field || []).filter(f => { const d = cardOf(db, f.id); return (d.type === 'Army' || d.type === 'Hero' || d.type === 'Civilian') && d.rarity !== 'Token' && !f.raid; })
     .map(f => marked(f, f.n - (f.captive || 0) - (f.token || 0))).filter(x => x.n > 0);
   V.campStacks = (db, pl) => (pl && pl.field || []).filter(f => cardOf(db, f.id).type === 'Structure' && !f.raid).map(f => ({ id: f.id, n: f.n }));
-  V.chapterCompany = function (db, camp, levelId) {
+  V.chapterCompany = function (db, camp, levelId, before) {
     const at = V.chapterOfLevel && V.chapterOfLevel(levelId), L = V.campaignLevel(levelId), C = L && L.company; if (!at || at.index < 1 || !C) return null;
     const prev = at.campaign.chapters[at.index - 1], rec = prev && prev.level && camp && camp.levels && camp.levels[prev.level];
     if (!rec || !Array.isArray(rec.army)) return null;
     const hero = id => cardOf(db, id).type === 'Hero', standing = new Set(((L.playerConfig || {}).startField || []).map(c => c.id));
     let army = rec.army.filter(x => cardOf(db, x.id).type && x.n > 0 && !(C.leave || []).includes(x.id) && !(hero(x.id) && standing.has(x.id))).map(x => marked(x, x.n));
-    if (C.mode === 'march' && L.cut) { const drop = new Set(L.cut.drop || []);
+    if (C.mode === 'march' && L.cut && !before) { const drop = new Set(L.cut.drop || []);
       army = army.filter(x => !drop.has(x.id)).map(x => L.cut.tag && V.hasTag(cardOf(db, x.id), L.cut.tag) && !hero(x.id) ? marked(x, Math.floor(x.n * (L.cut.keep || 0))) : x).filter(x => x.n > 0); }
     const out = { from: prev.level, mode: C.mode, field: [], sworn: null, left: [] };
     if (C.mode === 'march') out.field = army;
