@@ -6,6 +6,34 @@ Since Dec 13 2026 a PR never edits this file: it adds docs/changes/<branch>.md, 
 puts that entry on top with the merge date and PR number (tools/changes.js fold; docs/changes/README.md). One entry per PR:
 what changed, the source ("from Jacob, <date>" or the Q number).
 
+## The Road into chapter 6 no longer gives Odile away (Dec 24 2026)
+
+_Merged Dec 25 2026, PR #312._
+
+Found in the Dec 24 2026 playtest of the campaign. The coordinator (Claude) asked for this fix; Jacob has not ruled on it, so the merge is his call.
+
+- Old: the company on the Road screen into chapter 6 left Captain Odile Varrow out, before the scene where she goes.
+- New: she is on the list with the rest, and her Upkeep is in its total. Chapter 6 still starts without her, and what she takes still
+  shows where it did: in the dawn scene and on the Ledger. The Purse on the Road already worked this way.
+- Every other chapter's Road is the same as before: chapter 6 is the only marching chapter whose story cuts someone.
+- No line, rule, card or number changes. Old saves need nothing.
+
+Code: campaign.js `V.chapterCompany(db, camp, levelId, before)`: `before` skips the level's cut, as it does in `V.chapterPurse`; ui-road.js
+passes it. The engine, the record and the sims call it without `before`. docs/CHAPTERS.md says so at Cut Drop.
+
+Tests: tests/v21.js: the Road into chapter 6 names her and counts her pay, the chapter starts without her, and chapter 5's Trebuchets, left
+on the pit wall on purpose, stay off the Road.
+
+## Card names in the deck builder's Deck panel start on the left, in line with their Gold line (Dec 24 2026)
+
+_Merged Dec 25 2026, PR #311._
+
+A layout bug, seen while building v0.172 (#308) and asked for by the project's coordinator (Claude, Dec 24 2026); Jacob decides at the merge. No rule, card or number changes.
+
+- Old: in the Deck panel (the drawer on a phone, the side column on a desktop) a card's name sat on the right of its column while its Gold and Upkeep line sat on the left. The ledger sheets send every bold figure to the right (`.sheet21 li b`), and the names, bold too, were caught by it.
+- New: the name starts on the left, right above its Gold line. The counts and the buttons stay where they were.
+- Tests: tests/ui21-shots.js checks that every name in the panel lines up with its Gold line, on a phone, a small phone and a desktop.
+
 ## v0.172 Leader-only cards: a card marked for a Leader goes only in that Leader's decks (Dec 24 2026, Q-352)
 
 _Merged Dec 24 2026, PR #308._
