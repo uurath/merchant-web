@@ -439,7 +439,7 @@
       app.replay = { b, turn, units, t: FAST ? 0 : -0.75, ev: 0, speed: app.settings.speed || 1, last: null, banner: null, feed: [], ot: app.engine.cfg.overtime };
       // Combat animations (v0.32): lunges, shots that fly, jolts, swipes and spell bursts, planned once from the fight's events (ui-fx.js)
       // and played as the fight's clock reaches each one.
-      app.replay.cues = M.FX21 ? M.FX21.plan(b.result.events, b.result.start) : []; app.replay.ci = 0;
+      app.replay.cues = M.FX21 ? M.FX21.plan(b.result.events, b.result.start, b.result.end) : []; app.replay.ci = 0;
       app.replay.sp = app.replay.cues.filter(c => c.fx === 'splash'); app.replay.si = 0; // the Leader splashes, where the fight's clock holds
     }
     // The Leader splash: the first time each Leader casts its Combat Ability in a fight, the fight holds about a second while the portrait

@@ -163,7 +163,7 @@ Nothing.
 - **Harrow Blight** (Army / Soldier, Blightborne, Rare): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok
 - **Harrow Knight** (Army / Soldier, Human, Rare): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Hawk** (Token / Archer, Elf, Token): Stats ok, Passive ok; also in v21.js
-- **Hill Troll** (Army / Tank, Orcs & Goblins, Rare): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok, Max Stack ok
+- **Hill Troll** (Army / Tank, Orcs & Goblins, Rare): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok, Max Stack ok; also in v21.js
 - **Hired Lancer** (Army / Cavalry, Neutral, Basic): Stats ok, Play ok, Upkeep ok, Combat ok, Max Stack ok; also in v21.js
 - **Hired Sellsword** (Army / Soldier, Human, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Hiring Hall** (Structure / Seat, Human, Basic): Play ok, Upkeep ok, Start of Turn ok, Operation ok; also in v21.js
@@ -260,7 +260,7 @@ Nothing.
 - **Tower Shields** (Technology / Armament, Human / Elf, Basic): Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Town Militia** (Army / Militia, Human, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
 - **Trebuchet** (Army / Artillery, Human / Neutral, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
-- **Turret** (Token / Archer, Orcs & Goblins, Token): Stats ok, Passive ok
+- **Turret** (Token / Archer, Orcs & Goblins, Token): Stats ok, Passive ok; also in v21.js
 - **Varethin Lionsbane** (Hero / Archer, Elf, Hero): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok
 - **Village Reeve** (Civilian / Worker, Neutral, Rare): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
 - **Wall** (Structure / Defense, Neutral, Basic): Play ok, Upkeep ok, Passive ok, Operation ok; also in v21.js
@@ -301,7 +301,7 @@ Retired: Bandit, Blast of Light, Bone Cart Driver, Deep Road Trader, Glade Wayfi
 - **Drowned Sailor** (Common Soldier, no effect text): Stats ok
 - **Dust Wraith** (Common Assassin, no effect text): Stats ok; also in v21.js
 - **Fire Imp** (Common Assassin, no effect text): Stats ok; also in v21.js
-- **Giant Crab** (Common Soldier): Stats ok, Effect ok
+- **Giant Crab** (Common Soldier): Stats ok, Effect ok; also in v21.js
 - **Glade Sprite** (Common Wizard): Stats ok, Effect ok; also in v21.js
 - **Graveyard Ghoul** (Common Assassin, no effect text): Stats ok; also in v21.js
 - **Griffin** (Elite Assassin, no effect text): Stats ok; also in v21.js
@@ -309,7 +309,7 @@ Retired: Bandit, Blast of Light, Bone Cart Driver, Deep Road Trader, Glade Wayfi
 - **Harpy** (Common Assassin, no effect text): Stats ok; also in v21.js
 - **Highwayman** (Common Soldier, no effect text): Stats ok; also in v21.js
 - **Kobold Digger** (Common Soldier): Stats ok, Effect ok
-- **Kraken Spawn** (Elite Soldier, no effect text): Stats ok
+- **Kraken Spawn** (Elite Soldier, no effect text): Stats ok; also in v21.js
 - **Mad Alchemist** (Common Wizard): Stats ok, Effect ok; also in v21.js
 - **Magma Beetle** (Common Soldier): Stats ok, Effect ok; also in v21.js
 - **Maneless Prowler** (Common Assassin): Stats ok, Effect ok; also in v21.js

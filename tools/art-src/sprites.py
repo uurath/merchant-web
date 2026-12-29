@@ -11,6 +11,9 @@ same day built in to try: Leaders drawn on a 40x40 frame and Heroes on 36x36, sl
 big Monsters stand on 48x40. Leaders and Heroes get two more frames (cast 1, cast 2) for their ability.
 The named set (from Jacob, Dec 29 2026: "create sprites and animations for each leader, hero and retainer"): every Leader, Hero and
 Retainer has a figure of their own, drawn from the portrait with parts that belong to them; see "the named ones" below.
+The rest (from Jacob, the same day: "make sprites and animations for anything else that needs it"): every live Army card, Token and
+Monster that was still a portrait on the board; see "everything else that fights". Two specs there matter for new ones: `plan` for a
+body that is no person, and `fallen`, what changes when the figure lies down (a prop left out, the arms slack).
 How it draws: every figure is designed in one 32 px space (boots on row 29, facing right) and Fig scales the points by the size's k
 before it rasterizes, so a Leader is the same drawing made with more pixels, never a stretched image. Parts go back to front (what hangs
 on the back, the back arm and what it holds, legs, body, head, hat, a shield carried in front, the front arm, the weapon), each with
@@ -1367,7 +1370,7 @@ def pack(c):  # Symbrollic: an expedition's pack, as high as his brow, with a be
 def far_axe(c):  # the axe in his far hand, over the shoulder; it comes down in front on the strike (both need a pose with t2)
     if c.f != 'strike': axe(c, c.P['s'], c.P['t2'], False, c.S.get('skin', 'skin'))
 def near_axe(c):
-    if c.f == 'strike': crescent(c, 15, 16, 10, 15, -110, 18, 'steel'); axe(c, c.P['s'], c.P['t2'], False, c.S.get('skin', 'skin'))
+    if c.f == 'strike': crescent(c, 15, 16, c.S.get('swing', 10), 15, -110, c.S.get('swing_to', 18), 'steel'); axe(c, c.P['s'], c.P['t2'], False, c.S.get('skin', 'skin'))
 
 def tattoo(c):  # Symbrollic's blue ink, brow to crown
     x, y = c.hx, c.hy; head_zoom(c, x, y, c.S); c.put(((np.abs(c.Y - (y - 1.4)) < .4) & (c.X > x - 1.4) & (c.X < x + 2.4) | (np.abs(c.X - (x + .6)) < .4) & (c.Y < y - 1) & (c.Y > y - 2.6)) & ~c.empty(), 'blue', 3); c.zoom()
@@ -2438,6 +2441,2332 @@ unit('ballista', 'Ballista', plan=ballista, size='big', down='squash')
 unit('trebuchet', 'Trebuchet', plan=trebuchet, size='big', down='squash')
 unit('hired-lancer', 'Hired Lancer', plan=lancer, size='big', down='squash')
 
+# ================ everything else that fights ================
+# From Jacob, Dec 29 2026 ("make sprites and animations for anything else that needs it"): the Army cards, Tokens and Monsters that still stood on
+# the board as portrait Chips. Each group has a prefix of its own (rd_ mounted units and engines, hu_ Humans, Elves and the road, dw_ Dwarves, og_
+# Orcs and Goblins, bl_ the Blightborne, mo_ Monsters) for the parts it draws; the rest is the rig above. A figure is taken from its card's portrait,
+# with the one thing that names it drawn bigger than life. The seven without a portrait yet are named where they are drawn.
+
+# ---------------- the mounted units and the last three engines ----------------
+# One plan for every mount: the beast's head is the signature (big, in profile), the rider sits behind it, smaller. A spec names the kind of mount, its
+# tack (plate, plume, cloth, spikes), the rider's look (rider, read by head() and hat()) and what he holds. Points are the 32 px design space.
+def rd_at(a, piv, to, s=1.0):
+    """A mover: design points turned a degrees round piv, scaled by s, and set down with piv on to."""
+    t = math.radians(a); k, n = cos(t) * s, sin(t) * s
+    return lambda x, y: (to[0] + (x - piv[0]) * k - (y - piv[1]) * n, to[1] + (x - piv[0]) * n + (y - piv[1]) * k)
+
+def rd_poly(c, M, pts): return c.poly([M(*q) for q in pts])
+def rd_line(c, M, pts, w=1.0): return c.line([M(*q) for q in pts], w)
+def rd_ell(c, M, x, y, rx, ry): return c.poly([M(x + rx * cos(math.radians(a)), y + ry * sin(math.radians(a))) for a in range(0, 360, 15)])
+
+# far hind, far fore, near hind, near fore: knee x, y and foot x, y
+RD_LEGS = {'stand': ((7.6, 24.6, 8.2, 29), (20.2, 25, 20.6, 29), (3.6, 24.6, 4.4, 29), (16.4, 25, 16.2, 29)),
+           'rear': ((8.6, 25, 10, 29), (23, 17.6, 24.4, 21.4), (4.2, 25, 6, 29), (21.8, 20.4, 21, 24.6)),
+           'run': ((5.6, 25, 2.8, 28.6), (22.6, 24, 26.2, 27.4), (2.2, 24.2, -.6, 27.2), (21.6, 22.8, 25.2, 24.6)),
+           'brace': ((8, 25, 10, 29), (20.4, 25, 23, 29), (3.6, 25, 6, 29), (17.2, 25, 19.8, 29)),
+           'paw': ((7.6, 24.6, 8.6, 29), (20.4, 25, 21, 29), (3.6, 24.6, 4.6, 29), (19.6, 23, 18, 26.6))}
+RD_POSE = {'idle-1': dict(legs='stand'), 'idle-2': dict(legs='stand', b=.8, sw=1), 'windup': dict(legs='rear', rot=-12, dx=.6, sw=-1, lean=-1),
+           'strike': dict(legs='run', rot=3, dx=1.4, sw=2, lean=1.6), 'hit': dict(legs='brace', rot=-6, sw=-.5, lean=-2)}
+# where the head goes in each frame: x, y of the poll and its turn in degrees (down is positive); a beast with horns charges head down
+RD_HEAD = {'horse': {'idle-1': (21.6, 9.4, 0), 'idle-2': (21.8, 10.4, 5), 'windup': (20.4, 10, 14), 'strike': (22, 13.8, -13), 'hit': (20, 9.6, -24)},
+           'stag': {'idle-1': (22, 11, 0), 'idle-2': (22.2, 11.9, 5), 'windup': (20.4, 12, 6), 'strike': (22, 15.4, 46), 'hit': (20, 11.6, -16)},
+           'ram': {'idle-1': (21.8, 11.4, 0), 'idle-2': (22, 12.2, 5), 'windup': (20, 9.4, 8), 'strike': (23, 15, 30), 'hit': (19.8, 10.4, -20)},
+           'boar': {'idle-1': (20.6, 14.6, 0), 'idle-2': (20.8, 15.4, 4), 'windup': (19.4, 16.4, 16), 'strike': (20.8, 14.4, -14), 'hit': (19, 14, -20)}}
+RD_HEAD['bonehorse'] = RD_HEAD['horse']
+# how the rider's weapon moves, from the saddle: h the hand, t the weapon's point, sh the shoulder it swings from. At rest it stands up behind him, in
+# the clear air over the beast's rump, so it never crosses the mount's head or his own face
+RD_HOLD = {'cut': {'idle-1': dict(h=(-4.2, -3.4), t=(-9.4, -13.4), sh=-1), 'idle-2': dict(h=(-4.2, -3), t=(-9.9, -12.6), sh=-1), 'windup': dict(h=(4.6, -8.8), t=(-7, -13.8)),
+                   'strike': dict(h=(7.6, -6), t=(18.8, -8.8), arc=1), 'hit': dict(h=(-3.4, -2.2), t=(-7.6, -11), sh=-1)},
+           'thrust': {'idle-1': dict(h=(-4.4, -2), t=(-5.6, -14.4), sh=-1), 'idle-2': dict(h=(-4.4, -1.6), t=(-6, -13.8), sh=-1), 'windup': dict(h=(-4.6, -4), t=(14, -9.4), sh=-1),
+                      'strike': dict(h=(2.6, -5), t=(22.6, -10.4), streak=1), 'hit': dict(h=(-2.8, -2.4), t=(-5.4, -13.4), sh=-1)}}
+RD_HOLD['reap'] = {f: RD_HOLD['thrust' if f[:4] in ('idle', 'hit') else 'cut'][f] for f in RD_HOLD['cut']}
+
+def rd_leg(c, hip, k, w, R, base, hoof):
+    """One leg: a thigh that tapers to the knee, a shin, a hoof."""
+    kx, ky, fx, fy = k; c.part(c.poly([(hip[0] - w, hip[1]), (hip[0] + w, hip[1]), (kx + w * .5, ky), (kx - w * .5, ky)]) | c.line([(kx, ky), (fx, fy - 1)], w * .8), R, base)
+    c.part(c.poly([(fx - w * .55, fy - 1.6), (fx + w * .6, fy - 1.6), (fx + w * .9, fy), (fx - w * .6, fy)]), hoof, base)
+
+def rd_flames(c, M, pts, r, ramp='necro'):
+    """Ghost fire along a line of points: a tongue off each one, swaying with the frame, white hot down the middle."""
+    s = 1 if c.ph else -1; m = np.zeros_like(c.empty()); hot = m.copy(); core = m.copy()
+    for i, (x, y) in enumerate(pts):
+        j = s * (1 if i % 2 else -1); m |= rd_ell(c, M, x, y, r, r) | rd_poly(c, M, [(x + r * .7, y - r * .8), (x - r * 2.5, y - r * 1.5 + j * .6), (x - r * .8, y + r * .8)])
+        hot |= rd_ell(c, M, x + .2, y, r * .62, r * .7) | rd_poly(c, M, [(x, y - r * .5), (x - r * 1.5, y - r * .9 + j * .5), (x, y + r * .4)]); core |= rd_ell(c, M, x + .4, y, r * .32, r * .5)
+    c.part(m, ramp, 2); c.put(hot & m, ramp, 3); c.put(core & m, ramp, 4)
+
+# ---- the mounts' heads, in their own space: the poll at 0, 0, the nose to the right and down
+def rd_horsehead(c, H, S, f):
+    R, bone = S['mount'], S['kind'] == 'bonehorse'
+    if S.get('plume'):  # a tall feather off the poll, streaming back at a gallop
+        s = -.8 if c.ph else 0; pl = rd_poly(c, H, [(1.6, -2), (2.4, -5.4), (.4, -8.4), (-3, -8.6 + s * .4), (-7.4, -7 + s), (-5.2, -6), (-7, -4 + s), (-3.8, -4), (-1.4, -1.6)])
+        c.part(pl, S['plume'], 2); c.put(rd_poly(c, H, [(1, -3.4), (.4, -7), (-3, -7.8), (-5.4, -7), (-1.6, -6), (0, -3)]) & pl, S['plume'], 3)
+    c.part(rd_poly(c, H, [(-2.4, -1), (-3, -5), (-.4, -2.4)]), R, 1)
+    face = [(-2.4, -.6), (0, -2.8), (2.6, -2.4), (6, .8), (9.4, 4.2), (10.2, 6), (9.6, 7.8), (7.6, 8.4), (6, 7.4), (4.4, 6.6), (2, 6.8), (-1, 6), (-2.6, 3)]
+    m = c.part(rd_poly(c, H, face), R, 2, hi=H(2, -1.4))
+    if bone:  # a bare skull: a great dark socket with a light in it, the nose hole, a row of teeth
+        c.put(rd_poly(c, H, [(1, -2), (3, -2), (9.4, 4.4), (8.4, 5), (3, .4)]) & m, R, 4); c.put(rd_poly(c, H, [(-1.6, 4.4), (2, 5.2), (1, 6.8), (-1.4, 6)]) & m, R, 1)
+        c.ink(rd_ell(c, H, 2.2, 1.6, 1.9, 1.7)); c.put(c.dots([H(2.6, 1.4)]), 'necro', 4); c.put(c.dots([H(1.8, 1.4), H(2.6, 2.2)]), 'necro', 3); c.ink(rd_ell(c, H, 8.4, 4.8, .8, .7))
+        c.ink(rd_line(c, H, [(3.6, 5), (9.4, 6.9)], 1) & m)
+        for x in (4.4, 6, 7.6): c.ink(rd_line(c, H, [(x, 4.4 + (x - 4) * .3), (x - .4, 6.8 + (x - 4) * .3)], 1) & m)
+    else:
+        c.put(rd_poly(c, H, [(8.2, 4), (10.4, 5), (9.8, 8), (7.4, 8.4)]) & m, S.get('muzzle', R), 3); c.ink(c.dots([H(9, 5.8)]))
+        if S.get('rot'):  # the blight has eaten the cheek down to the teeth
+            c.put(rd_poly(c, H, [(3.4, 5), (6, 5.4), (9.4, 7), (8, 8.4), (4.4, 6.8)]) & m, 'bone', 3); c.ink(rd_line(c, H, [(3.8, 5.8), (9, 7.6)], 1) & m & ((c.PX % 2) == 0))
+        if S.get('bridle'): c.put((rd_line(c, H, [(5.8, 1.6), (4.8, 6.8)], 1) | rd_line(c, H, [(1, 1.6), (1.6, 6.6)], 1)) & m, S['bridle'], 2)
+        if S.get('plate'):  # a steel face plate from the poll to the nose, an edge of gold on an officer's
+            q = rd_poly(c, H, [(-.4, -3.2), (3, -3), (6.6, .4), (9.8, 3.8), (8.4, 5.2), (5.4, 3.2), (3.2, .8), (.2, -.2)]); c.part(q, S['plate'], 3 if S['plate'] == 'steel' else 2, hi=H(3, -2))
+            c.put(rd_line(c, H, [(1, -1.4), (3.2, -.6), (8.4, 4.2)], 1) & q, S.get('plate2', 'steel'), 3 if S.get('plate2') else 1)
+            if S.get('plate_rim'): c.put(q & ~shift(q, 1, -1), S['plate_rim'], 3); c.part(rd_ell(c, H, .2, -2.4, 1.5, 1.2), S['plate_rim'], 3)
+            if S.get('horned'): c.part(rd_poly(c, H, [(3, -2.6), (7.6, -6.2), (5, -.8)]), S['horned'], 3)
+        e = H(2.4, 2.6); c.ink(c.disc(*e, 1.5) if S.get('eye') else c.dots([e, (e[0] + .8, e[1]), (e[0], e[1] + .8)]))
+        if S.get('eye'): c.put(c.disc(*e, .85), S['eye'], 3)
+
+def rd_staghead(c, H, S, f):
+    R = S['mount']
+    for tone, beam, tines in ((2, [(-.4, -1.8), (-2.8, -4), (-4, -6.4), (-3.4, -9.2)], (((-3, -4.4), (-6.4, -6.4)), ((-4, -6.2), (-6.8, -8.8)))),
+                              (3, [(1, -1.8), (2.2, -4.6), (1.8, -6.8), (2.8, -9.4)], (((1.8, -3.8), (5.6, -5.8)), ((1.8, -6.4), (6, -8.4))))):  # the far antler, then the near
+        c.part(rd_line(c, H, beam, 1.4) | np.logical_or.reduce([rd_line(c, H, t, 1.2) for t in tines]), 'bone', tone)
+    c.part(rd_poly(c, H, [(-.8, -.6), (-5.4, -2.8), (-6, -.6), (-1.4, 1.4)]), R, 1); c.put(rd_line(c, H, [(-1.8, .2), (-4.8, -1.2)], 1), 'bone', 2)
+    m = c.part(rd_poly(c, H, [(-2, -.4), (0, -2.2), (2.6, -1.8), (5.8, 1), (9, 3.2), (9.6, 4.8), (8.8, 6.2), (6.4, 6.4), (4, 5.6), (1.4, 6), (-1.6, 4.4)]), R, 2, hi=H(1.6, -1))
+    c.put(rd_poly(c, H, [(4, 4.8), (8.4, 5), (8.4, 6.6), (4, 6)]) & m, 'bone', 3); c.ink(rd_ell(c, H, 9.2, 4.2, 1.1, 1)); c.put(rd_line(c, H, [(1.4, 5), (3.4, 3.4), (8, 4.2)], 1) & m, 'green', 3)
+    e = H(3, 1.2); c.ink(c.dots([e, (e[0] + .8, e[1])])); c.put(c.dots([(e[0], e[1] - .8)]), 'bone', 4); c.put(c.dots([H(3.4, 3.4)]), 'gold', 3)
+
+def rd_ramhead(c, H, S, f):
+    HA = RD_HEAD['ram'][f][2]
+    m = c.part(rd_poly(c, H, [(-2.6, -2), (1, -3.4), (4.6, -2.4), (8, 1), (9.4, 3.8), (8.8, 5.8), (6, 6.8), (2, 6.8), (-2, 5)]), 'parch', 2, hi=H(4, -1.4))
+    c.put(rd_poly(c, H, [(7.6, 3), (9.8, 3.6), (9, 6.2), (6.6, 6.8)]) & m, 'parch', 1); c.ink(c.dots([H(8.4, 3.8), H(6.6, 5.6)])); e = H(6.9, 1.7); c.ink(c.dots([e, (e[0] + .8, e[1]), (e[0], e[1] + .8)]))
+    # the horn: one great open curl, thick at the brow, thin where it comes round again, ribbed and banded in gold. In polar steps q along the curl
+    ox, oy = H(-1.4, .8); a0 = math.radians(HA); lx, ly = (c.X - ox) * cos(a0) + (c.Y - oy) * sin(a0), (c.Y - oy) * cos(a0) - (c.X - ox) * sin(a0)
+    q = np.round(((-40 - np.degrees(atan2(ly, lx))) % 360) / 350, 6); d = np.round(np.abs(hypot(lx, ly) - (5.6 - 1.8 * q)), 6); hn = (q <= 1) & (d < 1.9 - .8 * q); c.part(hn, 'iron', 3)
+    c.put(hn & (ly > lx * .2 + 2.6), 'iron', 2)
+    for k in (.2, .47, .72): c.put(hn & (np.abs(q - k) < .032 + .02 * k), 'gold', 3); c.put(hn & (np.abs(q - k - .05 - .03 * k) < .014), 'iron', 1)
+
+def rd_boarhead(c, H, S, f):
+    R = S['mount']; c.part(rd_poly(c, H, [(-3.4, -4), (-3.6, -7.6), (-.6, -4.4)]), R, 1)
+    m = c.part(rd_poly(c, H, [(-5, -5), (-1, -5), (3, -3.2), (7.4, .2), (10.2, .8), (10.4, 5.4), (8, 6), (5, 7), (0, 7.6), (-5, 6)]), R, 2, hi=H(1, -3.6))
+    c.put(rd_poly(c, H, [(-3, -4.4), (-1, -4.4), (2.8, -2.4), (7.4, 1), (9, 1.6), (5, 2.4), (0, .8)]) & m, R, 3)
+    if S.get('plate'):  # dark iron from the brow down the snout and another plate on the jaw, spikes standing off both
+        for x, y in ((-1.6, -4.6), (2, -3), (5.6, -.8)): c.part(rd_poly(c, H, [(x - 1.1, y + .8), (x + 1.4, y - 4.8), (x + 2.2, y + 1.8)]), 'steel', 4)
+        for q in ([(-4, -5.4), (-.6, -5.2), (3.4, -3.6), (9, .4), (8.4, 2.6), (4.6, .2), (1, -1), (-4, -1.4)], [(-5, 1.4), (-.6, 2.4), (1.6, 5), (.6, 7.8), (-5, 6.6)]): c.part(rd_poly(c, H, q), S['plate'], 1,
+            hi=H(q[0][0] + 1, q[0][1] + 1))
+    c.part(rd_ell(c, H, 10.4, 3.2, 1.7, 2.7), 'skin', 2); c.ink(c.dots([H(10.7, 2.1), H(10.7, 4.1)])); c.part(rd_poly(c, H, [(-1.8, -3.4), (-1.4, -8), (1.6, -3)]), R, 3)
+    c.part(rd_poly(c, H, [(4.8, 6.6), (6.8, 6.6), (8, 4.4), (7.6, 1), (6.6, 3.6), (5.2, 4.6)]), 'bone', 3)
+    e = H(3.2, .6); c.ink(c.disc(e[0], e[1], 1.25)); c.put(c.dots([(e[0] + .2, e[1] - .2)]), S.get('eye', 'gold'), 4)
+RD_HEADS = {'horse': rd_horsehead, 'bonehorse': rd_horsehead, 'stag': rd_staghead, 'ram': rd_ramhead, 'boar': rd_boarhead}
+
+# ---- what the riders hold
+def rd_haft(c, h, t, u, back, w=1.2, ramp='wood'): c.part(c.line([off(h, u, -back), P2(t)], w), ramp, 2)
+def rd_hammer(c, h, t, u, n, S):  # a square steel head as big as the dwarf's own
+    rd_haft(c, h, t, u, 2.4, 1.4); m = c.part(c.poly([off(t, u, 1.9, n, 3.6), off(t, u, 1.9, n, -3.6), off(t, u, -2, n, -3.6), off(t, u, -2, n, 3.6)]), 'steel', 3)
+    c.put(m & c.line([off(t, u, 1.9), off(t, u, -2)], 2), 'steel', 1)
+def rd_axe(c, h, t, u, n, S):  # a broad goblin axe
+    n = n * (1 if c.f in ('windup', 'strike') else -1); rd_haft(c, h, t, u, 2.4); c.part(c.poly([off(t, u, -.6, n, .4), off(t, u, 1, n, 4.4), off(t, u, -2.4, n, 5), off(t, u, -5, n, 3.4), off(t, u, -3.4, n, .4)]), 'steel', 3)
+def rd_cleaver(c, h, t, u, n, S):  # a slab of iron with an edge on it
+    n = n * (1 if c.f in ('windup', 'strike') else -1); c.part(c.line([off(h, u, -2.4), off(h, u, 2)], 1.6), 'darkwood', 3); L = hypot(t[0] - h[0], t[1] - h[1])
+    m = c.part(c.poly([off(h, u, 1.8, n, -1.3), off(h, u, L, n, -1.3), off(h, u, L + .6, n, 2.4), off(h, u, L - 2.4, n, 4), off(h, u, 3.6, n, 3), off(h, u, 2, n, 1)]), 'steel', 2)
+    c.put(m & ~shift(m, *(int(round(-q)) for q in n)), 'steel', 4)
+def rd_spear(c, h, t, u, n, S):  # a leaf blade on a long shaft
+    rd_haft(c, h, off(t, u, -4), u, 7); c.part(c.poly([off(t, u, -5), off(t, u, -3, n, 1.7), P2(t), off(t, u, -3, n, -1.7)]), 'steel', 3); c.put(c.line([off(t, u, -5.6, n, 1), off(t, u, -5.6, n, -1)], 1), 'green', 3)
+def rd_lance(c, h, t, u, n, S):  # a tourney lance: pale, fat at the hand, a gold guard, a steel head
+    c.part(c.line([off(h, u, -4.4), P2(h)], 1.6), 'bone', 2); m = c.part(c.poly([off(h, u, 1, n, 1.5), off(t, u, -2, n, .8), off(t, u, -2, n, -.8), off(h, u, 1, n, -1.5)]), 'bone', 3)
+    c.put(m & (np.abs((c.X - h[0]) * u[0] + (c.Y - h[1]) * u[1] - 6) < 1), 'red', 2); c.part(c.poly([off(t, u, -3, n, 1.5), P2(t), off(t, u, -3, n, -1.5)]), 'steel', 3)
+    c.part(c.poly([off(h, u, .6, n, 2.8), off(h, u, 3, n, 1), off(h, u, 3, n, -1), off(h, u, .6, n, -2.8)]), 'gold', 3)
+def rd_scythe(c, h, t, u, n, S):  # a reaper's scythe: the blade hangs behind him at rest and hooks down in front on the strike
+    k = n * (1 if c.f == 'strike' else -1); rd_haft(c, h, t, u, 8, 1.2, 'darkwood')
+    m = c.part(c.poly([off(t, u, 1.4, k, -1), off(t, u, 1.6, k, 3), off(t, u, .2, k, 6), off(t, u, -4.2, k, 9.6), off(t, u, -2.2, k, 5.6), off(t, u, -1.4, k, 2.6), off(t, u, -1.4, k, -.6)]), 'steel', 3)
+    c.put(m & ~shift(m, 0, -1), 'steel', 2)
+def rd_blade(c, h, t, u, n, S):  # a light horseman's sword, or the Blight Knight's long one with a green edge
+    w = S.get('bw', 1); c.part(c.poly([off(h, u, 1.6, n, w), off(t, u, -1.6, n, w), P2(t), off(t, u, -1.6, n, -w), off(h, u, 1.6, n, -w)]), 'steel', 3); g = S.get('edge')
+    if g: c.put(c.line([off(h, u, 3), off(t, u, -1)], 1), g, 3)
+    c.part(c.line([off(h, u, 1.6, n, 2.4), off(h, u, 1.6, n, -2.4)], 1.2), S.get('hilt', 'gold'), 3)
+# each with its set of poses and how far (px) its point keeps from the frame's edge: a broad head needs more room
+RD_ARMS = {'hammer': (rd_hammer, 'cut', 5), 'axe': (rd_axe, 'cut', 5), 'cleaver': (rd_cleaver, 'cut', 3.6), 'sword': (rd_blade, 'cut', 2), 'spear': (rd_spear, 'thrust', 2), 'lance': (rd_lance, 'thrust', 2),
+           'scythe': (rd_scythe, 'reap', 4)}
+
+@named(HATS, 'rd_shroud')
+def _(c, hx, hy, S):  # the bone rider: a skull bare to the brow under a ragged black hood, green lights in the sockets
+    c.part(c.disc(hx - .8, hy + .4, 4.4) | c.poly([(hx - 4, hy - 1.6), (hx - 7.4, hy + 5), (hx - 1, hy + 4.6)]), 'cloth', 2, hi=(hx - 2.4, hy - 2.6))
+    m = c.part(c.ell(hx + 1.2, hy + .8, 3.1, 3.2) | c.poly([(hx + .2, hy + 2.6), (hx + 3.8, hy + 2.6), (hx + 3.4, hy + 5.4), (hx + .6, hy + 5.4)]), 'bone', 3)
+    c.ink(m & (c.disc(hx + 1.2, hy + 1.2, 1.15) | c.disc(hx + 3.9, hy + 1.2, .9) | (np.abs(c.Y - (hy + 4)) < .5) & (c.X > hx + 1.2))); c.put(m & c.disc(hx + 1.2, hy + 1.2, .7), 'necro', 3)
+
+@named(HATS, 'rd_spikecap')
+def _(c, hx, hy, S):  # the Vanguard: a dark iron cap with a steel spike, the green face clear under it
+    c.part(c.poly([(hx - 2, hy - 3), (hx - .8, hy - 5), (hx + .8, hy - 3)]), 'steel', 4); c.part(c.ell(hx - .2, hy - 1.2, 4, 3) & (c.Y < hy - .9), 'steel', 1, hi=(hx - 2, hy - 2.8))
+    c.part(c.line([(hx - 4, hy - 1), (hx + 3.8, hy - 1)], 1), 'steel', 3)
+
+@named(HATS, 'rd_hornhelm')
+def _(c, hx, hy, S):  # the Blight Knight: a closed black helm, two great horns, green fire in the slit
+    c.part(c.poly([(hx + 1.4, hy - 2), (hx + 5.4, hy - 3.6), (hx + 6.6, hy - 6.2), (hx + 3, hy - 5.2), (hx - .4, hy - 3.4)]), 'violet', 2)
+    m = c.part(c.poly([(hx - 3.6, hy - 2.4), (hx - 1.6, hy - 4), (hx + 2, hy - 4), (hx + 3.8, hy - 2), (hx + 4.4, hy + 2.4), (hx + 2.4, hy + 5), (hx - 3.4, hy + 4.6)]), 'steel', 1, hi=(hx - 2, hy - 2.6))
+    c.put(m & ~shift(m, 1, 1), 'steel', 2)
+    c.part(c.poly([(hx - 1.4, hy - 1.4), (hx - 5, hy - 3), (hx - 7, hy - 6), (hx - 6.8, hy - 2), (hx - 3.2, hy + 1)]), 'violet', 3); c.ink(m & (np.abs(c.Y - (hy + .8)) < 1) & (c.X > hx - .8))
+    c.put((np.abs(c.Y - (hy + .8)) < .55) & (c.X > hx + .2) & (c.X < hx + 3.6), 'necro', 3)
+
+def rd_person(c, S, f, p, A):
+    """The rider, a size smaller than a man on foot: from the saddle point A up, his near leg down the beast's flank."""
+    R = S['rider']; ax, ay = A; ln = p.get('lean', 0); short = R.get('short', 0); w = R.get('wide', 0); top = -7.4 + short; K = R.get('k', .86); Q = lambda x, y: (ax + x * K - ln * y / 8, ay + y * K)
+    wp, hold, mg = RD_ARMS[S['arms']]; h0 = dict(RD_HOLD[hold][f]); h0.update(S.get('hold', {}).get(f, {})); hd = P2((ax + h0['h'][0], ay + h0['h'][1])); tp = P2(c.inside(hd, (ax + h0['t'][0], ay + h0['t'][1]), mg))
+    u, n, L = v(hd, tp); arm = R.get('arm', R['body']); hr = R.get('hand', R.get('skin', 'skin')); tn = R.get('tone', 2)
+    if R.get('cloak'):  # streaming out behind at a gallop
+        k = {'strike': 5, 'windup': -1.4, 'idle-2': .8}.get(f, 0); j = max(k, 0)
+        c.part(c.poly([Q(-2.4, top - .2), Q(1, top - .2), Q(0, 0), Q(-4.4 - k * .6, 3.4 - j * .9), Q(-7 - k, 3 - j * 1.3), Q(-4.8 - k * .5, -2.6 - j * .3)]), R['cloak'], R.get('cloak_tone', 2))
+    c.part(c.limb(Q(1.4, top + 1.4), Q(6.2, -2), 1.5), arm, max(1, tn - 1)); handdot(c, Q(6.6, -2), hr, 1)  # the far hand on the reins
+    tor = c.poly([Q(-2.9 - w, top), Q(2.6 + w, top), Q(3 + w * .6, .6), Q(-2.8 - w * .6, .6)]); c.part(tor, R['body'], tn, hi=Q(-1.8, top + 1))
+    if R.get('belt'): c.put(tor & (np.abs(c.Y - (ay - 1.2)) < .6), R['belt'], 2)
+    y1 = 5.6 - short; lg = c.poly([Q(-1.6, -.8), Q(2.4, -1), Q(3.8, 3.2 - short * .4), Q(3, y1), Q(.8, y1), Q(.4, 2.8)]) if not R.get('bones') else c.line([Q(.4, 0), Q(2.6, 2.6), Q(1.8, 6)], 1.3)
+    c.part(lg, R.get('legs', 'cloth'), R.get('leg_tone', 2)); c.part(c.poly([Q(.8, y1 - .2), Q(3.2, y1 - .2), Q(4.8, y1 + 2), Q(.8, y1 + 2)]), R.get('boots', 'darkwood'), R.get('boot_tone', 2))
+    hx, hy = Q(.4, top - 4 + short * .1); c.zoom(R.get('z', .8), (hx, hy)); c.ph = f in ('idle-2', 'strike'); head(c, hx, hy, R); hat(c, hx, hy - R.get('up', 0), R); c.zoom()
+    if h0.get('arc'): crescent(c, ax + 6, ay - 1.6, 8.8, 11.8, -112, -36, S.get('arc', 'steel'))
+    if h0.get('streak'):
+        for j in (-2.6, 2.6): c.put(c.line([off(tp, u, -11, n, j), off(tp, u, -3, n, j * .8)], 1) & c.empty(), S.get('arc', 'steel'), 4)
+    c.part(c.limb(Q(h0.get('sh', 1.8), top + 1.6), hd, 2), arm, tn); wp(c, hd, tp, u, n, S); handdot(c, hd, hr, 1.1)
+    if R.get('shoulder'): q = Q(R.get('sx', -1), top + 1.2); pauldron(c, q[0], q[1], 1.9, R['shoulder'], R.get('shspikes'))
+
+def rd_rider(S, f):
+    """A mounted unit in profile: mount kind horse, ram, stag, boar or bonehorse."""
+    p = dict(RD_POSE[f]); kind = S['kind']; big = S.get('bulk', 0)
+    if kind == 'boar' and f == 'windup': p = dict(legs='paw', rot=2, dx=-1.4, sw=-1, lean=-1)  # a boar does not rear: it drops its head and paws
+    c = Fig('big'); c.pose(p, S, f); R = S['mount']; b, dx, sw = p.get('b', 0), p.get('dx', 0), p.get('sw', 0); rot = p.get('rot', 0)
+    M = rd_at(rot, (5, 25), (5 + dx, 25 + b)); hx, hy, ha = RD_HEAD[kind][f]; hx, hy, ha = (S.get('heads', {}).get(f) or (hx, hy, ha)); H = rd_at(ha, (0, 0), (hx, hy), S.get('hs', 1)); hoof = S.get('hoof', 'darkwood')
+    lw = {'stag': 1.4, 'ram': 1.7, 'boar': 2.1, 'bonehorse': 1.2}.get(kind, 1.8); legs = RD_LEGS[p['legs']]; hips = [M(7.8, 20), M(19.2, 20.4), M(5.2, 20), M(16.6, 20.6)]; LR = S.get('legs', R)
+    # tail
+    if kind == 'bonehorse': rd_flames(c, M, [(3.6, 15.8), (2.8, 18.4 + sw * .3), (2.6, 21.4 + sw * .4)], 1.5)
+    elif kind == 'horse': c.part(rd_poly(c, M, [(3, 15.4), (.6, 16.4), (-1, 20 + sw * .4), (-.8 - sw * .4, 25), (1.2, 24), (1.6, 20), (3.4, 18.6)]), S.get('hair', 'darkwood'), 2)
+    elif kind == 'stag': c.part(rd_poly(c, M, [(3, 15), (-.4, 13.4 - sw * .4), (-.6, 16), (2.4, 18)]), 'bone', 3)
+    elif kind == 'boar': c.part(rd_line(c, M, [(2.6, 17), (-.4, 15.6), (-1, 18.4 + sw * .4), (.4, 19.4 + sw * .4)], 1.2), R, 1)
+    for i in (0, 1): rd_leg(c, hips[i], legs[i], lw, LR, 1, hoof)
+    if kind == 'bonehorse':  # the mane burns behind the neck
+        n0, n1 = np.array(M(14.4, 14.6)), np.array(H(-2, -2)); rd_flames(c, lambda x, y: (x, y), [P2(n0 + (n1 - n0) * t + np.array([-.6, -.4])) for t in (0, .3, .6, .9, 1.16)], 2.3)
+    for i in (2, 3): rd_leg(c, hips[i], legs[i], lw, LR, 2, hoof)
+    # body and neck in one mass, so the beast has one outline
+    if kind == 'bonehorse':
+        c.part(rd_ell(c, M, 11, 18.8, 8, 4.4), 'necro', 0); c.put(rd_ell(c, M, 11.4, 19, 6, 2.6) & (c.bay < .6), 'necro', 1)  # the dark inside the ribs, a little green in it
+        for x in (8.4, 11.6, 14.8): r_ = rd_line(c, M, [(x, 15), (x + 1.4, 18.6), (x + .6, 22), (x - .8, 23.2)], 1.4); c.put(r_, R, 3); c.put(r_ & ~shift(r_, -1, 0), R, 2)
+        c.part(rd_line(c, M, [(2.8, 16.2), (8, 14.8), (16, 14.8), (19, 15.4)], 1.7), R, 3); c.part(rd_ell(c, M, 5, 18.4, 3, 3.2), R, 2, hi=M(4, 16.8)); c.ink(rd_ell(c, M, 5.4, 18.6, 1, 1))
+        c.part(rd_poly(c, M, [(16.8, 15), (20, 15.6), (18.6, 21.6), (16.8, 21)]), R, 2)
+        a, e = np.array(M(18, 15.4)), np.array(H(-.4, 4)); mid = (a + e) / 2 + np.array([.8, 1]); sp = [a, (a + mid) / 2 + np.array([.4, .4]), mid, (mid + e) / 2, e]
+        for q in sp: c.part(c.disc(q[0], q[1], 1.9), R, 2, hi=(q[0] - .8, q[1] - .8))
+    elif kind == 'ram':
+        neck = c.poly([M(12, 15), H(-3.6, -3), H(1, 7), M(21, 20), M(16, 23)]); wool = rd_ell(c, M, 11, 18.6, 9, 5.4) | neck
+        for x, y in ((2.6, 17), (3, 21), (5.4, 14.6), (6.6, 23.4), (10.4, 24.2), (14.4, 24.2), (18, 22.8), (20, 19.6), (15, 13.6)): wool |= rd_ell(c, M, x, y, 2.4, 2.2)
+        c.part(wool, R, 3, hi=M(5, 14.6)); inner = wool & ~grow(~wool)
+        for x, y in ((4, 18), (7.4, 21), (4.6, 22), (11, 22), (15, 21.6), (18, 18.6), (17, 15.4), (8, 17)): o = M(x, y); k = c.disc(o[0], o[1], 1.5); c.put(k & inner & ~c.disc(o[0] - .5, o[1] - .7, 1.2), R, 1)
+    else:
+        if kind == 'boar': body = rd_ell(c, M, 7.4, 18.8, 6.2 + big, 5 + big * .7) | rd_ell(c, M, 14.6, 17.6, 7 + big * .6, 6.4 + big * .6) | c.poly([M(13, 12), H(-2, -5), H(0, 7), M(17, 23)])
+        elif kind == 'stag': body = rd_ell(c, M, 11, 18.8, 8, 3.8) | rd_ell(c, M, 5.8, 18, 3.8, 4) | rd_ell(c, M, 17.4, 18, 4, 4.4) | c.poly([M(14, 15), H(-1.8, .2), H(2, 5.4), M(21.2, 18), M(17, 21)])
+        else: body = rd_ell(c, M, 11, 19, 8, 4.3) | rd_ell(c, M, 6, 18.4, 4.4, 4.6) | rd_ell(c, M, 17.4, 18.4, 4.8, 5) | c.poly([M(12.6, 15.4), M(15.6, 11.6), H(-2.6, -1.4), H(2, 6), M(22, 17.6), M(17, 21)])
+        if kind == 'boar':  # bristles stand along the spine before the body covers their roots
+            s = .6 if c.ph else 0
+            for i, x in enumerate((1.6, 4, 6.4, 13, 15, 17, 19)): y = 13.6 - big if x < 8 else 12 - big * .8 + (x - 13) * .1; c.part(rd_poly(c, M, [(x - 1.2, y + 2), (x - 1 - s, y - 2.4 - (x > 8) * 1.4), (x + 1.4,
+                y + 2)]), S.get('bristle', R), 1 + i % 2)
+        c.part(body, R, 2, hi=M(6, 15.6)); c.put(body & rd_poly(c, M, [(1, 21.4), (21, 21.4), (21, 26), (1, 26)]) & (c.bay < .5), R, 1)
+        if kind == 'stag': c.part(c.poly([H(1, 5), H(3.2, 6), M(21.8, 17), M(19.6, 21), M(17.6, 19)]), 'bone', 3, sep=False)
+        if kind == 'horse': c.part(c.poly([H(-.6, -2.4), H(-2.6, 3), M(16.4, 13), M(13, 16), M(12.4, 14.4), M(14.8, 10.8), H(-3, -1.4)]), S.get('hair', 'darkwood'), 2)
+    # cloth, harness and plate
+    cl = S.get('cloth'); hem = lambda pts: [(x - sw * max(0, y - 19) * .12, y) for x, y in pts]
+    if cl:
+        CR, trim, cut = cl; shapes = {'saddle': [[(5, 14.4), (14, 14.2), (14.6, 22), (4.4, 22)]], 'light': [[(4.2, 14.6), (14, 14.4), (14.4, 21.4), (9.6, 24.4), (4, 22)], [(17.8, 12.4), (20.6, 12.4), (22.8, 16.8),
+            (21.6, 21.6), (18, 20.4)]],
+            'long': [[(1.6, 17), (4, 14.6), (14, 14.4), (18, 11.4), (21, 12), (23.4, 17), (23.4, 26.4), (15.2, 26.8), (13.6, 24.2), (10.4, 24.2), (9, 26.8), (.8, 26)]],
+            'torn': [[(1.6, 17), (4, 14.6), (14, 14.4), (17.6, 11), (21, 11.6), (23.4, 17), (24, 23.4), (22.4, 27), (21, 23.6), (19, 27.6), (17.2, 24), (15.4, 26.8), (13.8, 22.8), (11.4, 25), (10, 23), (7.8, 27.4),
+                (6.2, 24.2), (3.8, 27.4), (2.8, 24), (.2, 26)]]}[cut]
+        for sh in shapes:
+            m = rd_poly(c, M, hem(sh)); m = m if cut in ('long', 'torn') else m & grow(c.px[..., 3] > 0); c.part(m, CR, S.get('cloth_tone', 2)); c.put(m & ~shift(m, 0, -1), trim, 3)
+            if cut == 'long': c.put(m & ~shift(m, 0, -2) & shift(m, 0, -1), trim, 2); [c.put(m & rd_line(c, M, hem([(x, 18), (x - .6, 25.4)]), 1), CR, 1) for x in (3.4, 7.4, 22)]
+            if cut == 'torn': [c.put(m & rd_line(c, M, hem(q), 1), CR, k) for q, k in (([(4, 17), (3, 25)], 1), ([(8, 20), (7.6, 26)], 3), ([(15, 17), (15.4, 25)], 1), ([(18.6, 14), (19.4, 26)], 3), ([(21.6, 17),
+                (22.4, 25)], 1))]
+    if S.get('crown'):  # the Crown's own mark, on the chest where the leg does not cover it
+        k = rd_at(rot, (0, 0), M(18.8, 18.8), 1.0); c.part(rd_poly(c, k, [(-3.4, 2.6), (-3.8, -2.6), (-1.8, -.4), (0, -3.4), (1.8, -.4), (3.8, -2.6), (3.4, 2.6)]), 'gold', 3, sep=False)
+    if S.get('harness'): c.put((rd_line(c, M, [(14, 15), (18, 19.4), (21.6, 17.6)], 1.2) | rd_line(c, M, [(4.6, 17), (2, 19)], 1.2)) & ~c.empty(), S['harness'], 3)
+    if S.get('barding'):  # iron over the neck, shoulder and rump, a spike off each plate and a row of them up the neck
+        for x, y in ((13.4, 11), (16.6, 10.4), (19.6, 10.4)): c.part(rd_poly(c, M, [(x - 1.4, y + 1.4), (x - .2, y - 4.4), (x + 1.8, y + 1.4)]), 'steel', 4)
+        for pts, sp in (([(13.8, 11.4), (20, 10.4), (22, 14), (22, 20), (18.4, 23.6), (15, 22.6)], ((18, 19.4),)), ([(1, 15.6), (4.6, 12.8), (5.6, 22.4), (1.8, 22.4)], ())):
+            m = c.part(rd_poly(c, M, pts), S['barding'], 1, hi=M(pts[0][0] + 1.4, pts[0][1] + 1.4)); c.put(m & (np.abs(c.Y - M(0, pts[0][1] + 6)[1]) < .5), S['barding'], 0)
+            for x, y in sp: c.part(rd_poly(c, M, [(x - 1.2, y + 1.4), (x + 3.6, y - .8), (x - .8, y - 1.4)]), 'steel', 4)
+    if S.get('blight'):  # blight coming off the hooves
+        s = 1 if c.ph else 0
+        for i, (kx, ky, fx, fy) in enumerate(legs): c.put(c.keep(c.ell(fx, fy, 2.6, 1.4) & c.empty() & (c.Y < FOOT + .4), .7), 'necro', 3); c.put(c.disc(fx - 1.6 + s, fy - 3.2 - s - i % 2, .9) & c.empty(),
+            'necro' if i % 2 else 'violet', 3)
+    RD_HEADS[kind](c, H, S, f); sx, sy = S.get('seat', (9.2, 15.2)); rd_person(c, S, f, p, M(sx, sy))
+    return c
+
+# ---- the engines
+def rd_gunner(c, x, y, f, stick=True):
+    """The mortar's goblin: bald, all ears, a red jerkin, a burning stick; when it goes off he ducks with his ears flat."""
+    d = {'windup': (1, .4), 'strike': (-1, 2.4), 'hit': (-1.4, .4), 'idle-2': (0, .7)}.get(f, (0, 0)); x0, y0 = x + d[0], y + d[1]
+    for k in (-1.4, 1.2): c.part(c.poly([(x + k - .8, y0 + 9), (x + k + 1, y0 + 9), (x + k + 1.4, FOOT), (x + k - .8, FOOT)]), 'darkwood', 3)
+    c.part(c.poly([(x0 - 2.2, y0 + 3.4), (x0 + 2.2, y0 + 3.4), (x0 + 2.8, y0 + 10), (x0 - 2.6, y0 + 10)]), 'red', 2); c.put(c.line([(x0 - 2.4, y0 + 8.4), (x0 + 2.4, y0 + 8.4)], 1), 'gold', 3)
+    S = dict(head='goblin', skin='green', skin_tone=3); c.zoom(.9, (x0, y0 + 3)); head(c, x0, y0 - 1.4, S); c.zoom()
+    hd = {'windup': (x0 + 6.4, y0 + 3), 'strike': (x0 + 2.6, y0 + 1), 'hit': (x0 + 3.4, y0 + 8)}.get(f, (x0 + 5, y0 + 5.4)); c.part(c.limb((x0 + .8, y0 + 5), hd, 1.6), 'green', 3); handdot(c, hd, 'green', 1)
+    if stick and f != 'strike':
+        e = {'windup': (hd[0] + 2.6, hd[1] - 2.6), 'hit': (hd[0] + 3, hd[1] + 1)}.get(f, (hd[0] + 1.4, hd[1] - 4.6)); c.part(c.line([hd, e], 1), 'wood', 3); fire(c, e[0], e[1] + .8, 2.6, 4)
+
+def rd_blast(c, x, y, a, s=1.0):
+    """A gun going off: a star of flame at the muzzle, smoke rolling off both sides."""
+    M = rd_at(a, (0, 0), (x, y), s)
+    for px, py, r in ((1, -3.6, 2), (.6, 3.6, 2), (3.4, -4.6, 1.5), (3.4, 4.4, 1.5)): q = M(px, py); c.part(c.disc(q[0], q[1], r * s), 'stone', 3)
+    m = c.part(rd_poly(c, M, [(-1, -2.4), (2, -4), (3.4, -1.8), (9, -2.6), (6.6, 0), (9, 2.6), (3.4, 1.8), (2, 4), (-1, 2.4)]), 'fire', 2); c.put(rd_poly(c, M, [(-1, -1.6), (3, -1.4), (6, 0), (3, 1.4), (-1,
+        1.6)]) & m, 'fire', 4); c.put(m & ~shift(m, -1, 0), 'fire', 1)
+
+def rd_barrel(c, G, L, r, flare, ramp='steel'):
+    """A gun barrel in its own space, breech at 0, 0, muzzle at L, 0: a lit back edge, one band, a thick lip, a dark mouth."""
+    m = c.part(rd_ell(c, G, 0, 0, r * 1.05, r * 1.05) | rd_poly(c, G, [(0, -r), (L, -r * .94), (L, r * .94), (0, r)]), ramp, 1); c.put(rd_poly(c, G, [(0, -r), (L, -r), (L, -r * .3), (0, -r * .3)]) & m, ramp, 2)
+    c.put(rd_poly(c, G, [(0, -r * .84), (L, -r * .84), (L, -r * .5), (0, -r * .5)]) & m, ramp, 3); x = L * .5; c.part(rd_poly(c, G, [(x - .9, -r - .4), (x + .9, -r - .4), (x + .9, r + .4), (x - .9, r + .4)]), ramp,
+        2, hi=G(x, -r * .6))
+    c.part(rd_poly(c, G, [(L - 1.6, -flare), (L + .8, -flare), (L + .8, flare), (L - 1.6, flare)]), ramp, 2, hi=G(L - .6, -flare + 1)); c.part(rd_ell(c, G, L + .8, 0, 1, flare * .8), 'iron', 1)
+
+def rd_mortar(S, f):
+    """A fat mortar on a sledge, its goblin behind it, a spare bomb on the bed."""
+    c = Fig('big'); c.pose({}, S, f); rc, ang = {'windup': (0, -62), 'strike': (1.6, -56), 'hit': (0, -66)}.get(f, (0, -60)); dx = -1 if f == 'hit' else 0; s = 1 if c.ph else 0
+    rd_gunner(c, 4, 14.6, f)
+    c.part(c.poly([(7.6 + dx, 27), (31.4 + dx, 27), (32.8 + dx, 24.6), (33.2 + dx, 26), (31.6 + dx, 29), (7 + dx, 29)]), 'darkwood', 2)
+    G = rd_at(ang, (0, 0), (15.4 + dx - rc * .5, 20.6 + rc)); rd_barrel(c, G, 14.4 - rc, 4, 5.2)
+    c.part(c.poly([(8.4 + dx, 23.6), (30.6 + dx, 23.6), (31.4 + dx, 27), (7.6 + dx, 27)]), 'wood', 2, hi=(10 + dx, 24)); c.part(c.poly([(11.6 + dx, 24), (15.4 + dx, 18), (18.4 + dx, 18), (22 + dx, 24)]), 'wood', 3)
+    c.part(c.disc(16.6 + dx, 21.2, 1.4), 'iron', 3)
+    for x in (10, 28.6): c.put(c.poly([(x + dx, 23.6), (x + 1.6 + dx, 23.6), (x + 1.6 + dx, 27), (x + dx, 27)]), 'steel', 2)
+    c.part(c.line([(27.4 + dx, 18), (28.6 + dx, 15.6)], 1), 'bone', 3); c.part(c.disc(27 + dx, 20.6, 3.3), 'steel', 1, hi=(25.8 + dx, 19)); c.put(c.disc(26 + dx, 19.4, 1.1), 'steel', 3)
+    if f != 'strike':  # the fuse at the breech, burning
+        q = (11.4 + dx, 15.6 - (f == 'windup')); c.part(c.line([(13.4 + dx, 20), (12 + dx, 18), q], 1), 'bone', 3); r = 2 if f == 'windup' else 1.3
+        c.put(star4(c, *q, 2.6 + s * .8 + (f == 'windup') * 1.4, 1), 'fire', 2); c.part(c.disc(*q, r), 'fire', 3, sep=False); c.put(c.disc(*q, r * .55), 'fire', 4)
+    else:
+        q = G(15.4, 0); rd_blast(c, q[0], q[1], ang, .9); c.part(c.disc(31, 3, 2.7), 'steel', 1, hi=(30, 2)); c.put(c.disc(30.2, 2, .9), 'steel', 3)
+        for x, y, r in ((13, 18, 1.8), (10.6, 16, 1.3), (30.4, 27, 1.4)): c.part(c.disc(x, y, r), 'stone', 3)
+    return c
+
+def rd_wheel(c, x, y, r, turn):
+    """A spoked iron wheel with teeth on its rim."""
+    for a in range(0, 360, 45): t = math.radians(a + turn); c.part(c.poly([(x + (r - .4) * cos(t - .28), y + (r - .4) * sin(t - .28)), (x + (r + 1.3) * cos(t), y + (r + 1.3) * sin(t)), (x + (r - .4) * cos(t + .28),
+        y + (r - .4) * sin(t + .28))]), 'steel', 2)
+    rim = c.part(c.disc(x, y, r), 'steel', 2); c.ink(c.disc(x, y, r - 1.2)); sp = np.zeros_like(rim)
+    for a in range(0, 180, 45): t = math.radians(a + turn + 22); sp |= c.line([(x - (r - 1.4) * cos(t), y - (r - 1.4) * sin(t)), (x + (r - 1.4) * cos(t), y + (r - 1.4) * sin(t))], 1)
+    c.put(sp & c.disc(x, y, r - 1.2), 'wood', 3); c.part(c.disc(x, y, 1.3), 'steel', 3)
+
+def rd_wagon(S, f):
+    """The Ashfang war wagon: plank walls, iron rails, a row of spikes, a cannon amidships, a red pennant at the tail."""
+    c = Fig('big'); c.pose({}, S, f); dx = {'strike': -.8, 'hit': -.4, 'windup': .6}.get(f, .2); b = .6 if f == 'idle-2' else 0; s = 1 if c.ph else 0; ang, rc = {'windup': (-62, 1), 'strike': (-38, 2), 'hit': (-60,
+        0)}.get(f, (-46, 0))
+    c.part(c.line([(6 + dx, 15), (6 + dx, 1.2 + b)], 1.4), 'wood', 2)
+    fl = c.part(c.poly([(5.6 + dx, 1.2 + b), (1.8 + dx, 1.8 + b + s), (-1.4, 1 + b - s * .6), (-.2, 3.6 + b), (-1.4, 6.4 + b), (1.8 + dx, 6 + b + s), (5.6 + dx, 6.6 + b)]), 'red', 2); c.put(fl & (c.Y < 2.8 + b), 'red', 3)
+    G = rd_at(ang, (0, 0), (15 + dx - rc * .6, 14.6 + b + rc * .6)); rd_barrel(c, G, 12.6 - rc, 2.9, 3.7)
+    for x in (2, 9.4, 12.4, 21.6, 25.4, 29): c.part(c.poly([(x - 1.7 + dx, 13.6 + b), (x + dx, 7.8 + b), (x + 1.7 + dx, 13.6 + b)]), 'steel', 3)
+    box = c.part(c.poly([(0 + dx, 13 + b), (31.2 + dx, 13 + b), (30.8 + dx, 22.4 + b), (.8 + dx, 22.4 + b)]), 'wood', 2, hi=(1 + dx, 15 + b)); c.put(box & (np.abs(c.Y - (18 + b)) < .5), 'wood', 1)
+    c.put(box & (c.Y < 17.2 + b) & (c.Y > 15.4 + b), 'wood', 3)
+    for y in (13.6, 21.4): m = c.poly([(-.4 + dx, y + b), (31.6 + dx, y + b), (31.6 + dx, y + 1.4 + b), (-.4 + dx, y + 1.4 + b)]); c.part(m, 'steel', 2)
+    for x in (4, 15.6, 27): c.put(box & (np.abs(c.X - (x + dx)) < .7), 'steel', 1)
+    c.part(c.poly([(13 + dx, 13.6 + b), (15.4 + dx, 10.4 + b), (18 + dx, 13.6 + b)]), 'steel', 2)
+    for x in (7.4, 23.6): rd_wheel(c, x + dx, 23.8, 4, dx * 14)
+    if f == 'windup': q = G(-1, -3.4); c.put(star4(c, *q, 3.6, 1), 'fire', 3); c.part(c.disc(*q, 1.4), 'fire', 4, sep=False)
+    if f == 'strike':
+        q = G(12, 0); rd_blast(c, q[0], q[1], ang, .92); c.part(c.disc(32, 2, 1.4), 'steel', 2)
+        for x, y in ((28.6, 1.4), (32.4, 5.8), (31.6, 10)): c.part(c.disc(x, y, .9), 'steel', 3)
+    return c
+
+def rd_turret(S, f):
+    """A crossbow on a tripod with a gear housing behind the stock; nobody holds it."""
+    c = Fig('unit'); c.pose({}, S, f); s = 1 if c.ph else 0; dx = {'strike': -1, 'hit': .8}.get(f, 0)
+    ang, nk, ld = {'idle-1': (-6, 7, 1), 'idle-2': (-3, 7, 1), 'windup': (-15, 3.6, 1), 'strike': (-6, 15, 0), 'hit': (12, 7, 1)}[f]
+    c.part(c.line([(14, 17), (14.6, 27.4)], 2), 'wood', 1)
+    for q in ((5.6, 28), (23, 28)): c.part(c.line([(14, 16), (q[0], 27.4)], 2), 'wood', 2); c.part(c.poly([(q[0] - 1.4, 28), (q[0] + 1.6, 28), (q[0] + 1.6, 29), (q[0] - 1.4, 29)]), 'iron', 3)
+    G = rd_at(ang, (12, 0), (14 + dx, 13.4)); bend = {'windup': -2, 'strike': 1.4}.get(f, 0); tp, bt = (16.6 + bend, -10 + abs(bend) * .5), (16.6 + bend, 9 - abs(bend) * .5)
+    c.part(c.poly([(11, 14), (17, 14), (15.8, 18.4), (12.2, 18.4)]), 'iron', 3)
+    c.part(rd_poly(c, G, [(1.4, -1.6), (19.4, -1.4), (19.4, 1.6), (1.4, 1.8)]), 'wood', 2, hi=G(3, -1)); c.put(rd_line(c, G, [(2.4, -1), (18.6, -.8)], 1), 'wood', 3)
+    c.put(rd_line(c, G, [tp, (nk, -1.4)], 1) | rd_line(c, G, [(nk, -1.4), bt], 1), 'bone', 4); c.part(rd_line(c, G, [tp, (19.2, -5), (20, -.4), (19.2, 4.4), bt], 2), 'steel', 2, hi=G(19.2, -4.4))
+    if ld: c.part(rd_line(c, G, [(nk, -1.6), (22, -1.4)], 1), 'darkwood', 3, sep=False); c.part(rd_poly(c, G, [(21.4, -3.6), (26, -1.2), (21.4, 1)]), 'steel', 4)
+    gx, gy = G(3.8, 4.4)
+    for a in range(0, 360, 45): t = math.radians(a + 22 * s + (11 if f == 'windup' else 0)); c.part(c.disc(gx + 3.8 * cos(t), gy + 3.8 * sin(t), 1.05), 'iron', 3)
+    c.part(c.disc(gx, gy, 3.6), 'gold', 2, hi=(gx - 1.6, gy - 1.8)); c.part(c.disc(gx, gy, 2.2), 'iron', 2); c.put(c.disc(gx, gy, 1.2), 'fire', 3 + (f in ('windup', 'strike')))
+    if f == 'strike':  # the bolt away, clear of the bow, a streak behind it
+        c.part(c.line([(23.8, 9.8), (27.6, 9.2)], 1), 'darkwood', 3); c.part(c.poly([(26.8, 6.6), (30.4, 8.8), (26.8, 11)]), 'steel', 4)
+        for y in (6.6, 12.8): c.put(c.line([(22, y + .4), (25.4, y - .2)], 1) & c.empty(), 'steel', 4)
+    return c
+
+# Dwarf Cavalry: a pale war ram, its horn one great curl banded in gold, a bearded dwarf with a steel hammer
+unit('dwarven-raiding-party', 'Dwarven Raiding Party', plan=rd_rider, size='big', down='squash', kind='ram', mount='bone', legs='parch', cloth=('wood', 'gold', 'saddle'), arms='hammer',
+     rider=dict(head='dwarf', body='blue', arm='steel', legs='cloth', belt='gold', beard='fire', beard_cut='long', beard_len=8, beard_w=.9, hat='helm', hc='steel', hc2='gold', short=1.4, wide=.7, z=.92),
+     hold={'idle-1': dict(t=(-7.2, -11.6)), 'idle-2': dict(t=(-7.2, -10.8)), 'windup': dict(h=(4.6, -7.4), t=(-7, -9.8)), 'strike': dict(t=(16.4, -8.4)), 'hit': dict(t=(-5.6, -10.4))})
+# Human Cavalry: a bare brown horse, steel face plate, blue plume, a light rider in blue with his sword up
+unit('royal-raiding-party', 'Royal Raiding Party', plan=rd_rider, size='big', down='squash', kind='horse', mount='horse', plate='steel', plume='blue', bridle='red', cloth=('blue', 'steel', 'light'), arms='sword',
+     rider=dict(body='blue', legs='bone', cloak='blue', belt='gold', hat='helm', hc='steel', hc2='gold', up=1.4))
+# Human Epic Cavalry, Lance Strike: a red plume, a long blue caparison with the gold crown, full plate and a great helm behind a pale lance
+unit('knight-of-the-crown', 'Knight of the Crown', plan=rd_rider, size='big', down='squash', kind='horse', mount='horse', plate='steel', plate2='gold', plate_rim='gold', plume='red', cloth=('blue', 'gold', 'long'),
+     crown=True, arms='lance',
+     rider=dict(body='steel', arm='steel', legs='steel', boots='steel', hand='steel', hat='greathelm', hc='steel', shoulder='gold', belt='gold'))
+# Elf Cavalry: a red-brown stag, branching antlers, a white throat, an elf in green with a leaf-bladed spear
+unit('elven-raiding-party', 'Elven Raiding Party', plan=rd_rider, size='big', down='squash', kind='stag', mount='wood', harness='green', cloth=('green', 'gold', 'saddle'), arms='spear',
+     rider=dict(head='elf', body='green', tone=3, legs='wood', cloak='green', belt='gold', hat='hair', hc='gold', up=1.2), hold={'windup': dict(h=(-3.8, -4)), 'strike': dict(h=(5, -7.8), t=(22.6, -11.6), sh=1)})
+# Orc and Goblin Cavalry: a bristle-backed boar, pink snout and white tusk, a goblin on a red cloth with an axe
+unit('boar-raiding-party', 'Boar Raiding Party', plan=rd_rider, size='big', down='squash', kind='boar', mount='darkwood', cloth=('red', 'bone', 'saddle'), arms='axe', seat=(9.4, 14),
+     rider=dict(head='goblin', skin='green', skin_tone=3, hand='green', body='bone', arm='green', tone=3, legs='wood', belt='wood', short=1, z=.98), hold={'idle-1': dict(t=(-6.8, -12.6)), 'idle-2': dict(t=(-7.2,
+         -12)), 'hit': dict(t=(-5.4, -10.6)), 'windup': dict(h=(4.6, -6.4), t=(-6, -9.6))})
+# Orc Epic Cavalry, Trample: the same beast bigger and under iron, spikes from snout to flank, an orc in iron with a cleaver
+unit('warboar-vanguard', 'Warboar Vanguard', plan=rd_rider, size='big', down='squash', kind='boar', bulk=1, mount='darkwood', plate='steel', barding='steel', bristle='darkwood', cloth=('red', 'red', 'saddle'),
+     cloth_tone=1, eye='fire', arms='cleaver', seat=(9.4, 13.6),
+     rider=dict(head='orc', skin='green', skin_tone=3, hand='green', body='steel', arm='green', tone=2, legs='steel', leg_tone=1, cloak='red', belt='red', hat='rd_spikecap', wide=.8, short=.8, z=.98, shoulder='steel',
+     shspikes=((-150, 3.4), (-100, 3.4))), hold={'idle-1': dict(t=(-8, -11.8)), 'idle-2': dict(t=(-8.4, -11.2)), 'hit': dict(t=(-5, -8.8)), 'windup': dict(h=(4.8, -6.8), t=(-5.8, -9.8)), 'strike': dict(h=(8.4,
+         -6), t=(18.8, -8.4))})
+# Blightborne Cavalry: a horse of bare bone with a mane of green ghost fire, a skeleton with a scythe
+unit('bone-raiding-party', 'Bone Raiding Party', plan=rd_rider, size='big', down='squash', kind='bonehorse', mount='bone', hoof='stone', arms='scythe', arc='necro',
+     rider=dict(head='skull', eyes='necro', hand='bone', body='cloth', arm='cloth', tone=3, bones=True, legs='bone', leg_tone=3, boots='bone', cloak='cloth', belt='necro', hat='rd_shroud',
+         z=.92), hold={'idle-1': dict(t=(-2.4, -13)), 'idle-2': dict(t=(-2.8, -12.6)), 'windup': dict(h=(-1.4, -4.8), t=(-.6, -12.4), sh=-1), 'strike': dict(h=(6, -9), t=(17.6, -13.4), arc=1), 'hit': dict(t=(-.2, -11.6))})
+# Blightborne Rare Cavalry, no portrait: a horned black helm with green eyes over a dead horse in a torn violet caparison, blight off its hooves
+unit('blight-knight', 'Blight Knight', plan=rd_rider, size='big', down='squash', kind='horse', mount='cloth', hair='violet', plate='steel', plate2='violet', horned='violet', rot=True, eye='necro', cloth=('violet',
+     'necro', 'torn'), blight=True, arms='sword',
+     edge='necro', hilt='violet', bw=1.3, arc='necro', rider=dict(body='steel', tone=1, legs='steel', leg_tone=1, boots='steel', boot_tone=1, hand='steel', cloak='violet', cloak_tone=1, belt='necro',
+         hat='rd_hornhelm', shoulder='steel', short=.9), hold={'idle-1': dict(t=(-9, -12.6)), 'windup': dict(h=(4.6, -7.8), t=(-6.6, -12.4)), 'hit': dict(t=(-6.6, -11.4))})
+# Artillery: a fat iron mortar on a sledge, its fuse lit, a spare bomb, a goblin with a burning stick
+unit('goblin-mortar', 'Goblin Mortar', plan=rd_mortar, size='big', down='squash')
+# Orc Legendary Artillery, Shrapnel Shell: a spiked plank wagon on iron wheels, a cannon amidships, a red pennant at the tail
+unit('ashfang-war-wagon', 'Ashfang War Wagon', plan=rd_wagon, size='big', down='squash')
+# Token Archer that cannot move: a crossbow on a wooden tripod, brass gears behind the stock
+unit('turret', 'Turret', plan=rd_turret, down='squash')
+
+# ---------------- the ordinary people of the Kingdoms, the Glades and the road ----------------
+# Shields, instruments and blades are the thing on each card's portrait, drawn bigger than life; the rest is the stock rig.
+def hu_board(c, x, y, w, h, rim, foot='point', sep=True):
+    """A shield w and h from its middle, one pixel of rim round it; returns its face. foot: a heater's point or a round chin."""
+    if foot == 'point': m = c.poly([(x - w, y - h), (x + w, y - h), (x + w, y + h * .2), (x + w * .6, y + h * .66), (x, y + h), (x - w * .6, y + h * .66), (x - w, y + h * .2)])
+    else: m = c.poly([(x - w, y - h), (x + w, y - h), (x + w, y + h * .1), (x - w, y + h * .1)]) | c.ell(x, y + h * .1, w + .3, h * .9) & (c.Y >= y)
+    c.part(m, rim, 3, sep=sep); return m & ~grow(~m)
+
+def hu_crownmark(c, m, x, y, w=3.4, h=4):  # a gold crown painted on a field
+    k = c.poly([(x - w, y + h * .5), (x - w, y - h * .35), (x - w * .5, y + h * .02), (x, y - h * .6), (x + w * .5, y + h * .02), (x + w, y - h * .35), (x + w, y + h * .5)]) & m
+    c.put(k, 'gold', 3); c.put(k & ~shift(k, 0, -1), 'gold', 2); return k
+
+def hu_note(c, x, y, ramp='gold', k=1.0):  # a note in the air: a round head, a stem and a flag
+    m = c.ell(x, y, 1.7 * k, 1.25 * k) | c.line([(x + 1.2 * k, y), (x + 1.2 * k, y - 4.6 * k)], 1) | c.line([(x + 1.2 * k, y - 4.6 * k), (x + 3 * k, y - 3 * k)], 1)
+    c.part(m, ramp, 2 if ramp == 'gold' else 3); c.put(c.dots([(x - .4, y - .3)]) & m, ramp, 4)
+
+def hu_leafbit(c, x, y, a, L=4.4, W=1.4, ramp='violet', tone=2):  # one leaf on the wind
+    t = math.radians(a); u = np.array([cos(t), sin(t)]); n = np.array([-u[1], u[0]])
+    c.part(c.poly([off((x, y), u, -L / 2), off((x, y), u, 0, n, W), off((x, y), u, L / 2), off((x, y), u, 0, n, -W)]), ramp, tone)
+
+def hu_face(c):  # under a cap: a lit cheek and one dark eye
+    x, y = c.hx, c.hy; f = c.ell(x + 1.2, y + 2, 2.4, 2.7) & (c.Y > y + .2) & ~c.empty(); c.put(f, 'skin', 3); c.put(f & ((c.X < x + .2) | (c.Y > y + 3.4)), 'skin', 2)
+    c.put((np.abs(c.X - (x + 2)) < .5) & (np.abs(c.Y - (y + 1.6)) < .9), 'cloth', 0)
+
+def hu_cut(c):  # a sword's swing, thin over the head and full at the blade
+    if c.f == 'strike': crescent(c, 15, 16, 11.4, 15.2, -84, 26)
+
+@named(HATS, 'hu_openhelm')
+def _(c, hx, hy, S):  # a knight's open helm: a steel dome and cheek, a rim of hc2 round a clear face; crest: spike or wheat
+    R, r2, cr = S.get('hc', 'steel'), S.get('hc2', 'gold'), S.get('crest'); k = .6 if c.ph else 0
+    if cr == 'wheat':  # an ear of wheat for a plume
+        a, z = (hx + .2, hy - 3), (hx - 6.6, hy - 6.4 + k); u, n, L = v(a, z)
+        c.part(c.line([off(z, u, -1), off(z, u, 2.4, n, 1.8)], 1) | c.line([off(z, u, -1), off(z, u, 2.2, n, -1.4)], 1), 'gold', 3)
+        m = c.part(c.poly([P2(a), off(a, u, 1.6, n, 1.9), off(z, u, -1.6, n, 1.7), off(z, u, 1), off(z, u, -1.6, n, -1.7), off(a, u, 1.6, n, -1.9)]), 'gold', 3)
+        c.put(m, 'gold', 3); d = (c.X - a[0]) * u[0] + (c.Y - a[1]) * u[1] - .8 * np.abs((c.X - a[0]) * n[0] + (c.Y - a[1]) * n[1]); c.put(m & (np.floor(d) % 2 == 0), 'gold', 2)
+    if cr == 'spike': c.part(c.poly([(hx - 1.2, hy - 3.4), (hx - .2, hy - 7), (hx + .9, hy - 3.4)]), 'gold', 2)
+    m = c.ell(hx - .1, hy - .5, 4.2, 3.9) & (c.Y < hy - .3) | c.poly([(hx - 4.2, hy - 1), (hx - .9, hy - 1), (hx - .9, hy + 3), (hx - 1.8, hy + 4.8), (hx - 3.8, hy + 4.2)])
+    fc = c.ell(hx + 1.4, hy + 1.6, 2.5, 2.8) & (c.Y > hy - .6); c.put(fc, 'skin', 3); c.put(fc & ((c.X < hx + .4) | (c.Y > hy + 3)), 'skin', 2)
+    c.part(m, R, 2, hi=(hx - 2, hy - 2.8)); c.put(m & (np.abs(c.Y - (hy - .9)) < .5), r2, 3); c.put(m & ~shift(m, -1, 0) & (c.Y > hy - .5), r2, 2)
+    c.put(c.dots([(hx + 2, hy + 1), (hx + 2, hy + 1.6)]), 'cloth', 0)
+
+# town-militia: the townsman of the portrait, his iron pitchfork and his planked shield with the iron band.
+@named(WIELD, 'hu_fork')
+def _(c, P, S, hr):
+    h, t = P['h'], P['t']; u, n, L = v(h, t); o = off(t, u, -5.4); q = P.get('butt', 7)
+    if P.get('whoosh'):
+        for j in (-3.6, 3.6): c.put(c.line([off(o, u, -8, n, j), off(o, u, 1, n, j)], 1) & c.empty(), 'steel', 3)
+    c.part(c.line([off(h, u, -q), P2(o)], 1.6), 'wood', 3)
+    c.part(c.line([off(o, u, 0, n, 2.8), off(o, u, 0, n, -2.8)], 1.6), 'steel', 2)
+    for j in (-2.8, 0, 2.8): c.part(c.line([off(o, u, 0, n, j), off(t, u, 0, n, j)], 1), 'steel', 3, sep=False)
+    handdot(c, h, hr)
+    if P.get('two'): handdot(c, P['two'], hr)
+POSES['hu_fork'] = {'idle-1': dict(h=(23, 18.6), t=(25.4, 1.6), s=(9.4, 19)), 'idle-2': dict(b=1, h=(23, 19.6), t=(25.4, 2.6), s=(9.4, 20)), 'windup': dict(l=-1, h=(14.6, 16), t=(26.6, 9.6), s=(8, 19), back=-1, butt=9),
+                    'strike': dict(l=2, b=1, h=(19.4, 17), t=(30.4, 17), s=(10.6, 19.6), fore=3, butt=8, whoosh=1), 'hit': dict(l=-2, hurt=1, h=(20, 20), t=(25.6, 5), s=(6.6, 18))}
+
+def hu_plankshield(c):  # brown planks, an iron rim, one iron band and a boss
+    x, y = c.P['s']; m = c.disc(x, y, 5.4); c.part(m, 'steel', 2, hi=(x - 2.6, y - 3.4)); f = c.disc(x, y, 4.1); c.shade(f, 'wood', 3)
+    for d in (-2, 2): c.put(f & (np.abs(c.X - (x + d)) < .5), 'wood', 1)
+    c.put(f & (np.abs(c.Y - y) < .6), 'iron', 2); c.part(c.disc(x, y, 1.5), 'steel', 2, hi=(x - .6, y - .6))
+
+unit('town-militia', 'Town Militia', settle=True, weapon='hu_fork', onehand=True, body='horse', arm='wood', legs='wood', boots='darkwood', belt='darkwood', hat='flatcap', hc='horse', hat_up=1, mid=[hu_face, hu_plankshield])
+
+# royal-scout: the tall green hood, the grey mask, two pale eyes in the dark, the gold line at the hem and the short sword.
+@named(HATS, 'hu_scouthood')
+def _(c, hx, hy, S):
+    m = c.disc(hx - .2, hy + .8, 4.7) | c.poly([(hx - 4.8, hy + 1), (hx - 2.6, hy - 4), (hx - .8, hy - 7.6), (hx + 1.4, hy - 4.4), (hx + 4.6, hy + 1)]) | c.poly([(hx - 4.8, hy + 1), (hx + 4.4, hy + 1), (hx + 5.4,
+         hy + 5.6), (hx - 6.4, hy + 5.6)])
+    f = c.ell(hx + 1.2, hy + 1.2, 2.9, 3.4); c.part(m, S['hc'], 2, hi=(hx - 2.4, hy - 2.4)); c.put(m & ~shift(m, 1, 0) & (c.Y < hy + 4), S['hc'], 4)
+    c.put(m & grow(f) & (c.X > hx - 2), S['hc'], 1); c.put(f, 'cloth', 0); c.put(m & (c.Y > hy + 4.5), 'gold', 2)
+    k = c.poly([(hx - 1.6, hy + 2.2), (hx + 4, hy + 2.2), (hx + 3.6, hy + 5.2), (hx - .8, hy + 5.2)]); c.put(k, 'iron', 3); c.put(k & (c.Y > hy + 3.6), 'iron', 2)
+    c.put(c.dots([(hx + .2, hy + .8), (hx + 3, hy + .8)]), 'bone', 4)
+
+unit('royal-scout', 'Royal Scout', settle=True, weapon='leafblade', plainhilt=True, body='green', arm='green', legs='cloth', belt='gold', build='slim', hat='hu_scouthood', hc='green', bw=1.2,
+     behind=[lambda c: mantle(c, 'green', 2, 'gold', short=1)],
+     poses={'idle-1': dict(h=(22.4, 19.4), t=(28.4, 10.6)), 'idle-2': dict(h=(22.4, 20.4), t=(28.4, 11.6)), 'windup': dict(l=0, h=(14, 18.4), t=(4, 22)), 'strike': dict(l=2, h=(20, 18), t=(31, 19.4), s=(8.4, 14),
+          arc=(14, 17, 12.6, 15.4, -84, 0))})
+
+# gilded-flame-paladin: the steel hammer with its gold band, and the white-gold fire of the portrait standing behind him.
+@named(WIELD, 'hu_goldmaul')
+def _(c, P, S, hr):
+    h, t = P['h'], P['t']; u, n, L = v(h, t)
+    if c.f == 'strike': fire(c, t[0] - 1, t[1] + 1.4, 9, 12, 'fire', hot='holy')
+    WIELD['maul'](c, P, S, hr)
+    c.part(c.poly([off(t, u, 2.8, n, 1.1), off(t, u, 2.8, n, -1.1), off(t, u, -2.8, n, -1.1), off(t, u, -2.8, n, 1.1)]), 'gold', 3)
+POSES['hu_goldmaul'] = {**POSES['maul'], 'idle-1': dict(h=(22.6, 18.4), t=(25.4, 6), s=(21, 22.6)), 'idle-2': dict(b=1, h=(22.6, 19.4), t=(25.4, 7), s=(21, 23.6)), 'windup': dict(l=-1, h=(18.6, 8), t=(8, 4.4),
+     s=(20.6, 10.4), back=-1),
+                        'strike': dict(l=2, b=1, h=(21, 17.6), t=(25.4, 24.2), s=(19.4, 15), fore=2)}
+
+def hu_goldfire(c):  # the Light Flame at his back: tongues of it, orange at the edge and white in the heart
+    x, y, k, q = 10.6 + max(c.l, 0), 23 + c.b, .9 if c.ph else -.9, .6 if c.f == 'hit' else 1
+    def tongues(z): return c.poly([(x + dx * z, y - (y - py) * q * z ** .5) for dx, py in ((-4, 23), (-6.6, 18), (-8.2 - k * .4, 11.4 + k), (-5.4, 14), (-5.8 + k * .6, 5.6), (-2.6, 9), (-1 + k * .5, 1.6 + c.b), (2.4, 6.4),
+                                                                                       (5.4 + k * .4, 1.8 + c.b), (8, 8), (8, 23))])
+    m = c.part(tongues(1), 'fire', 2); c.put(m & ~grow(~m), 'fire', 3); h = tongues(.72) & m; c.put(h, 'holy', 3); c.put(tongues(.5) & m, 'holy', 4)
+
+def hu_flamemark(c):  # a gold flame on the red tabard
+    x, y = 15.4 + c.l, 18.6 + c.b; c.put(c.poly([(x - 1.9, y + 1.4), (x - 1.6, y - .8), (x - .2, y - 3.4), (x + .5, y - 1.4), (x + 1.7, y - 2), (x + 1.9, y + 1.4), (x, y + 2.6)]), 'gold', 3); c.put(c.disc(x,
+         y + 1, .9), 'gold', 4)
+
+unit('gilded-flame-paladin', 'Gilded Flame Paladin', settle=True, weapon='hu_goldmaul', maul=('steel', 4, 2.4, None), butt=5, body='steel', tabard='red', arm='steel', hand='steel', legs='steel', boots='steel',
+     hat='hu_openhelm',
+     behind=[hu_goldfire], mid=[hu_flamemark], arm_over=[lambda c: pauldron(c, 19.4 + c.l, 15 + c.b, 2.4, 'steel', trim='gold')])
+
+# tavern-bard: the portrait's lute, held across the body, and the red cap with its white feather.
+@named(WIELD, 'hu_lute')
+def _(c, P, S, hr):
+    x, y, a = P['lute']; t = math.radians(a); u = np.array([cos(t), sin(t)]); n = np.array([-u[1], u[0]]); B = (x, y); e = off(B, u, P.get('neck', 15))
+    c.part(c.line([e, off(e, u, 1, n, -3.4)], 2), 'red', 2); c.part(c.line([B, e], 2), 'bone', 3)
+    m = c.part(c.disc(x, y, 4.7) | c.poly([off(B, u, 2, n, 4), off(B, u, 7, n, 1), off(B, u, 7, n, -1), off(B, u, 2, n, -4)]), 'wood', 2, hi=(x - 2, y - 2.6))
+    c.put(m & c.disc(x - .4, y - .4, 3.4), 'wood', 3); c.put(c.line([off(B, u, -3), off(B, u, 7)], 1), 'bone', 4); c.put(c.disc(*off(B, u, 1), 1.7), 'cloth', 0)
+    c.put(c.line([off(B, u, -3, n, 1.6), off(B, u, -3, n, -1.6)], 1) & m, 'darkwood', 1)
+    handdot(c, P['s'], hr); handdot(c, P['h'], hr, 1.3)
+    if c.f == 'strike':
+        for q in ((27, 10, 1.2), (22, 6, 1)): hu_note(c, q[0], q[1], 'gold', q[2])
+POSES['hu_lute'] = {'idle-1': dict(h=(12, 22.4), s=(23.6, 14), lute=(15, 20.4, -37)), 'idle-2': dict(b=1, h=(13, 23.4), s=(23.6, 15), lute=(15, 21.4, -37)), 'windup': dict(l=-1, h=(8.6, 12.4), s=(21, 12.6),
+     lute=(14.4, 20.6, -52), back=-1),
+                    'strike': dict(l=1, h=(17.4, 21.4), s=(25, 18), lute=(15.4, 21, -18), fore=2), 'hit': dict(l=-2, hurt=1, h=(13, 22), s=(20.8, 14.8), lute=(13, 21.4, -42))}
+
+unit('tavern-bard', 'Tavern Bard', settle=True, weapon='hu_lute', body='red', arm='red', legs='wood', boots='darkwood', belt='gold', build='slim', hat='beret', hc='red', hc2='gold', feather='bone',
+     hair_back='horse', hair_len=5, mid=[hu_face], big={'hat': 1.1})
+
+# tower-guard: the great blue shield with its crown, the kettle helm over it, the axe on the shoulder.
+def hu_crownwall(c):
+    x, y = c.P['h']; f = hu_board(c, x, y, 5.8, 8.2, 'gold'); c.shade(f, 'blue', 2); hu_crownmark(c, f, x, y - 1.6, 3.6, 5)
+
+unit('tower-guard', 'Tower Guard', settle=True, swing=13.4, swing_to=-46, weapon='front', body='steel', mail=True, arm='steel', hand='steel', legs='cloth', boots='steel', hat='kettle', hc='steel', big={'hat': 1.12}, behind=[far_axe],
+     over=[hu_face, hu_crownwall, near_axe],
+     poses={'idle-1': dict(h=(22.4, 20.6)), 'idle-2': dict(h=(22.4, 21.2)), 'windup': dict(h=(20.6, 20.4)), 'strike': dict(h=(18, 21), s=(24, 15.6), t2=(30.4, 9.6)), 'hit': dict(h=(19.4, 20))})
+
+# crown-vanguard: the portrait's blue banner with the gold crown, on a gold-tipped pole, and the sword under it.
+def hu_banner(c):
+    x, y = c.P['s']; k = 1 if c.ph else 0; tilt = {'windup': -1.4, 'strike': 1.6, 'hit': -1}.get(c.f, .6); top = (x + tilt, 2.4); p = top[0]
+    c.part(c.line([(x - tilt * .6, FOOT - .6), top], 1.6), 'darkwood', 3); c.part(c.poly([(p - 1.3, 3.6), (p, .4), (p + 1.4, 3.6)]), 'gold', 2)
+    z = max(2.8, p - 12); m = c.part(c.poly([(p, 4), (p - 4, 3.2 + k), (p - 8, 4.4 - k), (z, 3.4 + k), (z + 2.6, 8.8), (z, 14 + k), (p - 8, 15 - k), (p - 4, 13.8 + k), (p, 14.6)]), 'blue', 2)
+    c.put(m & ~shift(m, 0, -1), 'gold', 2); c.put(m & ~shift(m, 0, 1), 'blue', 3); hu_crownmark(c, m, p - 4.8, 9.2, 3, 4.6)
+
+unit('crown-vanguard', 'Crown Vanguard', settle=True, weapon='sword', body='steel', arm='steel', hand='steel', legs='steel', boots='steel', belt='gold', collar='gold', stance=(13.4, 16), hat='hu_openhelm',
+     crest='spike', behind=[hu_banner], over=[hu_cut],
+     arm_over=[lambda c: pauldron(c, 19.4 + c.l, 15 + c.b, 2.4, 'steel', trim='gold')], big={'weapon': 1.1},
+     poses={'idle-1': dict(l=1.6, h=(24, 19), t=(28.6, 8), s=(11.6, 18), sf=(11.6, 18)), 'idle-2': dict(l=1.6, h=(24, 20), t=(28.6, 9), s=(11.6, 19), sf=(11.6, 19)), 'windup': dict(l=1, h=(22.4, 11), t=(18, 0),
+          s=(11.6, 17), sf=(11.6, 17)),
+            'strike': dict(l=2.4, h=(23, 16.4), t=(30.4, 24), s=(11, 18), sf=(11, 18), smear=0, fore=1), 'hit': dict(l=-.6, h=(20, 21), t=(26, 11), s=(11.4, 18), sf=(11.4, 18))})
+
+# dawn-marshal: the split shield, bone over blue, with the gold half sun coming up on it, and the spiked mace; fair hair, no helm.
+@named(WIELD, 'hu_star')
+def _(c, P, S, hr):
+    h, t = P['h'], P['t']; u, n, L = v(h, t)
+    if P.get('arc'): crescent(c, *P['arc'], 'steel')
+    c.part(c.line([off(h, u, -2.6), P2(t)], 1.7), 'darkwood', 3)
+    for a in range(0, 360, 45): q = math.radians(a + 10); d = np.array([cos(q), sin(q)]); e = np.array([-d[1], d[0]]); c.part(c.poly([off(t, d, 2, e, .9), off(t, d, 4.6), off(t, d, 2, e, -.9)]), 'steel', 3, sep=False)
+    c.part(c.disc(*t, 2.8), 'steel', 2, hi=(t[0] - 1, t[1] - 1)); handdot(c, h, hr)
+POSES['hu_star'] = {'idle-1': dict(h=(22.4, 18.6), t=(25.4, 7), s=(11.6, 20)), 'idle-2': dict(b=1, h=(22.4, 19.6), t=(25.4, 8), s=(11.6, 21)), 'windup': dict(l=-1, h=(17.4, 8.6), t=(8, 5.4), s=(11, 20), back=-1),
+                    'strike': dict(l=2, b=1, h=(21, 16.4), t=(26.4, 22.6), s=(11.4, 20), fore=2, arc=(15, 16, 11.6, 15.4, -84, 8)), 'hit': dict(l=-2, hurt=1, h=(19, 20.4), t=(24, 10), s=(9, 19.6))}
+
+def hu_dawnshield(c):
+    x, y = c.P['s']; f = hu_board(c, x, y, 5.4, 7, 'gold', 'round'); c.shade(f, 'bone', 3); lo = f & (c.Y > y + .6); c.put(lo, 'blue', 2); c.put(lo & (c.Y < y + 1.7), 'blue', 4)
+    for a in (-160, -125, -90, -55, -20): q = math.radians(a); c.put(c.line([(x + 4.6 * cos(q), y + .6 + 4.6 * sin(q)), (x + 6.4 * cos(q), y + .6 + 6.4 * sin(q))], 1) & f & ~lo, 'gold', 2)
+    s = c.disc(x, y + .8, 3.3) & (c.Y <= y + .7); c.put(s, 'fire', 2); c.put(c.disc(x, y + .8, 2.4) & s, 'gold', 3)
+
+unit('dawn-marshal', 'Dawn Marshal', settle=True, weapon='hu_star', onehand=True, body='steel', arm='steel', hand='steel', legs='steel', boots='steel', belt='gold', collar='gold', build='slim', hat='circlet',
+     hc='gold', hc2='bone', hair_fall=5,
+     behind=[lambda c: mantle(c, 'blue', 3, wide=3.4)], mid=[hu_dawnshield], arm_over=[lambda c: pauldron(c, 19.4 + c.l, 15 + c.b, 2.3, 'steel', trim='gold')])
+
+# harrow-knight (no portrait): a country knight, his farm's blade set upright on a pole, wheat on his surcoat and an ear of it for a plume.
+@named(WIELD, 'hu_scythe')
+def _(c, P, S, hr):
+    h, t = P['h'], P['t']; u, n, L = v(h, t); j = P.get('edge', 1)
+    if P.get('arc'): crescent(c, *P['arc'], 'steel')
+    o = off(t, u, -11); c.part(c.line([off(h, u, -P.get('butt', 8)), off(o, u, 1)], 1.7), 'wood', 3)
+    m = c.part(c.poly([off(o, u, 0, n, -1 * j), off(o, u, -.4, n, 2.6 * j), off(o, u, 5, n, 2.7 * j), off(o, u, 8.6, n, 1.5 * j), off(t, u, 0, n, -1 * j)]), 'steel', 3)
+    c.put(m & ~shift(m, 1 if n[0] * j < 0 else -1, 0), 'steel', 4); c.part(c.line([off(o, u, -.4, n, -1.6), off(o, u, -.4, n, 1.6)], 1.4), 'iron', 3); handdot(c, h, hr); handdot(c, P['s'], hr)
+POSES['hu_scythe'] = {'idle-1': dict(h=(23, 18), t=(24.6, 2.4), s=(22, 22.4)), 'idle-2': dict(b=1, h=(23, 19), t=(24.6, 3.4), s=(22, 23.4)), 'windup': dict(l=-1, h=(17, 12), t=(2, 5.6), s=(20.4, 13.6), back=-1,
+     edge=-1, butt=9),
+                      'strike': dict(l=2, b=1, h=(18.4, 17.4), t=(31, 21), s=(14.6, 16.4), fore=3, butt=6, arc=(15, 16, 11.6, 15.4, -84, 4)), 'hit': dict(l=-2, hurt=1, h=(19, 20), t=(25, 4), s=(17.6, 24))}
+
+def hu_wheatcoat(c, field='green', charge='gold', tone=2):
+    """A long surcoat with a wheat sheaf on it: three ears over a tie, three stalks under it."""
+    l, b = c.l, c.b; m = c.part(c.poly([(12.2 + l, 13.4 + b), (18.8 + l, 13.4 + b), (19 + l, 20 + b), (20 + l, 26 + b), (10.6 + l, 26 + b), (11.8 + l, 20 + b)]), field, tone); x, y = 15.4 + l, 19.6 + b
+    c.put(m & ((c.Y > 24.8 + b) | (c.Y < 14.4 + b)), charge, 2)
+    for dx in (-2.4, 0, 2.4): c.put(c.line([(x + dx * 1.15, y - 3.6 + abs(dx) * .3), (x, y + .6), (x - dx, y + 3.6)], 1.6 if dx == 0 else 1) & m, charge, 3); c.put(c.ell(x + dx * 1.1, y - 2.8 + abs(dx) * .3, 1,
+         1.7) & m, charge, 3)
+    c.put(c.line([(x - 1.2, y + .8), (x + 1.2, y + .8)], 1), 'red', 2)
+
+unit('harrow-knight', 'Harrow Knight', settle=True, weapon='hu_scythe', body='steel', arm='steel', hand='steel', legs='steel', boots='steel', hat='hu_openhelm', hc2='steel', crest='wheat', mid=[hu_wheatcoat],
+     arm_over=[lambda c: pauldron(c, 19.4 + c.l, 15 + c.b, 2.3, 'steel')])
+
+# elven-bladedancer: the two crossed swords and the violet ring of the portrait: her sash, still turning round her.
+def hu_saber(c, h, t, S, hr, j=1, base=3):
+    """A long sword that curves toward j and comes to a point."""
+    u, n, L = v(h, t); t = c.inside(h, t, 1.2); u, n, L = v(h, t); a = off(h, u, 1.4); L -= 1.4; mid = [(k, 1.9 * sin(math.pi * k) * j) for k in (0, .25, .5, .75)]
+    c.part(c.poly([off(a, u, L * k, n, q + 1.15) for k, q in mid] + [P2(t)] + [off(a, u, L * k, n, q - 1.15) for k, q in mid[::-1]]), 'steel', base)
+    c.part(c.line([off(h, u, 1.4, n, 2.1), off(h, u, 1.4, n, -2.1)], 1), 'gold', 2); handdot(c, h, hr)
+
+@named(WIELD, 'hu_dance')
+def _(c, P, S, hr): hu_saber(c, P['h'], P['t'], S, hr, P.get('j', 1))
+POSES['hu_dance'] = {'idle-1': dict(h=(21.6, 19), t=(29, 6), s=(9.8, 19), t2=(2.4, 6)), 'idle-2': dict(b=1, h=(21.6, 20), t=(29.4, 7.4), s=(9.8, 20), t2=(2.6, 7.4)), 'windup': dict(l=-1, h=(17, 12), t=(5, 3.6),
+     s=(9, 18), t2=(1.4, 28), j=-1, back=-1),
+                     'strike': dict(l=1, b=1, h=(20.4, 15), t=(30.4, 7.6), s=(9.6, 15.6), t2=(1.8, 9), fore=2, back=-1), 'hit': dict(l=-2, hurt=1, h=(19, 21), t=(27.4, 11), s=(7.6, 20), t2=(3, 9))}
+
+def hu_dancefar(c): hu_saber(c, c.P['s'], c.P['t2'], c.S, 'skin', -1, 2)
+
+def hu_sash(front):  # the sash: a ring round her while she waits, flung flat round the waist when she spins
+    def f(c):
+        l, b = c.l, c.b
+        if c.f == 'strike':
+            r = hypot((c.X - 16) / 14.4, (c.Y - 19.4) / 5.6); m = (r < 1) & (r > .72) & ((c.Y >= 19.4) == front); c.part(m, 'steel' if front else 'violet', 3 if front else 2)
+            if front: c.put(m & (r < .85), 'steel', 4)
+        elif not front:
+            l = max(l, -.4); r = hypot(c.X - (15.6 + l), c.Y - (14.8 + b)); a = np.degrees(atan2(c.Y - (14.8 + b), c.X - (15.6 + l))) + {'idle-2': 12, 'windup': 40, 'hit': -20}.get(c.f,
+                 0); m = (r < 13) & (r > 10.6) & ((a < 38) | (a > 142))
+            c.part(m, 'violet', 2); c.put(m & (r > 12), 'violet', 3)
+    return f
+
+unit('elven-bladedancer', 'Elven Bladedancer', settle=True, weapon='hu_dance', onehand=True, head='elf', body='bone', arm='skin', legs='parch', boots='wood', belt='violet', build='slim', hat='circlet', hc='bone',
+     hair_tone=3, hc2='violet', hair_fall=8,
+     behind=[hu_sash(False), hu_dancefar], over=[hu_sash(True)])
+
+# glade-magus: the blue crystal in its gold claw on a tall staff, and the gold stars that fall when he calls them.
+@named(WIELD, 'hu_crystal')
+def _(c, P, S, hr):
+    h, t = P['h'], P['t']; u, n, L = v(h, t); k = P.get('pw', 0); x, y = t; r = 2.6 + .4 * k
+    glow = c.ell(x, y, r + 1.8, r + 3) & c.empty(); c.put(glow, 'blue', 1 + (k > 0)); c.part(c.line([off(h, u, -P.get('butt', 9)), off(t, u, -2.6)], 1.8), 'wood', 2)
+    c.part(c.line([off(t, u, -4), off(t, u, -2, n, 3), off(t, u, 1.6, n, 3.2)], 1.2) | c.line([off(t, u, -4), off(t, u, -2, n, -3), off(t, u, 1.6, n, -3.2)], 1.2), 'gold', 3)
+    m = c.part(c.poly([(x, y - r - 1.6), (x + r, y - .4), (x, y + r + 1), (x - r, y - .4)]), 'blue', 3); c.put(m & (c.X < x) & (c.Y < y + .4), 'blue', 4); c.put(m & (c.X > x + .4) & (c.Y > y + .4), 'blue',
+         2); handdot(c, h, hr)
+    if c.f == 'strike':
+        for q in ((27.2, 16.6), (22.4, 22), (27.4, 25.6)):
+            c.part(c.poly([(q[0] - 2, q[1] - 7.6), (q[0] + 1.6, q[1] - .4), (q[0] - 1.6, q[1] + .4)]), 'gold', 2)
+            c.part(c.poly([(q[0] + (3.1 if a % 90 == 0 else 1.5) * cos(math.radians(a)), q[1] + (3.1 if a % 90 == 0 else 1.5) * sin(math.radians(a))) for a in range(0, 360, 45)]), 'gold', 3); c.put(c.disc(*q, 1), 'gold', 4)
+POSES['hu_crystal'] = {'idle-1': dict(h=(22.6, 18), t=(24.4, 6.4), s=(10.4, 20)), 'idle-2': dict(b=1, h=(22.6, 19), t=(24.4, 7.4), s=(10.4, 21), pw=1), 'windup': dict(l=-1, h=(14, 12), t=(6.4, 6.4), s=(10, 17),
+     pw=1, butt=10),
+                       'strike': dict(l=1, h=(20.4, 15), t=(24.6, 6.6), s=(7.4, 15), pw=2, butt=4, fore=1), 'hit': dict(l=-2, hurt=1, h=(19.6, 20), t=(22, 9), s=(8, 18))}
+
+unit('glade-magus', 'Glade Magus', settle=True, weapon='hu_crystal', onehand=True, form='robe', head='elf', body='green', arm='green', armw=3, trim='gold', tall=.6, hat='circlet', hc='steel', hair_tone=3,
+     hc2='gold', hair_fall=9, mid=[vee('gold')],
+     behind=[lambda c: mantle(c, 'green', 1, 'gold', wide=.6)])
+
+# glade-minstrel: the pale and brown harp with its green strings, as tall as her chest, and cyan notes off it.
+@named(WIELD, 'hu_harp')
+def _(c, P, S, hr):
+    x, y, a = P['harp']; t = math.radians(a); u = np.array([cos(t), sin(t)]); n = np.array([-u[1], u[0]])
+    def q(i, j): return (x + u[0] * i + n[0] * j, y + u[1] * i + n[1] * j)
+    f = c.poly([q(-5, 8), q(-5, -6.6), q(0, -8.4), q(5.4, -5)]); c.part(f, 'green', 1); d = np.round((c.X - x) * u[0] + (c.Y - y) * u[1]); c.put(f & (d % 2 == 0), 'necro', 3)
+    c.part(c.line([q(5.6, -5), q(-4.6, 8.4)], 2), 'wood', 3); c.part(c.line([q(-5, 8.6), q(-5, -6)], 1), 'bone', 3)
+    c.part(c.line([q(-5.2, -5.6), q(-3.4, -7.8), q(.6, -8), q(3.6, -6.4), q(5.8, -4.6)], 2), 'bone', 3)
+    if P.get('far'): handdot(c, P['far'], hr)
+    handdot(c, P['h'], hr)
+    if c.f == 'strike':
+        for o in ((27.4, 8, 1.1), (22.8, 5.6, .8)): hu_note(c, o[0], o[1], 'blue', o[2]); c.put(c.disc(o[0], o[1], 1.4 * o[2]), 'blue', 4)
+POSES['hu_harp'] = {'idle-1': dict(h=(25.6, 21), s=(19, 21), harp=(24.6, 19.4, 4)), 'idle-2': dict(b=1, h=(26.8, 18.6), s=(19, 22), harp=(24.6, 20.4, 4)), 'windup': dict(l=-1, h=(13.6, 10), s=(18, 20), harp=(24,
+     19.4, -12), back=-1),
+                    'strike': dict(l=1, h=(27, 17), s=(18, 20), harp=(23, 20.6, 14), fore=1), 'hit': dict(l=-2, hurt=1, h=(20, 20), s=(16, 21), harp=(22.8, 19, -8))}
+
+def hu_flower(c):  # a pale flower over the ear
+    x, y = c.hx - 2, c.hy - 2; c.part(star4(c, x, y, 1.6) | c.disc(x, y, 1), 'bone', 4); c.put(c.dots([(x, y)]), 'gold', 2)
+
+unit('glade-minstrel', 'Glade Minstrel', settle=True, weapon='hu_harp', form='robe', gown=True, head='elf', body='bone', arm='green', armw=3, trim='green', belt='green', collar='green', hat='circlet', hc='fire',
+     hair_tone=1, hair_fall=11, mid=[hu_flower])
+
+# duskleaf-blade: the great leaf-shaped blade with its violet glow, a violet hood with an Elf's ear out of it, violet leaves on the lunge.
+@named(WIELD, 'hu_leafsword')
+def _(c, P, S, hr):
+    h, t = P['h'], P['t']; u, n, L = v(h, t); t = c.inside(h, t, 1.6); u, n, L = v(h, t); o = off(h, u, 2)
+    m = c.poly([off(o, u, 0, n, .8), off(o, u, L * .3, n, 2.9), off(o, u, L * .55, n, 2.2), P2(t), off(o, u, L * .55, n, -2.2), off(o, u, L * .3, n, -2.9), off(o, u, 0, n, -.8)])
+    c.put(grow(m) & c.empty(), 'violet', 2 + (c.ph and 1)); c.part(m, 'steel', 3); c.put(c.line([off(o, u, 1), off(t, u, -2)], 1), 'violet', 3)
+    c.part(c.line([off(h, u, -2.4), off(h, u, 1)], 1.4), 'wood', 2); c.part(c.line([off(h, u, 1.6, n, 2.2), off(h, u, 1.6, n, -2.2)], 1.2), 'gold', 3); handdot(c, h, hr)
+    if c.f == 'strike':
+        for q in ((4, 9, 20), (8, 16, -30), (3, 21, 40), (12.4, 4, -10), (25, 9, 30)): hu_leafbit(c, *q)
+POSES['hu_leafsword'] = {'idle-1': dict(h=(21.6, 20), t=(29.4, 6.6), s=(10, 20)), 'idle-2': dict(b=1, h=(21.6, 21), t=(29.4, 7.6), s=(10, 21)), 'windup': dict(l=0, b=2, h=(14.6, 17.4), t=(1.4, 12), s=(20, 17), fore=1),
+                         'strike': dict(l=2, b=1, h=(16.6, 17.4), t=(31, 19), s=(8, 13), fore=4, back=-4), 'hit': dict(l=-2, hurt=1, h=(18.6, 21), t=(27, 11), s=(8, 18))}
+
+unit('duskleaf-blade', 'Duskleaf Blade', settle=True, weapon='hu_leafsword', onehand=True, body='cloth', arm='violet', legs='cloth', belt='violet', build='slim', tall=.4, hat='peak', hc='violet', hc2='violet',
+     point=1.4, ear_tip=True,
+     behind=[lambda c: mantle(c, 'violet', 2, short=2, ragged=True)])
+
+# templar: the bone shield with the gold sun and its light, a closed helm with a gold cross in it, the hammer behind.
+@named(HATS, 'hu_crosshelm')
+def _(c, hx, hy, S):
+    m = c.poly([(hx - 3.8, hy - 3.8), (hx + 3.4, hy - 3.8), (hx + 4.2, hy + .6), (hx + 3.6, hy + 4.8), (hx - 3.6, hy + 4.8), (hx - 4, hy)]); c.part(m, 'steel', 2, hi=(hx - 2, hy - 2))
+    c.put(m & ((np.abs(c.X - (hx + 1.6)) < .6) | (np.abs(c.Y - (hy - .5)) < .5) & (c.X > hx - 3)), 'gold', 2); c.ink(m & (np.abs(c.Y - (hy + .5)) < .5) & (c.X > hx - 1.4) & (np.abs(c.X - (hx + 1.6)) >= .6))
+
+def hu_smallhammer(near):
+    def f(c):
+        if (c.f == 'strike') != near or 't2' not in c.P: return
+        h, t = c.P['s'], c.P['t2']; u, n, L = v(h, t); c.part(c.line([off(h, u, -2), P2(t)], 1.6), 'darkwood', 3)
+        c.part(c.poly([off(t, u, 1.7, n, 3), off(t, u, 1.7, n, -3), off(t, u, -1.7, n, -3), off(t, u, -1.7, n, 3)]), 'steel', 3); c.put(c.poly([off(t, u, 1.7, n, 1), off(t, u, 1.7, n, -1), off(t, u, -1.7, n, -1),
+             off(t, u, -1.7, n, 1)]), 'gold', 3)
+        handdot(c, h, 'steel')
+        if near: crescent(c, 15, 16, 11.6, 15, -84, -6, 'holy')
+    return f
+
+def hu_sunwall(c):  # a tall white shield, a gold sun on it, its light all round
+    x, y = c.P['h']; f = hu_board(c, x, y, 5.4, 7.8, 'gold'); c.shade(f, 'bone', 3); m = grow(f); c.put(m & ~f, 'gold', 2); c.put(grow(m) & ~m, 'holy', 4 if c.ph else 2)
+    for a in range(0, 360, 45): q = math.radians(a); c.put(c.line([(x + 3 * cos(q), y - 1.6 + 3 * sin(q)), (x + 4.6 * cos(q), y - 1.6 + 4.6 * sin(q))], 1) & f, 'gold', 2)
+    c.put(c.disc(x, y - 1.6, 2.7), 'gold', 2); c.put(c.disc(x, y - 1.6, 2.1), 'gold', 3); c.put(c.disc(x - .3, y - 1.9, 1), 'gold', 4)
+
+unit('templar', 'Templar', settle=True, weapon='front', body='steel', tabard='bone', arm='steel', hand='steel', legs='steel', boots='steel', hat='hu_crosshelm', hat_up=.6, behind=[hu_smallhammer(False)], over=[hu_sunwall,
+     hu_smallhammer(True)],
+     poses={'idle-1': dict(h=(22.4, 20.2), s=(7, 18), t2=(5.4, 8.4)), 'idle-2': dict(h=(22.4, 20.4), s=(7, 19), t2=(5.4, 9.4)), 'windup': dict(h=(20.6, 20.2), t2=(4.4, 4)), 'strike': dict(h=(19.6, 20.2), s=(22,
+          11.4), t2=(28, 14)), 'hit': dict(h=(19.4, 20.2), t2=(5, 9.6))})
+
+# aimless-retainer (no portrait): a sworn man with no lord. His shield still has the pale patch where the arms were scraped off.
+def hu_blankshield(c):
+    x, y = c.P['s']; f = hu_board(c, x, y, 5, 6.6, 'steel'); c.put(f, 'iron', 3); c.put(f & ~shift(f, -1, -1), 'iron', 2); p = c.poly([(x - 2, y - 3.6), (x + 1.6, y - 4), (x + 2, y - .6), (x, y + 1.6), (x - 1.8,
+         y)]) & f; c.put(p, 'bone', 3)
+    c.put(c.line([(x - 3, y + 1.4), (x + 2.6, y - 4.4)], 1) & f, 'stone', 1)
+
+def hu_tail(c):  # dark hair tied back
+    x, y, k = c.hx, c.hy, .6 if c.ph else 0; c.part(c.poly([(x - 3, y - 1.4), (x - 5.6, y - .4), (x - 6.8 - k, y + 4.6), (x - 5, y + 4), (x - 3, y + 1.6)]), 'darkwood', 2); c.put(c.dots([(x - 3.8, y - .4),
+         (x - 3.8, y + .4)]), 'red', 2)
+
+def hu_jaw(c):  # a lit cheek, one dark eye and stubble along the jaw
+    x, y = c.hx, c.hy; f = c.ell(x + 1.3, y + 1.8, 2.4, 2.9) & ~c.empty(); c.put(f, 'skin', 3); c.put(f & (c.X < x + .4), 'skin', 2); c.put(f & (c.Y > y + 2.9), 'horse',
+         3); c.put((np.abs(c.X - (x + 2)) < .5) & (np.abs(c.Y - (y + 1.2)) < .9), 'cloth', 0)
+
+unit('aimless-retainer', 'Aimless Retainer', settle=True, weapon='sword', off='none', body='iron', mail=True, arm='iron', legs='horse', boots='darkwood', belt='wood', hilt='iron', hat='hair', hc='darkwood',
+     big={'weapon': 1.12, 'head': 1.06},
+     behind=[lambda c: mantle(c, 'stone', 3, wide=4, short=1, ragged=True)], mid=[hu_tail, hu_jaw, hu_blankshield], over=[hu_cut], arm_over=[lambda c: pauldron(c, 18.6 + c.l, 14.6 + c.b, 2.4, 'stone')],
+     poses={'idle-1': dict(h=(21.6, 20), t=(29.6, 26.6), s=(10.4, 19.6)), 'idle-2': dict(h=(21.6, 21), t=(29.6, 27.4), s=(10.4, 20.6)), 'windup': dict(h=(14, 12), t=(3, 5), s=(9.4, 19.4)), 'strike': dict(l=2,
+          h=(21.6, 16), t=(30.4, 22), s=(10.4, 19), smear=0, fore=2), 'hit': dict(h=(18, 21), t=(26, 27), s=(8, 19))})
+
+# swamp-hag-srah: the violet hood that curls over, the green face and white hair, and her fan of cards; the Evil Eye opens on the strike.
+@named(HATS, 'hu_curlhood')
+def _(c, hx, hy, S):
+    k = .6 if c.ph else 0; sk = S.get('skin', 'green')
+    c.part(c.poly([(hx - 3.6, hy + 2), (hx - .4, hy + 3), (hx - .6, hy + 7), (hx - 1.6, hy + 11), (hx - 4.4, hy + 10.4), (hx - 4, hy + 6)]), 'bone', 3)
+    c.part(c.poly([(hx - 4.4, hy - 1), (hx - 3.6, hy - 5), (hx - .6, hy - 6.5), (hx + 3.4, hy - 6.6), (hx + 6.4, hy - 5), (hx + 7.4, hy - 1.8 + k), (hx + 5, hy - 4), (hx + 2.6, hy - 4.4), (hx + 3, hy - 1)]),
+         S['hc'], 2, hi=(hx - 1, hy - 5.6))
+    m = c.disc(hx - .3, hy + .7, 4.8) | c.poly([(hx - 4.8, hy + 1), (hx - 6, hy + 5), (hx - 2, hy + 5)]); f = c.ell(hx + 1.6, hy + 1.6, 3.3, 3.6); m &= ~f; c.part(m, S['hc'], 2); c.put(m & grow(f), S['hc'], 3)
+    c.put(f, sk, 3); c.put(f & (c.Y > hy + 3.4), sk, 2); c.put(f & ((c.X < hx - .9) | (c.Y < hy - 1.3)), 'bone', 3); c.part(c.poly([(hx + 3, hy + .8), (hx + 7.6, hy + 3.2), (hx + 7, hy + 4.4), (hx + 3, hy + 3)]), sk, 3)
+    c.ink((np.abs(c.Y - (hy + .9)) < .55) & (np.abs(c.X - (hx + 2)) < 1.1)); c.put((np.abs(c.Y - (hy + .9)) < .5) & (np.abs(c.X - (hx + 2.4)) < .5), 'violet',
+         4); c.ink((np.abs(c.Y - (hy + 4)) < .4) & (c.X > hx + 1) & (c.X < hx + 3.2))
+
+def hu_card(c, x, y, a, kind='violet', W=1.8, H=3.3):
+    """A tarot card, its middle on (x, y): a gold edge round a violet back, or a pale face with an orange sun."""
+    t = math.radians(a); u = np.array([sin(t), -cos(t)]); n = np.array([-u[1], u[0]]); o = (x, y); m = c.part(c.poly([off(o, u, H, n, W), off(o, u, H, n, -W), off(o, u, -H, n, -W), off(o, u, -H, n, W)]), 'gold',
+         2); i = m & ~grow(~m)
+    c.put(i, 'violet' if kind == 'violet' else 'parch', 2 if kind == 'violet' else 3)
+    if kind != 'violet': c.put(c.disc(x, y, .9), 'fire', 2)
+
+@named(WIELD, 'hu_cards')
+def _(c, P, S, hr):
+    x, y = P['h']
+    if c.f == 'strike':
+        for q in ((22.4, 4.8, -26), (27.4, 5.6, 24), (26.6, 23.6, -34)): hu_card(c, *q, 'sun' if q[2] == 24 else 'violet', 1.9, 2.8)
+        ex, ey = 25.4, 14.4; m = c.poly([(ex - 6.4, ey), (ex - 3.4, ey - 3.8), (ex, ey - 4.8), (ex + 3.4, ey - 3.8), (ex + 4.8, ey), (ex + 3.4, ey + 3.8), (ex, ey + 4.8), (ex - 3.4, ey + 3.8)]); c.part(m, 'violet', 3)
+        i = c.poly([(ex - 5, ey), (ex, ey - 3.2), (ex + 4, ey), (ex, ey + 3.2)]); c.put(i, 'violet', 4); c.put(c.disc(ex, ey, 2.5), 'violet', 2); c.put(c.ell(ex, ey, .8, 2.2), 'cloth',
+             0); c.put(c.dots([(ex - 1.2, ey - 1.2)]), 'violet', 4)
+    else:
+        w = {'windup': 36, 'idle-2': 34}.get(c.f, 30)
+        for a, kind in ((-w, 'violet'), (w, 'violet'), (0, 'sun')): t = math.radians(a); hu_card(c, x + 8.6 * sin(t), y - 5 * cos(t), a, kind)
+    handdot(c, P['h'], hr, 1.5)
+POSES['hu_cards'] = {'idle-1': dict(h=(22.8, 21.8), s=(10.4, 20)), 'idle-2': dict(b=1, h=(22.8, 22.8), s=(10.4, 21)), 'windup': dict(l=-1, h=(22.6, 11.6), s=(9, 15)), 'strike': dict(l=1, h=(20.6, 19), s=(9, 14)),
+     'hit': dict(l=-2, hurt=1, h=(20.6, 22), s=(8, 18))}
+
+unit('swamp-hag-srah', 'Swamp Hag Srah', settle=True, weapon='hu_cards', onehand=True, form='robe', skin='green', skin_tone=3, body='violet', arm='violet', armw=3, belt='gold', hat='hu_curlhood', hc='violet',
+     big={'head': 1.1}, tall=-.7)
+
+# ---------------- the Dwarves of the Holds ----------------
+# Eleven side by side, so each has its own head shape, its own beard (colour and cut) and one big prop. All stand short and broad.
+dw_kin = dict(head='dwarf', legw=3, stance=(11, 17), build='dwarf', tall=-3, settle=True)
+
+def dw_beard(ramp, tone=2, L=8, cut='spade', W=1.0, tie=None, eye=True):
+    """A Dwarf's face, drawn after the helm or hood: a lit cheek, one dark eye, the heavy nose, and the beard in its own colour and cut."""
+    def f(c):
+        hx, hy = c.hx, c.hy; head_zoom(c, hx, hy, c.S)
+        end = {'spade': [(3.6 * W, .62), (1.6, 1), (-.4, 1), (-2.4 * W, .62)], 'square': [(3.9 * W, 1), (-2.8 * W, 1)], 'point': [(3.4 * W, .5), (.9, 1), (-2.3 * W, .5)],
+               'fork': [(4 * W, .7), (3 * W, 1), (.7, .7), (-1.6 * W, 1), (-2.7 * W, .66)]}[cut]
+        m = c.part(c.poly([(hx - 3 * W, hy + 1.4), (hx - 2, hy + 2), (hx - 1, hy + 4.2), (hx + 3.6 * W, hy + 4.2)] + [(hx + x, hy + L * y) for x, y in end]), ramp, tone)
+        c.put(c.poly([(hx - 1.4, hy + .8), (hx + 3.2, hy + .8), (hx + 3.6, hy + 4), (hx - .8, hy + 4)]) & ~c.empty() & ~m, 'skin', 3)  # no dark line between cheek and beard: the eye needs the light
+        c.put(m & (np.abs(c.Y - (hy + 5)) < .5) & (c.X > hx - .4), ramp, tone + 1)  # the moustache catches the light
+        if cut != 'fork': c.put(m & (np.abs(c.X - (hx + .6)) < .5) & (c.Y > hy + 5.4), ramp, tone - 1)
+        if tie: c.put(m & (np.abs(c.Y - (hy + L * .78)) < .5), tie, 3)
+        c.part(c.disc(hx + 3.8, hy + 2.8, 1.1), 'skin', 2)
+        if eye: c.put(c.dots([(hx + .4, hy + 1.8)]), 'cloth', 0)  # clear of the nose's outline at any lean
+        c.zoom()
+    return f
+
+def dw_hammer(c, h, t, ramp='steel', a=3, w=2.2, trim='gold', butt=3.0, hr='skin'):
+    """A square hammer head across its haft, a band of trim round the middle."""
+    u, n, L = v(h, t); c.part(c.line([off(h, u, -butt), P2(t)], 1.6), 'wood', 2)
+    m = c.part(c.poly([off(t, u, w, n, a), off(t, u, w, n, -a), off(t, u, -w, n, -a), off(t, u, -w, n, a)]), ramp, 2)
+    c.put(m & (np.abs((c.X - t[0]) * n[0] + (c.Y - t[1]) * n[1]) < .8), trim, 3); handdot(c, h, hr); return m
+
+def dw_far(kind):  # what the far hand holds behind a shield (needs a pose with t2): it stays behind him until the strike
+    def f(c):
+        if c.f != 'strike': dw_swing(c, kind)
+    return f
+
+def dw_near(kind):  # ... and comes over the top on the strike
+    def f(c):
+        if c.f == 'strike': crescent(c, 15, 18, 10, 14.6, -128, -8, 'steel'); dw_swing(c, kind)
+    return f
+
+def dw_swing(c, kind):
+    if kind == 'axe': axe(c, c.P['s'], c.P['t2'])
+    else: dw_hammer(c, c.P['s'], c.P['t2'], trim=kind)
+
+# ---- heads
+@named(HATS, 'dw_cap')
+def _(c, hx, hy, S):  # the Miner: a leather cap with a seam, a short peak and a flap over the neck
+    c.part(c.poly([(hx - 4.4, hy - 1), (hx - 1.6, hy - 1), (hx - 2.2, hy + 3.4), (hx - 5, hy + 3.8)]), 'horse', 2)
+    m = c.part(c.ell(hx - .3, hy - .6, 4.2, 3.5) & (c.Y < hy + .2), 'horse', 2, hi=(hx - 2, hy - 2.8)); c.put(m & (np.abs(c.X - hx) < .5), 'horse', 4)
+    c.part(c.poly([(hx - .6, hy - .8), (hx + 5.4, hy - .6), (hx + 5.2, hy + .5), (hx - .6, hy + .5)]), 'horse', 1)
+
+@named(HATS, 'dw_lamp')
+def _(c, hx, hy, S):  # the Tunneler: an iron cap, a red band under it, a square lamp lit on the brow
+    c.part(c.ell(hx - .2, hy - .8, 4.4, 3.8) & (c.Y < hy - .3), 'iron', 3, hi=(hx - 2, hy - 3.2)); c.part(c.poly([(hx - 5, hy - .9), (hx + 4.8, hy - .9), (hx + 4.8, hy + .4), (hx - 5, hy + .4)]), 'red', 1)
+    c.part(c.poly([(hx + 1.6, hy - 4.6), (hx + 5, hy - 4.6), (hx + 5, hy - 1.2), (hx + 1.6, hy - 1.2)]), 'gold', 3); c.put(c.disc(hx + 3.4, hy - 2.9, 1.1), 'holy', 4)
+
+@named(HATS, 'dw_mane')
+def _(c, hx, hy, S):  # the Hammer Paladin: bare-headed, gold hair combed back to the shoulders, a steel band on the brow
+    c.part(c.poly([(hx - 2, hy - 2.6), (hx - 5, hy - 1.4), (hx - 6.2, hy + 3), (hx - 5.6, hy + 6.4), (hx - 1.6, hy + 5.4), (hx - 1.4, hy)]), 'gold', 2)
+    m = c.part(c.ell(hx - .3, hy - .6, 4.2, 3.4) & (c.Y < hy + .4), 'gold', 2, hi=(hx - 2, hy - 2.6)); c.put(m & (np.abs(c.Y - hy) < .5), 'steel', 3)
+
+@named(HATS, 'dw_goggles')
+def _(c, hx, hy, S):  # the Arbalest: a bald head with a shine on it, the strap of his goggles round it
+    c.part(c.ell(hx, hy - .4, 3.9, 3.9) & (c.Y < hy + 1), 'skin', 2, hi=(hx - 1.4, hy - 2.6)); c.put(c.disc(hx - 1.2, hy - 2.4, 1), 'skin', 3)
+    c.put((np.abs(c.Y - (hy + .9)) < .6) & (c.X > hx - 3.8) & (c.X < hx), 'darkwood', 1)
+
+def dw_specs(c): head_zoom(c, c.hx, c.hy, c.S); goggles(c, c.hx + .5, c.hy + 1, r=1.6); c.zoom()  # brass rims, blue glass, worn over the eyes
+
+@named(HATS, 'dw_plume')
+def _(c, hx, hy, S):  # the Crossbowman: an open steel helm, a tall red plume off the crown
+    k = 1 if c.ph else 0
+    c.part(c.poly([(hx + 1, hy - 3), (hx + .4, hy - 6.6), (hx - 2.6, hy - 8.6 + k * .4), (hx - 6.8, hy - 7.4 + k), (hx - 8, hy - 3.6 + k), (hx - 5.8, hy - 4.6), (hx - 3, hy - 2.6)]), 'red', 2, hi=(hx - 3, hy - 7))
+    c.part(c.ell(hx - .1, hy - .4, 4.2, 3.7) & (c.Y < hy + .5) | c.poly([(hx - 4.2, hy - .4), (hx - 1.4, hy - .4), (hx - 1.8, hy + 3.8), (hx - 3.8, hy + 3)]), 'steel', 2, hi=(hx - 2, hy - 2.8))
+    c.put((np.abs(c.Y - (hy - .1)) < .5) & (c.X > hx - 3.8) & (c.X < hx + 4), 'steel', 4)
+
+@named(HATS, 'dw_horns')
+def _(c, hx, hy, S):  # the Ironhewer: an iron helm between two heavy bull horns, wide before they turn up
+    c.part(c.poly([(hx + 1, hy - 2.6), (hx + 2.8, hy - 4.4), (hx + 2.8, hy - 8), (hx + 5.6, hy - 5), (hx + 5.4, hy - 2.2), (hx + 3, hy - .4)]), 'bone', 2)
+    m = c.part(c.ell(hx - .1, hy - .7, 4.3, 3.7) & (c.Y < hy + .5), 'iron', 3, hi=(hx - 2, hy - 2.8)); c.put(m & (np.abs(c.Y - (hy - .1)) < .6), 'iron', 1)
+    c.part(c.poly([(hx - 1.8, hy - 2.6), (hx - 5, hy - 3), (hx - 6.8, hy - 5), (hx - 6.6, hy - 8.6), (hx - 9.2, hy - 5.4), (hx - 8.4, hy - 1.4), (hx - 4.6, hy + .6), (hx - 2, hy - .2)]), 'bone', 3)
+
+@named(HATS, 'dw_topknot')
+def _(c, hx, hy, S):  # the Drummer: shaved but for a tall black topknot in a gold ring, which jumps with the beat
+    k = .8 if c.ph else 0
+    c.part(c.poly([(hx - 1.2, hy - 3), (hx - 3, hy - 5.4), (hx - 7, hy - 6.4 + k), (hx - 5.6, hy - 8 + k), (hx - 1.6, hy - 8.4 + k), (hx + 1.6, hy - 6.4), (hx + .8, hy - 3)]), 'cloth', 2, hi=(hx - 1, hy - 7))
+    c.part(c.ell(hx - .1, hy - .2, 3.8, 3.4) & (c.Y < hy + 1), 'skin', 2, hi=(hx - 1.6, hy - 2)); c.part(c.poly([(hx - 1.4, hy - 4.6), (hx + .8, hy - 4.6), (hx + .8, hy - 3.8), (hx - 1.4, hy - 3.8)]), 'gold', 2)
+
+@named(HATS, 'dw_gatehelm')
+def _(c, hx, hy, S):  # the Bulwark: a closed iron helm like a gate tower, a red band, one slit with his eyes in it
+    m = c.part(c.poly([(hx - 4.2, hy - 1.6), (hx - 2.4, hy - 4.6), (hx + 2, hy - 4.6), (hx + 3.8, hy - 1.6), (hx + 4.4, hy + 4), (hx + 2.2, hy + 5.6), (hx - 4, hy + 5)]), 'iron', 3, hi=(hx - 2.4, hy - 2.6))
+    c.put(m & (np.abs(c.Y - (hy - 1.6)) < .6), 'red', 2); c.ink(m & (np.abs(c.Y - (hy + 1)) < .9) & (c.X > hx - 2.4)); c.put(c.dots([(hx + .4, hy + 1), (hx + 2.8, hy + 1)]), 'blue', 4)
+    c.put(m & (np.abs(c.X - (hx + 1.8)) < .5) & (c.Y > hy + 2.2), 'iron', 1)
+
+@named(HATS, 'dw_comb')
+def _(c, hx, hy, S):  # the Warden: a steel helm with a cheek plate, a gold band, and a tall gold comb from brow to nape
+    m = c.part(c.poly([(hx + 4.4, hy - 2.4), (hx + 4.6, hy - 5.4), (hx + 1.4, hy - 8), (hx - 3.2, hy - 7.6), (hx - 6.6, hy - 4), (hx - 7, hy + 1), (hx - 4, hy + 1.6), (hx - 3, hy - 1.6)]), 'gold', 2, hi=(hx, hy - 6.8))
+    c.put(m & (np.abs(hypot(c.X - hx, c.Y - hy) - 5.2) < .5), 'gold', 1)
+    c.part(c.ell(hx + .1, hy - .5, 4.2, 3.8) & (c.Y < hy + .5) | c.poly([(hx - 4.2, hy - .4), (hx - 1.6, hy - .4), (hx - 1.8, hy + 4), (hx - 3.8, hy + 3.2)]), 'steel', 3, hi=(hx - 1, hy - 3))
+    c.put((np.abs(c.Y - (hy - .1)) < .6) & (c.X > hx - 3.8) & (c.X < hx + 4.4), 'gold', 3)
+
+# ---- props
+def dw_rock(c, x, y, r, tone=2):
+    c.part(c.poly([(x - r, y + r * .5), (x - r * .8, y - r * .4), (x - r * .1, y - r * .9), (x + r * .8, y - r * .5), (x + r, y + r * .3), (x + r * .6, y + r * .8), (x - r * .6, y + r * .8)]), 'stone', tone)
+
+def dw_lantern(c):  # the Miner's lantern, as big as his head, lit orange
+    x, y = c.P['s'][0], c.P['s'][1] + 4; light(c, x, y + .4, 4.6 + .4 * c.ph, 'fire', .4)
+    c.part(c.line([(x - 1, y - 2.8), (x, y - 4), (x + 1, y - 2.8)], 1), 'gold', 3)
+    c.part(c.poly([(x - 2.8, y - 2.4), (x + 2.8, y - 2.4), (x + 2.8, y + 3.6), (x - 2.8, y + 3.6)]), 'fire', 2); c.put(c.poly([(x - 1.4, y - .8), (x + 1.4, y - .8), (x + 1.4, y + 2), (x - 1.4, y + 2)]), 'fire', 4)
+    for yy in (y - 2.6, y + 3.6): c.part(c.line([(x - 3, yy), (x + 3, yy)], 1), 'gold', 2, sep=False)
+
+def dw_carry(c):  # his pick rides on the shoulder, its head behind his back, until he swings it
+    if c.f not in ('windup', 'strike'): WIELD['pick'](c, {**c.P, 'arc': None}, {'pick': 6, 'onehand': True}, 'skin')
+
+@named(WIELD, 'dw_pick')
+def _(c, P, S, hr):
+    if c.f in ('windup', 'strike'): return WIELD['pick'](c, P, {'pick': S.get('pick', 6), 'onehand': True}, hr)
+    if not S.get('shouldered'): return WIELD['pick'](c, P, {'pick': S.get('pick', 6), 'onehand': True}, hr)
+    u, n, L = v(P['h'], P['t']); c.part(c.line([off(P['h'], u, -3.4), off(P['h'], u, 2)], 1.6), 'wood', 3); handdot(c, P['h'], hr)
+
+def dw_runeshield(c):  # the Shieldbearer's shield: steel inside a gold rim, a gold boss, a ring of pale runes that light in turn
+    x, y = c.P['h']; r = 7.8; d = hypot(c.X - x, c.Y - y); c.part(c.disc(x, y, r), 'gold', 2, hi=(x - 4, y - 5)); c.shade(c.disc(x, y, r - 1.4), 'steel', 2)
+    c.put((d < 5.5) & (d > 2.6), 'steel', 1)
+    for k in range(6):
+        t = math.radians(60 * k + 30); q = (x + 4.3 * cos(t), y + 4.3 * sin(t))
+        c.put(c.line([(q[0], q[1] - .5), (q[0], q[1] + .5)], 1), 'blue', 4 if c.f == 'strike' or (k + c.ph) % 2 == 0 else 3)
+    c.part(c.disc(x, y, 2.1), 'gold', 3, hi=(x - 1, y - 1)); c.put(c.disc(x, y, .8), 'iron', 2)
+
+def dw_burrow(c):  # the Tunneler's hole: rubble heaped round him; on the strike he is out of it and the stones fly
+    if c.f == 'strike':
+        c.leap(3)
+        for x, y, r in ((8, 27, 2.4), (13, 27, 2.6), (18.4, 27.2, 2.3), (4, 22.4, 1.5), (9, 23, 1.2), (3.4, 17.4, 1.2), (22.8, 27.6, 1.6)): dw_rock(c, x, y, r, 3 if r < 1.5 else 2)
+        return
+    for x, y, r, k in ((9.4, 24, 2.6, 2), (21, 24, 2.4, 2), (5.8, 26.6, 2.6, 2), (26, 26.6, 2.6, 2), (15, 25, 3, 3), (10.4, 26.4, 3, 2), (20.6, 26.2, 3.1, 2), (15.6, 27.2, 2, 1)): dw_rock(c, x, y, r, k)
+
+def dw_disc(c):  # the Rune Cleric's stone on its chain, the rune cut deep and lit; it blazes on the strike
+    (x, y), h = c.P['t'], c.P['h']; r = 6; blaze = c.f == 'strike'; u, n, L = v(h, (x, y))
+    if blaze:
+        for a in range(-150, 181, 30):
+            t = math.radians(a); q = np.array([cos(t), sin(t)]); m = np.array([-q[1], q[0]]); c.put(c.poly([off((x, y), q, r, m, 1), off((x, y), q, r + (4 if a % 60 else 2.6)), off((x, y), q, r, m, -1)]) & c.empty(), 'blue', 3)
+    ch = c.part(c.line([P2(h), off((x, y), u, -r + .8)], 1.4), 'iron', 3); c.put(ch & (c.PY % 2 == 0), 'iron', 1)
+    m = c.part(c.disc(x, y, r), 'stone', 2, hi=(x - 3, y - 3)); d = hypot(c.X - x, c.Y - y); c.put(m & (d < r - .9) & (d > r - 1.9), 'stone', 1)
+    if blaze: c.put(c.disc(x, y, r - .8), 'blue', 2); c.put(c.disc(x - .6, y - .4, r - 2.6), 'blue', 3)
+    glow = c.line([(x - 1.8, y - 3), (x - 1.8, y + 3.2)], 1) | c.line([(x - 1.8, y - 3), (x + 2.2, y - 1)], 1) | c.line([(x - 1.8, y + .4), (x + 2.2, y + 2.6)], 1)
+    if c.f == 'windup': c.put(grow(glow) & m, 'blue', 2)
+    c.put(glow, 'holy' if blaze else 'blue', 3 if c.f == 'idle-2' else 4); handdot(c, h, 'skin')
+
+@named(WIELD, 'dw_runestone')
+def _(c, P, S, hr):
+    if c.f != 'windup': dw_disc(c)
+    else: handdot(c, P['h'], hr)
+
+def dw_beltham(c):  # the small gold-headed hammer at the Cleric's belt
+    x, y = 11.8 + c.l, 21.4 + c.b; c.put(c.poly([(9.6 + c.l, 19.6 + c.b), (20.6 + c.l, 19.6 + c.b), (20.6 + c.l, 20.8 + c.b), (9.6 + c.l, 20.8 + c.b)]) & ~c.empty(), 'stone', 1)
+    c.part(c.line([(x, y - 1), (x, y + 3.6)], 1), 'wood', 3); c.part(c.poly([(x - 1.8, y - 2), (x + 1.8, y - 2), (x + 1.8, y), (x - 1.8, y)]), 'gold', 2)
+
+def dw_ring(front):  # the Paladin's ring of light on the ground, wider when the hammer lands
+    def f(c):
+        if c.f == 'hit': return
+        k = c.f == 'strike'; r = hypot((c.X - 16) / (13.6 if k else 12.6 + .6 * c.ph), (c.Y - 27.4) / (2.7 if k else 2.3)); side = c.Y >= 27.4 if front else c.Y < 27.4
+        c.put((r < 1.08) & (r > (.7 if k else .82)) & side, 'gold', 3); c.put((r < .7) & (r > .45) & side & c.empty() & ((c.PX + c.PY) % 2 == 0), 'holy', 2)
+    return f
+
+@named(WIELD, 'dw_sunhammer')
+def _(c, P, S, hr):  # the Paladin's warhammer: a steel head as broad as his chest, a gold sun on it, a red grip
+    h, t = P['h'], P['t']; u, n, L = v(h, t); a, w = 4.6, 3
+    if P.get('arc'): crescent(c, *P['arc'], 'holy')
+    c.part(c.line([off(h, u, -P.get('butt', 4)), P2(t)], 1.8), 'wood', 2); c.part(c.line([off(h, u, -3), off(h, u, 2.6)], 1.8), 'red', 2)
+    m = c.part(c.poly([off(t, u, w, n, a), off(t, u, w, n, -a), off(t, u, -w, n, -a), off(t, u, -w, n, a)]), 'steel', 2, hi=off(t, u, w - 1, n, -a + 1))
+    c.put(m & (np.abs((c.X - t[0]) * n[0] + (c.Y - t[1]) * n[1]) < 1.1), 'gold', 1); c.put(c.disc(*t, 2.5) & m, 'gold', 2); c.put(c.disc(*t, 1.6) & m, 'holy', 4)
+    c.put(c.dots([(t[0] + x, t[1] + y) for x in (-3, 3) for y in (-2, 0, 2)]) & m, 'gold', 3)
+    if c.f == 'strike':
+        for q in ((-2, 5.4), (1.4, 6.4), (4.6, 4.8)): c.put(c.line([off(t, u, w + .6, n, q[0]), off(t, u, q[1], n, q[0] * 1.5)], 1) & c.empty(), 'holy', 3)
+    handdot(c, h, hr); handdot(c, P['s'], hr)
+
+def dw_coat(c):  # the Arbalest's leather coat, open at the front, down to the boots
+    l, b = c.l, c.b; c.part(c.poly([(9.2 + l, 20 + b), (15.4 + l, 20 + b), (14.6 + l, 28), (8 + l * .5, 28)]), 'horse', 2); c.part(c.poly([(16.4 + l, 20 + b), (21.6 + l, 20 + b), (22.6 + l, 27.6), (17.4 + l, 27.6)]), 'horse', 2)
+    c.put((np.abs(c.Y - (20.4 + b)) < .6) & (c.X > 9.6 + l) & (c.X < 21.4 + l), 'darkwood', 1); c.put(c.dots([(16 + l, 20.4 + b)]), 'gold', 3)
+
+@named(WIELD, 'dw_cogbow')
+def _(c, P, S, hr):  # the Arbalest's machine: a tall steel prod, a great iron cog on the stock, a crank with a knob, a bolt fletched in red
+    a = math.radians(P['a']); u = np.array([cos(a), sin(a)]); n = np.array([-u[1], u[0]]); h = np.array(P['h'], float); ld = P.get('ld', 1)
+    front = h + u * 6.4; tips = [off(front, u, -2.8, n, 6.8 * j) for j in (1, -1)]; nock = off(front, u, -5.4 if ld else -1.4)
+    c.put(c.line([tips[0], nock], 1) | c.line([nock, tips[1]], 1), 'bone', 3)
+    c.part(c.poly([off(h, u, -9, n, -1), off(h, u, -9, n, 3), off(h, u, -6, n, 2.6), off(h, u, -3, n, 1.4), off(front, n, 1.4), off(front, n, -1)]), 'wood', 3)
+    c.part(c.line([tips[0], off(front, u, .2, n, 4), off(front, u, 1), off(front, u, .2, n, -4), tips[1]], 2), 'steel', 3)
+    if ld: c.part(c.line([nock, off(front, u, 2)], 1), 'red', 2, sep=False); c.part(c.poly([off(front, u, 1.4, n, 1.7), off(front, u, 4.4), off(front, u, 1.4, n, -1.7)]), 'steel', 4)
+    x, y = off(h, u, .8, n, -4); k = 22.5 if c.ph else 0; t = math.radians(P.get('crank', -64) + k); e = (x + 5.4 * cos(t), y + 5.4 * sin(t))
+    c.part(c.line([(x, y), e], 1), 'iron', 4); c.part(c.disc(*e, 1.3), 'fire', 2); g = c.disc(x, y, 2.6)  # the crank, then the cog over it
+    for q in range(0, 360, 60): t = math.radians(q + k); g |= c.disc(x + 3.1 * cos(t), y + 3.1 * sin(t), .8)
+    c.part(g, 'iron', 3); c.ink(c.disc(x, y, 1.1))
+    if c.f == 'strike':  # away: the bolt and the crack of air behind it
+        o = off(front, u, 2.2); c.part(c.line([off(o, u, .6), off(o, u, 4.6)], 1), 'wood', 3); c.part(c.poly([off(o, n, 1.7), off(o, u, 2, n, .8), off(o, u, 2, n, -.8), off(o, n, -1.7)]), 'red', 2)
+        c.part(c.poly([off(o, u, 4, n, 1.7), off(o, u, 6.6), off(o, u, 4, n, -1.7)]), 'steel', 4)
+        for j in (3, -3): c.put(c.line([off(o, n, j), off(o, u, 4, n, j * 1.3)], 1) & c.empty(), 'bone', 3)
+    handdot(c, h + n * .8, hr); handdot(c, P['s'], hr)
+
+@named(WIELD, 'dw_loophole')
+def _(c, P, S, hr):  # the Crossbowman's shield plate stood on the ground, and his crossbow laid through the hole in it
+    h, (x, y) = P['h'], P['t']; k = P.get('tilt', 0); out = P.get('out', 7)
+    c.part(c.line([(h[0] - 5.4, h[1] + .6), (x - 2, y)], 2), 'wood', 2)
+    c.part(c.poly([(h[0] - 6.6, h[1] - .6), (h[0] - 3.6, h[1] - .6), (h[0] - 3.6, h[1] + 2.4), (h[0] - 6.6, h[1] + 3)]), 'wood', 1); handdot(c, h, hr); handdot(c, P['s'], hr)
+    m = c.part(c.poly([(x - 4 - k, y - 7.6), (x + 3.2 - k, y - 8.2), (x + 4.4 - k, y - 6.8), (x + 4.4, y + 9), (x + 1, y + 10.4), (x - 4.4, y + 9.4)]), 'steel', 3, hi=(x - 2, y - 6))
+    c.put(m & (np.abs(c.X - (x + .2)) < .5), 'steel', 2)
+    for q in ((-3, -6), (3, -6), (-3, 7.6), (3, 7.6)): c.put(c.dots([(x + q[0], y + q[1])]) & m, 'steel', 1)
+    if out < 0: c.put(star4(c, x, y, 5) & ~c.empty(), 'holy', 4)
+    c.put(c.disc(x, y, 2.5) & m, 'steel', 1); c.ink(c.disc(x, y, 1.9) & m)
+    if out > 0:
+        c.part(c.line([(x, y), (x + out - 1, y + .6)], 1.4), 'wood', 3); c.part(c.poly([(x + out - 2, y - 1.2), (x + out + 1.4, y + .7), (x + out - 2, y + 2.4)]), 'steel', 4)
+    else:
+        c.put(c.poly([(x + 3, y - 1), (x + 10, y - 4.4), (x + 8, y), (x + 10, y + 4.6), (x + 3, y + 1)]) & c.empty(), 'holy', 3); c.put(c.disc(x, y, 1.5), 'fire', 4)
+        c.part(c.line([(x + 4.4, y + .2), (x + 8, y + .2)], 1.4), 'wood', 3); c.part(c.poly([(x + 6.8, y - 1.9), (x + 10.2, y + .2), (x + 6.8, y + 2.3)]), 'steel', 4)
+
+@named(WIELD, 'dw_runeaxe')
+def _(c, P, S, hr):  # the Ironhewer's axe: one blade as big as his chest, gold runes cut in it, red wraps on the haft; embers when it falls
+    h, t = P['h'], P['t']; u, n, L = v(h, t); hot = c.f == 'strike'
+    if P.get('arc'): crescent(c, *P['arc'], 'fire')
+    if hot: light(c, *off(t, n, 4.4, u, -1), 7, 'fire', .5)
+    c.part(c.line([off(h, u, -P.get('butt', 5)), off(t, u, 2.4)], 1.7), 'wood', 2)
+    for q in (-3, -.6, 2.4): c.part(c.line([off(h, u, q - .6, n, -1), off(h, u, q + .6, n, 1)], 1), 'red', 2, sep=False)
+    c.part(c.poly([off(t, u, 1.6, n, -2), off(t, u, 1.6, n, 1), off(t, u, -1.6, n, 1), off(t, u, -1.6, n, -2)]), 'iron', 2)
+    m = c.part(c.poly([off(t, u, 2.2, n, .6), off(t, u, 5.4, n, 2.4), off(t, u, 6, n, 5.8), off(t, u, 3, n, 8), off(t, u, -3.4, n, 7.8), off(t, u, -7, n, 5.2), off(t, u, -3.4, n, 2.6), off(t, u, -2.2, n, .6)]), 'steel', 2)
+    j = (c.X - t[0]) * n[0] + (c.Y - t[1]) * n[1]; c.put(m & (j > (5.8 if hot else 6.6)), 'fire' if hot else 'steel', 3 + (not hot))
+    for q in (3.4, -.8): c.put(c.line([off(t, u, q, n, 2.4), off(t, u, q - 2.2, n, 5)], 2) & m, 'gold', 3)
+    handdot(c, h, hr); handdot(c, P['s'], hr)
+
+def dw_drum(c):  # the Drummer's drum, slung in front: staves, two iron hoops, a pale skin with a rune drawn on it
+    x, y = 21.6 + c.l * .5, 16.2 + c.b; m = c.poly([(x - 6.6, y), (x + 6.6, y), (x + 6, y + 8.4), (x + 3, y + 9.6), (x - 3, y + 9.6), (x - 6, y + 8.4)])
+    c.part(m, 'wood', 2); c.put(m & (np.abs((c.X - x) % 3.4 - 1.7) < .5), 'wood', 1)
+    for q in (2.6, 7.6): c.put(m & (np.abs(c.Y - (y + q + (1 - ((c.X - x) / 6.6) ** 2) * 1.2)) < .7), 'iron', 3)
+    s = c.part(c.ell(x, y, 6.8, 2.5), 'horse', 3); c.put(c.ell(x, y, 5.8, 1.7) & s, 'parch', 3); c.put(c.line([(x, y - 1), (x, y + 1)], 1) | c.line([(x - 2, y), (x, y + 1)], 1) | c.line([(x, y + 1), (x + 2, y)], 1), 'blue', 3)
+
+def dw_beat(c):  # the beat itself: gold lines thrown out in front, and the rune off the skin in pale light
+    if c.f != 'strike': return
+    x, y = 21, 20; r = hypot(c.X - x, c.Y - y); a = np.degrees(atan2(c.Y - y, c.X - x))
+    for r0, lo, hi in ((9, -34, 26), (9.4, -178, -128), (12.6, -172, -140)): c.put((np.abs(r - r0) < .7) & (a > lo) & (a < hi) & c.empty(), 'gold', 3)
+    x, y = 26.6, 5; c.part(c.line([(x, y - 3), (x, y + 4)], 2) | c.line([(x - 3, y), (x, y + 3.4)], 2) | c.line([(x + 3, y), (x, y + 3.4)], 2), 'blue', 3)
+
+@named(WIELD, 'dw_mallet')
+def _(c, P, S, hr): dw_hammer(c, P['h'], P['t'], 'steel', 3, 2, 'gold', 2.4, hr)
+
+def dw_gate(c):  # the Bulwark's tower shield, a fortress gate: dark iron, two red bars, a pale rune in the plate between them
+    x, y = c.P['h']; hot = c.f == 'strike'
+    if hot: light(c, x - 2, y - 2, 9.4, 'blue', .45)
+    m = c.part(c.poly([(x - 5.8, y - 9), (x - 4.8, y - 10), (x + 4.8, y - 10), (x + 5.8, y - 9), (x + 5.8, y + 6.6), (x, y + 10.6), (x - 5.8, y + 6.6)]), 'iron', 2, hi=(x - 4, y - 8.6))
+    for q in (-6, 5): c.put(m & (np.abs(c.Y - (y + q)) < 1.1), 'red', 2); c.put(m & (np.abs(c.Y - (y + q - 1)) < .5), 'gold', 3)
+    p = c.part(c.poly([(x - 4, y - 4), (x + 4, y - 4), (x + 4, y + 3), (x - 4, y + 3)]), 'steel', 2)
+    if hot: c.put(p & ~grow(~p), 'blue', 2)
+    c.put(((np.abs(np.abs(c.X - x) - 1.7) < .6) & (np.abs(c.Y - (y - .5)) < 2.7) | (np.abs(c.Y - (y - .5)) < .6) & (np.abs(c.X - x) < 3)) & p, 'blue', 3 if c.f == 'idle-2' else 4)
+    if hot:
+        for q in ((-8.4, 1.4), (-6.4, 1), (5.6, 1.2)): dw_rock(c, x + q[0], 27.6 - (q[1] < 1.3) * 2.4, q[1], 3)
+        c.put(c.keep(c.ell(x - 2.4, 28.4, 7.4, 1.6) & c.empty(), .5), 'stone', 4)
+
+def dw_anvilshield(c):  # the Warden's shield: bright steel, no gold, and a brown anvil nearly as wide as it is
+    x, y = c.P['h']; r = 7.6; d = hypot(c.X - x, c.Y - y); c.part(d <= r, 'steel', 3, hi=(x - 4, y - 4)); c.put((d < r - .9) & (d > r - 1.7), 'steel', 2)
+    a = c.poly([(x - 5, y - 3.4), (x + 4.4, y - 3.4), (x + 4.4, y - 1.2), (x + 1.4, y), (x + 1.4, y + 1.4), (x + 3.4, y + 2.4), (x + 3.4, y + 4),
+                (x - 3.4, y + 4), (x - 3.4, y + 2.4), (x - 1.4, y + 1.4), (x - 1.4, y), (x - 3, y - 1.2)])
+    c.ink(grow(a) & (d < r - 1)); c.put(a, 'wood', 2); c.put(a & (c.X > x + .4) & (c.Y > y - 2), 'wood', 1); c.put(a & ~shift(a, 0, 1), 'wood', 3)
+
+# ---- poses (points as for a man; tall lowers them with the shoulders)
+POSES.update({
+    'dw_pick': {'idle-1': dict(h=(19, 19.4), t=(5.8, 5.4), s=(26, 13)), 'idle-2': dict(b=1, h=(19, 20.4), t=(5.8, 6.4), s=(26, 14)), 'windup': dict(l=-1, h=(20, 6.4), t=(9.4, 3.4), s=(25, 14.6), back=-1),
+                'strike': dict(l=2, b=1, h=(22.6, 17.4), t=(27, 21.8), s=(6.4, 13), fore=2, arc=(15, 16, 10, 16, -130, -12)), 'hit': dict(l=-2, hurt=1, h=(16.6, 19.4), t=(5.4, 7.4), s=(23, 15))},
+    'dw_shield': {'idle-1': dict(l=-2.8, h=(21.8, 18.4), s=(6, 17), t2=(5.2, 7.4)), 'idle-2': dict(l=-2.8, b=1, h=(21.8, 18.9), s=(6, 18), t2=(5.2, 8.4)), 'windup': dict(l=-3.6, h=(20, 18.6), s=(8.6, 8.4), t2=(4, 3), back=-1),
+                  'strike': dict(l=-.6, b=1, h=(21.8, 18.6), s=(21.4, 9), t2=(27.6, 13.4), fore=2), 'hit': dict(l=-3, hurt=1, h=(18.8, 18.2), s=(6, 18), t2=(5, 9))},
+    'dw_gate': {'idle-1': dict(l=-3.4, h=(23.4, 15.8), s=(6, 17), t2=(5.4, 6)), 'idle-2': dict(l=-3.4, b=1, h=(23.4, 16), s=(6, 18), t2=(5.4, 7)), 'windup': dict(l=-3, h=(21.6, 10.6), s=(5, 18), t2=(4.8, 10), back=-1),
+                'strike': dict(l=-.4, b=1, h=(23.6, 16.4), s=(20.4, 6.4), t2=(26.8, 9), fore=2), 'hit': dict(l=-3.6, hurt=1, h=(20.4, 15.8), s=(5.6, 18), t2=(5, 9))},
+    'dw_runestone': {'idle-1': dict(l=-1.4, h=(24, 10), t=(24, 19), s=(11, 20)), 'idle-2': dict(l=-1.4, b=1, h=(24, 10.6), t=(24.4, 19.4), s=(11, 21)), 'windup': dict(l=-.6, h=(20, 5.4), t=(8, 6.4), s=(12, 18)),
+                     'strike': dict(l=.6, b=1, h=(17.6, 14.6), t=(23.6, 13), s=(12, 19)), 'hit': dict(l=-2.4, hurt=1, h=(20.4, 11), t=(21.6, 19.4), s=(10, 18))},
+    'dw_sunhammer': {'idle-1': dict(h=(24.8, 16), t=(25.4, 3.8), s=(24.6, 20), butt=8), 'idle-2': dict(b=1, h=(24.8, 17), t=(25.4, 4.8), s=(24.6, 21), butt=7), 'windup': dict(l=-1, h=(20.4, 7), t=(8.4, 5), s=(22, 9), back=-1),
+                     'strike': dict(l=2, b=1, h=(20.4, 15.8), t=(25.4, 20.2), s=(18, 14), fore=2, arc=(15, 15, 10, 15, -130, -18)), 'hit': dict(l=-2, hurt=1, h=(20.6, 16), t=(23, 4.6), s=(20, 20), butt=7)},
+    'dw_cogbow': {'idle-1': dict(l=-3.4, h=(19.6, 18), s=(13, 19.4), a=-3), 'idle-2': dict(l=-3.4, b=1, h=(19.6, 18.8), s=(13, 20.2), a=-3), 'windup': dict(l=-2.4, h=(20, 17.4), s=(14, 16.4), a=16, crank=-130),
+                  'strike': dict(l=-4.6, h=(16.6, 17.4), s=(10, 19), a=-6, ld=0), 'hit': dict(l=-4, hurt=1, h=(17, 18.4), s=(10.4, 20.4), a=-14, ld=0)},
+    'dw_loophole': {'idle-1': dict(l=-2.4, h=(15.6, 16.6), s=(12.6, 17.4), t=(23, 15.6)), 'idle-2': dict(l=-2.4, b=1, h=(15.6, 17.4), s=(12.6, 18.2), t=(23, 15.6), out=6),
+                    'windup': dict(l=-3.4, b=2.4, h=(12.6, 17.4), s=(9.6, 18.2), t=(23, 15.6), out=2.4),
+                    'strike': dict(l=-3, b=-.6, h=(13, 16), s=(10, 16.6), t=(20.4, 15.6), out=-1), 'hit': dict(l=-4, hurt=1, h=(12.6, 17), s=(9.6, 18), t=(20.4, 15.6), out=4, tilt=2.4)},
+    'dw_runeaxe': {'idle-1': dict(l=-2.4, h=(21.4, 18), t=(21.8, 6.4), s=(21, 22)), 'idle-2': dict(l=-2.4, b=1, h=(21.4, 19), t=(21.8, 7.4), s=(21, 23)), 'windup': dict(l=-1, h=(20.4, 8.4), t=(10.4, 7), s=(22.4, 10), back=-1),
+                   'strike': dict(l=2, b=1, h=(16.6, 13.6), t=(24.2, 15.4), s=(20, 16), fore=2, butt=3, arc=(15, 15, 10, 15, -134, -30)), 'hit': dict(l=-3, hurt=1, h=(18.6, 18), t=(20, 7), s=(17.6, 21.6))},
+    'dw_mallet': {'idle-1': dict(l=-1, h=(24, 10.6), t=(26.4, 4.4), s=(13, 18)), 'idle-2': dict(l=-1, b=1, h=(24, 11), t=(27, 5), s=(13, 19)), 'windup': dict(l=-1, h=(18.6, 5.8), t=(9.4, 3), s=(13, 17)),
+                  'strike': dict(l=1, b=1, h=(25.6, 9.4), t=(23, 14.6), s=(15, 18.6)), 'hit': dict(l=-2, hurt=1, h=(21, 12), t=(24.6, 6.6), s=(10, 18))}})
+WIELD['dw_shield'] = WIELD['dw_gate'] = WIELD['front']
+
+# ---- the eleven
+# A Militia miner off his shift: the long steel pick over the shoulder and the orange lantern held out before him, a leather cap, a ginger beard.
+unit('dwarven-miner', 'Dwarven Miner', weapon='dw_pick', shouldered=True, body='wood', arm='wood', legs='cloth', belt='darkwood', hat='dw_cap', big={'head': 1.12}, behind=[dw_carry],
+     mid=[dw_beard('fire', 2, 8, 'square')], over=[dw_lantern], **dw_kin)
+# The line's Tank: the portrait's round steel shield, gold rim, gold boss and pale runes, with a plain helm over it and a short axe behind.
+unit('dwarven-shieldbearer', 'Dwarven Shieldbearer', weapon='dw_shield', body='steel', mail=True, arm='steel', legs='cloth', hat='helm', hc='steel', big={'head': 1.12}, behind=[dw_far('axe')],
+     mid=[dw_beard('darkwood', 2, 7, 'square')], over=[dw_runeshield, dw_near('axe')], **dw_kin)
+# An Assassin who comes up under you: the lit lamp on the iron cap, the grey beard, dark clothes, rubble to the waist; he strikes in a leap out of it.
+unit('dwarven-tunneler', 'Dwarven Tunneler', weapon='dw_pick', pick=4.8, onehand=True, body='cloth', arm='cloth', legs='cloth', hat='dw_lamp', big={'head': 1.12}, mid=[dw_beard('stone', 3, 7.6, 'point')], over=[dw_burrow],
+     **{**dw_kin, 'tall': -6}, poses={'idle-1': dict(l=-2.6, h=(22, 17), t=(26, 9), s=(6.6, 17)), 'idle-2': dict(l=-2.6, b=1, h=(22, 18), t=(26, 10), s=(6.6, 17)),
+            'windup': dict(l=-1, b=1.6, h=(20, 7.4), t=(10, 3.4), s=(8.4, 17.4), back=0),
+            'strike': dict(l=2, b=-3, h=(23, 14.6), t=(27.8, 19.6), s=(12, 16), fore=1, back=-2, arc=(15, 14, 13.2, 14.8, -56, -22)), 'hit': dict(l=-3.4, b=1, h=(19, 18), t=(23, 9), s=(6, 18))}, fallen=dict(over=[], poses={'hit': dict(b=-3, h=(19, 16), t=(23, 7), s=(9, 15))}))
+# A cleric of the old runes: the heavy stone disc on its chain, the pale rune in it; brown robe, grey hood, a white beard to the belt.
+unit('rune-cleric', 'Rune Cleric', weapon='dw_runestone', onehand=True, form='robe', body='horse', arm='horse', armw=3, trim='stone', hat='hood', hc='stone', big={'head': 1.1}, behind=[lambda c: c.f == 'windup' and dw_disc(c)],
+     mid=[dw_beltham, dw_beard('bone', 3, 10.6, 'point')], **dw_kin)
+# A Paladin of the Holds: the great steel hammer with the gold sun, its red grip, and the ring of light on the ground; bare gold hair and beard.
+unit('hammer-paladin', 'Hammer Paladin', weapon='dw_sunhammer', body='steel', arm='steel', legs='steel', boots='steel', belt='gold', hat='dw_mane', big={'head': 1.12}, behind=[dw_ring(False)], mid=[dw_beard('gold', 2, 8, 'fork')],
+     arm_over=[lambda c: pauldron(c, 19.6 + c.l, 15.4 + c.b, 2.6, 'steel', trim='gold')], over=[dw_ring(True)], **dw_kin)
+# An Archer with a machine: the heavy crossbow with the iron cog and crank, the red-fletched bolt; a bald head, goggles, a long leather coat.
+unit('dwarven-arbalest', 'Dwarven Arbalest', weapon='dw_cogbow', body='horse', arm='horse', legs='cloth', hat='dw_goggles', big={'head': 1.15}, mid=[dw_coat, dw_beard('wood', 1, 7.6, 'spade', eye=False), dw_specs], **dw_kin)
+# A Rare Archer behind his own wall: the steel plate stood on the ground and the bolt through the hole in it; a red-plumed helm looks over the top.
+unit('dwarven-crossbowman', 'Dwarven Crossbowman', weapon='dw_loophole', body='red', arm='red', legs='cloth', belt='darkwood', hat='dw_plume', big={'head': 1.1}, mid=[dw_beard('horse', 2, 7, 'square')], **dw_kin)
+# An Epic Soldier: the huge steel axe cut with gold runes, red wraps on the haft, embers when it lands; bull horns, bare arms, a red beard.
+unit('dwarven-ironhewer', 'Dwarven Ironhewer', weapon='dw_runeaxe', body='iron', arm='skin', armw=3, legs='wood', belt='gold', collar='wood', hat='dw_horns', big={'head': 1.1},
+     mid=[dw_beard('fire', 1, 9, 'fork', 1.1, 'gold')], **dw_kin)
+# A Bard whose song is a drum: wood and iron hoops slung in front, a pale skin, the steel and gold mallet over it; a black topknot, a blue tunic.
+unit('anvil-drummer', 'Anvil Drummer', weapon='dw_mallet', body='blue', arm='blue', legs='cloth', sash='wood', hat='dw_topknot', big={'head': 1.12}, mid=[dw_beard('cloth', 2, 5.6, 'spade'), dw_drum], over=[dw_beat], **dw_kin)
+# The Legendary Tank who holds the gate: a dark iron tower shield as tall as he is, two red bars, the pale rune; a closed helm, a hammer behind.
+unit('ironhold-bulwark', 'Ironhold Bulwark', weapon='dw_gate', body='iron', arm='iron', legs='iron', boots='iron', hat='dw_gatehelm', big={'head': 1.12}, behind=[dw_far('red')], over=[dw_gate, dw_near('red')], **dw_kin)
+# An Epic Tank: a bright steel shield with the brown anvil across it, a steel helm with a tall gold comb, gold-trimmed plate, a square hammer raised behind.
+unit('anvilguard-warden', 'Anvilguard Warden', weapon='dw_shield', body='steel', arm='steel', legs='steel', boots='gold', belt='gold', hat='dw_comb', big={'head': 1.12}, behind=[dw_far('gold')],
+     mid=[dw_beard('wood', 2, 7, 'square', 1, 'gold')], over=[dw_anvilshield, dw_near('gold')], **dw_kin)
+
+# ---------------- the Orcs, their Goblins and what walks with them ----------------
+def og_box(c, q, u, n, a0, a1, w0, w1):
+    """A tapering slab along u from q: a0 to a1 along it, w0 and w1 half its width at each end."""
+    return c.poly([off(q, u, a0, n, w0), off(q, u, a1, n, w1), off(q, u, a1, n, -w1), off(q, u, a0, n, -w0)])
+
+def og_pate(c, hx, hy, S, jaw=0.0):
+    """A bald orc skull, higher and heavier than the stock head, with orcface over it and two tusks that show across the board."""
+    skin = S.get('skin', 'green'); m = c.ell(hx - .2, hy + .2, 4, 4.1) | c.poly([(hx - 2.8, hy + 1.4), (hx + 3.9, hy + 1.2), (hx + 3.8 + jaw, hy + 5), (hx - 2.2, hy + 5)])
+    c.part(m, skin, 2, hi=(hx - 2, hy - 2.4)); orcface(c, hx, hy, S, 0); return m
+
+def og_tusks(c, hx, hy, up=2.6, far=.3, near=3.2):
+    for x, h, w in ((far, up * .8, .42), (near, up, .5)): c.part((np.abs(c.X - (hx + x)) < w) & (c.Y < hy + 4) & (c.Y > hy + 4 - h), 'bone', 3, sep=False)
+
+@named(HATS, 'og_scarpate')
+def _(c, hx, hy, S):  # the Brawler: nothing on the head but a red scar across the scalp, a black brow and tusks
+    m = og_pate(c, hx, hy, S, .4); og_tusks(c, hx, hy, 2.4)
+    c.put(m & (np.abs((c.X - hx + .4) - (c.Y - hy + 2.2) * .8) < .6) & (c.Y < hy - .8) & (c.Y > hy - 3.6), 'red', 3)
+
+@named(HATS, 'og_handprint')
+def _(c, hx, hy, S):  # the Blood Cleric: a red hand laid over the face, its fingers up the scalp
+    m = og_pate(c, hx, hy, S); c.put(m & c.ell(hx + 1.2, hy + 1.2, 2.7, 2.1), 'red', 2)
+    for x, up in ((-1, 2.6), (.8, 3.6), (2.6, 2.8)): c.put(m & (np.abs(c.X - (hx + x)) < .52) & (c.Y < hy + 1) & (c.Y > hy - up), 'red', 3 if x < 0 else 2)
+    c.put((np.abs(c.Y - (hy + .9)) < .5) & (np.abs(c.X - (hx + 1.8)) < .9), 'gold', 4); c.put((np.abs(c.Y - (hy + .9)) < .5) & (np.abs(c.X - (hx + .5)) < .5), 'cloth', 0); og_tusks(c, hx, hy, 2.2)
+
+@named(HATS, 'og_wildhair')
+def _(c, hx, hy, S):  # the Berserker: black hair blown back in long spikes, red paint from the eye to the jaw
+    k = .8 if c.ph else 0
+    c.part(c.poly([(hx + 3, hy - 1), (hx + 3.8, hy - 4), (hx + .8, hy - 3.6), (hx + .2, hy - 6.4 - k), (hx - 2, hy - 4), (hx - 5, hy - 6.6 - k), (hx - 4.8, hy - 3), (hx - 8.4, hy - 3 - k), (hx - 6, hy - .4),
+                   (hx - 8.6, hy + 1.8 + k), (hx - 5, hy + 1.8), (hx - 6.4, hy + 5.4), (hx - 2.4, hy + 3.4), (hx - 1.4, hy + .2), (hx - .4, hy - 1.2)]), 'cloth', 2, hi=(hx - 2, hy - 3))
+    orcface(c, hx, hy, S, 2.6); c.put((np.abs(c.X - (hx + 1.2)) < .55) & (c.Y > hy + 1.3) & (c.Y < hy + 4.4), 'red', 3); c.put((np.abs(c.Y - (hy - .1)) < .5) & (np.abs(c.X - (hx + 1.4)) < 2.3), 'red', 2)
+
+@named(HATS, 'og_tail')
+def _(c, hx, hy, S):  # the Javelineer: a long black tail of hair from the crown, bound in bone
+    k = .8 if c.ph else 0
+    c.part(c.poly([(hx - .6, hy - 2.4), (hx - 1.4, hy - 4.6), (hx - 4, hy - 5.4 - k), (hx - 7.4, hy - 3 - k), (hx - 8, hy + 1.4), (hx - 6, hy - .8), (hx - 3.8, hy - 2.6), (hx - 2.6, hy - 1.6)]), 'cloth', 2,
+         hi=(hx - 4, hy - 4.4))
+    c.put(c.poly([(hx - 3, hy - 2.6), (hx - 1.6, hy - 4.6), (hx - .2, hy - 3.8), (hx - 1.4, hy - 2)]), 'bone', 3); orcface(c, hx, hy, S, 2)
+    e = np.abs(c.Y - (hy + .9)) < .7; c.put(e & (np.abs(c.X - (hx + 1.4)) < 1.1), 'gold', 3); c.put(e & (np.abs(c.X - (hx + 2)) < .5), 'cloth', 0)
+
+@named(HATS, 'og_bonecrown')
+def _(c, hx, hy, S):  # the Warlord: five spikes of bone on an iron band, two red stripes down the face
+    m = og_pate(c, hx, hy, S); og_tusks(c, hx, hy, 1.8)
+    for x in (-.9, 3): c.put(m & (np.abs(c.X - (hx + x)) < .45) & (c.Y > hy - 1.4) & (c.Y < hy + 3.4), 'red', 3)
+    c.put((np.abs(c.Y - (hy + .9)) < .5) & (np.abs(c.X - (hx + 1.4)) < .8), 'gold', 3)
+    for x, h in ((-4.5, 2.6), (4.5, 2.6), (-2.3, 3), (2.3, 3), (0, 3.8)): c.part(c.poly([(hx + x - 1, hy - 2), (hx + x * 1.2 - .3, hy - 2.6 - h), (hx + x * 1.2 + .3, hy - 2.6 - h), (hx + x + 1, hy - 2)]), 'bone', 3)
+    c.part(c.poly([(hx - 5, hy - 3), (hx + 5, hy - 3), (hx + 4.6, hy - 1.5), (hx - 4.6, hy - 1.5)]), 'iron', 3)
+
+@named(HATS, 'og_sapcap')
+def _(c, hx, hy, S):  # the Sapper: a leather cap, and round blue goggles down over the eyes
+    c.part(c.ell(hx - .4, hy - .9, 4, 3.3) & (c.Y < hy - .1), 'wood', 2, hi=(hx - 2, hy - 3)); goggles(c, hx + .5, hy + .7, 'blue', 'gold', 1.9)
+
+@named(HATS, 'og_soot')
+def _(c, hx, hy, S):  # the Pyromancer: soot on a bald pate, one wide eye lit by the fire
+    c.put(c.disc(hx, hy + 1, 3.3) & (c.Y < hy - 1.4), 'cloth', 2); c.put((np.abs(c.X - (hx + 1.4)) < 1.1) & (np.abs(c.Y - (hy + .9)) < .8), 'holy', 3)
+    c.put((np.abs(c.X - (hx + 2)) < .55) & (np.abs(c.Y - (hy + .9)) < .8), 'cloth', 0)
+
+@named(HATS, 'og_band')
+def _(c, hx, hy, S):  # the Hornblower: a red band round a bald head, a lit cheek and an eye
+    c.put(c.ell(hx + 1.2, hy + 1.8, 2.2, 2), S['skin'], 3); c.put((np.abs(c.X - (hx + 1.4)) < .55) & (np.abs(c.Y - (hy + 1)) < .55), 'cloth', 0)
+    c.put(c.disc(hx, hy + 1, 3.3) & (np.abs(c.Y - (hy - .8)) < .75), 'red', 3); c.part(c.poly([(hx - 3, hy - 1), (hx - 6.4, hy + 2.6), (hx - 3.8, hy + 3.4)]), 'red', 2)
+
+@named(HATS, 'og_arena')
+def _(c, hx, hy, S):  # the Pit Champion: a gold arena helm, a red crest standing its own height again, a grille with the tusks out under it
+    k = .5 if c.ph else 0
+    c.part(c.poly([(hx + 2.4, hy - 2.6), (hx + 3, hy - 5.4), (hx + .8, hy - 6.2 - k), (hx - 2.6, hy - 6.4 - k), (hx - 5.8, hy - 5.2), (hx - 7.4, hy - 2.4), (hx - 6.6, hy + 1.6), (hx - 3.4, hy - .6)]), 'red', 2,
+         hi=(hx - 2, hy - 6.4))
+    for q in ((1.2, -6.4), (-1.6, -6.8), (-4.4, -5.6)): c.put(c.line([(hx + q[0], hy + q[1]), (hx + q[0] * .5, hy - 2.6)], 1) & ~c.empty(), 'red', 1)
+    m = c.part(c.ell(hx - .1, hy - .4, 4.1, 3.7) & (c.Y < hy + .6) | c.poly([(hx - 4.1, hy), (hx - .4, hy), (hx - .2, hy + 4.4), (hx - 3.2, hy + 3.4)]), 'gold', 2, hi=(hx - 2, hy - 2.6))
+    g = c.poly([(hx - .6, hy - .2), (hx + 4, hy - .2), (hx + 3.8, hy + 3.8), (hx - .2, hy + 4)]); c.part(g, 'cloth', 1)
+    c.put(g & ((c.PX - int(round(float(c.T((hx, 0))[0])))) % 2 == 0), 'gold', 2); c.put(g & (c.Y > hy + 2.9), 'gold', 2)
+    c.part(c.poly([(hx - 5, hy - .9), (hx + 5.6, hy - .9), (hx + 5.6, hy + .3), (hx - 5, hy + .3)]), 'gold', 2); og_tusks(c, hx, hy + 1.2, 2, .6, 3.4)
+
+# ---- on the body
+def og_bare(paint=None):
+    """A bare green chest, lit; paint: two slashes of war paint over it."""
+    def f(c):
+        l, b = c.l, c.b; y = c.Y > 14.8 + b; so = ~c.empty()
+        c.put((c.ell(13 + l, 16.4 + b, 2.7, 1.9) | c.ell(18 + l, 16.4 + b, 2.3, 1.9)) & y & so, 'green', 3); c.put((np.abs(c.X - (15.7 + l)) < .5) & (c.Y > 15 + b) & (c.Y < 19.4 + b), 'green', 1)
+        if paint:
+            for x in (12, 15): c.put((np.abs((c.X - x - l) - (c.Y - 15 - b) * .8) < .75) & y & (c.Y < 19 + b) & so, paint, 3)
+    return f
+
+def og_beads(c):  # the Cleric's hides over the shoulders, a cord of red beads and bone ones across them
+    l, b = c.l, c.b; e = [(11 + l, 12.6 + b), (20 + l, 12.6 + b), (23 + l, 16 + b), (23.6 + l, 20 + b)]
+    c.part(c.poly(e + [(21 + l, 18.6 + b), (19 + l, 21.6 + b), (16.4 + l, 19.2 + b), (13.6 + l, 22 + b), (11 + l, 19 + b), (7.6 + l, 21 + b), (8.2 + l, 16 + b)]) & (c.Y > c.hy + 4.8), 'horse', 2, hi=(10 + l, 15 + b))
+    for k, (x, y) in enumerate(((10.6, 15), (12.6, 16.8), (15, 17.8), (17.4, 17.4), (19.4, 15.8))): c.put(c.disc(x + l, y + b, 1.05), 'bone' if k % 2 else 'red', 3)
+
+def og_spanner(c):  # the Sapper's wrench, hung behind the hip
+    l, b = c.l, c.b; q = (12.6 + l, 18.6 + b); u, n, L = v(q, (4.4 + l, 23.6 + b)); t = off(q, u, L)
+    c.part(c.line([q, off(t, u, -1)], 2), 'steel', 2); c.part(c.disc(*t, 2.7) & ~og_box(c, t, u, n, 0, 4, .9, .9), 'steel', 3)
+
+def og_spikeguard(c):  # the Berserker's leather shoulder, an iron rim and three steel spikes on it
+    pauldron(c, 9 + c.l, 15.4 + c.b, 3.3, 'wood', ((-168, 4.8), (-130, 5), (-92, 4.8)), 'iron')
+
+def og_spares(c):  # two more javelins across the Javelineer's back
+    l, b = c.l, c.b; x = 1.4 + l - min(l, 0) * .5; og_jav(c, (14.6 + x, 25 + b), (2 + x, 11.4 + b), 1); og_jav(c, (12.6 + x, 28 + b), (1.4 + x, 17 + b), 1)
+
+def og_furs(c):  # the Warlord's grey fur over the chest and shoulders, and the iron guard with bone spikes
+    l, b = c.l, c.b; xs = np.linspace(7, 22.6, 11)
+    m = c.poly([(8 + l, 13 + b), (12 + l, 12 + b), (19 + l, 12 + b), (22.4 + l, 13.6 + b)] + [(x + l, (18.6 if k % 2 else 16.6) + b) for k, x in reversed(list(enumerate(xs)))]) & (c.Y > c.hy + 4.8)
+    c.part(m, 'stone', 2); c.put(m & (c.Y < 16 + b) & (c.PX % 4 > 0), 'stone', 3)
+
+def og_guard(c):
+    x, y = 21 + c.l, 15.4 + c.b
+    for a in (-130, -90, -50):
+        t = math.radians(a); u = np.array([cos(t), sin(t)]); n = np.array([-u[1], u[0]]); c.part(og_box(c, (x, y), u, n, 1.8, 5.4, 1.1, .2), 'bone', 3)
+    c.part(c.ell(x, y, 3.5, 2.9), 'iron', 2, hi=(x - 1.4, y - 1.4))
+
+def og_champbelt(c):  # the champion's belt: broad gold plates, a red stone in the buckle, a red cloth hung from it
+    l, b = c.l, c.b; c.part(c.poly([(13.4 + l, 21.4 + b), (18.6 + l, 21.4 + b), (18.2 + l, 26.4), (15.8 + l, 25), (13.6 + l, 26.6)]), 'red', 2)
+    c.part(c.poly([(9.8 + l, 19 + b), (20.8 + l, 19 + b), (20.6 + l, 21.8 + b), (10 + l, 21.8 + b)]), 'gold', 2); c.part(c.ell(16 + l, 20.4 + b, 2.7, 2.3), 'gold', 3); c.put(c.disc(16 + l, 20.4 + b, 1.1), 'red', 3)
+
+def og_chain(c):  # a chain wound up the far arm, its loose end hanging from the fist
+    s = c.P['s']; a = (11 + c.l, 15.6 + c.b); u, n, L = v(a, s); k = 2 if c.ph else 0
+    e = [off(s, u, .6), (s[0] - .8, s[1] + 4), (s[0] - 1.6 - k * .6, s[1] + 7)]; m = c.part(c.line(e, 2), 'steel', 2); c.put(m & (c.PY % 3 == 0), 'steel', 0)
+    for d in (.2, .5, .8): c.part(c.line([off(a, u, L * d, n, 1.7), off(a, u, L * d + .8, n, -1.7)], 1.2) & (c.X < 10.6 + c.l), 'steel', 3)
+    c.part(c.disc(*s, 1.6), 'green', 2)
+
+# ---- in the hands
+@named(WIELD, 'og_knuckle')
+def _(c, P, S, hr):  # the Brawler's iron fist, as big as his head: a cuff, a block, a plate of spikes
+    h, t = P['h'], P['t']; u, n, L = v(h, t)
+    if c.f == 'strike':
+        for d, a in ((-3.4, -8), (0, -11), (3.4, -8)): c.put(og_box(c, off(h, n, d), u, n, a, -3.4, .2, .7) & c.empty(), 'steel', 4)
+    c.part(og_box(c, h, u, n, -4.2, -2, 2, 2.4), 'wood', 2)
+    for d in (-2.5, 0, 2.5): c.part(og_box(c, off(h, n, d), u, n, 2.6, 6.2, 1.1, .15), 'steel', 3)
+    m = c.part(og_box(c, h, u, n, -2.4, 2.4, 3, 3.5), 'iron', 2); c.put(m & (np.abs((c.X - h[0]) * u[0] + (c.Y - h[1]) * u[1]) < .5), 'iron', 0)
+    c.part(og_box(c, h, u, n, 1.8, 3.2, 3.9, 3.9), 'steel', 1)
+
+@named(WIELD, 'og_skullstaff')
+def _(c, P, S, hr):  # the Cleric's staff: a long bone, a small skull tied on in red, and the light it sheds is red
+    h, t = P['h'], P['t']; u, n, L = v(t, h); pw = P.get('pw', 0); x, y = t
+    if pw > 1:
+        for a in range(0, 360, 45):
+            q = math.radians(a + 20); w = np.array([cos(q), sin(q)]); c.put(og_box(c, t, w, np.array([-w[1], w[0]]), 3.6, 6.4 if a % 90 else 7.6, 1, .2), 'red', 3)
+        c.put(c.disc(x, y, 4.6) & c.empty(), 'red', 2)
+    elif c.f == 'windup': light(c, x, y, 5, 'red', .5)
+    c.part(c.line([off(h, u, 7), off(t, u, 1.6)], 2), 'bone', 2); handdot(c, h, hr, 1.4)
+    for d in (3.6, 5.2): c.part(c.line([off(t, u, d, n, 1.6), off(t, u, d, n, -1.6)], 1), 'red', 3)
+    m = c.disc(x, y - .4, 2.7) | c.poly([(x - 1.4, y + 1), (x + 2.2, y + 1), (x + 1.8, y + 3.4), (x - 1, y + 3.4)]); c.part(m, 'bone', 3); c.put(m & (np.abs(c.Y - (y - 1.8)) < .55), 'red', 3)
+    c.ink(c.dots([(x, y + .2), (x + 2, y + .2), (x + .8, y + 2.6)]))
+
+def og_keg(c, x, y, a, lit=3.4):
+    """The Sapper's barrel bomb round (x, y), its lid pointing along a: staves, iron hoops, a black funnel on the side, a fuse and its spark."""
+    t = math.radians(a); u = np.array([cos(t), sin(t)]); n = np.array([-u[1], u[0]]); q = (x, y); k = .8 if c.ph else 0
+    f1, f2 = off(q, u, 6.6, n, .8), off(q, u, 7.6, n, 2.4)
+    m = c.part(c.poly([off(q, u, 5.4, n, 4), off(q, u, 0, n, 5), off(q, u, -5.4, n, 4), off(q, u, -5.4, n, -4), off(q, u, 0, n, -5), off(q, u, 5.4, n, -4)]), 'wood', 3)
+    du, dn = (c.X - x) * u[0] + (c.Y - y) * u[1], (c.X - x) * n[0] + (c.Y - y) * n[1]
+    for j in (-2.8, 2.8): c.put(m & (np.abs(dn - j) < .45), 'wood', 2)
+    c.put(m & (np.abs(np.abs(du) - 3.4) < .6), 'iron', 2); c.put(m & (np.abs(dn) < 1.2 + du * .8) & (np.abs(du) < 1.6), 'cloth', 0)
+    c.part(c.line([off(q, u, 5.4), f1, f2], 1), 'bone', 3); s = lit + k
+    c.part(c.poly([(f2[0] + (s if j % 2 == 0 else s * .45) * cos(math.radians(45 * j + 22 * c.ph)), f2[1] + (s if j % 2 == 0 else s * .45) * sin(math.radians(45 * j + 22 * c.ph))) for j in range(8)]), 'fire', 3)
+    c.put(c.disc(*f2, lit * .42), 'holy', 4)
+    return f2
+
+@named(WIELD, 'og_barrel')
+def _(c, P, S, hr):  # hugged in both arms, hoisted, and thrown with the fuse trailing sparks
+    f = og_keg(c, *P['t'], P['a'])
+    if c.f == 'strike':
+        for x, y, r in ((-4, 1.4, 1), (-6.4, 3, .8), (-4.6, -2, .7)): c.put(c.disc(f[0] + x, f[1] + y, r), 'fire', 3)
+    handdot(c, P['h'], hr, 1.4); handdot(c, P['s'], hr, 1.4)
+
+@named(WIELD, 'og_ironaxe')
+def _(c, P, S, hr):  # the Berserker's axe: two dark iron blades as wide as his shoulders, an edge of steel, red on it already
+    h, t = P['h'], P['t']; u, n, L = v(h, t)
+    if P.get('arc'): crescent(c, *P['arc'], 'red')
+    c.part(c.line([off(h, u, -3), off(t, u, 2.6)], 2), 'wood', 2)
+    for j in (1, -1):
+        m = c.part(c.poly([off(t, u, 1.6, n, .8 * j), off(t, u, 4.4, n, 3.8 * j), off(t, u, 1.8, n, 4.9 * j), off(t, u, -1.8, n, 4.9 * j), off(t, u, -4.4, n, 3.8 * j), off(t, u, -1.6, n, .8 * j)]), 'iron', 2)
+        d = ((c.X - t[0]) * n[0] + (c.Y - t[1]) * n[1]) * j; c.put(m & (d > 3.6), 'steel', 3)
+        if j > 0: c.put(m & (d > 1.9) & (np.abs((c.X - t[0]) * u[0] + (c.Y - t[1]) * u[1]) < 1), 'red', 3)
+    handdot(c, h, hr, 1.4); handdot(c, P['s'], hr, 1.4)
+
+@named(WIELD, 'og_chiefaxe')
+def _(c, P, S, hr):  # the Warlord's axe: one great square blade on a haft as tall as he is, his red mark on the iron
+    h, t = P['h'], P['t']; u, n, L = v(h, t); j = P.get('side', 1)
+    if P.get('arc'): crescent(c, *P['arc'], 'steel')
+    c.part(c.line([off(h, u, -P.get('butt', 8)), off(t, u, 2.6)], 2), 'wood', 3)
+    m = c.part(c.poly([off(t, u, 2, n, .6 * j), off(t, u, 3.6, n, 6.6 * j), off(t, u, -4.6, n, 6.2 * j), off(t, u, -2.6, n, .6 * j)]), 'iron', 2)
+    c.put(m & (((c.X - t[0]) * n[0] + (c.Y - t[1]) * n[1]) * j > 5), 'steel', 3); c.put(c.disc(*off(t, u, -.3, n, 3.1 * j), 1.5) & m, 'red', 3); handdot(c, h, hr, 1.5)
+
+def og_jav(c, tail, tip, w=2):
+    """A javelin from tail to tip: a wooden shaft, a leather collar and a broad steel head."""
+    u, n, L = v(tail, tip); c.part(c.line([P2(tail), off(tip, u, -3)], w), 'wood', 3); c.part(og_box(c, tip, u, n, -5.8, -4.2, .5 * w, .5 * w), 'horse', 1)
+    c.part(c.poly([off(tip, u, -4.6, n, .5), off(tip, u, -3.2, n, .8 + .7 * w), P2(tip), off(tip, u, -3.2, n, -.8 - .7 * w), off(tip, u, -4.6, n, -.5)]), 'steel', 3)
+
+@named(WIELD, 'og_javelin')
+def _(c, P, S, hr):  # stood upright by him, drawn back over the shoulder, and out of his hand on the throw
+    og_jav(c, P['t2'], P['t'])
+    if c.f == 'strike':
+        for y, x0, x1 in ((.2, 5, 10), (2.6, 7, 11)): c.put(c.line([(x0, P['t2'][1] + y), (x1, P['t2'][1] + y + .4)], 1) & c.empty(), 'steel', 4)
+    handdot(c, P['h'], hr, 1.4)
+
+def og_bombflame(c):  # the Pyromancer's flame stands behind the bomb and the hands
+    x, y = c.P['t']
+    if c.f == 'strike':
+        c.part(c.poly([(x + 3.6, y - 3), (x - 1, y - 6), (x - 5, y - 9), (x - 4.6, y - 5.4), (x - 8, y - 6), (x - 5.6, y - 2.4), (x - 8, y + .4), (x - 3.4, y + 2.4), (x + 2, y + 4.4)]), 'fire', 2)
+        c.put(c.poly([(x + 2, y - 2.6), (x - 1.6, y - 4.6), (x - 4, y - 6.4), (x - 4.4, y - 2), (x - 3, y + 1.4), (x + 2, y + 3)]), 'fire', 3)
+    else: fire(c, x, y + 2, 11.4 if c.f != 'hit' else 8, 11.6 if c.f != 'hit' else 8, 'fire', hot='holy')
+
+@named(WIELD, 'og_firebomb')
+def _(c, P, S, hr):  # a round clay pot of fire, cracking with the light inside
+    x, y = P['t']; c.part(c.poly([(x - .9, y - 3.2), (x + .9, y - 3.2), (x + .9, y - 2), (x - .9, y - 2)]), 'horse', 3); m = c.part(c.disc(x, y, 2.6), 'horse', 2)
+    c.put(m & c.line([(x - 1.6, y - .6), (x, y + .8), (x + 1.8, y - .4)], 1), 'fire', 3)
+    if c.f == 'strike':
+        for dx, dy, r in ((3, -5.4, .9), (-2, 5.4, .9), (4, 4.6, .7)): c.put(c.disc(x + dx, y + dy, r), 'fire', 3)
+    handdot(c, P['h'], hr, 1.4); handdot(c, P['s'], hr, 1.4)
+
+@named(WIELD, 'og_warhorn')
+def _(c, P, S, hr):  # a curved horn longer than the goblin: bone, a red band, iron rings, a dark bell
+    a = (c.hx + 3.2, c.hy + 4); p1, p2, z = P['q1'], P['q2'], P['t']; ts = np.linspace(0, 1, 33)
+    at = lambda s: np.array([(1 - s) ** 3 * a[i] + 3 * s * (1 - s) ** 2 * p1[i] + 3 * s * s * (1 - s) * p2[i] + s ** 3 * z[i] for i in (0, 1)])
+    r = lambda s: .9 + 3.4 * s * (.5 + .5 * s); m = np.zeros_like(c.empty())
+    for s in ts[:-1]: m |= c.disc(*at(s), r(s))
+    c.part(m, 'bone', 3); u, n, L = v(at(.9), at(1))
+    for s, R, t, w in ((.36, 'iron', 2, 1), (.64, 'red', 3, 2), (.84, 'iron', 2, 1)):
+        q = at(s); uu, nn, L = v(at(s - .03), at(s + .03)); c.put(c.line([off(q, nn, r(s) + 1), off(q, nn, -r(s) - 1)], w) & m, R, t)
+    ang = np.array([(c.X - z[0]) * u[0] + (c.Y - z[1]) * u[1], (c.X - z[0]) * n[0] + (c.Y - z[1]) * n[1]]); e = (ang[0] / 1.9) ** 2 + (ang[1] / 4.9) ** 2
+    c.part(e <= 1, 'bone', 4); c.put((ang[0] / 1.1) ** 2 + (ang[1] / 3.6) ** 2 <= 1, 'darkwood', 1)
+    if c.f == 'strike':  # the note goes out in red rings
+        d = hypot(c.X - z[0], c.Y - z[1]); front = (ang[0] > d * .62) & c.empty()
+        for k in (4.4, 7.2, 10): c.put(front & (np.abs(d - k) < .8), 'red', 3)
+    handdot(c, P['h'], hr, 1.4); handdot(c, P['s'], hr, 1.4)
+
+def og_cheek(c):  # blown out like a frog's while the note lasts
+    if c.f in ('strike', 'windup'): c.part(c.disc(c.hx + .8, c.hy + 3.4, 2), c.S['skin'], 3)
+
+@named(WIELD, 'og_cleaver')
+def _(c, P, S, hr):  # the Champion's cleaver sword: a slab of steel broader at the end, two bites out of the edge
+    h, t = P['h'], P['t']; u, n, L = v(h, t); j = P.get('side', 1)
+    if P.get('arc'): crescent(c, *P['arc'], 'steel')
+    m = c.poly([off(h, u, 2, n, -1.4 * j), off(h, u, L, n, -1.6 * j), off(h, u, L - 2, n, 3.4 * j), off(h, u, 3, n, 2 * j), off(h, u, 2, n, 1.2 * j)])
+    for d in (.5, .74): m &= ~c.disc(*off(h, u, L * d, n, 3.1 * j), 1.1)
+    c.part(m, 'steel', 3); c.put(m & (((c.X - h[0]) * n[0] + (c.Y - h[1]) * n[1]) * j < -.4), 'steel', 2)
+    c.part(c.line([off(h, u, 1.4, n, 2.6), off(h, u, 1.4, n, -2.6)], 1.2), 'gold', 3); c.part(c.disc(*off(h, u, -2), 1), 'gold', 3); handdot(c, h, hr, 1.5)
+
+POSES['og_skullstaff'] = {'idle-1': dict(h=(25, 18.6), t=(26.6, 5), s=(8.6, 22)), 'idle-2': dict(b=1, h=(25, 19.6), t=(26.6, 6), s=(8.6, 23)), 'windup': dict(l=-1, h=(12, 17), t=(6, 6), s=(9, 21), pw=1),
+                          'strike': dict(l=-3, h=(21.6, 17), t=(25, 9), s=(6, 19), pw=2, fore=1), 'hit': dict(l=-2, hurt=1, h=(20, 21), t=(25, 9), s=(8, 20))}
+POSES.update({
+    # a guard with the iron fist up before him; drawn back behind the hip, then straight through
+    'og_knuckle': {'idle-1': dict(h=(25, 14), t=(25.6, 4), s=(7, 21.4)), 'idle-2': dict(b=1, h=(25, 15), t=(25.6, 5), s=(7, 22.4)), 'windup': dict(l=-2, h=(6.4, 16.6), t=(3, 11), s=(24, 13), back=-1),
+                   'strike': dict(l=-2, b=1, h=(24.8, 15.4), t=(31, 15.2), s=(5, 20), fore=2, back=-2), 'hit': dict(l=-2, hurt=1, h=(20, 23), t=(25, 24), s=(5, 18))},
+    'og_barrel': {'idle-1': dict(h=(20, 22.4), t=(23.6, 19.4), a=-90, s=(19.4, 16.4)), 'idle-2': dict(b=1, h=(20, 23.4), t=(23.6, 20.4), a=-90, s=(19.4, 17.4)),
+                       'windup': dict(l=-1, b=4, h=(20.4, 8), t=(15.6, 4.6), a=180, s=(11, 8.4)),
+                  'strike': dict(l=1, b=1, h=(20.2, 18.4), t=(25, 13.6), a=-98, s=(19.4, 15), fore=2), 'hit': dict(l=-2, hurt=1, h=(18, 22), t=(22.4, 20), a=-60, s=(16, 24))},
+    # the axe trails behind as he runs; low behind, then right round
+    'og_ironaxe': {'idle-1': dict(b=1, h=(23, 19), t=(24.9, 8.6), s=(21.6, 23.4), fore=2, back=-2), 'idle-2': dict(b=2, h=(23, 20), t=(24.9, 9.8), s=(21.6, 24.4), fore=2, back=-2),
+                   'windup': dict(l=-1, b=3, h=(22, 13), t=(16.6, 3.8), s=(23, 16), fore=1, back=-1), 'strike': dict(l=2, b=1, h=(19.6, 18.6), t=(25.4, 21), s=(15.6, 17), fore=3, back=-1, arc=(15, 17, 9.4, 14.6, -190, 6)),
+                   'hit': dict(l=-2, hurt=1, h=(18, 21), t=(24.4, 12), s=(15, 24))},
+    'og_chiefaxe': {'idle-1': dict(h=(23.6, 19), t=(23.6, 7), s=(7.4, 21), butt=9), 'idle-2': dict(b=1, h=(23.6, 20), t=(23.6, 8), s=(7.4, 22), butt=8),
+                       'windup': dict(l=-1, h=(14, 10.4), t=(5.6, 5), s=(9, 20), side=-1, butt=5, back=-1),
+                    'strike': dict(l=2, b=1, h=(22, 17.6), t=(26.4, 21.4), s=(9, 19), fore=2, butt=6, arc=(15, 17, 9.6, 15, -140, 6)), 'hit': dict(l=-2, hurt=1, h=(19, 21), t=(23, 10), s=(6, 19), butt=5)},
+    # the far arm throws, the near one takes the aim
+    'og_javelin': {'idle-1': dict(h=(24, 17), s=(8, 20), t2=(22.6, 28), t=(26, 2.6)), 'idle-2': dict(b=1, h=(24, 18), s=(8, 21), t2=(22.6, 28.6), t=(26, 3.6)),
+                       'windup': dict(l=-1, b=2, h=(8.6, 6), s=(24, 15), t2=(-.6, 8.6), t=(22, 1.8), back=-2, fore=1),
+                   'strike': dict(l=0, b=3, h=(22.6, 8.4), s=(7, 21), t2=(13.4, 3), t=(31, 4.4), fore=3, back=-2), 'hit': dict(l=-2, hurt=1, h=(20, 20), s=(7, 18), t2=(17, 29), t=(24.6, 6))},
+    'og_firebomb': {'idle-1': dict(l=-2, h=(25.6, 11), t=(23.8, 7), s=(21.6, 10.6)), 'idle-2': dict(l=-2, b=1, h=(25.6, 11.8), t=(23.8, 7.8), s=(21.6, 11.4)), 'windup': dict(l=0, h=(10.6, 9.6), t=(8.4, 6), s=(6.4, 9.6)),
+                    'strike': dict(l=-1, b=1, h=(21.6, 15.6), t=(26, 12), s=(20.4, 18)), 'hit': dict(l=-2, hurt=1, h=(20.6, 17), t=(23, 14), s=(18, 19))},
+    'og_warhorn': {'idle-1': dict(l=-3, h=(20.4, 18.6), s=(16.6, 16), q1=(17, 21), q2=(24, 22), t=(25.6, 8.6)), 'idle-2': dict(l=-3, b=1, h=(20.4, 19.6), s=(16.6, 17), q1=(17, 22), q2=(24, 23), t=(25.6, 9.6)),
+                   'windup': dict(l=-4, h=(18, 20), s=(14.6, 17), q1=(14, 21), q2=(19, 28), t=(26, 21), back=-1), 'strike': dict(l=-5, b=-.5, h=(17.4, 17.4), s=(13.6, 15), q1=(14, 20.4), q2=(19, 19), t=(22.4, 11), back=-1),
+                   'hit': dict(l=-5, hurt=1, h=(17, 20), s=(13, 18), q1=(13, 20), q2=(20, 25), t=(24.6, 16))},
+    'og_cleaver': {'idle-1': dict(h=(22.6, 19), t=(26, 4.6), s=(6, 20)), 'idle-2': dict(b=1, h=(22.6, 20), t=(26, 5.6), s=(6, 21)), 'windup': dict(l=-1, h=(13.4, 11), t=(3, 2), s=(8, 20), side=-1, back=-1),
+                   'strike': dict(l=2, b=1, h=(20.4, 17), t=(30, 23.4), s=(5, 16), fore=3, arc=(15, 17, 9.6, 15, -140, 12)), 'hit': dict(l=-2, hurt=1, h=(18, 21), t=(23, 8), s=(5, 18))},
+})
+
+# ---- the two big ones
+OG_OGRE = {'idle-1': dict(h=(26, 20), t=(29.8, 5.6), s=(4.4, 21)), 'idle-2': dict(b=1, h=(26, 21), t=(29.8, 6.6), s=(4.4, 22)), 'windup': dict(l=-1, h=(9, 12), t=(.4, 3), s=(4, 21)),
+           'strike': dict(l=2, b=1, h=(25, 17), t=(31.6, 23.6), s=(6, 20)), 'hit': dict(l=-1, hurt=1, h=(23, 22), t=(26.4, 9), s=(5.4, 20))}
+def og_ogre(S, f):
+    """The Ogre Bruiser: a belly with a small head on it. A brown hide laced over the belly, a tree trunk banded and spiked in iron."""
+    P = OG_OGRE[f]; c = Fig('big'); c.pose(P, S, f); l, b = c.l, c.b; hx, hy = 18.6 + l - P.get('hurt', 0) * 1.4, 6 + b; R = 'green'; k = .4 if c.ph else 0
+    c.part(c.limb((9.6 + l, 13 + b), P['s'], 4), R, 1); c.part(c.disc(*P['s'], 2.5), R, 1)
+    for x0, dl in ((9, 0), (17.6, l)):
+        c.part(c.poly([(x0 + dl, 22 + b), (x0 + 5.4 + dl, 22 + b), (x0 + 5.4 + dl, FOOT - 1), (x0 + dl, FOOT - 1)]), R, 2); c.part(c.ell(x0 + 3 + dl, FOOT - .8, 3.6, 1.5) & (c.Y <= FOOT + .3), R, 3)
+    c.part(c.poly([(8 + l, 12.4 + b), (12 + l, 8.8 + b), (21 + l, 8.8 + b), (25 + l, 12.6 + b), (25 + l, 18 + b), (8 + l, 18 + b)]), R, 3)
+    bel = c.ell(16.8 + l, 18 + b, 9 + k, 7.4) & (c.Y > 11.4 + b); c.part(bel, 'wood', 2, hi=(12 + l, 14 + b)); c.put(bel & c.ell(14.6 + l, 15.6 + b, 5, 3), 'wood', 3)
+    c.put(bel & (np.abs(c.X - (19 + l)) < .5) & (c.Y < 22 + b), 'darkwood', 1)
+    for y in (13.6, 16, 18.4): c.put(bel & (np.abs(c.Y - y - b) < .5) & (np.abs(c.X - 19 - l) < 1.7), 'bone', 3)
+    c.put(bel & (c.Y > 21.6 + b) & (c.Y < 23.4 + b), 'iron', 3); c.part(c.disc(18.4 + l, 22.4 + b, 1.7), 'steel', 3)
+    c.part(c.poly([(11.4 + l, 8.8 + b), (15 + l, 8.4 + b), (13.6 + l, 13 + b), (9.6 + l, 13.6 + b)]), 'wood', 2)
+    c.zoom(1.05, (hx, hy + 4)); c.part(c.poly([(hx - 2, hy + .2), (hx - 5, hy - .8), (hx - 2, hy + 2)]), R, 2)
+    hd = c.part(c.ell(hx, hy + .6, 3, 3.1) | c.poly([(hx - 2.6, hy + 1.6), (hx + 3.8, hy + 1.6), (hx + 3.6, hy + 4.6), (hx - 2, hy + 4.8)]), R, 3, hi=(hx - 1.2, hy - 1)); c.part(c.ell(hx + 3.2, hy + 1.8, 1.3, 1), R, 3)
+    c.put(hd & (np.abs(c.Y - (hy + .1)) < .5) & (c.X > hx - .4), R, 0); c.put((np.abs(c.Y - (hy + 1)) < .5) & (np.abs(c.X - (hx + 1.2)) < .55), 'fire', 4); c.ink(hd & (np.abs(c.Y - (hy + 3.6)) < .4) & (c.X > hx - .6))
+    c.part(c.poly([(hx + .2, hy + 4), (hx + 1.4, hy + 4), (hx + .8, hy + 2)]), 'bone', 3); c.zoom()
+    h, t = P['h'], P['t']; u, n, L = v(h, t)
+    if f == 'strike': crescent(c, 15, 16, 10.6, 15.6, -140, 10, 'wood')
+    c.part(c.limb((23.4 + l, 12.6 + b), h, 4), R, 3)
+    for d, j in ((.6, 1), (2.6, -1), (5, 1), (5.4, -1)): q = off(t, u, -d, n, 2.6 * j); c.part(og_box(c, q, n * j, u, 0, 3, 1, .2), 'steel', 3)
+    m = c.part(c.poly([off(h, u, -3, n, 1.4), off(t, u, -6, n, 2.4), off(t, u, -1, n, 3.6), off(t, u, .8, n, 2), off(t, u, .8, n, -2), off(t, u, -1, n, -3.6), off(t, u, -6, n, -2.4), off(h, u, -3, n, -1.4)]), 'wood', 3)
+    du = (c.X - t[0]) * u[0] + (c.Y - t[1]) * u[1]
+    for d in (2, 6.4): c.put(m & (np.abs(du + d) < .85), 'iron', 3); c.put(m & (np.abs(du + d + 1) < .35), 'iron', 1)
+    c.part(c.disc(*h, 2.7), R, 3); return c
+
+OG_TROLL = {'idle-1': dict(h=(21.4, 23), s=(31, 20.4), r=(26.2, 21.6)), 'idle-2': dict(b=1, h=(21.4, 23.8), s=(31, 21.2), r=(26.2, 22.4)), 'windup': dict(l=-2, b=4.4, h=(21, 6.4), s=(8, 6.4), r=(14.6, 4.4)),
+            'strike': dict(l=2, b=2.4, h=(22.4, 20.4), s=(30, 18.6), r=(27.6, 23.4)), 'hit': dict(l=-2, hurt=1, h=(19, 24), s=(6, 21), r=(24.6, 24.4))}
+def og_boulder(c, x, y, r=5):
+    m = c.part(c.disc(x, y, r) & (c.X < x + r * .9) & (c.Y > y - r * .92), 'stone', 2, hi=(x - 2, y - 3)); c.put(m & c.disc(x - 1.4, y - 1.6, r * .5), 'stone', 3)
+    c.put(m & (c.line([(x + .6, y - r), (x + 1.8, y - 1.4), (x + .4, y + 1.2), (x + 2.4, y + 3.4)], 1) | c.line([(x + 1.8, y - 1.4), (x + 4.6, y - .6)], 1)), 'stone', 0)
+
+def og_troll(S, f):
+    """The Hill Troll: a hill that got up. A round back in shaggy brown with moss and grass on top, a long face hung out in front, arms to the ground, a boulder."""
+    P = OG_TROLL[f]; c = Fig('big'); c.pose(P, S, f); l, b = c.l, c.b; hx, hy = 22.4 + l - P.get('hurt', 0) * 1.4, 7.4 + b; R, F = 'ghoul', 'horse'; k = .6 if c.ph else 0; up = f == 'windup'
+    c.part(c.line([(12 + l, 12 + b) if f in ('windup', 'hit') else (20 + l, 13 + b), P['s']], 3), R, 1); c.part(c.disc(*P['s'], 2.2), R, 1)
+    for x0, dl in ((8, 0), (15, l * .4)):
+        c.part(c.poly([(x0 + dl, 20 + b), (x0 + 4.8 + dl, 20 + b), (x0 + 4.4 + dl, FOOT - 1), (x0 + dl, FOOT - 1)]), R, 1 + (x0 > 9)); c.part(c.ell(x0 + 3 + dl, FOOT - .9, 3.9, 1.5) & (c.Y <= FOOT + .3), R, 2)
+    c.part(c.ell(15.4 + l, 15.4 + b, 6.6, 7.4), R, 2)
+    fur = [(20 + l, 13 + b), (17.4 + l, 15.4 + b), (17.8 + l, 18 + b), (15.4 + l, 18 + b), (15 + l, 21.4 + b), (12.6 + l, 20 + b), (11 + l, 23 + b), (9 + l, 20.6 + b), (6.6 + l, 21.6 + b), (6.4 + l, 17 + b), (4.6 + l, 14.6 + b)]
+    back = c.ell(12.6 + l, 11.6 + b, 8, 7.6) & (c.Y < 13.4 + b) | c.poly(fur); c.part(back, F, 2, hi=(8 + l, 8 + b))
+    for x, y in ((8.4, 14), (11.6, 16.4), (14.6, 13.6), (9.6, 18.4)): c.put(back & c.line([(x + l, y + b), (x + .8 + l, y + 2.4 + b)], 1), F, 1)
+    moss = c.part(back & (c.ell(12 + l, 6.6 + b, 7.4, 3.6) | c.ell(7.4 + l, 9.6 + b, 2.6, 2.8) | c.ell(14.4 + l, 9.6 + b, 2, 2)), 'necro', 1)
+    c.put(moss & (c.ell(9 + l, 6.4 + b, 2.2, 1.3) | c.ell(14.6 + l, 7.4 + b, 2, 1.2) | c.ell(6.8 + l, 10 + b, 1.2, 1.2)), 'necro', 2)
+    for x, y, h, d in ((6.6, 8.4, 2.6, -1.8), (9.6, 5.8, 3, -.8), (12, 4.9, 2.6, .4), (15.6, 5.4, 2.8, 1.2)):  # tufts of grass, leaning with the frame
+        for q in (-.9, .9): c.part(c.poly([(x - .9 + q + l, y + b + .4), (x + d + q * 1.6 - k + l, y - h + b), (x + .9 + q + l, y + b + .4)]), 'necro', 2, sep=False)
+    c.part(c.poly([(hx - 1.6, hy + .4), (hx - 5.6, hy - 1.6), (hx - 2.2, hy + 2.6)]), R, 1)
+    c.part(c.poly([(hx - 3, hy + 2), (hx + 5, hy + 3.6), (hx + 5.8, hy + 6.8), (hx + 1, hy + 7.2), (hx - 2.6, hy + 5)]), R, 2)  # the jaw, out past the lip
+    hd = c.part(c.ell(hx, hy + .6, 3.9, 3.6), R, 2, hi=(hx - 1.8, hy - 1.8)); c.ink(hd & (np.abs(c.Y - (hy - .3)) < .5) & (c.X > hx - .8)); c.put((np.abs(c.Y - (hy + .7)) < .5) & (np.abs(c.X - (hx + .8)) < .55), 'gold', 3)
+    c.part(c.poly([(hx + 1.6, hy - .6), (hx + 4.4, hy + .2), (hx + 6, hy + 3), (hx + 5, hy + 5.4), (hx + 3, hy + 4.4), (hx + 2.4, hy + 1.8)]), R, 3)  # the nose, hanging over it
+    for x in (-.4, 2): c.put((np.abs(c.X - (hx + x)) < .42) & (np.abs(c.Y - (hy + 4)) < .8), 'bone', 3)
+    if f == 'strike': crescent(c, 15, 17, 11, 16, -120, -20, 'iron')
+    if S.get('drop'): P = {**P, 'h': (13 + l, 24.6)}  # fallen: the stone gone, the arm slack
+    else: og_boulder(c, *P['r'], 4.8 if up else 5)
+    c.part(c.limb((15.4 + l, 12.4 + b), P['h'], 3.6), R, 2, hi=(15 + l, 12 + b)); c.part(c.disc(*P['h'], 2.4), R, 2, hi=(P['h'][0] - 1, P['h'][1] - 1))
+    if f == 'strike':  # what the ground gives back
+        for x, y, r in ((18.6, 24, 1.3), (16.6, 20.6, 1), (32.6, 16, 1.2), (31, 12.4, 1)): c.part(c.disc(x, y, r), 'stone', 3)
+        for x, r in ((20.6, 1.7), (23.6, 2.1), (30.6, 2.2), (32.8, 1.3)): c.part(c.disc(x, FOOT - .6, r) & (c.Y <= FOOT + .4), 'stone', 3)
+    return c
+
+# ---- the units
+og_arms = dict(head='orc', skin='green', arm='green', armw=3, legw=3, stance=(11, 17))
+# the Brawler: the bald scarred head and white tusks, and the spiked iron knuckles grown into a whole fist
+unit('orc-brawler', 'Orc Brawler', weapon='og_knuckle', onehand=True, **og_arms, body='green', legs='wood', build='hulk', belt='darkwood', eyes='red', hat='og_scarpate', big={'head': 1.34}, mid=[og_bare()])
+# the Blood Cleric: the red hand on the face, the beads, the hides and the skull on its bone staff
+unit('blood-cleric', 'Blood Cleric', weapon='og_skullstaff', onehand=True, form='robe', head='orc', skin='green', eyes='gold', body='wood', arm='green', armw=3, trim='darkwood', hat='og_handprint',
+     big={'head': 1.24}, mid=[og_beads])
+# the Sapper: the barrel with its funnel and lit fuse, the blue goggles, the wrench
+unit('goblin-sapper', 'Goblin Sapper', weapon='og_barrel', head='goblin', ears='big', skin='ghoul', build='goblin', tall=-1, body='iron', arm='ghoul', legs='cloth', belt='wood', settle=True, hat='og_sapcap',
+     big={'head': 1.15}, behind=[og_spanner])
+# the Berserker: the double axe, the leather shoulder with three spikes, the red as war paint
+unit('orc-berserker', 'Orc Berserker', weapon='og_ironaxe', **og_arms, eyes='red', body='green', legs='wood', build='broad', belt='darkwood', hat='og_wildhair', big={'head': 1.15}, mid=[og_bare('red'), og_spikeguard])
+# the Ogre Bruiser: the green fist and the trunk with its iron bands and spikes
+unit('ogre-bruiser', 'Ogre Bruiser', plan=og_ogre, size='big')
+# the Javelineer: three of the portrait's javelins, one of them on its way
+unit('orc-javelineer', 'Orc Javelineer', weapon='og_javelin', onehand=True, head='orc', skin='green', eyes='gold', body='wood', arm='green', legs='darkwood', stance=(11, 16), legw=3, belt='bone', sash='darkwood', hat='og_tail',
+     big={'head': 1.12}, behind=[og_spares])
+# the Warlord: the crown of iron and bone, the stripes, the grey fur, the spiked shoulder, the red mark on the axe
+unit('orc-warlord', 'Orc Warlord', weapon='og_chiefaxe', onehand=True, **og_arms, eyes='gold', body='iron', legs='wood', build='hulk', belt='gold', tall=-1, hat='og_bonecrown', big={'head': 1.28},
+     behind=[lambda c: mantle(c, 'stone', 2, None, 1.4, 1, True)], mid=[og_furs], arm_over=[og_guard])
+# the Pyromancer: the cracking clay bomb in its flame, held up in both hands, and the singed brown sleeve made a robe
+unit('goblin-pyromancer', 'Goblin Pyromancer', weapon='og_firebomb', form='robe', head='goblin', ears='big', skin='ghoul', body='wood', arm='wood', armw=2, trim='cloth', tall=-3, hat='og_soot', settle=True, big={'head': 1.15},
+     arm_over=[og_bombflame])
+# the Hornblower: the bone horn with its red band and iron rings, and the red sound
+unit('goblin-hornblower', 'Goblin Hornblower', weapon='og_warhorn', head='goblin', ears='big', skin='ghoul', build='goblin', tall=-1, stance=(10, 16), body='red', arm='ghoul', legs='darkwood', belt='gold',
+     settle=True, hat='og_band', big={'head': 1.12},
+     mid=[og_cheek])
+# the Hill Troll (no portrait): a grassy back, a hanging nose, a boulder
+unit('hill-troll', 'Hill Troll', plan=og_troll, size='big', fallen=dict(drop=True))
+# the Pit Champion (no portrait): a gold arena helm with a red crest, the belt, the chain, the notched cleaver
+unit('pit-champion', 'Pit Champion', weapon='og_cleaver', onehand=True, **{**og_arms, 'legs': 'green'}, body='green', boots='gold', build='broad', hat='og_arena', big={'head': 1.12}, mid=[og_bare(), og_champbelt, og_chain])
+
+# ---------------- the Blightborne ----------------
+# Bone, violet, dark cloth and green ghost light. Black sinks into the board, so every one of them is carried by a light or a saturated mass.
+def bl_skull(c, x, y, r=3.8, eyes='necro', ramp='bone', base=3, teeth=True):
+    """A skull turned to the right, centred on (x, y): two dark sockets with a light in each (eyes None: empty), a nose, a row of teeth."""
+    sk = c.disc(x, y, r) | c.poly([(x - .3 * r, y + .5 * r), (x + .95 * r, y + .4 * r), (x + .82 * r, y + 1.4 * r), (x - .16 * r, y + 1.4 * r)])
+    c.part(sk, ramp, base); c.put(sk & (c.X < x - .55 * r), ramp, base - 1)
+    R = r * c.k; px, py = c.T((x, y)); i, j = int(round(px)) - (1 if R >= 3.6 else 2), int(round(py + .1 * R))
+    if R > 5.5:
+        for q in (.04, .72): c.ink(c.ell(x + q * r, y + .16 * r, .33 * r, .38 * r) & sk)
+        c.ink(c.dots([(x + .42 * r, y + .62 * r)]) & sk)
+    elif r > 2.6:  # sockets two pixels square with one of bone between them, set on the frame's own pixels, so they never run together
+        for a in (i, i + 3): c.ink((c.PX >= a) & (c.PX <= a + 1) & (c.PY >= j) & (c.PY <= j + 1) & sk); c.put((c.PX == a + 1) & (c.PY == j) & sk, eyes, 4 if eyes == 'bone' else 3) if eyes else None
+        c.ink((c.PX == i + 2) & (c.PY == j + 2) & sk)
+    else:  # a small one: one dark dot over another, the light in the upper
+        for q in (.04, .72): e = (x + q * r, y + .16 * r); c.ink(c.dots([e, (e[0], e[1] + 1)]) & sk); c.put(c.dots([e]) & sk, eyes, 2) if eyes else None
+    if teeth and r > 2.6: c.ink(sk & (np.abs(c.Y - (y + 1.1 * r)) < .5 / c.k) & (c.PX % 2 == 0) & (c.X > x - .1 * r))
+    return sk
+
+def bl_cowl(c, hx, hy, ramp, base, peak, w=5.0, lean=-1.0, fall=6.0):
+    """A tall pointed hood down to the shoulders with a dark hole for the face; returns the hood and the hole."""
+    whole = c.poly([(hx - w, hy + fall), (hx - w * .92, hy + .6), (hx - w * .56 + lean * .4, hy - peak * .5), (hx + lean - .4, hy - peak), (hx + lean + .8, hy - peak),
+                    (hx + w * .56, hy - peak * .4), (hx + w * .9, hy + 1), (hx + w * .94, hy + fall)])
+    hole = c.ell(hx + 1.2, hy + 1.6, 2.9, 3.5) & whole
+    m = c.part(whole & ~hole, ramp, base); c.put(m & (c.X < hx - w * .45) & shift(m, 1, 1), ramp, base - 1); c.ink(hole)
+    c.put(m & grow(hole) & (c.Y < hy + 1.6), ramp, base + 1)
+    return m, hole
+
+def bl_crystal(c, x, y, r=1.7, glow=1.8):
+    """A green crystal hanging in the air, a tall four-point diamond with light round it."""
+    light(c, x, y, r * glow + .6, 'necro', .45); m = c.part(c.poly([(x, y - r * 1.6), (x + r, y), (x, y + r * 1.6), (x - r, y)]), 'necro', 3); c.put(c.dots([(x, y), (x, y - 1)]) & m, 'necro', 4)
+
+def bl_note(c, x, y):
+    """A green note, big enough to be seen leaving."""
+    light(c, x + .8, y - 2, 4, 'necro', .4); m = c.ell(x, y, 1.9, 1.5) | c.line([(x + 1.5, y), (x + 1.5, y - 5.4), (x + 3.6, y - 3.6)], 1)
+    c.part(m, 'necro', 3); c.put(c.dots([(x - .4, y - .4)]), 'necro', 4)
+
+def bl_trail(c, pts, n=26):
+    """A shape that thins away along a line of (x, y, radius) points: a ghost's tail, a torn strip of cloth."""
+    m = np.zeros((c.h, c.w), bool); q = len(pts) - 1
+    for t in np.linspace(0, q, n):
+        k = min(int(t), q - 1); a, b = pts[k], pts[k + 1]; f = t - k; x, y, r = (a[j] + (b[j] - a[j]) * f for j in range(3)); m |= c.disc(x, y, max(r, .55))
+    return m
+
+def bl_shaft(c, h, t, ramp, tone, w=1.6, butt=None):
+    """A pole from the hand's far side to t; with no butt given it stands on the ground."""
+    u, n, L = v(h, t)
+    if butt is None: butt = max(3.0, (FOOT - h[1]) / max(.3, -u[1])) if u[1] < -.3 else 4.5
+    return c.part(c.line([off(h, u, -butt), P2(t)], w), ramp, tone)
+
+# ---- the ghoul-stalker: a plan of its own, because a man's legs cannot crouch
+BL_GHOUL = {'idle-1': dict(h=(26, 26.6), e=(23.6, 19.6), s=(21, 27), es=(20, 21)), 'idle-2': dict(b=1, h=(26, 26.6), e=(24.4, 20.6), s=(21, 27), es=(20.6, 22)),
+            'windup': dict(l=-3, b=0, h=(22, 4), e=(23.6, 12), s=(6, 5), es=(6, 12), up=1), 'strike': dict(l=-3, b=3, h=(25, 24), e=(20, 22), s=(20, 27), es=(16, 23), cut=1),
+            'hit': dict(l=-2, b=-2, h=(24, 9), e=(23, 15), s=(3, 12), es=(5, 17), up=2)}
+def bl_ghoul(S, f):
+    """A crouching ghoul: a humped back, bent legs, arms long enough to walk on, and a head that is mostly ears and open mouth."""
+    P = BL_GHOUL[f]; c = Fig(); c.pose(P, S, f); l, b = c.l, c.b; R = 'ghoul'; hx, hy = 19.6 + l - .8 * P.get('up', 0), 13 + b - P.get('up', 0) * .6
+    def arm(sh, e, h, tone):
+        c.part(c.line([sh, e, h], 2), R, tone); d = 1 if h[1] > e[1] else -1
+        c.part(c.line([h, (h[0] + 2.8, h[1] + 1.4 * d)], 1) | c.line([h, (h[0] + .8, h[1] + 2.8 * d)], 1) | c.line([h, (h[0] + 3.2, h[1] - .6 * d)], 1), 'bone', 3); c.part(c.disc(*h, 1.5), R, tone)
+    arm((17 + l, 17.6 + b), P['es'], P['s'], 1)
+    c.part(c.line([(13 + l, 23 + b), (18 + l * .6, 23.4), (15.6, FOOT - 1)], 2.4), R, 1); c.part(c.ell(16.8, FOOT - .4, 2.6, .9), R, 1)
+    back = c.poly([(6 + l * .7, 25 + b * .5), (4.8 + l, 20 + b), (7 + l, 14.6 + b), (11.6 + l, 11.8 + b), (17 + l, 13 + b), (19.4 + l, 18 + b), (15.6 + l, 22 + b), (13 + l, 26 + b * .5)])
+    c.part(back, R, 2, hi=(9 + l, 14.6 + b)); c.put(c.dots([(6.4 + l, 18 + b), (7.6 + l, 15.6 + b), (9.8 + l, 13.8 + b)]), 'bone', 4)
+    for k in (0, 1): c.put(c.line([(12.6 + l, 17.4 + b + 2.4 * k), (16.4 + l, 18.4 + b + 2.4 * k)], 1) & back, R, 1)
+    c.part(c.line([(8 + l * .6, 23 + b * .5), (13.4 + l * .4, 22.6), (9.6, FOOT - 1)], 3), R, 2); c.part(c.ell(11, FOOT - .4, 3.2, 1), R, 2)
+    c.part(c.poly([(5 + l * .7, 20.6 + b), (13.4 + l, 21.6 + b), (13 + l * .7, 25.4), (11.4 + l * .7, 23.4), (9.6 + l * .7, 27), (7.6 + l * .7, 24), (5 + l * .7, 26.4)]), 'horse', 3)  # rags
+    c.part(c.poly([(hx + .6, hy - 3), (hx + 4, hy - 10), (hx + 4.4, hy - 2.4)]), R, 1)  # the far ear
+    head = c.ell(hx, hy - .6, 4.8, 4.2) | c.poly([(hx - 2.6, hy + 1), (hx + 5.4, hy - 1), (hx + 6, hy + 1.8), (hx + 4.8, hy + 7), (hx + .4, hy + 7.6), (hx - 2.6, hy + 4.6)])
+    c.part(head, R, 2, hi=(hx - 1.6, hy - 3)); c.put(head & (c.Y < hy - 2.4) & (c.X < hx + 2) & shift(head, 0, 1), R, 3)
+    mouth = c.poly([(hx - .6, hy + 1.8), (hx + 6, hy + 1.2), (hx + 5, hy + 6), (hx + .8, hy + 6.4)]) & head; c.put(mouth, 'red', 0)
+    c.put(mouth & ((c.Y < hy + 2.6) | (c.Y < hy + 3.6) & (c.PX % 2 == 0)), 'bone', 4); c.put(mouth & ((c.Y > hy + 5.4) | (c.Y > hy + 4.6) & (c.PX % 2 == 1)), 'bone', 3)
+    c.ink(c.ell(hx + 2, hy - .6, 2.4, 1.4) & head); c.put(c.dots([(hx + 1.6, hy - .4), (hx + 2.6, hy - .4)]), 'fire', 3)
+    c.part(c.poly([(hx - 1, hy - 1.6), (hx - 9.4, hy - 8.4), (hx - 3.6, hy + 2)]), R, 2, hi=(hx - 5, hy - 4)); c.put(c.line([(hx - 3, hy - .6), (hx - 7, hy - 5.4)], 1), R, 1)
+    arm((14.6 + l, 17 + b), P['e'], P['h'], 2)
+    if P.get('cut'):  # three red slashes hang in the air where the claws went
+        for x, y in ((21.8, 5), (25, 4), (28.2, 5.6)): c.part(c.poly([(x - 3.4, y), (x + .6, y + 6), (x + 2.6, y + 14.6), (x - 1.4, y + 8)]), 'red', 3)
+    return c
+
+# ---- the bone-caller
+@named(WIELD, 'bl_skullstaff')
+def _(c, P, S, hr):  # a staff of long bones, a skull twice life size on the end of it, green fire all round the skull
+    h, t = P['h'], P['t']; u, n, L = v(h, t); pw = P.get('pw', 0); bl_shaft(c, h, t, 'bone', 2, 2, P.get('butt'))
+    for k in (-6, -2.6, 3.2): c.part(c.disc(*off(h, u, k), 1.4), 'bone', 3)
+    x, y = off(t, u, 2.4); light(c, x, y - .4, 5.6, 'necro', .5); fire(c, x, y + 5, 9.4, 11.4, 'necro', hot='necro'); bl_skull(c, x - .4, y, 3.4, None); handdot(c, h, hr)
+POSES['bl_skullstaff'] = {'idle-1': dict(h=(24, 17), t=(24.6, 8.6), s=(12, 20)), 'idle-2': dict(b=1, h=(24, 18), t=(24.6, 9.6), s=(12, 21)), 'windup': dict(l=1, h=(20, 17), t=(9, 8), s=(12, 16), butt=5, pw=1),
+                          'strike': dict(l=1, b=1, h=(22, 12.8), t=(24.4, 8.4), s=(13, 19), butt=2, pw=1), 'hit': dict(l=-3, hurt=1, h=(20, 19), t=(24, 11), s=(9, 18))}
+@named(HATS, 'bl_boneface')
+def _(c, hx, hy, S):  # a dark hood with a bone face well forward in it
+    if S.get('hunch'):  # a bent back and a robe in one piece
+        l, b = c.l, c.b; m = c.part(c.poly([(16.4 + l, 12.2 + b), (12 + l, 10.6 + b), (8.8 + l, 11.8 + b), (6.8 + l, 15 + b), (7.6 + l, 19.6 + b), (6.4 + l * .5, FOOT), (9 + l * .5, FOOT - 1.6),
+             (12 + l * .5, FOOT), (15 + l * .5, FOOT - 1.6), (18 + l * .5, FOOT), (21 + l * .5, FOOT - .6), (19 + l, 19.6 + b), (19 + l, 14 + b)]), S['hunch'], 2, hi=(8 + l, 14.6 + b))
+        for x in (11, 15): c.put(m & (np.abs(c.X - (x + l * .7 + (c.Y - 22) * .08)) < .5) & (c.Y > 20.6 + b), S['hunch'], 1)
+        c.put(m & (np.abs(c.Y - (19.6 + b)) < .8), 'bone', 2); c.part(c.line([(17 + l, 20 + b), (17.4 + l, 23.4 + b)], 1.4), 'bone', 3, sep=False)
+    m, hole = bl_cowl(c, hx, hy, S['hc'], S.get('hood_tone', 2), S.get('peak', 5), S.get('hood_w', 5), S.get('hood_lean', -2)); bl_skull(c, hx + 1.5, hy + 1.2, S.get('face_r', 2.8), S.get('eyes'))
+
+def bl_grasp(c):  # the bone-caller's strike: a dead hand as big as his chest comes up out of the ground in front of him
+    if c.f != 'strike': return
+    c.put(c.keep(c.ell(24.6, FOOT, 5.6, 2) & c.empty(), .6), 'necro', 3)
+    x, y = 25.6, FOOT - 4.6; light(c, x, y - 2, 6, 'necro', .5); hd = c.line([(x, FOOT + 1), (x, y)], 2) | c.ell(x, y, 2, 1.5)
+    for dx, dy in ((-3.4, -2.6), (-1.4, -5.4), (1.2, -5.8), (3.6, -3.4)): hd |= c.line([(x + dx * .4, y), (x + dx, y + dy)], 1)
+    c.part(hd, 'bone', 3)
+
+# ---- the lich-acolyte
+@named(HATS, 'bl_acolyte')
+def _(c, hx, hy, S):  # a violet cone of a hood, a skull no bigger than a fist in it, a gold band on the shoulders
+    m, hole = bl_cowl(c, hx, hy, 'violet', 2, 11, 5.6, -1); c.put(m & (np.abs(c.Y - (hy + 5.4)) < .9), 'gold', 3); bl_skull(c, hx + 1.3, hy + 1.3, 2.4, None)
+
+def bl_orb(c):  # held in both hands at the breast, gathered overhead, thrown
+    x, y = (c.P['h'][0] + c.P['s'][0]) / 2, (c.P['h'][1] + c.P['s'][1]) / 2; r = 3.1
+    if c.f == 'windup': r = 3.6; y -= 2
+    if c.f == 'strike':
+        x, y, r = 25, 15.6, 4; c.put(c.keep(c.poly([(17, 15), (24, 11.8), (24, 19.4), (17, 18)]) & c.empty(), .5), 'necro', 3)
+    c.put(c.keep(c.disc(x, y, r + 2.4), .4), 'necro', 2); light(c, x, y, r + 1.8, 'necro', .5)
+    m = c.part(c.disc(x, y, r), 'necro', 3); c.put(c.disc(x - .4, y - .4, r * .6) & m, 'necro', 4)
+    if c.f != 'strike':
+        for q in (c.P['h'], c.P['s']): handdot(c, q, 'bone', 1.5)
+
+# ---- the grave-priest
+@named(WIELD, 'bl_lantern')
+def _(c, P, S, hr):  # an iron cage as big as his chest, hung from a crook, with a ghost flame in it. side: which way the crook turns
+    h, t = P['h'], P['t']; d = P.get('side', 1); pw = P.get('pw', 0); bl_shaft(c, h, t, 'wood', 2, 1.6, P.get('butt'))
+    x, y = t[0] + 5 * d + P.get('sw', 0), t[1] + .4
+    c.part(c.line([P2(t), (t[0] + .8 * d, t[1] - 2.6), (t[0] + 3 * d, t[1] - 3.4), (t[0] + 5 * d, t[1] - 1.8), (x, y)], 1.4), 'wood', 3)
+    light(c, x, y + 6.6, 5.2 + pw, 'necro', .5)
+    box = c.part(c.poly([(x - 3.4, y + 2.6), (x + 3.4, y + 2.6), (x + 3.4, y + 12), (x - 3.4, y + 12)]), 'necro', 0); s = .6 if c.ph else -.6
+    fl = c.poly([(x - 2.4, y + 11), (x - 1.8, y + 7), (x + s, y + 3), (x + 1.8, y + 7), (x + 2.4, y + 11)]); c.put(fl & box, 'necro', 3); c.put(c.ell(x, y + 9.4, 1.2, 1.9), 'necro', 4)
+    for q in (-3.4, 3.4): c.part(c.line([(x + q, y + 2.6), (x + q, y + 12)], 1), 'iron', 3, sep=False)
+    c.ink(box & (np.abs(c.X - x) < .5) & (c.Y < y + 8))
+    if pw > 1: fire(c, x - .4, y + 14.4, 10.6, 15.4, 'necro', hot='necro')  # it flares, right through the bars
+    c.part(c.poly([(x - 1.2, y), (x + 1.2, y), (x + 4.4, y + 2.8), (x - 4.4, y + 2.8)]), 'iron', 3); c.part(c.poly([(x - 4.2, y + 11.6), (x + 4.2, y + 11.6), (x + 3.8, y + 13.4), (x - 3.8, y + 13.4)]), 'iron',
+         3); handdot(c, h, hr)
+POSES['bl_lantern'] = {'idle-1': dict(h=(20.8, 20), t=(20.2, 5.4), s=(11, 20)), 'idle-2': dict(b=1, h=(20.8, 21), t=(20.2, 6.4), s=(11, 21), sw=.3), 'windup': dict(l=1, h=(12, 18), t=(11, 5), s=(20, 18), side=-1, pw=1),
+                       'strike': dict(l=-1, h=(20, 17), t=(19.4, 4.4), s=(11, 14), butt=6, pw=2), 'hit': dict(l=-3, hurt=1, h=(18, 20), t=(19, 8), s=(8, 18), sw=1.6)}
+
+# ---- the fallen paladin
+@named(HATS, 'bl_fallen')
+def _(c, hx, hy, S):  # a dark great helm with a ridge, two green eyes in a T of shadow, rust along the bottom, a red plume torn to rags
+    k = 1 if c.ph else 0
+    c.part(c.poly([(hx - 1, hy - 3), (hx + .8, hy - 7.4), (hx - 4, hy - 7.6 + k * .5), (hx - 8, hy - 5 + k), (hx - 6.6, hy - 3.8 + k), (hx - 9.4, hy + .4 + k), (hx - 6.8, hy - .6 + k), (hx - 7.6, hy + 4.4 + k),
+         (hx - 4, hy + 1), (hx - 3, hy - 2)]), 'red', 2, hi=(hx - 3, hy - 6))
+    m = c.part(c.poly([(hx - 3.9, hy - 2.6), (hx - 2.4, hy - 4.2), (hx + 2.2, hy - 4.2), (hx + 3.9, hy - 2.6), (hx + 4.3, hy + 4.4), (hx + 3, hy + 5.4), (hx - 3.6, hy + 5)]), 'steel', 1)
+    c.put(m & (np.abs(c.X - (hx + 1.8)) < .6) & (c.Y < hy - .6), 'steel', 3); c.put(m & (c.Y > hy + 3.8), 'fire', 1)
+    c.ink(m & ((np.abs(c.Y - (hy + .6)) < 1.05) & (c.X > hx - 1.4) | (np.abs(c.X - (hx + 1.8)) < .6) & (c.Y > hy) & (c.Y < hy + 3.4))); c.put(c.disc(hx + .1, hy + .6, .8) | c.disc(hx + 3.3, hy + .6, .7), 'necro', 3)
+
+def bl_rustplate(x, y, r):  # a shoulder plate with a rusted edge
+    def f(c): m = c.part(c.ell(x + c.l, y + c.b, r, r * .86), 'steel', 1, hi=(x - 1 + c.l, y - 1.4 + c.b)); c.put(m & ~shift(m, 0, -1), 'fire', 2)
+    return f
+
+def bl_rustedge(c):  # rust round the breastplate and down its middle, and a sick green light where the holy mark was
+    l, b = c.l, c.b; c.put((np.abs(c.Y - (21 + b)) < .9) & (c.X > 10 + l) & (c.X < 20.4 + l), 'fire', 1); x, y = 15.6 + l, 17.4 + b
+    m = c.disc(x, y, 2.7); c.put(m, 'necro', 2); c.put(m & c.disc(x - .4, y - .4, 1.7), 'necro', 3); c.put(c.line([(x + 2.4, y - 2.6), (x - .4, y - .2), (x + .8, y + .8), (x - 1.6, y + 2.8)], 1) & m, 'cloth', 0)
+
+@named(WIELD, 'bl_crackmaul')
+def _(c, P, S, hr):  # his warhammer, split across the head, green light in the split
+    if P.get('arc'): crescent(c, *P['arc'], 'necro')
+    t = P['t']; c.put(c.keep(c.disc(*t, 5.6) & c.empty() & (c.Y < FOOT + .4), .35), 'necro', 3); u, n, L = v(P['h'], t); WIELD['maul'](c, {**P, 'arc': None}, {**S, 'maul': ('steel', 4.8, 3, None)}, hr)
+    c.put(c.line([off(t, u, 2.6, n, -.6), off(t, u, .6, n, .8), off(t, u, -.6, n, -.8), off(t, u, -2.6, n, .4)], 1.4), 'necro', 3)
+POSES['bl_crackmaul'] = {**POSES['maul'], 'idle-1': dict(h=(23.6, 16.6), t=(24.4, 24.6), s=(22, 14.6), ground=1), 'idle-2': dict(b=1, h=(23.6, 17.6), t=(24.4, 24.6), s=(22, 15.6), ground=1),
+     'windup': dict(l=-1, h=(18.6, 8), t=(7.6, 5.6), s=(21, 10), back=-1),
+                         'strike': dict(l=1, b=1, h=(18.4, 14.6), t=(26, 15.4), s=(15, 14), fore=2, arc=(14, 16, 10, 15.4, -130, -26)), 'hit': dict(l=-2, hurt=1, h=(19.6, 20), t=(24.6, 11), s=(17.6, 22))}
+
+# ---- the grave-archer
+@named(WIELD, 'bl_bonebow')
+def _(c, P, S, hr):  # a bow made of one great rib, strung in green light; the arrow leaves a green trail
+    hx, hy = P['h']; z, bend = 9.8, 5.4; d = P.get('d'); top, bot = (hx - bend, hy - z), (hx - bend, hy + z)
+    st = c.line([top, d, bot], 1) if d else c.line([top, bot], 1); c.put(c.keep(grow(st) & c.empty(), .5), 'necro', 2); c.put(st, 'necro', 3)
+    m = c.part(c.line([(hx - bend + bend * sin(math.pi * q) ** .8, hy - z + 2 * z * q) for q in np.linspace(0, 1, 13)], 2.6) | c.disc(*top, 1.3) | c.disc(*bot, 1.3), 'bone', 3)
+    c.put(m & ((np.abs(c.Y - (hy - 5)) < .5) | (np.abs(c.Y - (hy + 5)) < .5)), 'bone', 1)
+    if d: c.part(c.line([d, (hx + 3, d[1])], 1), 'wood', 3); c.part(c.poly([(hx + 2.4, d[1] - 1.8), (hx + 6, d[1]), (hx + 2.4, d[1] + 1.8)]), 'necro', 3)
+    if c.f == 'strike':
+        y = hy; c.put(c.poly([(hx - 6, y - .5), (28, y - 1.6), (28, y + 1.6), (hx - 6, y + .5)]), 'necro', 3); c.put(c.line([(hx, y), (28, y)], 1), 'necro', 4)
+        c.put(c.keep(c.poly([(hx + 1, y - 1), (27, y - 4), (27, y + 4), (hx + 1, y + 1)]) & c.empty(), .5), 'necro', 3); c.part(c.poly([(27, y - 2.2), (31, y), (27, y + 2.2)]), 'steel', 4)
+    handdot(c, P['h'], hr); handdot(c, P['s'], hr, 1.2)
+POSES['bl_bonebow'] = {'idle-1': dict(l=-1, h=(27.6, 16.6), s=(11, 20)), 'idle-2': dict(l=-1, b=1, h=(27.6, 17.4), s=(11, 21)), 'windup': dict(l=-2, h=(25, 16), s=(12.4, 16), d=(12.4, 16), arrow=1),
+                       'strike': dict(l=-2, h=(23.4, 15.4), s=(7, 13)), 'hit': dict(l=-3, hurt=1, h=(24, 18), s=(8, 19))}
+
+# ---- the bone-hulk: a giant of its own, on the big frame
+BL_HULK = {'idle-1': dict(h=(28.6, 24), e=(30, 15.6), s=(1.6, 24), es=(-.6, 15)), 'idle-2': dict(b=1, h=(28.6, 25), e=(30.6, 16.6), s=(1.6, 25), es=(-1, 16)),
+           'windup': dict(l=-2, b=2, h=(29.4, 4.6), e=(28.6, 13), s=(2, 5), es=(1.6, 13)), 'strike': dict(l=2, b=3, h=(29.4, 25.6), e=(29.8, 17), s=(20.6, 26), es=(23, 20), slam=1),
+           'hit': dict(l=-2, b=1, h=(26, 23), e=(28, 15), s=(3, 19), es=(1.4, 12))}
+def bl_hulk(S, f):
+    """The bone-hulk: a skull as wide as a man, an open cage of ribs with a ghost light left on in it, fists that reach the ground."""
+    P = BL_HULK[f]; c = Fig('big'); c.pose(P, S, f); l, b = c.l, c.b; cx, cy = 13.6 + l, 15.6 + b; hx, hy = 19.4 + l, 7.8 + b
+    def arm(sh, e, h, tone):
+        c.part(c.line([sh, e], 2.4), 'bone', tone); c.part(c.line([e, h], 2.4), 'bone', tone); c.part(c.disc(*e, 1.9), 'bone', tone)
+        m = c.part(c.ell(h[0], h[1], 4, 3.6), 'bone', tone, hi=(h[0] - 1.6, h[1] - 1.6))
+        for k in (-1.4, .6, 2.6): c.ink(c.line([(h[0] + k, h[1]), (h[0] + k + .4, h[1] + 2.6)], 1) & m)
+    if P.get('slam'):  # both fists into the ground
+        c.put(c.keep(c.ell(25, FOOT, 10, 3.4) & c.empty(), .5), 'necro', 3)
+        for x, y, r in ((18.6, 24, 1.2), (33.4, 20.4, 1.1), (25, 21, 1), (15, 27, 1.2)): c.part(c.disc(x, y, r), 'stone', 3)
+    arm((6.4 + l, 10.6 + b), P['es'], P['s'], 2 if f == 'strike' else 1)
+    for x0, x1, tone in ((11.4 + l, 9.6, 1), (16.4 + l, 18.2, 2)):
+        c.part(c.line([(x0, 23 + b * .6), (x1, 25.4), (x1 - .4, FOOT - 1)], 2.2), 'bone', tone); c.part(c.poly([(x1 - 2, FOOT - 1.6), (x1 + 3, FOOT - 1.6), (x1 + 3.8, FOOT), (x1 - 2, FOOT)]), 'bone', tone)
+    cage = c.ell(cx, cy, 8, 6.8); c.part(cage, 'cloth', 0); c.put(c.disc(cx + .6, cy + 1.6, 4.4), 'necro', 1); c.put(c.disc(cx + .6, cy + 1.8, 2.6), 'necro', 2)
+    c.part(c.line([(cx - 2.4, cy - 6), (cx - 2.8, cy + 9)], 2), 'bone', 1); c.part(c.ell(cx, cy + 8.4, 4.8, 1.8), 'bone', 2)
+    for k, w in enumerate((7.4, 8.4, 8.2, 6.6)):  # the ribs, open at the front below the breastbone
+        y = cy - 4.8 + 3 * k; g = 1.6 if k > 1 else 0
+        for a, z in ((0, .5 - g * .1), (.5 + g * .1, 1)): c.part(c.line([(cx - w + 2 * w * q, y + 1.8 * sin(math.pi * q)) for q in np.linspace(a, z, 7)], 1.4), 'bone', 2 if k else 3)
+    c.part(c.line([(cx + .6, cy - 5), (cx + .8, cy + .4)], 1.8), 'bone', 3)
+    c.part(c.line([(5.4 + l, 10 + b), (13.6 + l, 9 + b), (22.6 + l, 10.6 + b)], 2), 'bone', 3); c.part(c.disc(6 + l, 10.6 + b, 2.6), 'bone', 2)
+    c.part(c.disc(22.8 + l, 12.4 + b, 2.6), 'bone', 3, hi=(22 + l, 11.4 + b)); arm((23.4 + l, 12.4 + b), P['e'], P['h'], 2)
+    bl_skull(c, hx, hy, 6.2, None, teeth=False)
+    for q in (.04, .72): c.put(c.disc(hx + q * 6.2, hy + 1.2, .9), 'necro', 3); c.put(c.dots([(hx + q * 6.2 - .2, hy + 1)]), 'necro', 4)
+    jaw = (c.X > hx - .8) & (c.X < hx + 5.2); c.ink(jaw & (np.abs(c.Y - (hy + 5.4)) < .42)); c.ink(jaw & (c.Y > hy + 5.4) & (c.Y < hy + 7.8) & (c.PX % 3 == 0) & ~c.empty())
+    c.ink(c.line([(hx - 1, hy - 5.6), (hx + .4, hy - 3.6), (hx - .4, hy - 2)], 1))
+    for a, z, q in (((hx - 3.6, hy - 4), (hx - 8.4, hy - 6.4), (hx - 7.6, hy - 3.4)), ((hx + 3.8, hy - 4), (hx + 7.4, hy - 6.6), (hx + 8.4, hy - 4.4))):  # arrows that did not kill it, snapped off
+        c.part(c.line([a, z], 1.6), 'steel', 1); c.part(c.line([z, q], 1), 'steel', 2)
+    return c
+
+# ---- the crypt-lich: he does not touch the ground
+BL_LICH = {'idle-1': dict(b=1.5, h=(24.6, 19.6), s=(7, 20), q=((4.8, 9), (26.6, 8))), 'idle-2': dict(b=.5, h=(24.6, 18.6), s=(7, 19), q=((4.8, 7), (26.6, 10))),
+           'windup': dict(l=-1, b=1, h=(23.4, 9), s=(6, 10), q=((4.4, 4.4), (25, 4))), 'strike': dict(l=1, b=1, h=(21, 16.6), s=(17.6, 20.4), q=((5, 6), (24.6, 5)), orb=1), 'hit': dict(l=-3, b=2, h=(19, 21),
+                s=(4, 18), q=((25.4, 9), (24, 25)))}
+def bl_lich(S, f):
+    """The crypt-lich: a skull under a tall wrapped mitre, a violet mantle wider than he is, torn off short of the ground, three crystals round him."""
+    P = BL_LICH[f]; c = Fig(); c.pose(P, S, f); l, b = c.l, c.b; hx, hy = 15.6 + l, 10.6 + b; k = .7 if c.ph else 0
+    c.put(c.keep(c.ell(16, FOOT - .8, 8, 1.2), .5), 'necro', 2)
+    c.part(c.limb((10 + l, 16 + b), P['s'], 3), 'violet', 1); handdot(c, P['s'], 'bone', 1.5)
+    m = c.part(c.poly([(10 + l, 13.6 + b), (21 + l, 13.6 + b), (25.4 + l, 19 + b), (24.4 + l - k, 23.4 + b), (21.4 + l - k, 21.4 + b), (20 + l - k, 25.4 + b), (17.6 + l - k, 22.6 + b), (15 + l - k, 26 + b),
+         (12.4 + l - k, 22.4 + b), (9 + l - k, 25 + b), (6 + l, 19.4 + b)]), 'violet', 2)
+    for x in (12.6, 19.4): c.put(c.line([(x + l, 16 + b), (x - .4 + l - k, 24 + b)], 1) & m, 'violet', 1)
+    c.part(c.ell(15.6 + l, 14.6 + b, 7, 2.5), 'cloth', 3)
+    bl_skull(c, hx, hy + .4, 3.8)
+    mt = c.poly([(hx - 4.4, hy - 1.4), (hx - 3, hy - 8.6), (hx - 1.2, hy - 10.6), (hx + 1, hy - 10.6), (hx + 2.6, hy - 8.6), (hx + 4.6, hy - 1.4)]); c.part(mt, 'bone', 3)
+    c.put(mt & (c.X < hx - 1.6) & shift(mt, 1, 1), 'bone', 2); c.put(mt & (np.abs(c.Y - (hy - 2)) < .9), 'violet', 1)
+    for y, s in ((-4.8, .3), (-7.6, -.3)): c.put(mt & (np.abs(c.Y - (hy + y) - (c.X - hx) * s) < .5), 'steel', 1)
+    c.part(c.disc(16.4 + l, 19.4 + b, 1.7), 'necro', 3); c.put(c.dots([(16 + l, 19 + b)]), 'necro', 4)
+    c.part(c.limb((20 + l, 16 + b), P['h'], 3), 'violet', 2); handdot(c, P['h'], 'bone', 1.6)
+    for q in () if S.get('dark') else P['q'] + (((5.4, 24.4),) if f != 'hit' else ()): bl_crystal(c, *q, 2)
+    if P.get('orb'):  # the harvest: a ball of green light let go from both hands, its tail still between them
+        c.put(c.poly([(19, 17.4), (26, 13.6), (26, 23.4), (19, 19.6)]), 'necro', 2); c.part(c.disc(26.2, 18.4, 4.4), 'necro', 3); c.put(c.disc(26.6, 18.2, 2.6), 'necro', 4)
+    return c
+
+# ---- the grave-piper
+@named(HATS, 'bl_bare')
+def _(c, hx, hy, S): bl_skull(c, hx, hy + .6, 3.8, S.get('eyes', 'necro'))  # no hat at all: the skull itself
+
+@named(WIELD, 'bl_pipes')
+def _(c, P, S, hr):  # pan pipes of hollow bone at the teeth, the long ones outermost; a: how far they are tipped up
+    a = math.radians(P.get('a', 0)); u = np.array([cos(a), sin(a)]); n = np.array([-u[1], u[0]]); o = (c.hx + 3.2, c.hy + 3.4)
+    handdot(c, off(o, u, 0, n, 6), hr, 1.5)
+    for k in range(4):
+        q = off(o, u, 2.5 * k); L = 4.4 + 2.7 * k; m = c.part(c.poly([off(q, u, 0), off(q, u, 1.7), off(q, u, 1.7, n, L), off(q, u, 0, n, L)]), 'bone', 3 - k % 2); c.put(m & ~shift(m, 0, 1), 'bone', 4)
+    c.put(c.line([off(o, u, -.4, n, 3), off(o, u, 9.6, n, 3)], 1), 'horse', 2); handdot(c, off(o, u, 8.6, n, 7.6), hr, 1.5)
+POSES['bl_pipes'] = {'idle-1': dict(h=(25, 18), s=(20, 19)), 'idle-2': dict(b=1, h=(25, 19), s=(20, 20)), 'windup': dict(l=-3, h=(23, 13), s=(18, 18), a=-40),
+     'strike': dict(l=-3, b=1, h=(21, 20), s=(16, 21), a=30), 'hit': dict(l=-3, hurt=1, h=(20, 20), s=(16, 20), a=24)}
+
+def bl_tune(c):  # the notes: one in the air while he waits, a flight of them on the strike
+    for q in {'idle-1': ((25, 8),), 'idle-2': ((26, 6.6),), 'windup': ((5, 8),), 'strike': ((21.4, 7), (25.4, 11.4), (25.6, 20), (24.6, 28))}.get(c.f, ()): bl_note(c, *q)
+
+# ---- the barrow-chancellor
+@named(HATS, 'bl_tallcrown')
+def _(c, hx, hy, S):  # a skull in a crown as tall as itself
+    bl_office(c); bl_skull(c, hx, hy + 1, 3.9); crown(c, hx + .1, hy - 1.8, 8.4, 6, gems=('necro', 'necro'), tone=2)
+
+def bl_office(c):  # the dark fur collar, and the broad gold chain of office with its green stone
+    l, b = c.l, c.b; m = c.part(c.ell(15.4 + l, 14.6 + b, 7, 2.6), 'cloth', 2); c.put(m & ((c.PX + c.PY) % 3 == 0), 'cloth', 3); c.put(m & ~shift(m, 0, 1), 'cloth', 4)
+    c.part(c.line([(9.6 + l, 15.6 + b), (12 + l, 19.4 + b), (16 + l, 21.6 + b), (19.6 + l, 19.4 + b), (21 + l, 15.8 + b)], 2), 'gold', 3); x, y = 16 + l, 22.4 + b
+    c.part(c.poly([(x, y - 3), (x + 2.8, y), (x, y + 3), (x - 2.8, y)]), 'gold', 2); c.put(c.disc(x, y, 1.3), 'necro', 3)
+
+def bl_decree(c):  # the decree, unrolled from the far hand nearly to the ground
+    x, y = c.P['s']; k = .7 if c.ph else 0; m = c.part(c.poly([(x - 2.4, y - 3), (x + 2.4, y - 3), (x + 2.2 - k, y + 7.4), (x + .4 - k, y + 6.4), (x - 2.6 - k, y + 7.6)]), 'parch', 3)
+    c.put(m & (np.abs(c.X - x + .2) < 1.4) & (c.PY % 2 == 0) & (c.Y > y - 1.6) & (c.Y < y + 5.4), 'parch', 1); c.part(c.ell(x, y - 3.4, 3.4, 1.2), 'parch', 2); handdot(c, (x + 2, y - 1), 'bone', 1.3)
+
+def bl_verdict(c):  # the raised bone hand, and the crystals that go where it points
+    x, y = c.P['h']; c.part(c.line([(x - .6, y), (x - 1.4, y - 3)], 1) | c.line([(x + .4, y), (x + .4, y - 3.8)], 1) | c.line([(x + 1, y), (x + 2.4, y - 2.8)], 1), 'bone', 3); handdot(c, (x, y), 'bone', 1.7)
+    if c.f == 'strike':
+        for q, r in (((25.6, 5.6), 1.5), ((27.4, 14), 2.1), ((25.6, 23), 1.6)): c.put(c.keep(c.poly([(20, 14), (q[0], q[1] - 1.4), (q[0], q[1] + 1.4)]) & c.empty(), .6), 'necro', 3); bl_crystal(c, *q, r)
+        return
+    for q in {'idle-1': ((26.8, 7), (5, 8)), 'idle-2': ((26.8, 5.6), (5, 10)), 'windup': ((27.4, 5), (27.6, 14), (5, 5)), 'hit': ()}.get(c.f, ()): bl_crystal(c, *q, 1.8)
+
+# ---- the crypt-marshal
+@named(HATS, 'bl_empty')
+def _(c, hx, hy, S):  # a tall grey hood with nothing in it but two green eyes; the robe under it is lit a tone up, or he sinks into the board
+    l, b = c.l, c.b; m = c.part(c.poly([(10.6 + l, 13 + b), (19.6 + l, 13 + b), (22 + l, FOOT), (8 + l * .5, FOOT)]), 'cloth', 3)
+    for x in (12.6, 17): c.put(m & (np.abs(c.X - (x + l * .7 + (c.Y - 20) * .1)) < .5) & (c.Y > 18 + b), 'cloth', 2)
+    m, hole = bl_cowl(c, hx, hy, 'cloth', 3, 8.6, 5.4, -.6, 7); c.put(c.disc(hx + .2, hy + 1.4, .8) | c.disc(hx + 2.8, hy + 1.4, .8), 'necro', 3)
+
+@named(WIELD, 'bl_lamphammer')
+def _(c, P, S, hr):  # a square iron lantern for a hammer's head, on a haft taller than he is
+    h, t = P['h'], P['t']; pw = P.get('pw', 0)
+    if P.get('arc'): crescent(c, *P['arc'], 'necro')
+    bl_shaft(c, h, t, 'wood', 2, 1.6, P.get('butt')); x, y = t; light(c, x, y, 5.4, 'necro', .5)
+    m = c.part(c.poly([(x - 3, y - 3.4), (x + 3, y - 3.4), (x + 3, y + 3.4), (x - 3, y + 3.4)]), 'necro', 3); c.put(c.disc(x, y, 1.8), 'necro', 4)
+    c.part(c.poly([(x - 3.8, y - 4.8), (x + 3.8, y - 4.8), (x + 3.8, y - 3.2), (x - 3.8, y - 3.2)]), 'iron', 3); c.part(c.poly([(x - 3.8, y + 3), (x + 3.8, y + 3), (x + 3.8, y + 4.6), (x - 3.8, y + 4.6)]), 'iron',
+         3); handdot(c, h, hr)
+POSES['bl_lamphammer'] = {'idle-1': dict(l=-1, h=(24.6, 18), t=(25.4, 7.2), s=(10, 20)), 'idle-2': dict(l=-1, b=1, h=(24.6, 19), t=(25.4, 8.2), s=(10, 21)),
+     'windup': dict(l=2, h=(13, 17), t=(5.8, 7.4), s=(20, 18), butt=8, pw=1),
+                          'strike': dict(l=-1, b=1, h=(16, 18.6), t=(25.6, 22), s=(11, 19), butt=1, pw=1), 'hit': dict(l=-3, hurt=1, h=(20, 20), t=(24, 10), s=(8, 18))}
+
+def bl_muster(c):  # three skulls at his feet; when the hammer comes down they get up
+    if c.f == 'strike':
+        for x, y in ((4.6, 11), (23.2, 11), (27.6, 4.4)): c.put(c.keep(c.poly([(x - 1.8, y), (x + 1.8, y), (x + .6, y + 7), (x - .6, y + 7)]) & c.empty(), .6), 'necro', 3); light(c, x, y, 4, 'necro',
+             .4); bl_skull(c, x, y, 2.5)
+        return
+    d = {'windup': -1, 'hit': 0}.get(c.f, 0)
+    for x in (7.6, 13.6, 19.6): bl_skull(c, x, 25.4 + d + (.5 if c.ph and x == 13.6 else 0), 2.5)
+
+# ---- the wraith-knife and the blight-spectre: no legs, only what trails behind
+BL_WRAITH = {'idle-1': dict(body=((13.4, 7.6, 4.7), (13, 13.4, 5), (11.4, 18, 3.8), (9.6, 21.8, 2.7), (11.6, 25.4, 1.9), (8.4, 28, 1.2), (4.4, 26.4, .6)), h=(21.6, 18), t=(29, 4)),
+             'idle-2': dict(body=((13.4, 6.8, 4.7), (13, 12.6, 5), (12.2, 17.4, 3.8), (11.2, 21.6, 2.7), (9, 25, 1.9), (11.4, 27.8, 1.2), (14.8, 28, .6)), h=(21.6, 17), t=(29, 3)),
+             'windup': dict(body=((15, 9, 4.7), (14, 14.4, 5), (14.6, 19, 3.8), (17, 22.6, 2.7), (20.6, 24.6, 1.9), (24, 23.4, 1.2), (25, 20.6, .6)), h=(7.6, 19), t=(3.4, 5)),
+             'strike': dict(body=((14, 11.6, 4.6), (11, 15.4, 4.4), (8, 18.4, 3.2), (5.4, 20.6, 2.2), (4, 22, 1.5), (3, 23, .9)), h=(18, 17.6), t=(30.6, 17.6)),
+             'hit': dict(body=((10.4, 9, 4.6), (12.4, 14.4, 4.8), (14, 18.6, 3.6), (13.4, 22.6, 2.5), (10, 25.6, 1.8), (6.6, 25, 1)), h=(20, 19.6), t=(29, 28))}
+def bl_wraith(S, f):
+    """The wraith-knife: a pale green ghost that runs away to a tail, and a knife as long as it is, which is the only solid thing about it."""
+    P = BL_WRAITH[f]; c = Fig(); c.pose(P, S, f); B = P['body']; hx, hy = B[0][:2]; h, t = P['h'], P['t']; u, n, L = v(h, t); R = 'necro'
+    if f == 'strike':
+        for y0, y1, x in ((6, 8, 10), (26.4, 23, 22), (18, 17.6, 30)): c.put(c.poly([(2, y0), (x, y1 - 1), (x, y1 + 1)]) & c.empty(), R, 2)
+        c.put(c.keep(c.poly([(2, 12), (30, 16), (30, 19.4), (2, 27)]) & c.empty(), .5), R, 3)
+    far = (hx + 6, hy + 7) if f != 'windup' else (hx + 8, hy + 5); c.part(c.limb((hx + 1, hy + 6), far, 2), R, 2)
+    rag = [c.poly([(B[1][0] - 4, B[1][1] - 2), (B[1][0] - 8 - c.ph, B[1][1] + 4), (B[1][0] - 3, B[1][1] + 3.4)]), c.poly([(B[2][0] - 3, B[2][1] - 1.6), (B[2][0] - 6.6 + c.ph, B[2][1] + 4.4), (B[2][0] - 1, B[2][1] + 2.6)])]
+    m = bl_trail(c, B, 48) | rag[0] | rag[1]; c.part(m, R, 3)
+    c.put(m & shift(m, 2, 2) & (hypot(c.X - hx, c.Y - hy - 3) < 5), R, 4); tail = m & (hypot(c.X - B[0][0], c.Y - B[0][1]) > 12.4); c.put(tail & (c.bay < .6), R, 2)
+    for q in (-.4, 3): c.ink(c.ell(hx + q, hy + .3, 1.35, 2) & m & (c.Y > hy + .4 - .7 * np.abs(c.X - (hx + 1.4))))
+    c.ink(c.ell(hx + 1.6, hy + 3.6, 1.1, 1.2) & m)
+    c.part(c.limb((hx + .6 - (f == 'windup'), hy + 6.4), h, 2.4), R, 3); a = off(h, u, 2); c.part(c.disc(*h, 1.7), R, 3)
+    bm = c.poly([off(a, u, 0, n, 1.5), off(t, u, -3.6, n, 1.5), P2(t), off(t, u, -2, n, -1.5), off(a, u, 0, n, -1.5)]); c.put(c.keep(grow(bm, 2) & c.empty(), .5), R, 3)
+    c.part(bm, 'steel', 3); c.put(bm & (np.abs((c.X - h[0]) * n[0] + (c.Y - h[1]) * n[1]) < .6), 'steel', 4)
+    c.part(c.line([off(h, u, 1.8, n, 3), off(h, u, 1.8, n, -3)], 1.6), 'gold', 3); c.part(c.line([off(h, u, -1), off(h, u, -2.6)], 1.6), 'gold', 2); c.part(c.disc(*h, 1.2), R, 4, sep=False)
+    return c
+
+def bl_talon(c, h, a0, bend, L, tone=3):
+    """One long sickle of a claw from the hand h, starting along a0 degrees and turning bend degrees on the way."""
+    p = np.array(h, float); o, i = [], []
+    for k in range(9):
+        a = math.radians(a0 + bend * k / 8); u = np.array([cos(a), sin(a)]); n = np.array([-u[1], u[0]]); w = 1.25 * (1 - k / 8) ** .7; o.append(P2(p + n * w)); i.append(P2(p - n * w)); p = p + u * L / 8
+    return c.part(c.poly(o + i[::-1]) | c.line([P2(h)] + [P2((np.array(x) + np.array(y)) / 2) for x, y in zip(o, i)], 1), 'bone', tone)
+
+BL_SPECTRE = {'idle-1': dict(h=(22.4, 16), a=(-44, 150, 12), s=(9.4, 17), z=(-136, -150, 11)), 'idle-2': dict(b=1, h=(22.4, 17), a=(-38, 150, 12), s=(9.4, 18), z=(-142, -150, 11)),
+              'windup': dict(l=-1, b=1, h=(22.6, 9.6), a=(-120, 150, 13), s=(6.4, 11), z=(-140, 100, 10)), 'strike': dict(l=0, b=2, h=(21.4, 15), a=(-50, 150, 14), s=(18.6, 21), z=(-40, 130, 12),
+                   cut=1), 'hit': dict(l=-2, b=2, h=(18.6, 21), a=(-20, 120, 11), s=(5.6, 19), z=(140, -110, 8))}
+def bl_spectre(S, f):
+    """The blight-spectre: a tall rag of violet with a cracked bone mask in the hood, two sickle claws, and its own torn cloth streaming behind."""
+    P = BL_SPECTRE[f]; c = Fig(); c.pose(P, S, f); l, b = c.l, c.b; k = 1 if c.ph else 0; hx, hy = 15.6 + l, 8.4 + b; V = 'violet'
+    if P.get('cut'): crescent(c, 14, 15, 11, 16.4, -100, 40, V)
+    for pts, tone in ((((11, 15, 1.6), (6, 17.4 - k, 1.4), (2.6, 15 + k, .7)), 1), (((12, 20, 2), (6.6, 23.4 - k, 1.5), (2.6, 22 + k, .7)), 1), (((13, 23, 2), (8.6, 27 - k * .6, 1.5), (3.4, 27.4, .7)), 2)):
+        c.part(bl_trail(c, [(x + l, y + b * .5, r) for x, y, r in pts]), V, tone)
+    c.part(c.limb((11.6 + l, 14.6 + b), P['s'], 3), V, 1); bl_talon(c, P['s'], *P['z'], 2); c.part(c.disc(*P['s'], 1.5), V, 1)
+    m = c.part(c.poly([(10.8 + l, 12.6 + b), (20.4 + l, 12.6 + b), (20.6 + l, 18 + b), (19 + l, 22 + b), (20 + l, 28), (17.4 + l * .6, 24.4 + b * .5), (15.6 + l * .5, 28.6), (13.6 + l * .5, 24 + b * .5),
+         (10.6 + l * .3, 27.6), (11.4 + l, 19 + b)]), V, 2)
+    for x in (13.4, 17.2): c.put(c.line([(x + l, 15 + b), (x + .4 + l * .7, 25)], 1) & m, V, 1)
+    c.put(m & (c.Y > 24.6) & (c.bay < .4), V, 3)
+    hood = c.disc(hx - .2, hy + .8, 5) | c.poly([(hx - 4.8, hy + 1), (hx - 3.6, hy - 5), (hx + 2.4, hy - 6.8), (hx + 6.6, hy - 5), (hx + 3, hy - 3.4), (hx + 4.4, hy + 1)]) | c.poly([(hx - 5, hy + 1),
+         (hx - 6.4, hy + 7), (hx + 4, hy + 6)]); c.part(hood, V, 2)
+    hole = c.ell(hx + 1.2, hy + 1.6, 3.5, 4.3) & hood; c.ink(hole); mk = hole & (c.ell(hx + 1.5, hy + 1.2, 2.8, 3) | c.poly([(hx - .8, hy + 2), (hx + 3.8, hy + 2), (hx + 2, hy + 6), (hx + 1, hy + 6)]))
+    c.put(mk, 'bone', 3); c.put(mk & (c.X < hx), 'bone', 2); c.ink(c.ell(hx + .2, hy + 1, .7, 1.3) | c.ell(hx + 2.8, hy + 1, .7, 1.3)); c.ink(c.line([(hx + 2.8, hy + 2), (hx + 2, hy + 3.4), (hx + 3, hy + 4.6)], 1) & mk)
+    c.put(hood & ~hole & grow(hole) & (c.Y < hy + 2), V, 3)
+    bl_talon(c, P['h'], *P['a']); c.part(c.limb((18.6 + l, 15 + b), P['h'], 3), V, 2); c.part(c.disc(*P['h'], 1.6), V, 3)
+    return c
+
+# ---- the harrow-blight
+@named(HATS, 'bl_wheathelm')
+def _(c, hx, hy, S):  # a rusted open helm, the skull still in it, a dead ear of wheat for a plume
+    k = .6 if c.ph else 0; c.part(c.line([(hx - .6, hy - 3), (hx - 3.4, hy - 6), (hx - 7, hy - 6.4 + k)], 1), 'wood', 3)
+    for x, y in ((-3.6, -7), (-5.4, -5.2), (-6, -7.8), (-8, -5.6), (-8.6, -7)): c.part(c.disc(hx + x, hy + y + k * (x < -4), 1.05), 'parch', 2, sep=False)
+    bl_skull(c, hx + .4, hy + 1.2, 3.7); m = c.part((c.ell(hx, hy, 4.5, 4.4) & ((c.Y < hy - 1.2) | (c.X < hx - 1.8))) | c.poly([(hx - 4.4, hy), (hx - 1.6, hy), (hx - 1.2, hy + 5), (hx - 4, hy + 5)]), 'steel', 2)
+    c.put(m & (np.abs(c.Y - (hy - 1.6)) < .6), 'fire', 1); c.put(m & (c.X < hx - 1) & (c.Y > hy + 3.4), 'fire', 1)
+
+def bl_deadsheaf(c):  # a torn surcoat, dull gold and brown by halves, with a withered sheaf on it
+    l, b = c.l, c.b; m = c.part(c.poly([(11.4 + l, 13.6 + b), (19 + l, 13.6 + b), (20 + l, 23 + b), (18.6 + l, 26 + b), (17 + l, 23 + b), (15 + l, 26.6 + b), (13.4 + l, 23 + b), (11.6 + l, 25.4 + b),
+         (10.6 + l, 21 + b)]), 'wood', 3); c.put(m & (c.X < 13 + l), 'horse', 2)
+    x, y = 16 + l, 18.6 + b
+    for d in (-2.4, 0, 2.4): c.put(c.line([(x - d * .6, y + 3.4), (x, y), (x + d, y - 2)], 1) & m, 'parch', 3); c.put(c.ell(x + d, y - 3, .9, 1.4) & m, 'parch', 4)
+    c.put(m & (np.abs(c.Y - y - .4) < .5) & (np.abs(c.X - x) < 1.6), 'red', 1)
+
+@named(WIELD, 'bl_warscythe')
+def _(c, P, S, hr):  # a scythe's blade set straight on the pole, rust on the back of it, green running off the edge
+    h, t = P['h'], P['t']; u, n, L = v(h, t); j = P.get('edge', 1); e = off(t, u, -12.6)
+    if P.get('arc'): crescent(c, *P['arc'], 'necro')
+    bl_shaft(c, h, off(t, u, -11), 'wood', 2, 1.6, P.get('butt'))
+    m = c.part(c.poly([off(e, u, 0, n, -1 * j), off(e, u, 6, n, -1.5 * j), off(e, u, 10, n, -.6 * j), P2(off(t, u, 0, n, 1.8 * j)), off(e, u, 9, n, 1.7 * j), off(e, u, 4, n, 1.6 * j), off(e, u, 0, n, 1.6 * j)]), 'steel', 3)
+    d = ((c.X - e[0]) * n[0] + (c.Y - e[1]) * n[1]) * j; g = (c.X - e[0]) * u[0] + (c.Y - e[1]) * u[1]; c.put(m & (g < 3.4), 'fire', 1); c.put(m & (d > .7) & (g > 1.6), 'necro', 3)
+    c.part(c.line([off(e, u, -.4, n, 2), off(e, u, -.4, n, -2)], 1.4), 'iron', 3); g = 1 if c.ph else 0
+    q = off(e, u, 5, n, 3 * j); c.put(c.ell(q[0], q[1] + 1.4 + g, .8, 1.4), 'necro', 3); c.put(c.dots([(q[0], q[1] + 6 + g * 2)]), 'necro', 3)
+    handdot(c, h, hr); handdot(c, P['s'], hr)
+POSES['bl_warscythe'] = {'idle-1': dict(h=(23.4, 19), t=(25.6, 1.4), s=(22.6, 23)), 'idle-2': dict(b=1, h=(23.4, 20), t=(25.6, 2.4), s=(22.6, 24)),
+     'windup': dict(l=-1, h=(17.4, 17), t=(3, 5.4), s=(20.4, 19.6), back=-1, edge=-1, butt=7),
+                         'strike': dict(l=2, b=1, h=(14.6, 16.4), t=(30.4, 17.6), s=(11, 15.8), fore=2, butt=6, arc=(14, 16, 11, 15.6, -130, -10)), 'hit': dict(l=-2, hurt=1, h=(18.6, 20), t=(24, 4), s=(17, 23))}
+
+# ---- the bonebound
+@named(WIELD, 'bl_rustblade')
+def _(c, P, S, hr):  # what is left of a sword: half a blade, snapped across, all rust
+    h, t = P['h'], P['t']; u, n, L = v(h, t); a = off(h, u, 1.6); t = P2(c.inside(h, t, 1.2))
+    if P.get('arc'): crescent(c, *P['arc'], 'bone')
+    m = c.part(c.poly([off(a, u, 0, n, 1.4), off(t, u, -2, n, 1.4), off(t, u, -.6, n, .2), off(t, u, 0, n, -1.4), off(a, u, 0, n, -1.4)]), 'horse', 3); c.put(m & (c.bay < .3), 'fire', 1); c.put(m & (c.bay > .8), 'steel', 2)
+    c.part(c.line([off(h, u, 1.6, n, 2.4), off(h, u, 1.6, n, -2.4)], 1.2), 'iron', 3); handdot(c, h, hr)
+
+def bl_grave(c):  # behind: the green light it came up through (left out of the fall, or it would lie on its side with it)
+    c.put(c.keep(c.disc(16, 25.4, 9.4) & (c.Y < FOOT + .4), .45), 'necro', 3); c.put(c.keep(c.ell(16, FOOT, 12, 5) & (c.Y < FOOT + .4), .8), 'necro', 2)
+
+def bl_slab(c):  # over: a corner of its own gravestone for a shield, snapped along the foot, the name worn to two lines
+    x, y = c.P['s']; m = c.part(c.poly([(x - 4.6, y + 5.4), (x - 4.6, y - 4), (x - 2.6, y - 6.4), (x + 1.4, y - 6.4), (x + 3.4, y - 4), (x + 3.4, y + 3), (x + 1, y + 4.2), (x - 1, y + 3.4), (x - 2.8, y + 6)]), 'stone', 2, hi=(x - 3, y - 4))
+    c.put(m & (np.abs(c.Y - (y - 2.4)) < .5) & (np.abs(c.X - (x - .6)) < 2.4), 'stone', 0); c.put(m & (np.abs(c.Y - (y + .4)) < .5) & (np.abs(c.X - (x - 1.2)) < 1.8), 'stone', 0)
+
+# ---- the risen soldier
+@named(HATS, 'bl_levyhat')
+def _(c, hx, hy, S):  # a kettle hat wide enough to keep rain off a dead man, a red daub on the front
+    bl_stripes(c); bl_skull(c, hx + .4, hy + 2, 3.7); m = c.part(c.ell(hx, hy - 2, 4.6, 4.4) & (c.Y < hy - 1.6), 'iron', 3,
+         hi=(hx - 2, hy - 4.4)); c.put(m & (np.abs(c.X - (hx + 1.4)) < 1.7) & (np.abs(c.Y - (hy - 4)) < 1), 'red', 3)
+    c.part(c.ell(hx + .2, hy - 1.6, 7, 1.3), 'iron', 3)
+
+def bl_stripes(c):  # a padded coat, quilted in long stripes, down to the knee
+    l, b = c.l, c.b; m = c.part(c.poly([(10.4 + l, 13.6 + b), (19.6 + l, 13.6 + b), (21 + l, 26 + b), (9 + l, 26 + b)]), 'steel', 2)
+    for x in (11.8, 14.4, 17, 19.4): c.put(m & (np.abs(c.X - (x + l + (c.Y - 19 - b) * (x - 15.6) * .03)) < .5) & (c.Y < 25 + b), 'steel', 1)
+    c.part(c.line([(10 + l, 20.6 + b), (20.2 + l, 20.6 + b)], 1.4), 'horse', 2)
+
+# Ghoul Stalker: a crouched ghoul. From the card: the long pointed ears, the mouth full of teeth, three red slashes.
+unit('ghoul-stalker', 'Ghoul Stalker', plan=bl_ghoul, body='ghoul')
+# Bone Caller: a bent old hood behind his own staff. From the card: the staff of long bones with the great skull, green light round it.
+unit('bone-caller', 'Bone Caller', weapon='bl_skullstaff', form='robe', head='skull', hand='bone', body='horse', arm='horse', armw=3, tall=-2, hat='bl_boneface', hc='horse', peak=4.4, hunch='horse', eyes='necro',
+     over=[bl_grasp])
+# Lich Acolyte: a violet cone with a green light in its hands. From the card: the tall pointed hood, the little skull, the gold band, the orb.
+unit('lich-acolyte', 'Lich Acolyte', weapon='bare', form='robe', head='skull', hand='bone', body='violet', arm='violet', armw=3, trim='gold', tall=-2.6, hat='bl_acolyte', over=[bl_orb],
+     poses={'idle-1': dict(h=(22, 17.6), s=(14.6, 17.6)), 'idle-2': dict(h=(22, 18.6), s=(14.6, 18.6)), 'windup': dict(h=(28, 9), s=(21.4, 8.4)), 'strike': dict(l=1, h=(22, 13.6), s=(20.6, 17)),
+          'hit': dict(h=(19, 20), s=(12, 20))})
+# Grave Priest: the lantern with a man behind it. From the card: the iron cage and the ghost flame.
+unit('grave-priest', 'Grave Priest', weapon='bl_lantern', form='robe', skin='ghoul', hand='ghoul', body='steel', arm='steel', armw=3, sash='bone', hat='hood', hc='steel', hc2='bone', eyes='necro')
+# Fallen Paladin: a great helm, a red plume and a hammer, all of it gone bad. From the card: the cracked dark helm, the green eyes, the rust line, the plume.
+unit('fallen-paladin', 'Fallen Paladin', weapon='bl_crackmaul', body='iron', arm='iron', armw=3, hand='iron', legs='iron', boots='iron', legw=3, stance=(11, 17), build='broad', tall=-1.4, hat='bl_fallen',
+     behind=[lambda c: mantle(c, 'red', 2, wide=1.4, ragged=True), bl_rustplate(9.8, 15, 3)], mid=[bl_rustedge], arm_over=[bl_rustplate(20.4, 15, 3.4)])
+# Grave Archer: a hooded skeleton behind a bow made of a rib. From the card: the bone bow, the green string.
+unit('grave-archer', 'Grave Archer', weapon='bl_bonebow', form='bones', head='skull', hat='bl_boneface', hc='cloth', hood_tone=3, peak=5.4, eyes='necro', belt='darkwood',
+     behind=[lambda c: mantle(c, 'cloth', 3, short=5, ragged=True)])
+# Bone Hulk: a giant skeleton. From the card: the huge skull with arrows in it, the green eyes, the open ribs.
+unit('bone-hulk', 'Bone Hulk', size='big', plan=bl_hulk, body='bone', down='squash')
+# Crypt Lich: a skull in a tall wrapped mitre, off the ground. From the card: the mitre, the dark collar, the violet mantle, the crystals.
+unit('crypt-lich', 'Crypt Lich', plan=bl_lich, body='violet', settle=True, fallen=dict(dark=True))
+# Grave Piper: a bare skull at a set of pipes. From the card: the pipes made of bones, the green notes.
+unit('grave-piper', 'Grave Piper', weapon='bl_pipes', form='bones', head='skull', hat='bl_bare', big={'head': 1.14}, belt='horse', behind=[lambda c: mantle(c, 'violet', 2, wide=1, ragged=True)], over=[bl_tune])
+# Barrow Chancellor: a dead minister in his chain. From the card: the tall gold crown, the gold chain with its green stone, the dark collar, the violet robe.
+unit('barrow-chancellor', 'Barrow Chancellor', weapon='bare', form='robe', head='skull', hand='bone', body='violet', arm='violet', armw=3, tall=-1.4, hat='bl_tallcrown',
+     behind=[lambda c: mantle(c, 'violet', 1, wide=2)], mid=[bl_decree],
+     over=[bl_verdict], poses={'idle-1': dict(h=(24, 12.6), s=(6.4, 19)), 'idle-2': dict(h=(24, 13.6), s=(6.4, 20)), 'windup': dict(h=(22.4, 7.4), s=(6, 18)), 'strike': dict(h=(21.4, 16), s=(7.4, 18)),
+          'hit': dict(h=(20, 15), s=(5, 18))})
+# Crypt Marshal: an empty hood that calls the roll. From the card: the green eyes in the dark, the lantern hammer, the three skulls.
+unit('crypt-marshal', 'Crypt Marshal', weapon='bl_lamphammer', form='robe', head='skull', hand='bone', body='cloth', arm='cloth', armw=3, hat='bl_empty', over=[bl_muster])
+# Wraith Knife: a green ghost and the knife that is all it kept. From the card: the glowing blade, the gold hilt, the green trail.
+unit('wraith-knife', 'Wraith Knife', plan=bl_wraith, body='necro')
+# Blight Spectre: no portrait. A tall violet rag, a cracked bone mask, two sickles for hands.
+unit('blight-spectre', 'Blight Spectre', plan=bl_spectre, body='violet')
+# Harrow Blight: no portrait. A country knight dead a long time, his wheat gone to straw, his scythe still sharp; the Harrow Knight is the same man alive.
+unit('harrow-blight', 'Harrow Blight', weapon='bl_warscythe', head='skull', body='iron', arm='steel', armw=2, hand='bone', legs='steel', boots='steel', hat='bl_wheathelm', mid=[bl_deadsheaf],
+     arm_over=[bl_rustplate(19.4, 15, 2.8)])
+# Bonebound: the least of them, just climbed out, its gravestone for a shield. From the card: the slab, the green light under it, the bare skull with pale eyes.
+unit('bonebound', 'Bonebound', weapon='bl_rustblade', form='bones', head='skull', hat='bl_bare', eyes='bone', tall=-2, behind=[bl_grave], over=[bl_slab],
+     poses={'idle-1': dict(s=(11, 20)), 'idle-2': dict(s=(11, 21)), 'windup': dict(h=(8, 10.4), t=(4, 3.4), s=(12, 21)), 'strike': dict(s=(10, 20)), 'hit': dict(s=(9, 20.4))}, fallen=dict(behind=[]))
+POSES['bl_rustblade'] = {'idle-1': dict(h=(21.6, 18), t=(25, 9.6), s=(11, 20)), 'idle-2': dict(b=1, h=(21.6, 19), t=(25, 10.6), s=(11, 21)), 'windup': dict(l=-1, h=(17, 7), t=(9.6, 2.6), s=(10, 17)),
+                         'strike': dict(l=2, b=1, h=(24, 15), t=(31, 20), s=(13, 19), arc=(15, 15, 13.2, 15, -100, -6)), 'hit': dict(l=-2, hurt=1, h=(18, 20), t=(22, 11), s=(9, 17))}
+# Risen Soldier: a levy who was not let go. From the card: the wide kettle hat with a red mark, the striped grey-blue coat, the tall spear.
+unit('risen-soldier', 'Risen Soldier', weapon='spear', head='skull', hand='bone', body='steel', arm='steel', legs='bone', legw=1.4, boots='darkwood', hat='bl_levyhat',
+     poses={'idle-1': dict(h=(22.6, 19), t=(24, 1.6)), 'idle-2': dict(h=(22.6, 20), t=(24, 2.6)), 'strike': dict(l=1, b=1, h=(20, 17), t=(31, 16), s=(14, 18)), 'windup': dict(l=-2, h=(8, 18), t=(21.6, 13), s=(12, 19))})
+
+# ---------------- Wild Monsters: the woods, the caves and the coast ----------------
+def mo_curve(pts, n=26):
+    """A smooth line through the points (Catmull-Rom), as n + 1 points."""
+    p = [np.array(q, float) for q in pts]; p = [p[0] * 2 - p[1]] + p + [p[-1] * 2 - p[-2]]; out = []; k = len(p) - 3
+    for i in range(n + 1):
+        s = i * k / n; j = min(int(s), k - 1); t = s - j; a, b, c0, d = p[j:j + 4]
+        out.append((b * 2 + (c0 - a) * t + (a * 2 - b * 5 + c0 * 4 - d) * t * t + (b * 3 - a - c0 * 3 + d) * t * t * t) * .5)
+    return out
+
+def mo_tube(c, pts, r0, r1, ramp, base=2, rings=0, dots=None, n=26):
+    """A soft limb along a curve, r0 thick at the root and r1 at the tip: a tentacle, a tail, a leech. rings: a dark band every so many steps; dots: suckers."""
+    q = mo_curve(pts, n); rad = [r0 + (r1 - r0) * i / n for i in range(n + 1)]; m = c.disc(*q[0], rad[0])
+    for a, r in zip(q, rad): m = m | c.disc(a[0], a[1], r)
+    c.part(m, ramp, base)
+    for i in range(2, n):
+        u, w, L = v(q[i - 1], q[i + 1] if i < n else q[i])
+        if rings and i % rings == 0: c.put(c.line([P2(q[i] + w * rad[i]), P2(q[i] - w * rad[i])], 1) & m, ramp, max(0, base - 1))
+        if dots and i % 5 == 2: c.put(c.dots([P2(q[i] + w * rad[i] * .4)]) & m, dots, 3)
+    return m
+
+def mo_on(c, m, ramp):
+    """The part of m that is painted in that ramp now, so a stripe never crosses the beard or the outline."""
+    out = np.zeros_like(m)
+    for k in (1, 2, 3, 4): out |= (c.px[..., :3] == np.array(RAMPS[ramp][k], np.uint8)).all(-1)
+    return out & m & (c.px[..., 3] > 0)
+
+def mo_turn(o, a, s=1.0):
+    """Points of a drawing of its own round (0, 0), turned a degrees and set down at o."""
+    ca, sa = cos(math.radians(a)) * s, sin(math.radians(a)) * s
+    return lambda *pts: [(o[0] + x * ca - y * sa, o[1] + x * sa + y * ca) for x, y in pts]
+
+# ---- beasts, each with a plan of its own
+MO_STAG = {'idle-1': dict(h=(22.4, 12)), 'idle-2': dict(b=.6, h=(22.6, 13), a=7), 'windup': dict(dx=-2, h=(18.4, 11), a=-24, leg=1),
+           'strike': dict(dx=0, b=1.4, h=(19.8, 17.4), a=90, leg=2), 'hit': dict(dx=-1.4, h=(18.6, 13.4), a=-30, leg=3)}
+MO_STAG_LEGS = {0: (((9, 7.4, 9), (18.4, 19.4, 18.6)), ((7.6, 5.4, 7), (20.6, 21.4, 21))), 1: (((9, 7.4, 10), (18.4, 22, 20)), ((7.6, 5.8, 8.4), (20.6, 25, 24.4))),
+                2: (((8, 4.6, 2.6), (18.6, 22.6, 26)), ((7, 5, 4.4), (17, 18, 22))), 3: (((9, 8, 11), (18.4, 21, 23)), ((7.6, 6.4, 8.4), (20.6, 23, 26)))}
+
+def mo_stag(S, f):
+    """The Silverleaf Stag in profile: a deep chest on thin legs, a long neck, silver antlers in leaf; he rears, then runs in with the antlers down."""
+    p = MO_STAG[f]; c = Fig('unit'); dx, b, lg = p.get('dx', 0), p.get('b', 0), p.get('leg', 0); by = 18.6 + b; H = mo_turn(p['h'], p.get('a', 0)); far, near = MO_STAG_LEGS[lg]
+    def leg(q, tone):
+        k = 25.4 if lg == 1 and q[0] > 15 else FOOT; m = c.part(c.line([(q[0] + dx, by + 1), (q[1] + dx, 24.4 if k == FOOT else 21.6), (q[2] + dx, k)], 1.5), 'bone', tone)
+        c.put(m & (c.Y > k - 1.6), 'cloth', 2)
+    for q in far: leg(q, 1)
+    c.part(c.line(H((1, -2), (3.8, -4), (5, -8)), 1.5) | c.line(H((3.8, -4), (7.4, -5)), 1), 'steel', 2)
+    for q in H((5, -8.6), (7.8, -5.4)): c.part(c.disc(*q, 1.05), 'green', 3)
+    c.part(c.poly([(5.8 + dx, by - 2.6), (2.8 + dx, by - 1.4), (3.4 + dx, by + 1.4), (6 + dx, by + .6)]), 'bone', 3)
+    tor = c.ell(11.8 + dx, by, 6.6, 3.5) | c.ell(17.6 + dx, by - .4, 4.2, 4.2); c.part(tor, 'bone', 3, hi=(9 + dx, by - 2)); c.put(tor & (c.Y > by + 1.8), 'bone', 2)
+    for q in near: leg(q, 2)
+    hx, hy = p['h']; c.part(c.poly([(13.6 + dx, by - 2.6)] + H((-2.4, -1.4), (.6, 2)) + [(21 + dx, by + 1.4), (17 + dx, by + 2)]), 'bone', 3, sep=False)
+    c.part(c.poly(H((-1.6, -1.2), (-5.4, -2.6), (-4.6, .4), (-1.4, .8))), 'bone', 2)
+    hd = c.part(c.poly(H((-2.6, -1), (-.8, -2.4), (1.6, -1.8), (5.6, .4), (6, 2), (4.8, 3), (1, 2.5), (-2, 1.8))), 'bone', 3)
+    c.put(c.poly(H((3.8, -.8), (6.2, .2), (6.6, 2.2), (4.8, 3.4), (3.4, 2.8))) & hd, 'cloth', 1); c.ink(c.disc(*H((.9, -.3))[0], .8))
+    an = c.line(H((-.6, -1.8), (-3.4, -3.8), (-6.6, -5), (-9, -8.4)), 1.5) | c.line(H((-3.4, -3.8), (-2.6, -8.6)), 1.5) | c.line(H((-6.6, -5), (-6, -8.4)), 1) | c.line(H((-1, -2.4), (1.2, -5.6)), 1)
+    c.part(an, 'steel', 3)
+    for q in H((-9.4, -8.8), (-2.5, -9.2), (1.4, -6)): c.part(c.disc(*q, 1.05), 'green', 3)
+    return c
+
+MO_WING = {1: ((0, 0), (5, -7), (12.4, -10), (12.2, -2.4), (9.6, -4), (8.6, 1.4), (6, -1), (4.4, 4), (1.6, 2.4)), 0: ((0, -1), (6, -4.6), (12.8, -1), (12, 8), (10, 4), (7.8, 9), (6, 4.6), (3.6, 7.6), (1.4, 3.4)),
+           2: ((0, 0), (3, -7), (9.6, -11), (11, -3), (8.4, -4.4), (8, .6), (5.4, -1.6), (4, 3), (1.6, 2)), 3: ((0, 0), (5, -5.4), (15, -7), (12.6, -1), (10.6, -2.6), (8.6, 3), (6.4, .4), (3.6, 4.6), (1.4, 2.6))}
+def mo_batwing(c, x, y, k, side, s=1.0, tone=2):
+    p = [(x + side * a * s, y + b * s) for a, b in MO_WING[k]]; m = c.part(c.poly(p), 'violet', tone)
+    for i in (3, 5, 7): c.put(c.line([p[1], p[i]], 1) & m, 'violet', tone - 1)
+    c.put(c.line(p[:3], 1) & m, 'violet', tone + 2)
+
+def mo_bat(S, f):
+    """The Cave Bat on the wing: scalloped violet wings as wide as the frame, tall ears, two white fangs; it dives with the wings swept back."""
+    dx, b, wg, a = {'idle-1': (0, 0, 1, 0), 'idle-2': (0, -1.4, 0, 0), 'windup': (-2, -1, 2, 0), 'strike': (5, 3, 3, 1), 'hit': (0, 2, 0, 0)}[f]; c = Fig('unit'); x, y = 16.4 + dx, 17 + b
+    if a: mo_batwing(c, x + 1, y - 3, 2, -1, 1, 1)
+    else: mo_batwing(c, x + 2, y - 1.6, wg, 1, .9, 2)
+    for k in (-1, 1.4): c.part(c.line([(x + k - a * 3, y + 4), (x + k - a * 5, y + 7), (x + k + 1 - a * 5, y + 7.6)], 1), 'bone', 3)
+    bd = c.part(c.ell(x - a * 2, y + 1.6, 3.1 + a, 4.2 - a * .8), 'wood', 2, hi=(x - 1.6, y)); c.put(bd & c.ell(x + .8 - a, y + 2.4, 1.5, 2.6), 'wood', 3)
+    hx, hy = x + 1 + a * 2, y - 5.2 + a * 2
+    c.part(c.poly([(hx + .4, hy - 2), (hx + 4 - a * 5, hy - 8.4 + a), (hx + 3.4, hy - .8)]), 'wood', 1)
+    c.part(c.disc(hx, hy, 3.5) | c.ell(hx + 2.4, hy + 1, 2.1, 1.8), 'wood', 2, hi=(hx - 1.6, hy - 1.8))
+    ear = c.part(c.poly([(hx - 3.2, hy - .6), (hx - 3.8 - a * 2.6, hy - 8.4 + a * 2), (hx + .4, hy - 2.4)]), 'wood', 2)
+    c.put(ear & c.poly([(hx - 2, hy - 1.6), (hx - 3.2 - a * 2.4, hy - 6.4 + a * 1.6), (hx - .6, hy - 2.4)]), 'red', 2)
+    c.put((np.abs(c.X - (hx + 1.4)) < .9) & (np.abs(c.Y - (hy - .5)) < .9), 'fire', 3)
+    if a: c.ink(c.poly([(hx + .6, hy + 1.4), (hx + 4.8, hy + .8), (hx + 4, hy + 4.6), (hx + 1.2, hy + 4)]))
+    for q in (1.2, 3.6): c.put((np.abs(c.X - (hx + q)) < .55) & (c.Y > hy + 1.2) & (c.Y < hy + 3.6 + a * .6), 'bone', 4)
+    if a: mo_batwing(c, x - 1, y - .6, 3, -1, .92, 2)
+    else: mo_batwing(c, x - 2, y - 1.4, wg, -1, .95, 2)
+    return c
+
+def mo_claw(c, x, y, a, s, gape=1.0, tone=2):
+    """A crab's claw at the wrist (x, y), opening along angle a, s times a 7 long one."""
+    H = mo_turn((x, y), a, s)
+    c.part(c.poly(H((-.6, .4), (1.4, .2), (3.4, .8), (6.8, .4 + gape), (5.4, 2.8 + gape), (2, 3), (-.6, 1.8))), 'red', tone - 1)
+    c.part(c.poly(H((-1, -1.4), (1, -3.2), (4, -3.6 - gape * .4), (7.4, -1 - gape), (4.6, -.9), (2.4, .2), (1.6, 1.4), (-1, 1.4))), 'red', tone, hi=H((1.4, -2.2))[0])
+
+def mo_crab(S, f):
+    """The Giant Crab: a wide red shell under pale barnacles, four thin legs a side, eyes on stalks, and one claw as big as the rest of it."""
+    p = {'idle-1': dict(c=(26, 13.4, -84), g=1), 'idle-2': dict(b=.8, c=(26, 13, -78), g=1.8, o=1), 'windup': dict(dx=-1, b=-1, c=(18, 12.4, -118), g=1.2),
+         'strike': dict(dx=2, b=1.4, c=(24, 18.8, 12), g=.2), 'hit': dict(dx=-1, b=1.6, c=(23, 14.6, -62), g=2)}[f]
+    c = Fig('big'); dx, b, o = p.get('dx', 0), p.get('b', 0), p.get('o', 0); x, y = 13.6 + dx, 20.6 + b
+    for i, (a, kx, z) in enumerate(((-6, -11.6, -14), (-4.6, -8.6, -10), (4.6, 9, 10.6), (6, 12.4, 15))):  # far legs
+        c.part(c.line([(x + a, y + 1), (x + kx, y - 1.4 + (i % 2) * o), (x + z, FOOT - 1)], 1), 'red', 1)
+    c.part(c.line([(x - 6, y - 1), (x - 11, y - 3 - o)], 1.8), 'red', 1); mo_claw(c, x - 11, y - 3.6 - o, -100, .72, 1, 2)
+    wx, wy, wa = p['c']; c.part(c.line([(x + 7, y - 1), (x + 11.4, y - 2.4), (wx, wy)], 2.4), 'red', 1)
+    for ex in (.6, 5.4):
+        c.part(c.line([(x + ex, y - 5), (x + ex + .4, y - 8.6 + o * .5)], 1.2), 'red', 2); c.part(c.disc(x + ex + .5, y - 9.2 + o * .5, 1.7), 'bone', 3); c.ink(c.disc(x + ex + 1.1, y - 9.1 + o * .5, .75))
+    sh = c.ell(x, y, 9.6, 6.2) & (c.Y < y + 4.4); sh |= c.poly([(x - 9, y), (x + 9, y), (x + 6, y + 5.6), (x - 6, y + 5.6)]); c.part(sh, 'red', 2, hi=(x - 5, y - 4))
+    c.put(sh & (c.Y > y + 2.6), 'red', 1); c.put(sh & c.ell(x - 2.6, y - 3, 5, 1.7), 'red', 3)
+    c.ink(sh & (np.abs(c.Y - (y + 3)) < .5) & (c.X > x + .4) & (c.X < x + 6.6))  # the mouth
+    for bx, by, r in ((-4.6, .6, 1.5), (1, -2.4, 1.3), (5.6, -.4, 1.4), (-1.6, 3, 1.1)): c.part(c.disc(x + bx, y + by, r), 'bone', 3); c.put(c.disc(x + bx + .2, y + by + .2, .5), 'bone', 1)
+    for i, (a, kx, z) in enumerate(((-7, -10.4, -12.4), (-5, -7, -7.6), (4.4, 6.6, 6.6), (6.6, 10.6, 11.8))):  # near legs
+        c.part(c.line([(x + a, y + 3.4), (x + kx, y + 2.6 - (i % 2) * o), (x + z, FOOT)], 1.4), 'red', 2)
+    mo_claw(c, wx, wy, wa, 1.5, p['g'], 2)
+    if f == 'strike': crescent(c, 17, 19, 13, 16.6, -76, -14, 'bone')
+    return c
+
+def mo_kraken(S, f):
+    """The Kraken Spawn: a pointed violet mantle, two yellow eyes as big as plates, and red arms that never hold still; one whips out to strike."""
+    lean, b, k = {'idle-1': (0, 0, 0), 'idle-2': (0, .8, 1), 'windup': (-2.4, -.6, 1), 'strike': (2, 1.4, 0), 'hit': (-3, 1.4, 1)}[f]; c = Fig('big'); x, y = 14.6 + lean, 14.6 + b; s = 1 if k else -1
+    for q in (((x - 5, 19), (x - 10.6, 16 + s), (x - 13, 10 - s), (x - 9.6, 7.6 - s)), ((x - 4, 20), (3 - s * .6, 23), (1, 28), (-1.6, 26.6 - k))): mo_tube(c, q, 1.7, .7, 'red', 1)
+    if f == 'windup': mo_tube(c, ((x + 5, 19), (x + 12, 17), (x + 11.6, 8), (x + 5, 1.6), (x - 2, 1.6)), 2.2, .9, 'red', 2, dots='bone', n=36)
+    elif f != 'strike': mo_tube(c, ((x + 5, 19), (x + 12.6, 17 + s), (x + 16, 10 + s), (x + 12, 5.6 + s), (x + 9.6, 8.4 + s)), 2, .8, 'red', 2, dots='bone', n=36)
+    m = c.poly([(x - 2.6, .8 + b), (x + 1.4, 3.6 + b), (x + 5.6, 8.6 + b), (x + 7, y + 1), (x + 5.4, y + 5.6), (x - 5.6, y + 5.6), (x - 7.4, y), (x - 6.4, 7.6 + b)])
+    c.part(m, 'violet', 2, hi=(x - 4.4, 7 + b)); c.put(m & (c.X < x - 3 + (c.Y - y) * .1) & (c.X > x - 5.4) & (c.Y < y), 'violet', 3)
+    for h in (4.6, 7.4, 10): c.put(c.line([(x - 3 - h * .1, y - h + 1), (x + .4, y - h - .4), (x + 3 - h * .1, y - h + 1)], 1) & m, 'violet', 1)
+    for ex, r in ((-3, 2.8), (3.8, 3.1)):
+        c.part(c.disc(x + ex, y - .6, r), 'gold', 3); c.put(c.disc(x + ex - .9, y - 1.4, r * .5), 'gold', 4); c.ink(c.ell(x + ex + .5, y - .6, 1.1, r * .8))
+    for i, q in enumerate((((x - 3.6, 20), (x - 6, 24 + k), (x - 9.6, 28), (x - 13 + k, 27)), ((x + 4, 20), (x + 8, 23 - k * .6), (x + 9.6, 27.6), (x + 14 - k, 27.4)),
+         ((x - 1, 20.4), (x - 3, 25), (x - 2.6 + s * .4, 28), (x - 6, 28.2)), ((x + 2, 20.4), (x + 4, 25), (x + 3.4 + s * .4, 28), (x + 7, 28.2)))):
+        mo_tube(c, q, 2, .9, 'red', 2 if i > 1 else 1, dots='bone' if i > 1 else None)
+    if f == 'strike': mo_tube(c, ((x + 3, 19.6), (x + 7, 22), (x + 12, 18), (33.4, 16.4)), 2.6, 1.3, 'red', 2, dots='bone', n=36); crescent(c, 16, 18, 14, 18, -62, -10, 'red')
+    return c
+
+MO_LEECH = {'idle-1': ((4, 26), (7, 21.4), (12, 20), (17, 23), (21, 18.6), (21.4, 11.4)), 'idle-2': ((4, 26), (6.8, 22.4), (12, 21), (17.4, 23.4), (21.8, 19), (22.4, 12.4)),
+            'windup': ((4, 26), (8, 23), (13.6, 24), (18, 20.6), (15, 14.6), (9, 11.4)), 'strike': ((4.4, 26), (8, 24), (12, 24), (16, 22), (21, 22.6), (24.4, 20.8)), 'hit': ((4, 26), (7.6, 23), (13, 24), (17.6, 21),
+                 (17, 16), (12, 13.4))}
+def mo_leech(S, f):
+    """The Mire Leech: a fat ringed body looped up out of a green puddle, all of its face a round mouth of teeth; it throws its length along the ground."""
+    c = Fig('unit'); k = f in ('idle-2', 'strike'); q = MO_LEECH[f]; x, y = q[-1]; r = {'windup': 4.4, 'strike': 5}.get(f, 4.6); R = 'ghoul'; x += .8
+    c.part(c.ell(15, 26.6, 12.4, 2.5), 'necro', 1); c.put(c.ell(13 + k, 26, 9, 1.3), 'necro', 2)
+    mo_tube(c, q, 3, 3.8, R, 2, rings=4, n=30)
+    m = c.part(c.disc(x, y, r), R, 3, hi=(x - 2, y - 2.6)); c.put(m & (c.X + c.Y > x + y + 3.4), R, 2)
+    gx = x + .7; c.part(c.ell(gx, y + .3, r - 1.5, r - 1.3), 'red', 0)
+    for i in range(8):
+        t = math.radians(45 * i + 22); c.put(c.disc(gx + (r - 2.1) * cos(t), y + .3 + (r - 1.9) * sin(t), .72), 'bone', 4)
+    c.put(c.ell(gx, y + .4, r - 3.5, r - 3.3), 'red', 1)
+    w = c.ell(6, 27.4, 4, 1.6) & (c.Y > 25.6); c.part(w, 'necro', 2); c.put(c.line([(13, 27.6), (17 + k, 27.6)], 1) | c.line([(20 - k, 27), (22, 27)], 1), 'necro', 3)
+    if f == 'strike':
+        for d in ((28.6, 27, 1),): c.part(c.disc(*d), 'necro', 3)
+    return c
+
+def mo_treant(S, f):
+    """The Bark Treant, an elder of the wood still in full leaf: a thick trunk with two burning yellow eyes and a jagged mouth, a round green crown, boughs for arms."""
+    l, b, h, s = {'idle-1': (0, 0, (28.6, 16.6), (2.4, 17)), 'idle-2': (0, .7, (29, 18), (2, 18.4)), 'windup': (-2, -.4, (28.8, 5), (1.6, 13)), 'strike': (2.6, 1, (29.4, 23), (4, 21)),
+         'hit': (-1.6, .6, (25.4, 22), (6, 21.6))}[f]
+    c = Fig('big'); R = 'wood'; x = 16 + l; k = f in ('idle-2', 'strike')
+    def bough(a, e, r, tone, out):
+        mid = ((a[0] + e[0]) / 2 + out[0], (a[1] + e[1]) / 2 + out[1]); mo_tube(c, (a, mid, e), r, r * .72, R, tone); u, n, L = v(mid, e)
+        for j in (-1, 0, 1): c.part(c.line([e, off(e, u, 3.4 - abs(j) * .8, n, 2.6 * j)], 1.3), R, tone)
+        c.part(c.disc(*off(e, u, -2.4, n, 2.2 if out[0] < 0 else -2.2), 1.7), 'green', 3)
+    bough((x - 4, 15 + b), s, 2, 1, (-1, 2))
+    tr = c.poly([(x - 5.4, 7 + b), (x + 5.6, 7 + b), (x + 6.4, 20 + b), (24, 26), (28.6, FOOT), (22.6, FOOT), (20.4, 27), (18.6, FOOT), (14, FOOT), (12.4, 27), (10, FOOT), (3.4, FOOT), (8.2, 26), (x - 6, 20 + b)])
+    c.part(tr, R, 2, hi=(x - 4, 14 + b)); inner = tr & shift(tr, 1, 1) & shift(tr, -1, -1)
+    for bx in (-3.4, -.6, 4.4): c.put(c.line([(x + bx, 20.6 + b), (16 + bx * 1.3, 27)], 1) & inner, R, 1)
+    c.put(inner & (c.X > x + 4) & (c.Y > 12 + b), R, 1)
+    for ex in (-2.6, 3):
+        c.ink(c.ell(x + ex, 14.6 + b, 2.5, 2.2)); c.put(c.ell(x + ex + .1, 14.8 + b, 1.8, 1.5), 'fire', 3); c.put(c.ell(x + ex + .3, 14.8 + b, .8, .8), 'fire', 4)
+    c.ink(c.line([(x - 4.4, 12 + b), (x - .6, 13.2 + b)], 1) | c.line([(x + 5.4, 12 + b), (x + 1.6, 13.2 + b)], 1))
+    jaw = 1.6 if f in ('windup', 'strike') else 0; z = [(-3.6, 18), (-2, 19.2), (-.6, 18), (1, 19.2), (2.4, 18), (3.8, 19.2), (5, 18)]
+    c.ink(c.poly([(x + a, h0 + b) for a, h0 in z] + [(x + a, h0 + 1.6 + jaw + b) for a, h0 in reversed(z)]))
+    crown_m = np.zeros_like(tr); lobes = ((-8.6, 8.4, 4.4), (-4, 5.8, 4.8), (2.4, 5.4, 4.8), (7.8, 7.8, 4.6), (0, 8, 4.6))
+    for q in lobes: crown_m |= c.disc(x + q[0] - .5 * k, q[1] + b * .6, q[2])
+    crown_m &= c.Y < 11 + b; c.part(crown_m, 'green', 2)
+    for q in lobes: c.put(crown_m & c.disc(x + q[0] - .8 - .5 * k, q[1] - .7 + b * .6, q[2] - 1.2), 'green', 3)
+    for ax, ay in ((-9.4, 6.4), (-5, 3.6), (1.4, 2.8), (6.6, 5.4), (-1.6, 6.4)): c.put(crown_m & c.ell(x + ax - .5 * k, ay + b * .6, 1.6, .9), 'green', 4)
+    c.put(crown_m & (c.Y > 9.8 + b), 'green', 1)
+    bough((x + 5.8, 17 + b), h, 2.5 if f == 'strike' else 2.2, 2, (.6, 2.2 if f != 'windup' else 1))
+    if f == 'strike': crescent(c, 18, 17, 12.6, 15.6, -70, 4, 'green')
+    return c
+
+# ---- weapons of theirs
+@named(WIELD, 'mo_cutlass')
+def _(c, P, S, hr):  # a sea thief's cutlass: a broad blade, fullest near the point, a brass bow over the knuckles
+    h = P['h']; t = c.inside(h, P['t'], 1.2); u, n, L = v(h, t)
+    if P.get('arc'): crescent(c, *P['arc'], 'steel')
+    bl = c.part(c.poly([off(h, u, 1.4, n, -.9), off(h, u, L * .5, n, -.7), off(h, u, L * .8, n, -.9), off(t, n, -1.6), off(h, u, L * .84, n, 1.6), off(h, u, L * .6, n, 2.1), off(h, u, 1.4, n, 1.1)]), 'steel', 3)
+    c.put(bl & c.line([off(h, u, 2.4, n, -.4), off(h, u, L * .84, n, -.6)], 1), 'steel', 2)
+    c.part(c.line([off(h, u, 1.2, n, -1.8), off(h, u, 1.2, n, 2.6), off(h, u, -1.6, n, 2.2)], 1.5), 'gold', 2); handdot(c, h, hr)
+POSES['mo_cutlass'] = {'idle-1': dict(h=(22.6, 19), t=(27.4, 7.6), s=(10.4, 21)), 'idle-2': dict(b=1, h=(22.6, 20), t=(27.6, 8.8), s=(10.4, 22)), 'windup': dict(l=-1, h=(11.6, 15), t=(2, 7), s=(19, 19), back=-1),
+                       'strike': dict(l=2, b=1, h=(20.8, 16.6), t=(30.8, 20.6), s=(10, 18), fore=2.4, arc=(15, 16, 11.6, 15, -80, 12)), 'hit': dict(l=-2, hurt=1, h=(18.6, 20.6), t=(25, 11), s=(8, 18))}
+
+@named(WIELD, 'mo_anchor')
+def _(c, P, S, hr):  # the anchor he went down with, held by its ring and swung like an axe
+    h, r, t = P['h'], P['r'], P['t']; u, n, L = v(r, t)
+    if P.get('arc'): crescent(c, *P['arc'], 'steel')
+    m = c.line([P2(r), P2(t)], 1.8) | c.line([off(r, u, 2, n, 3), off(r, u, 2, n, -3)], 1.8); m |= c.disc(*r, 1.7)
+    for j in (1, -1): m |= c.line([P2(t), off(t, u, -.8, n, 2.8 * j), off(t, u, -4.4, n, 4.8 * j)], 1.8) | c.poly([off(t, u, -6, n, 5 * j), off(t, u, -3, n, 5.8 * j), off(t, u, -3.4, n, 2.8 * j)])
+    c.part(m, 'steel', 3); c.put(m & (c.disc(*off(t, u, -1.4), 1) | c.disc(*off(t, u, -4, n, 4.6), .8)), 'horse', 3); c.ink(c.dots([P2(r)])); handdot(c, h, hr)
+POSES['mo_anchor'] = {'idle-1': dict(h=(23.4, 15), r=(25, 16.4), t=(25, 27.6), s=(10.4, 21)), 'idle-2': dict(b=1, h=(23.4, 16), r=(24.8, 17), t=(24.8, 28), s=(10.4, 22)),
+                       'windup': dict(l=-1, h=(11, 14.4), r=(9.8, 13.4), t=(4.6, 5), s=(19, 19), back=-1),
+                      'strike': dict(l=2, b=1, h=(20.6, 17.6), r=(21, 17.6), t=(29.8, 18.6), s=(10, 18), fore=2.4, arc=(15, 17, 11.6, 14.6, -96, -44)), 'hit': dict(l=-2, hurt=1, h=(18.6, 17.6), r=(20.4, 18), t=(24, 27),
+                           s=(8, 18))}
+
+@named(WIELD, 'mo_trident')
+def _(c, P, S, hr):  # the Drowned Monarch's trident, silver from butt to barbs
+    h = P['h']; t = c.inside(h, P['t'], 1.2); u, n, L = v(h, t); c.part(c.line([off(h, u, -P.get('butt', 9)), off(t, u, -3)], 1.5), 'steel', 2)
+    m = c.line([off(t, u, -6), P2(t)], 1) | c.line([off(t, u, -1, n, 3), off(t, u, -5.6, n, 3), off(t, u, -5.6, n, -3), off(t, u, -1, n, -3)], 1)
+    c.part(m, 'steel', 3); c.part(c.disc(*off(t, u, -6.4), 1.3), 'blue', 3); handdot(c, h, hr)
+POSES['mo_trident'] = {'idle-1': dict(h=(25.4, 18), t=(26.6, 3.4), s=(10.4, 20)), 'idle-2': dict(b=1, h=(25.4, 19), t=(26.6, 4.4), s=(10.4, 21)),
+                       'windup': dict(l=-1, h=(12, 14), t=(1.4, 14), s=(20.6, 13), back=-1, butt=6),
+                       'strike': dict(l=1.4, b=1, h=(20, 13.6), t=(30.8, 13.6), s=(10, 13.4), butt=6), 'hit': dict(l=-2, hurt=1, h=(20.4, 20), t=(24, 6), s=(8, 18), butt=7)}
+
+@named(WIELD, 'mo_notched')
+def _(c, P, S, hr):  # a long sword gone in the salt: bites out of the edge, rust in the fuller
+    if P.get('arc'): crescent(c, *P['arc'], 'steel')
+    h, t = P['h'], P['t']; longblade(c, h, t, S, hr); t = c.inside(h, t, 1.2); u, n, L = v(h, t)
+    for k, j in ((.46, 1.3), (.72, -1.3), (.84, 1.2)): c.ink(c.disc(*off(h, u, L * k, n, j), .75) & ~c.empty())
+    c.put(c.dots([off(h, u, L * .34), off(h, u, L * .6)]), 'horse', 3)
+POSES['mo_notched'] = {'idle-1': dict(h=(23.4, 18.4), t=(28.4, 5.6), s=(10.4, 21)), 'idle-2': dict(b=1, h=(23.4, 19.4), t=(28.4, 6.6), s=(10.4, 22)), 'windup': dict(l=-1, h=(12, 15), t=(1.6, 6.4), s=(19, 19), back=-1),
+                       'strike': dict(l=2, b=1, h=(19.8, 16.4), t=(31, 20.8), s=(10, 18), fore=2.4, arc=(15, 16, 11.6, 15, -80, 12)), 'hit': dict(l=-2, hurt=1, h=(18.6, 20.6), t=(24.6, 9), s=(8, 18))}
+
+# ---- heads and hats of theirs
+def mo_face(c, hx, hy, R, eyes='cloth', tone=0, lit=3):
+    """The front of a face painted flat and lit, two eyes in it: under a hat there is no room for lines."""
+    m = c.ell(hx + .5, hy + 1.2, 3.3, 3.5) & ~c.empty(); c.put(m, R, lit); c.put(m & (c.X < hx - 1.2), R, lit - 1); c.put(c.dots([(hx + .5, hy + .9), (hx + 2.9, hy + .9)]), eyes, tone); return m
+
+def mo_beard(c, hx, hy, L=7.6):
+    """A black beard cut to a point, from the ear down over the chest."""
+    m = c.poly([(hx - 3.4, hy + .4), (hx - 1.8, hy + 2.5), (hx + 3.8, hy + 2.5), (hx + 3.4, hy + 5), (hx + 1, hy + L), (hx - 1.6, hy + 5.6)]); c.ink(grow(m) & ~m & ~c.empty() & (c.Y > hy + 4)); c.shade(m, 'cloth', 2)
+    c.put(c.dots([(hx + 1.6, hy + 3.6), (hx + 2.4, hy + 3.6)]), 'red', 2)
+
+@named(HATS, 'mo_kobold')
+def _(c, hx, hy, S):  # the Kobold's own head: a long snout with a wet nose, a yellow eye, an ear swept back, and the miner's cap
+    R = S['skin']; c.part(c.poly([(hx - 1.4, hy + .2), (hx - 6.8, hy - 3), (hx - 5.6, hy + .8), (hx - 1.6, hy + 2.6)]), R, 2)
+    sn = c.part(c.poly([(hx - 1, hy - 1.4), (hx + 2.6, hy - .8), (hx + 8.4, hy + 2.6), (hx + 8.2, hy + 4), (hx + 3, hy + 4.4), (hx - 1.6, hy + 4)]), R, 3); c.put(sn & (c.Y > hy + 3), R, 2)
+    c.ink(c.disc(hx + 8, hy + 2.7, .9) | c.line([(hx + 2.6, hy + 3.6), (hx + 6.4, hy + 3.7)], 1) & sn); c.put(c.dots([(hx + 4, hy + 4)]), 'bone', 4)
+    c.ink(c.disc(hx + 1.8, hy + .7, 1.35) & ~c.empty()); c.put(c.disc(hx + 1.8, hy + .8, .85), 'fire', 3)
+    cap = c.part(c.ell(hx - .8, hy - 1.7, 4.4, 2.9) & (c.Y < hy - .6), 'iron', 3, hi=(hx - 2.6, hy - 3.4)); c.part(c.poly([(hx - 4.8, hy - 1.3), (hx + 4.6, hy - 1.3), (hx + 4.8, hy - .2), (hx - 4.8, hy - .2)]), 'iron', 2)
+    c.part(c.disc(hx + 2.6, hy - 2.4, 1.3), 'gold', 3); c.put(c.dots([(hx + 2.6, hy - 2.4)]), 'gold', 4)
+
+@named(HATS, 'mo_stripes')
+def _(c, hx, hy, S):  # the Sea Raider's bandana, blue and white, knotted behind, and a gold ring in the ear
+    k = .8 if c.ph else 0; mo_face(c, hx, hy, 'skin'); mo_beard(c, hx, hy)
+    c.part(c.poly([(hx - 3, hy - 1.6), (hx - 7.4, hy + .2 - k), (hx - 5.8, hy + 1), (hx - 7, hy + 3.8 - k), (hx - 3, hy + .8)]), 'blue', 3)
+    m = c.part(c.disc(hx - .1, hy + .1, 4.3) & (c.Y < hy - .5), 'blue', 2, sep=False); c.put(m & ((c.PX % 4) < 2), 'bone', 4)
+    c.put(m & ~shift(m, 0, -1), 'blue', 1); c.part(c.disc(hx - 3, hy + 2.8, 1.15), 'gold', 3)
+
+@named(HATS, 'mo_tricorne')
+def _(c, hx, hy, S):  # the Corsair Captain's hat: as wide as his shoulders, edged in gold, a white skull on the front and a red plume down the back
+    k = .7 if c.ph else 0; mo_face(c, hx, hy, 'skin'); mo_beard(c, hx, hy, 8.4)
+    c.part(c.poly([(hx - 1, hy - 5.4), (hx - 4.6, hy - 6.8), (hx - 8.4, hy - 5.8), (hx - 10.8, hy - 2.6 + k), (hx - 11, hy + 1.4 + k), (hx - 9, hy - 1.4 + k), (hx - 6.4, hy - 3.4), (hx - 2.6, hy - 3.4)]), 'red', 3)
+    m = c.part(c.poly([(hx - 7.6, hy - 2.4), (hx - 4, hy - 3.6), (hx - 2.8, hy - 6), (hx + 3.4, hy - 6), (hx + 4.6, hy - 3.6), (hx + 8.4, hy - 2.4), (hx + 6, hy - .5), (hx - 5.4, hy - .5)]), 'cloth', 2, sep=False)
+    c.put(m & ~shift(m, 0, -1), 'gold', 3); c.put(c.dots([(hx - 7.4, hy - 2.2), (hx + 8, hy - 2.2)]), 'gold', 3)
+    sk = c.ell(hx + .5, hy - 3.8, 2.1, 1.7) | ((np.abs(c.X - hx - .5) < 1.3) & (np.abs(c.Y - (hy - 2.2)) < .9)); c.put(sk, 'bone', 4); c.ink(c.dots([(hx - .7, hy - 3.6), (hx + 1.7, hy - 3.6)]))
+
+def mo_longhair(c):  # the Siren's hair, the mass of it that falls behind her
+    x, y = c.hx, c.hy; k = {'idle-2': .8, 'windup': -.6, 'strike': 2, 'hit': -1.6}.get(c.f, 0)
+    m = c.part(c.poly([(x - 4, y - 1), (x - 1, y - 3.6), (x + 3, y - 3), (x + 5, y + 2), (x + 5.4, y + 9), (x + 2, y + 12), (x - 5, y + 16), (x - 9.4 - k, y + 16.6), (x - 7.4 - k * .5, y + 9), (x - 5.4, y + 4)]), 'necro',
+         2)
+    for q in (-3, -1): c.put(c.line([(x + q - 1, y + 3), (x + q * 1.8 - 2.4 - k * .6, y + 15)], 1) & m, 'necro', 1)
+@named(HATS, 'mo_sirenhair')
+def _(c, hx, hy, S):  # ... and the part over the brow, a long lock on each side of a pale face, a pearl where it parts
+    k = .6 if c.ph else 0; hole = c.ell(hx + 1.2, hy + 1.4, 2.5, 3); whole = c.disc(hx - .1, hy + .1, 4.5) | c.poly([(hx - 4.6, hy), (hx - 6 - k, hy + 11), (hx - 2.6 - k, hy + 12.4), (hx - 1.4, hy + 4)])
+    m = c.part(whole & ~hole & ((c.Y < hy + 3) | (c.X < hx - 1)), 'necro', 2, hi=(hx - 2, hy - 2.8)); c.put(c.line([(hx - 3.4, hy - 1.6), (hx - 3.6, hy + 4), (hx - 4.4 - k, hy + 11)], 1) & m, 'necro', 3)
+    c.part(c.line([(hx + 4, hy + 1), (hx + 4.6, hy + 6), (hx + 4 + k, hy + 9.6)], 1.5), 'necro', 3); c.put(hole, 'bone', 3); c.put(hole & (c.X > hx + 2.6), 'bone', 2)
+    c.put(c.dots([(hx + .4, hy + 1), (hx + 2.6, hy + 1)]), 'blue', 1)
+    if c.f == 'strike': c.ink(c.ell(hx + 1.8, hy + 3.3, 1, 1.1))
+    else: c.put(c.dots([(hx + 1.6, hy + 3.2)]), 'blue', 3)
+    c.part(c.disc(hx + 1.4, hy - 2.2, .9), 'bone', 4)
+
+@named(HATS, 'mo_deckcap')
+def _(c, hx, hy, S):  # the Drowned Sailor: a dark cap gone soft, weed hanging out of it, two white eyes
+    mo_face(c, hx, hy, 'green', 'bone', 4); c.ink(c.dots([(hx + .5, hy + 3.2), (hx + 1.5, hy + 3.2), (hx + 2.5, hy + 3.2)]))
+    c.part(c.line([(hx - 3.6, hy - 1), (hx - 4, hy + 6.6 + c.ph * .6)], 1.5), 'necro', 1); c.put(c.line([(hx - 1.4, hy - 1), (hx - 1.4, hy + 2.6)], 1), 'necro', 1)
+    m = c.part(c.ell(hx - .3, hy - 2.7, 5.2, 2.2) | c.poly([(hx - 3.8, hy - 2), (hx + 3.8, hy - 2), (hx + 4, hy - .6), (hx - 3.8, hy - .6)]), 'cloth', 2, sep=False, hi=(hx - 2.6, hy - 4))
+    c.put(m & ~shift(m, 0, -1) & (np.abs(c.X - hx) < 4), 'cloth', 1); c.put(m & (np.abs(c.Y - (hy - 3.8)) < .5) & (c.X < hx + 1), 'cloth', 3)
+
+@named(HATS, 'mo_wildhair')
+def _(c, hx, hy, S):  # the Mad Alchemist: white hair blown out in spikes, round green goggles, all his teeth
+    k = .6 if c.ph else 0; mo_face(c, hx, hy, 'skin')
+    m = c.part(c.poly([(hx - 1.4, hy + 2), (hx - 3.6, hy + 3), (hx - 7.6 - k, hy + .6), (hx - 4.8, hy - .8), (hx - 7.6, hy - 4.6 - k), (hx - 3.6, hy - 3.2), (hx - 2.4 + k, hy - 6.8), (hx + .2, hy - 3.8),
+         (hx + 3 + k, hy - 6.6), (hx + 3.2, hy - 3),
+                       (hx + 6.4, hy - 3.6 - k), (hx + 3.8, hy - 1), (hx - 1.4, hy - 1)]), 'bone', 3, sep=False); c.put(m & c.line([(hx - 3, hy + 1), (hx - 2, hy - 2.6), (hx + 2, hy - 2.4)], 1), 'bone', 2)
+    c.ink(c.poly([(hx - 1.6, hy - .4), (hx + 5, hy - .4), (hx + 5, hy + 2.2), (hx - 1.6, hy + 2.2)]) & ~c.empty())
+    for q in (0, 3.5): c.part(c.disc(hx + q, hy + .8, 1.85), 'gold', 3, sep=False); c.put(c.disc(hx + q, hy + .8, 1.2), 'necro', 3); c.put(c.dots([(hx + q, hy + .8)]), 'necro', 1)
+    c.put((np.abs(c.Y - (hy + 3.4)) < .5) & (c.X > hx - .4) & (c.X < hx + 3.4), 'bone', 4)
+
+@named(HATS, 'mo_coinhelm')
+def _(c, hx, hy, S):  # the Guild Enforcer: a tall closed helm, bright steel, a gold coin on the brow and no face at all
+    m = c.part(c.poly([(hx - 4.2, hy + 4.8), (hx - 4.4, hy - 2.2), (hx - 2.8, hy - 5.2), (hx, hy - 6.6), (hx + 2.8, hy - 5.4), (hx + 4.4, hy - 2.4), (hx + 4.6, hy + 4), (hx + 2.6, hy + 5)]), 'steel', 3,
+         hi=(hx - 2.8, hy - 3.6)); c.put(m & (c.X < hx - 2) & (c.Y > hy - 4), 'steel', 2)
+    c.ink(m & (np.abs(c.Y - (hy + 1.4)) < .8) & (c.X > hx - 1.6)); c.put(m & (np.abs(c.Y - (hy + 3.6)) < .5) & (c.X > hx - 1) & (c.PX % 2 == 0), 'steel', 1)
+    q = c.disc(hx + 1, hy - 2.4, 2.2); c.ink(grow(q) & m & (c.Y < hy)); c.put(q, 'gold', 3); c.put(q & (c.X + c.Y > hx + hy + .2), 'gold', 2); c.put(c.dots([(hx + .2, hy - 3.2)]), 'gold', 4)
+
+@named(HATS, 'mo_drownedhelm')
+def _(c, hx, hy, S):  # the Drowned Knight: a round closed helm eaten with rust, two pale blue eyes in the slit, water off the chin
+    m = c.part(c.poly([(hx - 4, hy + 4.4), (hx - 4.2, hy - 1.4), (hx - 2.6, hy - 4.2), (hx + .2, hy - 5.2), (hx + 3, hy - 3.8), (hx + 4.2, hy - 1), (hx + 4.6, hy + 3), (hx + 2.4, hy + 5.4), (hx - 1, hy + 4.8)]), 'steel',
+         2, hi=(hx - 2.4, hy - 3)); c.put(m & (np.abs(c.X - (hx + 1.6)) < .6) & (c.Y < hy), 'steel', 3)
+    c.ink(m & (np.abs(c.Y - (hy + 1)) < 1.05) & (c.X > hx - 1.6)); c.put((np.abs(c.Y - (hy + 1)) < .55) & ((np.abs(c.X - (hx + .4)) < .7) | (np.abs(c.X - (hx + 3)) < .7)), 'blue', 4)
+    c.put(m & (c.disc(hx - 2.4, hy - .6, 1.2) | c.disc(hx + 3.4, hy - 2, .9) | c.disc(hx - 1.8, hy + 4, 1)), 'horse', 3); c.ink(m & (np.abs(c.Y - (hy + 3.6)) < .6) & (c.X > hx + .2) & (c.PX % 2 == 1))
+    c.part(c.line([(hx - 3, hy - 3), (hx - 4.4, hy + 1), (hx - 4, hy + 5 + c.ph)], 1.5), 'green', 3)
+
+@named(HATS, 'mo_coralcrown')
+def _(c, hx, hy, S):  # the Drowned Monarch: silver points with green coral grown between them, a blue stone on the brow, weed for hair
+    mo_face(c, hx, hy, 'ghoul', 'blue', 4, 2); c.put((np.abs(c.Y - (hy + .1)) < .45) & (c.X > hx - .4) & (c.X < hx + 3.8), 'ghoul', 0); c.put(c.dots([(hx + 1, hy + 3.4), (hx + 2, hy + 3.4)]), 'ghoul', 0)
+    c.part(c.poly([(hx - 2, hy - .8), (hx - 4.2, hy - .6), (hx - 5.8 - .6 * c.ph, hy + 7), (hx - 3.4, hy + 6), (hx - 2, hy + 2)]), 'green', 2)
+    y = hy - .7
+    m = c.part(c.poly([(hx - 4.2, y), (hx - 4.8, y - 5), (hx - 2.6, y - 2.6), (hx - .8, y - 5.8), (hx + 1, y - 2.6), (hx + 3, y - 5.6), (hx + 3.4, y - 2.4), (hx + 5.2, y - 4.4), (hx + 4.4, y)]), 'steel', 3, sep=False)
+    c.put(m & (c.Y > y - 1.2), 'necro', 1); c.put(c.dots([(hx - 2.6, y - 3), (hx + 1, y - 3), (hx + 3.6, y - 3)]) | m & (np.abs(c.Y - (y - 1.6)) < .5) & (c.PX % 3 == 0), 'necro', 2)
+    c.put(c.disc(hx + 1.2, y - 1.2, 1.25), 'blue', 3); c.put(c.dots([(hx + .8, y - 1.6)]), 'blue', 4)
+
+# ---- what they wear and carry
+def mo_shirt(under, stripe, tone=2):  # a sailor's striped shirt: bands across the chest, and along the near arm
+    def f(c):
+        l, b = c.l, c.b; c.put(mo_on(c, c.poly([(9 + l, 13 + b), (21 + l, 13 + b), (21 + l, 23 + b), (9 + l, 23 + b)]), under) & (((c.PY - int(round(b))) % 4) < 2), stripe, tone)
+    return f
+def mo_sleeve(under, stripe, tone=2):
+    def f(c):
+        a, h = (18 + c.l, 15 + c.b), c.P['h']; u, n, L = v(a, h); d = (c.X - a[0]) * u[0] + (c.Y - a[1]) * u[1]; c.put(mo_on(c, c.limb(a, h, 2), under) & ((d + 30) % 3.4 < 1.7), stripe, tone)
+    return f
+
+def mo_tail(c):  # the Kobold's tail, off the ground behind him
+    s = 1 if c.ph else 0; mo_tube(c, ((13 + c.l, 23 + c.b * .4), (8.6, 26.4), (4.4, 25.4 - s), (2.4, 21.6 - s)), 1.7, .7, 'ghoul', 2)
+
+def mo_redcoat(c):  # the Captain's long coat: skirts to the knee, gold down both edges, gold buttons
+    l, b = c.l, c.b; sw = {'idle-2': -.6, 'strike': -2, 'hit': 1.4, 'windup': .8}.get(c.f, 0)
+    for q in ([(10 + l, 20 + b), (15 + l, 20 + b), (14.6 + l * .5, 27), (7.4 + sw, 27.4)], [(16.6 + l, 20 + b), (20.4 + l, 20 + b), (22.6 + l * .6 + sw * .4, 27), (18 + l * .5, 27.4)]):
+        m = c.part(c.poly(q), 'red', 2); c.put(m & ~shift(m, 0, -1) & (c.Y > 25), 'gold', 3)
+    c.put((np.abs(c.X - (16 + l)) < .6) & (c.Y > 16 + b) & (c.Y < 21.6 + b), 'cloth', 1)
+    for y in (17, 19.4): c.put(c.dots([(13.6 + l, y + b), (18 + l, y + b)]), 'gold', 3)
+    c.part(c.poly([(10.4 + l, 20.6 + b), (20.2 + l, 20.6 + b), (20.2 + l, 22.2 + b), (10.4 + l, 22.2 + b)]), 'darkwood', 2); c.part(c.disc(16 + l, 21.4 + b, 1.2), 'gold', 3)
+def mo_cuff(ramp, k=.72):
+    def f(c):
+        a, h = (18 + c.l, 15 + c.b), c.P['h']; u, n, L = v(a, h); q = off(a, u, L * k); c.part(c.line([off(q, n, 1.5), off(q, n, -1.5)], 1.6), ramp, 3)
+    return f
+
+def mo_fluke(c):  # the Siren's tail, turned up out of the water behind her
+    s = .8 if c.ph else 0; mo_tube(c, ((12, 27.4), (7.4, 26.4), (4.8, 22), (5 + s * .5, 18.6)), 2.6, 1.1, 'blue', 2, rings=5); x, y = 5 + s * .6, 18.4
+    m = c.part(c.poly([(x - .6, y + 1), (x - 4, y - 3.4 - s), (x - .4, y - 2.4), (x + 1, y - 1.2), (x + 2.8, y - 3), (x + 5.6, y - 4 + s), (x + 1.4, y + 1)]), 'blue', 3); c.put(m & (c.Y < y - 2), 'blue', 4)
+def mo_wave(c):  # ... and the wave she rises from
+    s = 1.4 if c.ph else 0; m = c.part(c.poly([(4, 29), (3.6, 26.4), (7 + s, 24.4), (9.4 + s, 26), (12.6 + s, 24.2), (15.4 + s, 26), (18.4 + s, 24.2), (21.4 + s, 25.8), (24 + s, 23.8), (27.6, 26), (28, 29)]), 'blue', 2)
+    c.put(m & ~shift(m, 0, 1), 'bone', 4); c.put(m & ((np.abs(c.Y - 27.6) < .5) & (((c.X + s) % 7) < 3.6)), 'blue', 3)
+def mo_song(c):  # the song you can see: rings of blue light out of her mouth
+    if c.f not in ('windup', 'strike'): return
+    x, y = c.hx + 2, c.hy + 3; r = hypot(c.X - x, c.Y - y); a = np.abs(np.degrees(atan2(c.Y - y, c.X - x)) - 6)
+    if c.f == 'windup': c.part(c.disc(x, 17 + c.b, 2.6), 'blue', 3); c.put(c.disc(x - .3, 16.7 + c.b, 1.5), 'blue', 4); return
+    for q, w, t in ((4.4, 34, 4), (7.4, 40, 4), (10.4, 44, 3)): c.part((np.abs(r - q) < .8) & (a < w) & (c.X < 30.6), 'blue', t)
+
+def mo_weed(at):  # strands of weed hung on him: x, y and length, from the lean and bob
+    def f(c):
+        for x, y, L in at: m = c.part(c.line([(x + c.l, y + c.b), (x + c.l - .7, y + c.b + L * .5), (x + c.l + .2 + .6 * c.ph, y + c.b + L)], 1.5), 'green', 3, sep=False); c.put(m & (c.PY % 3 == 0), 'green', 1)
+    return f
+def mo_drip(c):  # water runs off him still
+    s = 2.4 if c.ph else 0
+    for x, y in ((c.hx + 5.4, c.hy + 4 + s), (9, 22 + s), (20.6, 23.4 - s)): m = (np.abs(c.X - x) < .55) & (np.abs(c.Y - y) < 1.1); c.put(m & c.empty(), 'blue', 4)
+
+def mo_waistcoat(c):  # the Cutpurse: a dark waistcoat open on a light shirt, a red cloth knotted at the neck
+    l, b = c.l, c.b
+    m = c.poly([(10.4 + l, 13 + b), (14.6 + l, 13 + b), (16 + l, 19 + b), (15.6 + l, 22 + b), (10 + l, 22 + b)]) | c.poly([(18.6 + l, 13 + b), (20 + l, 14 + b), (20 + l, 22 + b), (17.6 + l, 22 + b), (17.4 + l, 18 + b)])
+    m = mo_on(c, m, 'bone'); c.shade(m, 'cloth', 2)
+    c.part(c.poly([(12.6 + l, 12.4 + b), (18.6 + l, 12.4 + b), (18 + l, 14 + b), (16.4 + l, 17 + b), (14.4 + l, 14.6 + b)]), 'red', 2)
+def mo_loot(c):  # ... and the purse he has just lifted, a gold coin jumping out of it
+    x, y = c.P['s']; f = c.f; g = {'idle-1': (0, -6), 'idle-2': (.4, -8.4), 'windup': (0, -5.4), 'strike': (-1.6, -7)}.get(f)
+    c.part(c.ell(x - .6, y + 1.8, 2.9, 2.9), 'horse', 3, hi=(x - 1.8, y + .4)); c.part(c.poly([(x - 2.4, y - 2.2), (x + 1.2, y - 2.2), (x + .4, y - .2), (x - 1.6, y - .2)]), 'horse', 2)
+    c.put((np.abs(c.Y - (y - .4)) < .5) & (np.abs(c.X - (x - .6)) < 1.5), 'gold', 3); handdot(c, (x + 1, y), 'skin')
+    if g: goldcoin(c, x + g[0] - .4, y + g[1], 2.1, .7 if f == 'idle-2' else 0)
+
+def mo_flaskshape(c, x, y, a=0):
+    H = mo_turn((x, y), a); c.part(c.poly(H((-1.1, -2), (-1.1, -5.4), (1.1, -5.4), (1.1, -2))), 'steel', 3); c.part(c.line(H((-1.9, -5.8), (1.9, -5.8)), 1), 'steel', 4)
+    q = H((0, .4))[0]; m = c.part(c.disc(*q, 3.5), 'necro', 2); c.put(c.ell(q[0], q[1] + .8, 2.7, 1.9), 'necro', 3); c.put(c.disc(q[0] - 1.2, q[1] - 1.2, .9) & m, 'necro', 4)
+def mo_flask(c):  # the Alchemist's flask: it bubbles in his hand, then it is thrown and bursts
+    f = c.f; x, y = c.P['h']
+    if f in ('idle-1', 'idle-2', 'windup'):
+        a = -34 if f == 'windup' else 0; q = (x - .6, y - 3) if a else (x + 2, y - 3.4); mo_flaskshape(c, *q, a); handdot(c, (x, y), c.S.get('hand', 'skin'))
+        if not a: c.put(c.dots([(q[0] - .6, q[1] - 8 - c.ph), (q[0] + 2.4, q[1] - 8.6 + 1.6 * c.ph)]), 'necro', 3)
+    if f == 'strike':
+        x, y = 25.6, 18.6; pts = []
+        for i in range(16): t = math.radians(22.5 * i + 8); r = (5.6 if i % 4 == 0 else 4.8) if i % 2 == 0 else 2.8; pts.append((min(30.4, x + r * cos(t)), y + r * sin(t)))
+        c.part(c.poly(pts), 'necro', 2); c.put(c.disc(x, y, 2.8), 'necro', 3); c.put(c.disc(x - .3, y - .3, 1.5), 'necro', 4)
+        for q in ((21.6, 11.4), (25, 9.6), (29.4, 11), (22, 25.6)): c.part(c.disc(*q, .9), 'necro', 3)
+
+def mo_coatfront(c):  # his shirt front, a belt of stoppered tubes
+    l, b = c.l, c.b; c.part(c.poly([(14.4 + l, 13.6 + b), (18.4 + l, 13.6 + b), (17.4 + l, 18.6 + b), (16.4 + l, 18.6 + b)]), 'bone', 3, sep=False)
+    c.part(c.line([(10.8 + l, 20.6 + b), (19.8 + l, 20.6 + b)], 1.6), 'darkwood', 2)
+    for x, r in ((12.4, 'necro'), (15, 'fire'), (17.6, 'blue')): c.part((np.abs(c.X - (x + l)) < .8) & (c.Y > 19.4 + b) & (c.Y < 22.8 + b), r, 3)
+
+def mo_rope(c):  # the Smuggler's coil of rope, over the shoulder
+    x, y = c.X - 14.6 - c.l, c.Y - 17.4 - c.b; r = hypot((x * .7 - y * .7) / 6.4, (x * .7 + y * .7) / 3); m = c.part((r < 1.06) & (r > .44) & ~c.empty(), 'parch', 2)
+    c.put(m & ((c.PX - c.PY) % 3 == 0), 'parch', 1); c.put(m & (np.abs(r - .76) < .1), 'parch', 0)
+def mo_lantern(c):  # ... and the light he shows to the boats
+    x, y = c.P['s'][0] - .6, c.P['s'][1] + 4; c.part(c.line([(x - 1.6, y - 2.6), (x, y - 4.8), (x + 1.6, y - 2.6)], 1), 'iron', 3)
+    m = c.part(c.poly([(x - 2.4, y - 2.4), (x + 2.4, y - 2.4), (x + 2.8, y + 4), (x - 2.8, y + 4)]), 'fire', 2); c.put(m & c.ell(x, y + 1, 2, 2.6), 'fire', 3); c.put(c.ell(x, y + 1.2, 1.1, 1.6), 'fire', 4)
+    for z in (-2.6, 4.4): c.part((np.abs(c.Y - (y + z)) < .7) & (np.abs(c.X - x) < 3), 'iron', 3, sep=False)
+    handdot(c, c.P['s'], 'skin')
+def mo_jaw(c):  # a short dark beard inside the hood
+    x, y = c.hx, c.hy; head_zoom(c, x, y, c.S); hole = c.ell(x + 1.5, y + 1.5, 2.6, 2.9); c.put(hole, 'skin', 2); c.put(hole & (c.Y > y + 2.3), 'cloth', 1); c.put(hole & (c.Y > y + 1.6) & (c.X < x + .2), 'cloth', 1)
+    c.put(hole & (c.Y <= y + 1.6) & (c.X > x + .2), 'skin', 3); c.put(c.dots([(x + 1, y + .9), (x + 3, y + .9)]), 'cloth', 0); c.zoom()
+
+def mo_plate(c):  # the Enforcer's breastplate, tassets and the far shoulder, all polished
+    l, b = c.l, c.b; c.part(c.poly([(9.6 + l, 21 + b), (20.6 + l, 21 + b), (21.4 + l, 25 + b), (15.6 + l, 24.2 + b), (9 + l, 25 + b)]), 'steel', 2); c.part(c.ell(15.8 + l, 17 + b, 5, 4), 'steel', 3, hi=(13 + l, 15 + b))
+    c.part(c.ell(9.8 + l, 14.6 + b, 3.3, 2.8), 'steel', 2, hi=(8.6 + l, 13.4 + b)); c.part(c.poly([(10 + l, 20.4 + b), (20.8 + l, 20.4 + b), (20.8 + l, 21.8 + b), (10 + l, 21.8 + b)]), 'gold', 2)
+def mo_shoulder(c): m = c.part(c.ell(21 + c.l, 15.8 + c.b, 3.3, 2.7), 'steel', 3, hi=(19.6 + c.l, 14.6 + c.b)); c.put(m & ~shift(m, 0, -1), 'gold', 3)
+
+def mo_regalia(c):  # the Monarch's collar: gold plates with a drop of blue
+    l, b = c.l, c.b; c.part(c.poly([(10.4 + l, 13.8 + b), (20 + l, 13.8 + b), (19.4 + l, 15.8 + b), (16.4 + l, 18.2 + b), (14.4 + l, 18.2 + b), (11 + l, 16 + b)]), 'gold', 2, hi=(12.6 + l, 14 + b))
+    c.part(c.disc(15.6 + l, 16.2 + b, 1.2), 'blue', 4)
+    c.put(c.line([(15.6 + l, 19 + b), (15.4 + l * .6, 27)], 1) & ~c.empty(), 'blue', 1)
+def mo_surge(c):  # the sea comes when he points
+    if c.f != 'strike': return
+    m = c.part(c.poly([(15.6, 29), (18.6, 26.4), (20.6, 22.6), (24.4, 20), (28.2, 19.6), (30.2, 21.8), (29.6, 24), (27.8, 22.6), (26, 23.8), (26.4, 26.4), (29.6, 29)]), 'blue', 3)
+    c.put(m & (c.X - c.Y * .2 > 21) & (c.Y > 22), 'blue', 2); c.put(m & ~(shift(m, 0, 1) & shift(m, 1, 1)), 'bone', 4)
+    for q in ((18.4, 21.4),): c.part(c.disc(*q, .9), 'blue', 4)
+
+# The Silverleaf Stag, whole where the card shows the head: bone-white, a dark muzzle, silver antlers in leaf.
+unit('silverleaf-stag', 'Silverleaf Stag', plan=mo_stag, down='flip')
+# The Bark Treant, an Elite: the card's brown trunk, burning yellow eyes, zigzag mouth and round green crown.
+unit('bark-treant', 'Bark Treant', plan=mo_treant, size='big')
+# The Cave Bat: brown fur, violet scalloped wings, tall ears and two white fangs, as on the card.
+unit('cave-bat', 'Cave Bat', plan=mo_bat, down='flip')
+# The Kobold Digger: the card's long snout, yellow eye, dark cap and pick; bent under a tail.
+unit('kobold-digger', 'Kobold Digger', weapon='pick', pick=4.8, skin='ghoul', body='horse', arm='horse', legs='wood', boots='darkwood', belt='gold', build='goblin', tall=-3, hat='mo_kobold', big={'head': 1.14},
+     settle=True, behind=[mo_tail],
+     poses={'idle-1': dict(l=-1, h=(23.4, 16.4), t=(26.4, 4.8), s=(21, 19.4)), 'idle-2': dict(l=-1, b=1, h=(23.4, 17.4), t=(26.4, 5.8), s=(21, 20.4)), 'windup': dict(l=-2, h=(11, 9), t=(5, 1.6), s=(13.6, 11.4)),
+            'strike': dict(l=-2, h=(21, 18.6), t=(27.2, 22.4), s=(17, 20), arc=(14, 18, 13.4, 15.2, -80, -22)), 'hit': dict(l=-3, h=(18.6, 18), t=(24.6, 9), s=(16, 20))},
+     fallen=dict(behind=[], poses={'hit': dict(l=-3, h=(18, 16), t=(18.6, 25), s=(9, 19))}))
+# The Sea Raider: the card's striped bandana, black beard, gold earring, striped shirt and cutlass.
+unit('sea-raider', 'Sea Raider', weapon='mo_cutlass', onehand=True, body='bone', arm='bone', legs='wood', belt='red', hat='mo_stripes', big={'head': 1.2}, settle=True, mid=[mo_shirt('bone', 'blue')],
+     arm_over=[mo_sleeve('bone', 'blue')])
+# The Corsair Captain, an Elite: the card's black tricorne edged in gold with its skull and red feather, and the red coat with gold buttons.
+unit('corsair-captain', 'Corsair Captain', weapon='mo_cutlass', onehand=True, body='red', arm='red', armw=3, legs='cloth', boots='cloth', build='broad', stance=(11.6, 17), hat='mo_tricorne', big={'head': 1.04},
+     poses={'hit': dict(l=-1)},
+     settle=True, mid=[mo_redcoat], arm_over=[mo_cuff('gold')])
+# The Giant Crab: the card's red shell, pale barnacles and one claw held high.
+unit('giant-crab', 'Giant Crab', plan=mo_crab, size='big', down='squash')
+# The Siren: the card's pale face in long green hair, blue gown, hands at the breast; she rises out of a wave and sings.
+unit('siren', 'Siren', weapon='bare', form='robe', gown=True, skin='bone', body='blue', arm='blue', hat='mo_sirenhair', big={'head': 1.1}, down='squash', behind=[mo_fluke, mo_longhair], over=[mo_wave, mo_song],
+     poses={'idle-1': dict(h=(18.4, 18), s=(16.6, 18.6)), 'idle-2': dict(h=(18.4, 18.8), s=(16.6, 19.4)), 'windup': dict(h=(19.4, 16.6), s=(16.8, 17.6)), 'strike': dict(l=1, h=(24, 19), s=(9.6, 15)),
+          'hit': dict(h=(18.6, 20), s=(8, 17))})
+# The Drowned Sailor: the card's green face, white eyes, dark cap and blue and rust shirt; the anchor he went down with is his weapon.
+unit('drowned-sailor', 'Drowned Sailor', weapon='mo_anchor', onehand=True, skin='green', skin_tone=3, body='blue', arm='blue', legs='cloth', boots='green', hat='mo_deckcap', big={'head': 1.2}, settle=True,
+     mid=[mo_shirt('blue', 'horse', 3), mo_weed(((12, 15, 7),))],
+     arm_over=[mo_sleeve('blue', 'horse', 3)])
+# The Kraken Spawn, an Elite: the card's violet mantle, two huge yellow eyes and red arms.
+unit('kraken-spawn', 'Kraken Spawn', plan=mo_kraken, size='big', down='squash')
+# The Cutpurse: the card's brown cap, red neckerchief, dark waistcoat, and the purse with its gold coin.
+unit('cutpurse', 'Cutpurse', weapon='leafblade', plainhilt=True, hilt='wood', body='bone', arm='bone', legs='wood', build='slim', hat='flatcap', hc='horse', hair_back='horse', hair_len=4, big={'head': 1.12, 'hat': 1.16},
+     settle=True, mid=[mo_waistcoat], over=[mo_loot],
+     poses={'idle-1': dict(l=1, h=(22.6, 19.6), t=(29.6, 16.4), s=(7, 17)), 'idle-2': dict(l=1, b=1, h=(22.6, 20.6), t=(29.6, 17.4), s=(7, 18)), 'windup': dict(l=-1, b=2, h=(12.6, 17.6), t=(3, 21.4), s=(23.4, 18.4)),
+          'strike': dict(l=3, h=(23.4, 17), t=(31, 18), s=(8, 15), air=0, back=-2, arc=(14, 17, 12, 15, -70, -4)), 'hit': dict(s=(7, 17))})
+# The Mad Alchemist: the card's white spikes, green goggles, bare grin, violet coat and bubbling green flask.
+unit('mad-alchemist', 'Mad Alchemist', weapon='bare', form='robe', body='violet', arm='violet', armw=3, hat='mo_wildhair', big={'head': 1.12}, settle=True, mid=[mo_coatfront], over=[mo_flask],
+     poses={'idle-1': dict(h=(24, 15.4), s=(9.6, 21)), 'idle-2': dict(h=(24, 16), s=(9.6, 22)), 'windup': dict(h=(9, 12), s=(21, 17)), 'strike': dict(h=(23, 13.6), s=(9, 19))})
+# The Smuggler: the card's peaked brown hood, short beard, coil of rope and lit lantern.
+unit('smuggler', 'Smuggler', weapon='club', body='wood', arm='wood', legs='cloth', cloak='horse', belt='darkwood', hat='peak', hc='horse', point=3.4, big={'head': 1.12}, settle=True, club='darkwood', studs_club='iron',
+     fat=2.2, mid=[mo_jaw, mo_rope], over=[mo_lantern],
+     poses={'idle-1': dict(h=(21.6, 20), t=(27.6, 13), s=(6.6, 14.6)), 'idle-2': dict(h=(21.6, 21), t=(27.6, 14), s=(6.6, 15.8)), 'windup': dict(h=(15, 13), t=(5.4, 7), s=(24.4, 14)),
+          'strike': dict(l=2, h=(21.6, 16.6), t=(29.6, 20.4), s=(6.6, 12.6), fore=2, smear=0), 'hit': dict(s=(6.6, 14.6))})
+# The Guild Enforcer, an Elite: the card's tall closed helm with the coin on its brow, bright plate, and the hammer bound in gold.
+unit('guild-enforcer', 'Guild Enforcer', weapon='maul', maul=('steel', 3.6, 2.9, 'gold'), body='steel', arm='steel', armw=3, hand='steel', legs='steel', legw=3, boots='steel', stance=(10.6, 17), build='hulk', tall=.8,
+     hat='mo_coinhelm', settle=True, mid=[mo_plate], arm_over=[mo_shoulder],
+     poses={'idle-1': dict(h=(25.4, 18.4), t=(26, 6.8), s=(24.4, 22.4)), 'idle-2': dict(h=(25.4, 19.4), t=(26, 7.8), s=(24.4, 23.4)), 'windup': dict(h=(11.6, 12.6), t=(5.4, 6.8), s=(14, 15)),
+          'strike': dict(h=(21.4, 17.4), t=(26.8, 22.4), s=(19, 15), arc=(15, 16, 11.4, 15, -84, 6))})
+# The Mire Leech: the card's ringed grey-green body, round mouth of teeth and green pool.
+unit('mire-leech', 'Mire Leech', plan=mo_leech, down='squash')
+# The Drowned Knight: the card's rusted helm with two pale eyes, mail, weed and dripping water; a sword the salt has eaten.
+unit('drowned-knight', 'Drowned Knight', weapon='mo_notched', onehand=True, body='iron', mail=True, arm='steel', armw=2, hand='steel', legs='iron', boots='steel', build='broad', hilt='iron', bw=1.2, hat='mo_drownedhelm',
+     big={'head': 1.08}, settle=True,
+     behind=[lambda c: mantle(c, 'green', 2, short=1, ragged=True, wide=1.6)], mid=[mo_weed(((12, 14, 9), (16.6, 15.6, 7)))], arm_over=[lambda c: c.part(c.ell(20 + c.l, 14.6 + c.b, 2.9, 2.5), 'steel', 2)], over=[mo_drip])
+# The Drowned Monarch, an Elite: the card's grey-green face, crown of silver and coral with its blue stone, blue robe and gold collar; the sea answers the trident.
+unit('drowned-monarch', 'Drowned Monarch', weapon='mo_trident', onehand=True, form='robe', skin='ghoul', body='blue', arm='blue', armw=3, trim='gold', hat='mo_coralcrown', big={'head': 1.12}, settle=True,
+     behind=[lambda c: mantle(c, 'blue', 1, hem='gold', wide=1.4)],
+     mid=[mo_regalia], arm_over=[mo_cuff('gold', .78)], over=[mo_surge])
+
 DOWN = {'magma-beetle': 'flip', 'volcanic-beetle': 'flip', 'cave-bear': 'flip', 'maneless-prowler': 'flip', 'steppe-man-eater': 'flip', 'hawk': 'flip', 'blight-hound': 'flip', 'twisted-lurker': 'flip', 'griffin': 'flip', 'sand-scorpion': 'flip'}
 
 def lay(px, mode, settle=False):
@@ -2468,7 +4797,7 @@ def frames_of(uid):
     names = (['idle-1', 'idle-2'] + (RUN if plan is humanoid else TROT)) if S.get('town') else FRAMES + (CAST if S.get('size') in ('hero', 'leader') else [])
     for f in names:
         if f == 'down':
-            out.append(lay(plan(S, 'hit').finish().px, S.get('down', DOWN.get(uid, 'rot')), S.get('settle', S.get('size') in ('hero', 'leader'))))
+            out.append(lay(plan({**S, **S.get('fallen', {})}, 'hit').finish().px, S.get('down', DOWN.get(uid, 'rot')), S.get('settle', S.get('size') in ('hero', 'leader'))))
             continue
         c = plan(S, f).finish()
         if f in CAST and S.get('aura'): c.aura(S['aura'], 1 if f == 'cast-1' else 2)
@@ -2629,7 +4958,9 @@ def js(items):
 
 WILD = {'bandit-warrior', 'bandit-crossbow', 'highwayman', 'desert-nomad', 'street-tough', 'road-poacher', 'doom-cultist', 'bog-hag', 'tomb-mummy',
         'dust-wraith', 'ruin-specter', 'wayward-dead', 'barrow-knight', 'decrepit-howler', 'decrepit-shambler', 'graveyard-ghoul', 'fire-imp',
-        'glade-sprite', 'zealot-monk', 'crypt-chanter'}
+        'glade-sprite', 'zealot-monk', 'crypt-chanter', 'silverleaf-stag', 'bark-treant', 'cave-bat', 'kobold-digger', 'sea-raider', 'corsair-captain',
+        'giant-crab', 'siren', 'drowned-sailor', 'kraken-spawn', 'cutpurse', 'mad-alchemist', 'smuggler', 'guild-enforcer', 'mire-leech', 'drowned-knight',
+        'drowned-monarch'}
 
 def sheet(items, path, S=3):
     """Each unit's frames at 3x, standing on a base with the shadow (and a Leader's or Hero's glow), on the board's green."""
