@@ -162,11 +162,11 @@ check('every card in every ladder deck has a role the bot plays from the hand', 
   }
 }
 
-// 1c. The sharp plan: what every Versus seat adds from Normal up (V.botSharp). Each check asks one seat for its moves from the same position on both
+// 1c. The sharp plan: what every Versus seat adds from Normal up (V.botSharp). Most checks ask one seat for its moves from the same position on both
 // plans: Normal's engine (sharp) and Easy's (plain), on a turn V.botSitsOut lets the Easy seat play.
 {
   const clone = x => JSON.parse(JSON.stringify(x)), eng = difficulty => V.createEngine(db, V.ffaConfig({ difficulty })), N = eng('normal'), E = eng('easy');
-  check('the sharp plan is on in Versus at Normal and Hard, and off at Easy and in one-on-one games (the ladder, the balance check)',
+  check('the sharp plan is on in Versus at Normal and Hard, and off at Easy, in a campaign chapter and outside Versus (the ladder, the balance check)',
     V.botSharp(N) && V.botSharp(eng('hard')) && !V.botSharp(E) && !V.botSharp(V.createEngine(db)) && !V.botSharp({ cfg: N.cfg, chapter: { id: 'x' } }));
   const five = ['king-dom', 'priestess-kari', 'goldraham', 'eldewyhen', 'symbrollic-the-strong'];
   // A five-seat table played by the versus brain up to the Planning phase of a turn, and a seat that Easy lets play on it.
@@ -184,7 +184,7 @@ check('every card in every ladder deck has a role the bot plays from the hand', 
   { const s = clone(N.newGame({ seed: 3, leaders: five })), pl = s.players[2]; pl.hand = ['town-militia', 'town-militia', 'tithe', 'town-militia']; pl.field = []; pl.deck = ['peasant'].concat(pl.deck); pl.gold = 10;
     const again = clone(s); again.players[2].mulligans = 1; const kept = clone(s); kept.players[2].hand[0] = 'peasant';
     const got = [ask(N, s, 2, 'boss').type, ask(E, s, 2, 'boss').type, ask(N, again, 2, 'boss').type, ask(N, kept, 2, 'boss').type];
-    check('sharp: an opening hand with no Civilian goes back once, a second one is kept, and one with a Civilian is kept; the plain plan keeps all three', got.join(',') === 'mulligan,keep,keep,keep', got); }
+    check('sharp: an opening hand with no Civilian goes back once, a second one is kept, and one with a Civilian is kept; the plain plan keeps the first', got.join(',') === 'mulligan,keep,keep,keep', got); }
 
   const mid = table(11, 6), p = seatOf(mid);
   // The Boon: the seat holds less Gold than its Interest cap needs, so a higher cap does nothing for it; its Trading Post is far enough down for a heal.
@@ -199,8 +199,8 @@ check('every card in every ladder deck has a role the bot plays from the hand', 
   { const due = (hand, short) => { const s = clone(mid); s.phase = 'upkeep'; s.players.forEach(x => { x.upkeepDone = true; }); const pl = s.players[p]; pl.upkeepDone = false; pl.gold = 2; pl.upkeepDue = 2 + short; pl.hand = hand; return s; };
     const price = id => N.sellPrice(id, 'hand', mid.players[p]), dear = ['blacksmith', 'gold-mine', 'cathedral'].sort((a, b) => price(b) - price(a))[0], cheap = 'man-at-arms', short = price(cheap);
     const sold = (e, s, style) => { const a = ask(e, s, p, style); return a.type === 'sellHand' ? s.players[p].hand[a.idx] : a.type; };
-    const got = [sold(N, due([dear, cheap], short), 'rush'), sold(N, due([dear, cheap], price(dear)), 'boss'), sold(E, due([dear, cheap], short), 'rush'), sold(N, due(['peasant'], short), 'rush')];
-    check('sharp: a seat short at Upkeep sells the cheapest hand card that covers the gap, and owes only when the hand cannot pay it; the plain plan owes', short > 0 && price(dear) > short && got.join(',') === [cheap, dear, 'owe', 'owe'].join(','), { got, short, dear: price(dear) }); }
+    const got = [sold(N, due([dear, cheap], short), 'rush'), sold(N, due([dear, cheap], price(dear)), 'boss'), sold(E, due([dear, cheap], short), 'rush'), sold(N, due(['peasant'], short), 'rush'), sold(N, due([cheap], price(dear)), 'rush')];
+    check('sharp: a seat short at Upkeep sells the cheapest hand card that covers the gap, and owes only when the hand cannot pay it; the plain plan owes', short > 0 && price(dear) > short && got.join(',') === [cheap, dear, 'owe', 'owe', 'owe'].join(','), { got, short, dear: price(dear) }); }
 
   // Rush on turn 2, the Leader winning the Monster round alone: a Civilian, a paid unit and Gold for both.
   { const s = table(12, 2), q = seatOf(s), pl = s.players[q]; pl.hand = ['man-at-arms', 'village-reeve']; pl.deck = []; pl.field = []; pl.gold = 12; pl.tutor = null; pl.scry = null; pl.found = null;

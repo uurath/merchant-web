@@ -5,18 +5,18 @@ Version: none
 From Jacob, Dec 28 2026 ("Run simulations aimed to improve our Versus bots and overall gameplay/balance."). Bot play only: no rule, card or number changes. How hard Normal and Hard should be is his call, so the merge is too.
 
 **What the rivals did badly** (full five-seat games on the 14 new Leader decks):
-- They took any economy Boon before turn 13, Treasury Seal among them, which lifts an Interest cap they never reach. In 81 offers they never took War Banner.
+- They took any economy Boon before turn 13, Treasury Seal among them, which lifts an Interest cap they almost never reach. Before turn 13 they never took War Banner over an economy Boon.
 - The rush style spent everything against Monsters its Leader beats alone, then was the weakest style (average place 3.22 of 5) and sat on about 55 idle Gold after turn 18.
 - A seat short of Upkeep took Debt damage while it held cards it could sell.
 
 **What changes.** A Versus seat on Normal or Hard adds the sharp plan (`V.botSharp`):
-- Boons (`V.botBoonWorth`): was the style's favourite kind; now what the Boon does for this seat now. Attack or speed for every unit, Gold and early Base Income come first. A tie goes to the style: rush takes the fight Boon, eco the economy one.
+- Boons (`V.botBoonWorth`): was an economy Boon before turn 13 and a fight Boon after, whatever the style; now what the Boon does for this seat at that moment. Attack or speed for every unit, Gold and early Base Income come first. A tie goes to the style: rush takes the fight Boon, eco the economy one.
 - Rush, turns 2 and 3: was units first; now economy, Gold and no Upkeep, then everything at once against its first rival on turn 4.
 - Rush, from turn 13: never Trained; now it Trains with Gold it cannot spend.
 - Upkeep: was Debt whenever the gap was under 10 (always for rush); now it sells the cheapest hand card that covers the gap, if the hand can pay it.
 - Opening hand: a hand with no Civilian goes back once, on the free Mulligan.
 
-**What keeps the plain plan.** Easy, every campaign chapter, and one-on-one games: the Leader ladder and the balance check. Their games are the same move for move, so ladder numbers stay comparable.
+**What keeps the plain plan.** Easy, every campaign chapter, and every game outside Versus: the Leader ladder and the balance check. Their games are the same move for move, so ladder numbers stay comparable.
 
 **Numbers** (new Leader decks of claude/leader-test-decks, commit 236be3a, rivals planning before seat 1 as on the game screen):
 - New against old at the same tables, 240 games: the new plan places 0.98 better (±0.06) and wins 75% where even is 50%. Rush 3.67 to 2.26, boss 3.34 to 2.49, eco 3.45 to 2.81.

@@ -97,7 +97,7 @@
       if (wf) return wf;
       const mull = A.find(a => a.type === 'mulligan');
       const dead = !pl.hand.includes('caravan-master') && !pl.hand.some(id => (def(id).cost || 0) <= pl.gold);
-      // Sharp: a hand with no Civilian, and none put on the Field by Windfall, goes back once too: it has no income, no draw and no Population.
+      // Sharp: a hand with no Civilian, and none put on the Field by Windfall, goes back once too: with no Civilian there is no Population.
       const folk = id => def(id).type === 'Civilian', noFolk = sharp && !pl.hand.some(folk) && !pl.field.some(f => folk(f.id)) && pl.deck.some(folk);
       if (mull && (dead || noFolk) && pl.mulligans === 0) return mull;
       return A.find(a => a.type === 'keep');
@@ -160,7 +160,7 @@
         const fieldSale = A.filter(a => a.type === 'sell').sort((a, b) => engine.salePrice(s, p, a.uid) - engine.salePrice(s, p, b.uid))[0];
         return fieldSale || A.find(a => a.type === 'sellHand') || owe;
       }
-      // Sharp: Debt costs the Trading Post Health and the turn's Interest, so when the cards in hand can pay the whole gap the seat sells from the hand:
+      // Sharp: Debt costs the Trading Post Health, so when the cards in hand can pay the whole gap the seat sells from the hand:
       // the cheapest card that covers it, a unit last among equals, else the dearest first. The Field of Play is left alone.
       if (sharp && short > 0) {
         const H = A.filter(a => a.type === 'sellHand'), price = a => engine.sellPrice(pl.hand[a.idx], 'hand', pl), unit = a => def(pl.hand[a.idx]).type === 'Army' ? 1 : 0;
@@ -331,12 +331,12 @@
     if (train && (style !== 'rush' || (sharp && s.turn > TU.econUntil)) && pl.gold - T.cost >= eco.upkeep + reserve + TU.trainPast) return train;
     return A.find(a => a.type === 'ready');
   };
-  // The sharp plan is how every seat plays in Versus from Normal up. Easy (its rivals never read the fight ahead), campaign chapters and one-on-one games
-  // (the Leader ladder, the balance check) keep the plain plan, so Easy stays easy and the numbers read there stay comparable.
+  // The sharp plan is how every seat plays in Versus from Normal up. Easy (its rivals never read the fight ahead), campaign chapters and games
+  // outside Versus (the Leader ladder, the balance check) keep the plain plan, so Easy stays easy and the numbers read there stay comparable.
   V.botSharp = engine => !!engine.cfg && engine.cfg.mode === 'ffa' && !engine.chapter && !(V.difficultyOf(engine.cfg).edge || {}).blind;
   // What a Boon does for this seat now, 0 to 3, read from its own numbers. 3: more Attack or speed for every unit, Gold while economy is still bought,
-  // Base Income before the late game, XP when every Stack slot is full. 2: other XP or Gold, a heal the Trading Post can use in full. 1: Armor, a cheaper
-  // first draw, late Base Income, a heal half used, a higher Interest cap for a seat at the cap. 0: a heal or a cap it has no use for.
+  // Base Income before the late game, XP when every Stack slot is full and a level can still open one. 2: other XP or Gold, a heal the Trading Post can use in full. 1: Armor, a cheaper
+  // first draw, late Base Income, a heal half used, a higher Interest cap for a seat at the cap. 0: a heal, a cap or XP it has no use for.
   V.botBoonWorth = function (engine, s, p, id) {
     const B = V.BOONS[id] || {}, pl = s.players[p], hurt = pl.fort ? pl.fort.max - pl.fort.hp : 0;
     if (B.fortHeal) return hurt >= B.fortHeal ? 2 : hurt * 2 >= B.fortHeal ? 1 : 0; // no higher: heals first made games longer and won no more of them
@@ -452,7 +452,7 @@
     if (danger) return { reserve: 0, danger, tier: 0 };
     const cap = per * Math.min(max, style in TU.tiers ? TU.tiers[style] : 2, s.turn >= LC[0] ? 0 : s.turn >= LC[1] ? 1 : s.turn >= LC[2] ? 2 : max);
     const tier = Math.min(cap, Math.floor(Math.max(0, pl.gold - eco.upkeep) / per) * per);
-    // No tier through the Caravan rounds: a unit bought on turn 2 fights the first rival on turn 4, and two turns of Interest on 10 Gold pay 2.
+    // A Monster round that is safe holds the tier too; the sharp rush leans on that until its first rival on turn 4.
     const hold = !O || O.win >= TU.safeWin || (style === 'eco' && O.win <= TU.lostWin);
     return { reserve: hold ? tier : 0, danger, tier };
   };
