@@ -195,6 +195,7 @@ def small(id_, colour=None):
     if r == 'fire' and id_ == 'fleur-de-lis': K = {**K, 'G': K['X'], 'g': K['x'], 'E': RAMPS['fire'][2], 'e': RAMPS['fire'][1]}
     if r == 'cloth' and id_ == 'windmill': K = {**K, 'd': K['s']}
     if a.deep and id_ == 'wyvern': K = {**K, 'e': K['E'], 'E': K['L'], 'u': K['o'], 'U': K['G'], 'v': K['g']}
+    if r == 'bone' and id_ == 'merchants-mark': K = {**K, 'R': K['B'], 'r': K['b'], 'P': K['X']}
     if a.deep and id_ == 'merchants-mark': rows = GRID['merchants-mark, gold']
     on = np.zeros((N2, N2), bool)
     for y, row in enumerate(rows):
@@ -493,7 +494,7 @@ def merchants_mark(a):
     a.field('gold')
     m = limb((33, 9, 2.1), (33, 37, 2.1)) | limb((33, 9, 2.1), (17, 26, 2.1)) | limb((17, 26, 2.1), (47, 26, 2.1)) | limb((47, 21, 2), (47, 31, 2))
     m |= limb((33, 35, 2), (21.5, 48, 2)) | limb((33, 35, 2), (44.5, 48, 2)) | limb((21.5, 48, 2), (44.5, 48, 2))   # it stands on a triangle: a split foot is a rune with a bad name
-    if not a.deep: a.part(m, 'cloth', 1); a.within(m & ~shift(m, 1, 1), 'cloth', 3); ball = 'red'
+    if not a.deep: a.part(m, 'cloth', 1); a.within(m & ~shift(m, 1, 1), 'cloth', 3); ball = 'blue' if a.main[0] == 'bone' else 'red'
     else: a.part(m, 'gold', 2); ball = 'steel'                                                        # a gold mark on the dark fields
     for x in (18, 48): a.part(ell(x, 38, 3.8), ball, 2 + (ball == 'steel')); a.put(box(x - 2, 35, x - 1, 36), ball, 4)
 
@@ -560,7 +561,7 @@ OFFER = {k: v.split() for k, v in {
     'lion': 'purple silver orange',
     'griffin': 'black purple red blue green',
     'unicorn': 'blue purple red green black',
-    'wyvern': 'silver gold orange red blue purple black',
+    'wyvern': 'silver gold orange blue purple black',
     'stag': 'red purple green black',
     'boar': 'gold silver orange red blue',
     'snail': 'purple blue green black red',
@@ -585,6 +586,7 @@ OFFER = {k: v.split() for k, v in {
 # Pairs that read well enough but sit too close to an emblem people know. Search again before moving one of these into OFFER.
 CLOSE = {
     'lion': {'green': 'Sporting CP', 'red': 'Bulgaria, Gryffindor, House Lannister', 'black': 'Belgium', 'blue': 'the Netherlands'},
+    'wyvern': {'red': 'Terni and Ternana; Klagenfurt and Ljubljana are near it'},
     'stag': {'blue': 'Clan Mackenzie'},
     'owl': {'blue': 'Sheffield Wednesday'},
     'fox': {'blue': 'Leicester City'},
