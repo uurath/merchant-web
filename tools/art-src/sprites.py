@@ -32,6 +32,14 @@ sys.path.insert(0, HERE)
 from pixelkit import RAMPS, OUTLINE, palette
 from fx import Canvas, shift, grow, star4
 
+# Angles and distances, rounded: maths libraries differ in the last bit from one machine to the next, and a pixel that sits exactly on an edge then
+# falls inside on one and outside on the other, so --check failed on GitHub with strips drawn elsewhere. Every sine, cosine, distance and angle here
+# goes through these four.
+def cos(a): return round(math.cos(a), 12)
+def sin(a): return round(math.sin(a), 12)
+def hypot(x, y): return np.round(np.hypot(x, y), 9)
+def atan2(y, x): return np.round(np.arctan2(y, x), 9)
+
 FRAMES = ['idle-1', 'idle-2', 'windup', 'strike', 'hit', 'down']
 CAST = ['cast-1', 'cast-2']  # a Leader's or Hero's ability: gathering, then release
 FOOT = 29  # the row the boots stand on in the 32 px design space
@@ -97,7 +105,7 @@ class Fig(Canvas):
         if power > 1: self.put(self.keep(g2, .35), ramp, 3)
 
 def v(a, b):
-    d = np.array(b, float) - np.array(a, float); L = float(np.hypot(*d)) or 1.0; u = d / L
+    d = np.array(b, float) - np.array(a, float); L = float(hypot(*d)) or 1.0; u = d / L
     return u, np.array([-u[1], u[0]]), L
 
 def P2(p): return tuple(float(x) for x in p)
@@ -406,11 +414,11 @@ def book(c, sx, sy):
 def big_weapon(c, hand, tip, z):
     """Zoom in round the hand for a signature weapon and return its tip. Where the frame is too small the weapon tilts forward rather
     than shrink: the first tilt that keeps 90% of its length, else the longest. The caller puts the zoom back."""
-    hand = np.array(hand, float); tip = np.array(tip, float); L = np.hypot(*(tip - hand))
+    hand = np.array(hand, float); tip = np.array(tip, float); L = hypot(*(tip - hand))
     c.zoom(z, P2(hand)); best = None
     for deg in (0, 12, -12, 24, -24, 36, -36, 48, 60):
-        a = math.radians(deg); r = np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]])
-        t = c.inside(hand, hand + r @ (tip - hand), 1.5); got = np.hypot(*(t - hand))
+        a = math.radians(deg); r = np.array([[cos(a), -sin(a)], [sin(a), cos(a)]])
+        v = tip - hand; t = c.inside(hand, hand + np.array([r[0, 0] * v[0] + r[0, 1] * v[1], r[1, 0] * v[0] + r[1, 1] * v[1]]), 1.5); got = hypot(*(t - hand))
         if best is None or got > best[0] + .5: best = (got, t)
         if got >= L * .9: break
     return best[1]
@@ -419,7 +427,7 @@ def sword(c, hand, tip, smear=False, blade='steel', hilt='gold', hr='skin', z=1)
     """A sword from the hand to the tip. z above 1: a signature blade, longer and broader, with a pommel and a lit fuller."""
     u, n, L = v(hand, tip); hand = np.array(hand, float); tip = np.array(tip, float)
     if smear:  # the swing's motion line, two tones, ahead of the blade
-        ang = np.degrees(np.arctan2(c.Y - 14, c.X - 17)); r = np.hypot(c.X - 17, c.Y - 14)
+        ang = np.degrees(atan2(c.Y - 14, c.X - 17)); r = hypot(c.X - 17, c.Y - 14)
         band = (r > 10.5) & (r < 14.5) & (ang > -55) & (ang < 30) & c.empty()
         c.put(band, blade, 3); c.put(band & (r < 12.3), blade, 4)
     if z != 1:
@@ -434,7 +442,7 @@ def sword(c, hand, tip, smear=False, blade='steel', hilt='gold', hr='skin', z=1)
 def axe(c, hand, tip, smear=False, hr='skin', blade='steel'):
     u, n, L = v(hand, tip); hand = np.array(hand, float); tip = np.array(tip, float)
     if smear:
-        ang = np.degrees(np.arctan2(c.Y - 14, c.X - 17)); r = np.hypot(c.X - 17, c.Y - 14)
+        ang = np.degrees(atan2(c.Y - 14, c.X - 17)); r = hypot(c.X - 17, c.Y - 14)
         band = (r > 10.5) & (r < 14.5) & (ang > -55) & (ang < 40) & c.empty()
         c.put(band, 'steel', 3); c.put(band & (r < 12.3), 'steel', 4)
     c.part(c.line([P2(hand - u * 2), P2(tip)], 2), 'wood', 2)
@@ -445,7 +453,7 @@ def axe(c, hand, tip, smear=False, hr='skin', blade='steel'):
 def club(c, hand, tip, smear=False, hr='skin', ramp='darkwood', studs=None, fat=2.2, z=1, haft=3):
     u, n, L = v(hand, tip); hand = np.array(hand, float); tip = np.array(tip, float)
     if smear:
-        ang = np.degrees(np.arctan2(c.Y - 14, c.X - 17)); r = np.hypot(c.X - 17, c.Y - 14)
+        ang = np.degrees(atan2(c.Y - 14, c.X - 17)); r = hypot(c.X - 17, c.Y - 14)
         band = (r > 10.5) & (r < 14.5) & (ang > -55) & (ang < 40) & c.empty()
         c.put(band, 'stone', 3); c.put(band & (r < 12.3), 'stone', 4)
     if z != 1: tip = big_weapon(c, hand, tip, z); u, n, L = v(hand, tip)
@@ -478,7 +486,7 @@ def spear(c, hand, tip, hr='skin', shaft='wood', pennant=None):
     handdot(c, hand, hr)
 
 def crossbow(c, hand, ang, loaded, hr='skin', back=None):
-    t = math.radians(ang); u = np.array([math.cos(t), math.sin(t)]); n = np.array([-u[1], u[0]]); hand = np.array(hand, float)
+    t = math.radians(ang); u = np.array([cos(t), sin(t)]); n = np.array([-u[1], u[0]]); hand = np.array(hand, float)
     rear, front = hand - u * 5, hand + u * 3.5
     tips = (front - u * 1.5 + n * 4, front - u * 1.5 - n * 4)
     nock = front - u * (3.5 if loaded else 1.3)
@@ -495,7 +503,7 @@ def bow(c, hand, drawn=None, arrow=False, hr='skin', short=False):
     """A bow held upright in the front hand; drawn is where the string is pulled to (None: straight)."""
     hx, hy = hand; s = 6.5 if short else 9
     top, bot = (hx - 2, hy - s), (hx - 2, hy + s)
-    pts = [(hx - 2 + (2.6 if short else 3.2) * math.sin(math.pi * t), hy - s + 2 * s * t) for t in np.linspace(0, 1, 10)]
+    pts = [(hx - 2 + (2.6 if short else 3.2) * sin(math.pi * t), hy - s + 2 * s * t) for t in np.linspace(0, 1, 10)]
     if drawn: c.put(c.line([top, drawn], 1) | c.line([drawn, bot], 1), 'bone', 3)
     else: c.put(c.line([top, bot], 1), 'bone', 3)
     if arrow and drawn:
@@ -528,7 +536,7 @@ def staff(c, hand, top, power=0, hr='skin', orb='fire', kind='orb', wrap='blue')
         c.part(c.disc(top[0] - .2, top[1] + .8, 1.2 + .4 * (power > 0)), orb, 3)
     if power > 1 and kind == 'orb':
         for a in range(0, 360, 45):
-            t = math.radians(a); c.put(c.dots([(top[0] + 5 * math.cos(t), top[1] + 5 * math.sin(t))]), orb, 3)
+            t = math.radians(a); c.put(c.dots([(top[0] + 5 * cos(t), top[1] + 5 * sin(t))]), orb, 3)
 
 def sceptre(c, hand, top, power=0, hr='skin'):
     """The Temple Priest's gold sun-sceptre with the Church of Light's red bell, from his card art."""
@@ -540,7 +548,7 @@ def sceptre(c, hand, top, power=0, hr='skin'):
     rays = np.zeros_like(c.px[..., 3], bool)
     for a in range(0, 360, 45):
         t = math.radians(a + 22.5 * (power > 1)); L2 = 4.5 if a % 90 == 0 else 3.5
-        rays |= c.line([P2(top), (top[0] + L2 * math.cos(t), top[1] + L2 * math.sin(t))], 1)
+        rays |= c.line([P2(top), (top[0] + L2 * cos(t), top[1] + L2 * sin(t))], 1)
     c.part(rays, 'gold', 3)
     c.part(c.disc(top[0], top[1], 2.1), 'gold', 2, hi=(top[0] - 1, top[1] - 1))
     c.put(c.dots([(top[0], top[1]), (top[0], top[1] + 1)]), 'red', 2)
@@ -554,7 +562,7 @@ def spell(c, at, ramp, power):
 
 def claws(c, hand, hr='skin', talon='bone', smear=False):
     if smear:
-        ang = np.degrees(np.arctan2(c.Y - 14, c.X - 17)); r = np.hypot(c.X - 17, c.Y - 14)
+        ang = np.degrees(atan2(c.Y - 14, c.X - 17)); r = hypot(c.X - 17, c.Y - 14)
         band = (r > 10) & (r < 13.5) & (ang > -40) & (ang < 40) & c.empty() & ((c.PX + c.PY) % 2 == 0)
         c.put(band, talon, 3)
     x, y = hand
@@ -601,7 +609,7 @@ def back_wings(c, S, l, b, f):
         for q in (mid, tip): c.put(c.line([(rx, ry), q], 1) & m, R, 2)
         return
     for k, (a, L, W) in enumerate(((-130, 7.5, 3), (-170, 6, 2.6)) if up else ((-160, 7.5, 3), (160, 6, 2.6))):
-        t = math.radians(a); cx, cy = rx + L / 2 * math.cos(t), ry + L / 2 * math.sin(t)
+        t = math.radians(a); cx, cy = rx + L / 2 * cos(t), ry + L / 2 * sin(t)
         m = c.ell(cx, cy, L / 2 + .5, W / 2 + .5)
         c.part(m, R, 3 - k)
         c.put(m & ~(shift(m, 1, 0) & shift(m, -1, 0) & shift(m, 0, 1) & shift(m, 0, -1)) & ((c.PX + c.PY) % 2 == 0), R, 4)
@@ -775,7 +783,7 @@ def off(p, u, k=0.0, n=None, j=0.0):
 
 def crescent(c, x, y, r0, r1, a0, a1, ramp='steel'):
     """A swing's motion line round (x, y): thin where it began (a0) and full at the blade (a1). Degrees, 0 right, 90 down."""
-    d = a1 - a0; t = ((np.degrees(np.arctan2(c.Y - y, c.X - x)) - a0) * (1 if d > 0 else -1)) % 360 / abs(d); r = np.hypot(c.X - x, c.Y - y)
+    d = a1 - a0; t = ((np.degrees(atan2(c.Y - y, c.X - x)) - a0) * (1 if d > 0 else -1)) % 360 / abs(d); r = hypot(c.X - x, c.Y - y)
     band = (t <= 1) & (r < r1) & (r > r1 - np.maximum((r1 - r0) * np.minimum(t, 1), 1.3 / c.k)) & c.empty()
     c.put(band, ramp, 3); c.put(band & (r < r1 - (r1 - r0) * t * .5), ramp, 4)
 
@@ -796,7 +804,7 @@ def light(c, x, y, r, ramp, share=.45):
 
 def ring_on_ground(c, rx, ramp, front=False):
     """A ring of light on the ground round the feet: the back half before the figure is drawn, the front half after."""
-    r = np.hypot((c.X - 16) / rx, (c.Y - FOOT) / (rx * .28)); c.put((np.abs(r - 1) < .11) & ((c.Y >= FOOT - .3) if front else (c.Y < FOOT - .3)), ramp, 3)
+    r = hypot((c.X - 16) / rx, (c.Y - FOOT) / (rx * .28)); c.put((np.abs(r - 1) < .11) & ((c.Y >= FOOT - .3) if front else (c.Y < FOOT - .3)), ramp, 3)
 
 def mantle(c, ramp, base=1, hem=None, wide=0.0, short=0.0, ragged=False):
     """A cape hung from both shoulders to the heels; its foot swings a step behind the body, so it moves when the figure does."""
@@ -833,7 +841,7 @@ def pauldron(c, x, y, r, ramp='iron', spikes=None, trim=None):
     """A shoulder plate, round over the joint, with iron spikes standing off it."""
     if spikes:
         for a, L in spikes:
-            t = math.radians(a); u = np.array([math.cos(t), math.sin(t)]); n = np.array([-u[1], u[0]]); q = np.array([x, y]) + u * (r - .6)
+            t = math.radians(a); u = np.array([cos(t), sin(t)]); n = np.array([-u[1], u[0]]); q = np.array([x, y]) + u * (r - .6)
             c.part(c.poly([P2(q + n * .9), P2(q + u * L), P2(q - n * .9)]), 'steel', 3)
     m = c.part(c.ell(x, y, r, r * .86), ramp, 2, hi=(x - r * .4, y - r * .4))
     if trim: c.put(m & ~shift(m, 0, -1), trim, 3)
@@ -1106,7 +1114,7 @@ def duals_far(c):  # needs a pose with t2
 
 @named(WIELD, 'launcher')
 def _(c, P, S, hr):  # Rockbomb's rocket tube on the shoulder: brass bands, a wide mouth, the rocket's red nose in it until he fires
-    a = math.radians(P['a']); u = np.array([math.cos(a), math.sin(a)]); n = np.array([-u[1], u[0]]); o = np.array(P['h'], float) - n * 1.8 * (1 if n[1] > 0 else -1)
+    a = math.radians(P['a']); u = np.array([cos(a), sin(a)]); n = np.array([-u[1], u[0]]); o = np.array(P['h'], float) - n * 1.8 * (1 if n[1] > 0 else -1)
     back, front = o - u * 7.5, o + u * 6.5
     if P.get('ld', 1):
         c.part(c.poly([off(front, u, -1, n, 1.5), off(front, u, 2.6, n, 1.5), off(front, u, 5), off(front, u, 2.6, n, -1.5), off(front, u, -1, n, -1.5)]), 'red', 2)
@@ -1114,12 +1122,12 @@ def _(c, P, S, hr):  # Rockbomb's rocket tube on the shoulder: brass bands, a wi
            hi=off(back, u, 3, n, -1 if n[1] > 0 else 1))
     for k in (1.6, 6.4): c.put(c.line([off(back, u, k, n, 1.9), off(back, u, k, n, -1.9)], 1), 'gold', 1)
     if P.get('puff'):
-        for d, r in ((-1.5, 1.8), (-4, 2.4), (-6.4, 1.6)): c.part(c.disc(*off(back, u, d, n, .6 * math.sin(d)), r), 'stone', 3)
+        for d, r in ((-1.5, 1.8), (-4, 2.4), (-6.4, 1.6)): c.part(c.disc(*off(back, u, d, n, .6 * sin(d)), r), 'stone', 3)
     c.part(c.line([off(P['h'], u, 0), off(o, u, .4)], 1), 'darkwood', 2); handdot(c, P['h'], hr)
 
 def rocket(c, x, y, a, tail=4.0):
     """A little rocket in flight, its flame behind it."""
-    t = math.radians(a); u = np.array([math.cos(t), math.sin(t)]); n = np.array([-u[1], u[0]]); q = (x, y)
+    t = math.radians(a); u = np.array([cos(t), sin(t)]); n = np.array([-u[1], u[0]]); q = (x, y)
     c.put(c.line([off(q, u, -2), off(q, u, -2 - tail)], 1.6), 'fire', 3); c.put(c.line([off(q, u, -2), off(q, u, -2 - tail * .5)], 1), 'fire', 4)
     c.part(c.poly([off(q, u, -2, n, 1.1), off(q, u, .8, n, 1.1), off(q, u, 2.8), off(q, u, .8, n, -1.1), off(q, u, -2, n, -1.1)]), 'red', 2)
 
@@ -1141,10 +1149,10 @@ def _(c, P, S, hr):  # a longbow as tall as its archer, the limbs curling back a
     if d: c.put(c.line([top, d], 1) | c.line([d, bot], 1), S.get('string', 'bone'), 3)
     else: c.put(c.line([top, bot], 1), S.get('string', 'bone'), 3)
     if moon:
-        o = [(hx - bend + (bend + 1.4) * math.sin(math.pi * q), hy - z + 2 * z * q) for q in ts]; i = [(hx - bend + (bend - 1.6) * math.sin(math.pi * q), hy - z + 2 * z * q) for q in ts[::-1]]
+        o = [(hx - bend + (bend + 1.4) * sin(math.pi * q), hy - z + 2 * z * q) for q in ts]; i = [(hx - bend + (bend - 1.6) * sin(math.pi * q), hy - z + 2 * z * q) for q in ts[::-1]]
         c.part(c.poly(o + i), 'holy', 3, hi=(hx - .4, hy - z * .4))
     else:
-        limb = c.line([(hx - bend + bend * math.sin(math.pi * q) ** .8, hy - z + 2 * z * q) for q in ts], 2)
+        limb = c.line([(hx - bend + bend * sin(math.pi * q) ** .8, hy - z + 2 * z * q) for q in ts], 2)
         c.part(limb | c.line([top, (top[0] - 1.6, top[1] - .6)], 1) | c.line([bot, (bot[0] - 1.6, bot[1] + .6)], 1), 'wood', 2)
         if S.get('bow_trim'): c.put(c.line([(hx - .6, hy - 2.6), (hx + .4, hy - 2.6)], 1) | c.line([(hx - .6, hy + 2.6), (hx + .4, hy + 2.6)], 1), S['bow_trim'], 3)
     if P.get('arrow') and d:
@@ -1154,7 +1162,7 @@ def _(c, P, S, hr):  # a longbow as tall as its archer, the limbs curling back a
 
 @named(WIELD, 'arbalest')
 def _(c, P, S, hr):  # a heavy crossbow: a thick stock, a broad steel prod, a bolt with a head you can see
-    a = math.radians(P['a']); u = np.array([math.cos(a), math.sin(a)]); n = np.array([-u[1], u[0]]); h = np.array(P['h'], float); ld = P.get('ld', 1); W = S.get('prod', 5.4)
+    a = math.radians(P['a']); u = np.array([cos(a), sin(a)]); n = np.array([-u[1], u[0]]); h = np.array(P['h'], float); ld = P.get('ld', 1); W = S.get('prod', 5.4)
     rear, front = h - u * 7, h + u * 4.6; nock = front - u * (4 if ld else 1.2)
     tips = [off(front, u, -2.2, n, W * j) for j in (1, -1)]
     c.put(c.line([tips[0], P2(nock)], 1) | c.line([P2(nock), tips[1]], 1), 'bone', 3)
@@ -1179,7 +1187,7 @@ def _(c, P, S, hr):  # Gretchka's wrench, as long as she is
 def _(c, P, S, hr):  # Farhollow's gilded dagger: broad, curved, half as long as he is
     h, t = P['h'], P['t']; u, n, L = v(h, t); j = P.get('curve', 1)  # curve: which edge bellies out
     if P.get('arc'): crescent(c, *P['arc'], 'gold')
-    a = np.array(h, float) + u * 1.6; t = c.inside(h, t, 1.2); L = float(np.hypot(*(t - np.array(h))))
+    a = np.array(h, float) + u * 1.6; t = c.inside(h, t, 1.2); L = float(hypot(*(t - np.array(h))))
     c.part(c.poly([P2(a + n * 1.4), P2(a + u * L * .4 + n * (1.7 + .7 * j)), P2(t), P2(a + u * L * .4 - n * (1.7 - .7 * j)), P2(a - n * 1.4)]), 'gold', 3, hi=off(a, u, L * .3))
     c.part(c.line([off(h, u, 1.4, n, 2.6), off(h, u, 1.4, n, -2.6)], 1.2), 'red', 2); c.part(c.disc(*off(h, u, -1.8), .9), 'gold', 3); handdot(c, h, hr)
 
@@ -1194,7 +1202,7 @@ def _(c, P, S, hr):  # Orla's hammer: a steel head that burns with Light Flame
 def halo(c):  # Kari's sunburst: a gold ring behind the veil with rays that turn, wider when she sings
     x, y, k = c.hx - .4, c.hy + .6, c.P.get('pw', 0); r = 7 + .5 * k
     for a in range(135, 410, 30):
-        t = math.radians(a + 6 * c.ph); L = r + (2.6 if (a // 30) % 2 == 0 else 1.6) + k; u = np.array([math.cos(t), math.sin(t)]); n = np.array([-u[1], u[0]])
+        t = math.radians(a + 6 * c.ph); L = r + (2.6 if (a // 30) % 2 == 0 else 1.6) + k; u = np.array([cos(t), sin(t)]); n = np.array([-u[1], u[0]])
         c.put(c.poly([off((x, y), u, r - .6, n, 1.3), off((x, y), u, L), off((x, y), u, r - .6, n, -1.3)]), 'gold', 3)
     ring = c.disc(x, y, r) & ~c.disc(x, y, r - 1.7)
     c.part(ring, 'gold', 3); c.put(c.keep(c.disc(x, y, r - 1.7), .5), 'holy', 3)
@@ -1230,10 +1238,10 @@ def roots(c):  # Entangling Roots: thorned roots break the ground on both sides 
 
 def whirl(c, ramp='steel'):  # Whirling Blade, Bladestorm, Splinter Spin: the weapon's ring at the waist, its far side behind him
     if c.f != 'cast-2': return
-    r = np.hypot((c.X - 16) / 14.4, (c.Y - 18) / 5.4); m = (r < 1) & (r > .72) & (c.Y < 18); c.put(m, ramp, 2); c.put(m & (r > .88), ramp, 3)
+    r = hypot((c.X - 16) / 14.4, (c.Y - 18) / 5.4); m = (r < 1) & (r > .72) & (c.Y < 18); c.put(m, ramp, 2); c.put(m & (r > .88), ramp, 3)
 def whirl_front(c, ramp='steel'):
     if c.f != 'cast-2': return
-    r = np.hypot((c.X - 16) / 14.4, (c.Y - 18) / 5.4); m = (r < 1) & (r > .7) & (c.Y >= 18); c.part(m, ramp, 3); c.put(m & (r < .84), ramp, 4)
+    r = hypot((c.X - 16) / 14.4, (c.Y - 18) / 5.4); m = (r < 1) & (r > .7) & (c.Y >= 18); c.part(m, ramp, 3); c.put(m & (r < .84), ramp, 4)
 
 def slam(every=True):  # a blow on the ground: stones and dust thrown up, and a crack with fire in it; every: a common strike raises dust too
     def f(c):
@@ -1271,7 +1279,7 @@ def frontshield(r=5.6, field='red', rim='steel', boss='gold', mark=None, hand='h
     def f(c):
         x, y = c.P[hand]; m = c.disc(x, y, r); c.part(m, rim, 2, hi=(x - r * .5, y - r * .6)); fc = c.disc(x, y, r - 1.3); c.shade(fc, field, 2)
         if mark == 'spokes':
-            for a in (45, 135): t = math.radians(a); c.put(c.line([(x - r * math.cos(t), y - r * math.sin(t)), (x + r * math.cos(t), y + r * math.sin(t))], 1) & fc, field, 1)
+            for a in (45, 135): t = math.radians(a); c.put(c.line([(x - r * cos(t), y - r * sin(t)), (x + r * cos(t), y + r * sin(t))], 1) & fc, field, 1)
         if mark == 'hammer': c.put(((np.abs(c.X - x) < .6) & (np.abs(c.Y - y - .4) < 2.8) | (np.abs(c.Y - (y - 1.6)) < 1) & (np.abs(c.X - x) < 2.4)) & fc, 'gold', 3)
         else: c.part(c.disc(x, y, 1.6), boss, 2, hi=(x - .6, y - .6))
     return f
@@ -1287,7 +1295,7 @@ def shot(kind):  # an ability that is one great shot: a heavy bolt nocked while 
     ramp = {'gold': 'gold', 'stake': 'steel'}[kind]
     def f(c):
         if c.f not in CAST: return
-        P = c.P; a = math.radians(P.get('a', 0)); u = np.array([math.cos(a), math.sin(a)]); n = np.array([-u[1], u[0]]); h = np.array(P['h'], float)
+        P = c.P; a = math.radians(P.get('a', 0)); u = np.array([cos(a), sin(a)]); n = np.array([-u[1], u[0]]); h = np.array(P['h'], float)
         if c.f == 'cast-1':
             o = h if 'a' in P else np.array([P['d'][0] + 1.4, P['d'][1]]); e = off(h, u, 5.6)
             c.part(c.line([P2(o), e], 2), 'wood' if kind == 'stake' else ramp, 3); c.part(c.poly([off(e, u, -1.2, n, 2.3), off(e, u, 3.6), off(e, u, -1.2, n, -2.3)]), ramp, 4); return
@@ -1445,7 +1453,7 @@ def moons(c):  # Moonfall Volley: stars come down round her
     for x, y in ((5, 6), (28.6, 4.6), (3.4, 16)): c.put(c.line([(x - 2, y - 4), (x, y)], 1) & c.empty(), 'blue', 4); c.put(star4(c, x, y, 1.4), 'holy', 4)
 
 def ringhalo(c):  # Aldric's halo, one clean ring behind the helm
-    r = np.hypot(c.X - c.hx - .4, c.Y - c.hy); c.put((r < 7.6) & (r > 6.5), 'holy', 3)
+    r = hypot(c.X - c.hx - .4, c.Y - c.hy); c.put((r < 7.6) & (r > 6.5), 'holy', 3)
 
 def ringcast(ramp):  # an ability that spreads over the whole army: a ring opening on the ground
     def back(c):
@@ -1583,8 +1591,8 @@ def _(c, P, S, hr):  # the Grove Keeper's sickle
     h, t = P['h'], P['t']; u, n, L = v(h, t); j = 1 if n[0] > 0 else -1
     if P.get('arc'): crescent(c, *P['arc'], 'green')
     c.part(c.line([off(h, u, -2), off(h, u, 3)], 1.4), 'wood', 3)
-    o = off(h, u, 6.6, n, .6 * j); r = np.hypot(c.X - o[0], c.Y - o[1]); q = off(h, u, 6.4, n, 2 * j)
-    c.part((r < 4.4) & (np.hypot(c.X - q[0], c.Y - q[1]) > 3.4), 'steel', 3); handdot(c, h, hr)
+    o = off(h, u, 6.6, n, .6 * j); r = hypot(c.X - o[0], c.Y - o[1]); q = off(h, u, 6.4, n, 2 * j)
+    c.part((r < 4.4) & (hypot(c.X - q[0], c.Y - q[1]) > 3.4), 'steel', 3); handdot(c, h, hr)
 
 @named(WIELD, 'leafblade')
 def _(c, P, S, hr):  # the Kingsblade's long dagger, a leaf for a guard
@@ -1625,7 +1633,7 @@ def _(c, hx, hy, S):  # the Blightborne Crusader: a rusted bucket helm, one horn
 def _(c, hx, hy, S):  # the Clockwork Bodyguard: an iron dome, one great blue lens, a gold gear turning on top
     k = 22.5 if c.ph else 0
     g = c.disc(hx - .4, hy - 4.6, 1.9)
-    for a in range(0, 360, 45): t = math.radians(a + k); g |= c.disc(hx - .4 + 2.3 * math.cos(t), hy - 4.6 + 2.3 * math.sin(t), .6)
+    for a in range(0, 360, 45): t = math.radians(a + k); g |= c.disc(hx - .4 + 2.3 * cos(t), hy - 4.6 + 2.3 * sin(t), .6)
     c.put(g, 'gold', 3)
     m = c.part(c.ell(hx, hy - .2, 4.4, 4.2) & (c.Y < hy) | c.poly([(hx - 4.4, hy - .4), (hx + 4.4, hy - .4), (hx + 4.6, hy + 4.8), (hx - 4.6, hy + 4.8)]), 'iron', 3, hi=(hx - 2.4, hy - 2.6))
     c.put(m & (c.X < hx - 2), 'iron', 2); c.part(c.disc(hx + 1.6, hy + .2, 2.4), 'gold', 2); c.put(c.disc(hx + 1.6, hy + .2, 1.6), 'blue', 3); c.put(c.disc(hx + 1.3, hy - .1, .8), 'blue', 4)
@@ -1765,7 +1773,7 @@ def browsun(c):  # the sun on the Sister's brow
 # ---------------- beasts, flyers, brutes, engines, a rider ----------------
 def wing(c, root, ang, L, W, ramp, base=2, sep=True):
     """A feathered wing from root along angle ang (degrees, design space), L long and W wide, with three flight feathers."""
-    t = math.radians(ang); u = np.array([math.cos(t), math.sin(t)]); n = np.array([-u[1], u[0]]); r = np.array(root, float)
+    t = math.radians(ang); u = np.array([cos(t), sin(t)]); n = np.array([-u[1], u[0]]); r = np.array(root, float)
     pts = [r + n * W * .35, r + u * L * .5 + n * W * .55, r + u * L, r + u * L * .82 - n * W * .45, r + u * L * .66 - n * W * .25,
            r + u * L * .5 - n * W * .55, r + u * L * .33 - n * W * .3, r + u * L * .15 - n * W * .5, r - n * W * .3]
     m = c.poly([P2(q) for q in pts])
@@ -2006,7 +2014,7 @@ def brute(S, f):
     if kind == 'treant':  # dead branches behind for a crown
         for x0, a, L in ((13, -115, 8), (16, -85, 9), (19, -60, 8), (11, -150, 6)):
             t = math.radians(a); y0 = 8 + b; x0 += l
-            e = (x0 + L * math.cos(t), y0 + L * math.sin(t))
+            e = (x0 + L * cos(t), y0 + L * sin(t))
             c.part(c.line([(x0, y0), e, (e[0] - 2, e[1] - 1.5)], 1) | c.line([((x0 + e[0]) / 2, (y0 + e[1]) / 2), ((x0 + e[0]) / 2 + 2.5, (y0 + e[1]) / 2 - 2)], 1), R, 2)
     if kind == 'vorrakh':  # the far horn, curling up and back
         c.part(c.poly([(hx - 2.5, hy), (hx - 3.5, hy - 3.5), (hx - 6, hy - 5.5), (hx - 8.5, hy - 5), (hx - 6, hy - 4), (hx - 4.5, hy - 2), (hx - 4, hy + 1)]), 'bone', 1)
@@ -2070,7 +2078,7 @@ def brute(S, f):
         c.part(c.disc(P['h'][0], P['h'][1], 2.5), S.get('fist', R), 2, hi=(P['h'][0] - 1, P['h'][1] - 1))
         if kind == 'treant':
             for a in (-60, -15, 30):
-                t = math.radians(a); c.part(c.line([P['h'], (P['h'][0] + 3.5 * math.cos(t), P['h'][1] + 3.5 * math.sin(t))], 1), R, 2)
+                t = math.radians(a); c.part(c.line([P['h'], (P['h'][0] + 3.5 * cos(t), P['h'][1] + 3.5 * sin(t))], 1), R, 2)
         if kind == 'vorrakh': claws(c, (P['h'][0] + 1, P['h'][1]), R, 'bone', bool(P.get('smear')))
     return c
 
@@ -2105,7 +2113,7 @@ def trebuchet(S, f):
          'hit': dict(a=160, sl=1, dx=-1)}[f]
     c = Fig('big'); dx = p.get('dx', 0); ax_, ay_ = 16 + dx, 10
     c.part(c.line([(9 + dx, 26), (ax_, ay_)], 2) | c.line([(ax_, ay_), (23 + dx, 26)], 2), 'darkwood', 1)  # far A-frame
-    t = math.radians(p['a']); u = np.array([math.cos(t), math.sin(t)])
+    t = math.radians(p['a']); u = np.array([cos(t), sin(t)])
     long_end = np.array([ax_, ay_]) + u * 14; short_end = np.array([ax_, ay_]) - u * 5
     cw = short_end + np.array([0, 3])  # the counterweight hangs below the short end
     c.part(c.line([P2(short_end), P2(cw)], 1), 'iron', 2)
@@ -2148,7 +2156,7 @@ def lancer(S, f):
     c.part(cloth, 'red', 2, sep=False); c.put(cloth & ~shift(cloth, 0, -1), 'gold', 3)
     rl, rb = dx - p.get('hurt', 0), b  # the rider
     tor = c.poly([(11 + rl, 6 + rb), (17 + rl, 6 + rb), (17.5 + rl, 13.5 + rb), (10.5 + rl, 13.5 + rb)])
-    t = math.radians(p['la']); u = np.array([math.cos(t), math.sin(t)]); n = np.array([-u[1], u[0]]); hand = np.array([17 + rl, 11 + rb])
+    t = math.radians(p['la']); u = np.array([cos(t), sin(t)]); n = np.array([-u[1], u[0]]); hand = np.array([17 + rl, 11 + rb])
     tip = hand + u * 19; butt = hand - u * 5
     c.part(c.poly([P2(tip - u * 3.5), P2(tip - u * 3.5 - n * 3.6), P2(tip - u * 5 - n * 2.2), P2(tip - u * 7 - n * 3.4), P2(tip - u * 7)]), 'red', 2, sep=False)
     c.part(c.line([P2(butt), P2(tip)], 1), 'wood', 3)
@@ -2488,7 +2496,7 @@ def shadow():
 
 def glow(strength):
     """Sarah's S4: a dithered holy light round the base under a Leader (strength 2) or a Hero (1). 40 x 14, centred on the ground row."""
-    c = Canvas(40, 14); r = np.hypot((c.X - 19.5) / 19, (c.Y - 6.5) / 6.2)
+    c = Canvas(40, 14); r = hypot((c.X - 19.5) / 19, (c.Y - 6.5) / 6.2)
     share = np.clip(1.05 - r, 0, 1) * (.55 if strength > 1 else .38)
     m = (r < 1) & (c.bay < share)
     c.put(m & (r < .7), 'holy', 4); c.put(m & (r >= .7), 'holy', 3)

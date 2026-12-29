@@ -600,6 +600,13 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 @container (min-width: 584px) { /* 64 px units */
   .g21 .u .lvl21 { left: 6px; bottom: 8px; min-width: 20px; height: 20px; padding: 0 3px; border-width: 2px; border-radius: 6px; font-size: 16px; }
 }
+/* A drawn Leader fills the middle of its hexagon, so its plate hangs from the crown badge at the top left, off the face, the body and the bars. On a
+   phone the hexagons are 37 px apart and units paint front row first: a rival's plate sits just under the bars of the unit behind it (up and to the
+   left), and yours ends above the pennant of the unit to its left, with the crown 5 px higher to make the room. */
+.g21 .u.leader.spr .lvl21 { left: -6px; top: 12px; bottom: auto; }
+.g21 .u.mine.leader.spr .lead { top: -12px; }
+.g21 .u.mine.leader.spr .lvl21 { left: -4px; top: 4px; height: 13px; }
+@container (min-width: 584px) { .g21 .u.leader.spr .lvl21, .g21 .u.mine.leader.spr .lvl21 { left: -7px; height: 20px; } }
 .g21 .board.noshapes .u .fr, .g21 .board.noshapes .u .fr img { clip-path: none; border-radius: 6px; }
 .g21 .board.noshapes .u .pen { display: none; }
 /* Names show on the unit you tap (UX 2), or always with the setting on */

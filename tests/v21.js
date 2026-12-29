@@ -4958,10 +4958,15 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   check('once a fight has played, the Chips kept from its last frame show each seat\'s Leader at the level the panels show (the XP is paid); during the game\'s last fight the rival panel still reads the table as it went in',
     ui.includes("function paidLevels() { const U = app.lastUnits || {}; for (const k in U) { const m = U[k].leader && /^p(\\d+):leader$/.exec(k), pl = m && (+m[1] === ME ? app.s : rivalView()).players[+m[1]]; if (pl && pl.lead) U[k].lv = pl.lead.level; } }")
     && ui.includes("app.replay = null; paidLevels(); render(); }") && ui.includes("held = !!(H && H.pre && fightOnScreen()), v = held ? H.pre : app.view;") && ui.includes("s.phase !== 'mulligan' && (held || s.phase !== 'over') ? v : s;"));
-  check('the level plate is 12 px type on 32 px Chips and 16 px on 64 px Chips, inside the frame\'s lower left corner above the Health bar, and a town scene hides it with the crown',
+  check('the level plate is 12 px type on 32 px Chips and 16 px on 64 px Chips, inside a portrait\'s lower left corner above the Health bar, and a town scene hides it with the crown',
     css.includes(".g21 .u .lvl21 { position: absolute; left: 4px; bottom: 5px;") && /\.g21 \.u \.lvl21 \{[^}]*font: 700 12px\/1 /.test(css)
     && /@container \(min-width: 584px\) \{[^}]*\n\s*\.g21 \.u \.lvl21 \{ left: 6px; bottom: 8px;[^}]*font-size: 16px; \}/.test(css)
     && css.includes(".g21 .board.tiles21 .u.spr .lead, .g21 .board.tiles21 .u.spr .lvl21 { display: none; }"));
+  // Dec 29 2026: every Leader is a drawn figure now, and the corner plate sat on its middle.
+  check('on a drawn Leader the plate hangs from the crown badge at the top left, off the figure: a rival\'s under the crown, yours 4 px down with the crown raised so it ends above the next unit\'s pennant',
+    css.includes('.g21 .u.leader.spr .lvl21 { left: -6px; top: 12px; bottom: auto; }') && css.includes('.g21 .u.mine.leader.spr .lead { top: -12px; }')
+    && css.includes('.g21 .u.mine.leader.spr .lvl21 { left: -4px; top: 4px; height: 13px; }')
+    && css.includes('@container (min-width: 584px) { .g21 .u.leader.spr .lvl21, .g21 .u.mine.leader.spr .lvl21 { left: -7px; height: 20px; } }'));
 }
 
 // v0.168 (Q-350 B, ruled by Jacob on its decision card, Dec 23 2026): a copy an effect puts into play joins the seat's fullest Stack of that
