@@ -73,34 +73,40 @@
       const n = Math.max(1, Math.ceil(Math.max(bw * dpr / 160, bh * dpr / 154))), w = 160 * n / dpr, h = 154 * n / dpr;
       return `;--skinn:${n};background:#110c0e url('${skinSrc(id)}') center / ${w.toFixed(2)}px ${h.toFixed(2)}px no-repeat`;
     }
+    // A unit's rank, for its badge, its aura and the words a tap or a hover shows: who leads, who serves beside them, who is a Hero.
+    // (A boss who rides up in a scene comes straight from his seat, engine.js buildSide, with isLeader and isRetainer.)
+    const rankOf = (u, x) => u.leader || u.isLeader ? 'leader' : u.ret || u.isRetainer ? 'retainer' : x.type === 'Hero' ? 'hero' : '';
+    const rankWords = (u, x) => ({ leader: 'Leader' + (u.lv ? ', level ' + u.lv : ''), retainer: 'Retainer', hero: 'Hero' }[rankOf(u, x)] || '');
     function unitHTML(u, opts) {
       const p = u.at || pos(u.c, u.r), x = entry(u.id), hpw = u.max ? 100 * Math.max(0, u.hp) / u.max : 0;
       const fo = u.focusMax ? Math.min(100, 100 * (u.fo || 0) / u.focusMax) : 0;
       const side = u.side === 0 ? 'mine' : opts.wild && !(opts.trail && /^p\d/.test(u.key)) ? 'wild' : 'foe'; // v0.104: on the trail the road's Monsters are wild, a boss's own Chips foes
-      const role = u.leader ? ' leader' : u.ret ? ' ret' : x.type === 'Hero' ? ' hero' : '';
+      const rank = rankOf(u, x), role = rank ? ' ' + (rank === 'retainer' ? 'ret' : rank) : '';
       const sel = opts.sel === u.key || opts.inspect === u.key;
       const aw = M.ARRIVE && !opts.R ? M.ARRIVE.css(app, u, pos) : null, q = aw ? aw.at : p; // the walk-on: a Chip on its way in, hex by hex from past the board's edge (ui-arrive.js)
-      const lv = u.leader && u.lv ? u.lv : 0; // a Leader's level, as its unit was built (engine.js leaderUnit): the plate by its crown
-      const crowd = opts.crowd && opts.crowd.has(u.key), sig = [u.id, u.n, side, role, u.enr ? 'enr' : '', crowd ? 'c' : '', aw ? 'a' : '', lv || ''].join('|'); // what the Chip's picture shows; bars, aim and position patch in place (renderBoardOnly)
+      // What hangs on a Chip (a rank's badge, a Leader's level, a Stack's count, your pennant) shows only while you plan (opts.tags). In a fight and in a
+      // story scene the figures stand bare: the aura says who leads, the base whose side they are on, and a tap gives the rest.
+      const tags = !!opts.tags, lv = tags && u.leader && u.lv ? u.lv : 0; // the level a Leader's unit was built at (engine.js leaderUnit)
+      const crowd = opts.crowd && opts.crowd.has(u.key), sig = [u.id, u.n, side, role, u.enr ? 'enr' : '', crowd ? 'c' : '', aw ? 'a' : '', tags ? 't' : '', lv || ''].join('|'); // what the Chip's picture shows; bars, aim and position patch in place (renderBoardOnly)
       // v0.69: a small arrow on each Chip points at its target; the Health bar turns amber, then red, as Health runs low; Focus has its own gold bar.
       const R = opts.R, tg = R && u.tgt && R.units[u.tgt];
       let aim = '';
       if (tg && u.hp > 0 && tg.hp > 0) { const a = pos(tg.c, tg.r), b = pos(u.c, u.r); aim = `<i class="aim" style="--a:${Math.round(Math.atan2((a.y - b.y) * 0.96, a.x - b.x) * 180 / Math.PI)}deg"></i>`; }
       // Blazing marks the top damage dealer, but only on the Field of Play card (a flame on the chip could pass for a fire spell); see fopFx below.
-      // v0.29: sides read by shape, not only colour: yours rounded with a gold pennant, a rival cut corners, wild Monsters a hexagon; crown, star and shield
-      // badges for Leader, Hero and Retainer. Frame colour by side (style21.css --side-me, --side-foe).
-      const badge = u.leader ? ICON.crown : u.ret ? ICON.ret : x.type === 'Hero' ? ICON.star : '';
+      // v0.29: sides read by shape, not only colour: yours rounded (with a gold pennant while you plan), a rival cut corners, wild Monsters a hexagon; crown,
+      // star and shield badges for Leader, Hero and Retainer. Frame colour by side (style21.css --side-me, --side-foe).
+      const badge = tags && rank ? { leader: ICON.crown, retainer: ICON.ret, hero: ICON.star }[rank] : '';
       // Sprites pilot (6 A): a figure faces its target; with none it faces across the board (yours look right, the rest left).
       const sp = unitSprite(u.id, opts.fig), face = !sp ? '' : u.face ? (u.face === 'left' ? ' left' : '') : tg && u.hp > 0 ? ((tg.at || pos(tg.c, tg.r)).x < p.x - 0.5 ? ' left' : '') : side === 'mine' ? '' : ' left';
       return `<div class="u ${side}${role}${sp ? ' spr' + face : ''}${isLeg(x) ? ' legendary' : ''}${sel ? ' sel' : ''}${u.hp <= 0 ? ' dead' : ''}${u.enr ? ' enraged' : ''}${crowd ? ' crowd' : ''}${opts.big && opts.big.has(u.key) ? ' big' : ''}${opts.trail ? trail.unitCls(u) : ''}${aw ? aw.cls : ''}" data-u="${esc(u.key)}" data-sig="${esc(sig)}" style="left:${q.x}%;top:${q.y}%${aw ? aw.style : ''}${opts.fig ? ';z-index:' + (2 + (u.r | 0)) : ''}">
-      <span class="fr">${sp ? spriteFig(sp, side, aw && M.UNIT_SPRITES['walk-' + u.id]) : art(x, 64)}</span>${side === 'mine' ? '<i class="pen"></i>' : ''}${u.n > 1 ? `<span class="n">x${u.n}</span>` : ''}${badge ? `<span class="lead">${badge}</span>` : ''}${lv ? `<b class="lvl21" aria-label="Leader level ${lv}">${lv}</b>` : ''}
+      <span class="fr">${sp ? spriteFig(sp, side, aw && M.UNIT_SPRITES['walk-' + u.id], opts.fig ? '' : rank || sp.g) : art(x, 64)}</span>${tags && side === 'mine' ? '<i class="pen"></i>' : ''}${tags && u.n > 1 ? `<span class="n">x${u.n}</span>` : ''}${badge ? `<span class="lead">${badge}</span>` : ''}${lv ? `<b class="lvl21" aria-label="Leader level ${lv}">${lv}</b>` : ''}
       <div class="bars"><i class="hp${hpw <= 25 ? ' low' : hpw <= 50 ? ' mid' : ''}"><s style="width:${hpw}%"></s></i>${u.focusMax ? `<i class="fo"><s style="width:${fo}%"></s></i>` : ''}</div>
       <span class="aimw">${aim}</span><span class="np">${esc(u.label || x.name || u.name || u.id)}</span></div>`;
     }
     const fightOnScreen = () => !!(app.replay || app.countdown || app.pendingReplay);
     // Your own side while a fight is on screen: the game as it went into that fight. The engine has already settled the fight and paid its XP, so the
-    // XP strip and the Leader chip on your Field of Play are held like Health (lifeHold) until the fight ends, and agree with the level plate on your
-    // Leader's Chip (the fight's own snapshot); outside a fight this is the live game.
+    // XP strip and the Leader chip on your Field of Play are held like Health (lifeHold) until the fight ends, and name the level your
+    // Leader fights at, as a tap on the Leader does (the fight's own snapshot); outside a fight this is the live game.
     const myView = () => { const H = app.lifeHold; return H && H.pre && fightOnScreen() ? H.pre : app.s; };
     // A rival's plays stay hidden until combat. The AI seats plan as soon as the turn starts, so everything shown about a rival comes from the table as it
     // stood when the last fight ended (app.view, kept by act and bossActs); while a fight plays, as it went into that fight. Health and standings stay live
@@ -142,11 +148,11 @@
       const TMap = trail.staging() && trail.tileMap(); // a town, inn or camp scene walks on a tile map, not the hexes
       if (TMap) hexes = '';
       townCol(!!TMap); // the column's shape before anything measures the box (stageUnits, tileStyle)
-      let units, veil = null, wild;
+      let units, veil = null, wild, tags = false; // tags: only the board you plan on (and the final board, after the game) hangs badges, counts and levels on its Chips
       // The engine has already rolled the next Monster round when the screen draws the countdown and the result card, so the board shows the fight on
       // screen: the countdown's or pending fight's opening positions, its end positions under the result card; the road ahead only in the Planning phase.
       const CB = !R && (app.countdown ? app.countdown.b : app.pendingReplay || encounterScene()); // the countdown (and the turn 1 threat bubble) shows the fight's opening positions
-      const after = !R && !CB && app.result && app.result.b && app.lastUnits && !app.finalBoard && app.shownBattle === s.battleTurn ? app.lastUnits : null;
+      const after = !R && !CB ? lastFrame() : null;
       // The walk-on (ui-arrive.js): the opening fight's Chips are not on the board behind the scene cards; they walk on when the threat bubble's turn comes.
       const AR = M.ARRIVE && !R ? M.ARRIVE.board(app, CB, app.scenes[0], { rows: BD().rows, calm: calmNow(), fast: FAST, tick: () => { if (location.hash === '#play') renderBoardOnly(); }, done: () => { if (location.hash === '#play') render(); } }) : '';
       const ST = trail.staging(); // v0.104: a trail scene draws its cast where the script has them (ui-trail.js)
@@ -154,7 +160,7 @@
       else if (R) { units = Object.values(R.units); wild = R.b.kind !== 'player'; }
       else if (CB) { units = AR === 'hide' ? [] : CB.result.start; wild = CB.kind !== 'player'; }
       else if (after) { units = Object.values(after); wild = app.result.b.kind !== 'player'; }
-      else { const pv = previewUnits(); units = pv.units; veil = pv.veil; wild = pv.wild; }
+      else { const pv = previewUnits(); units = pv.units; veil = pv.veil; wild = pv.wild; tags = !trail.on() || e.trailPlace(s); } // a trail fight with no formation to set goes from its scene to the countdown: no badges in between
       if (trail.on() && !ST) units = units.concat(trail.standing()); // v0.104: a trail fight's bystanders stand by through it
       // Nameplates sit above the Chip outside combat (Settings > Unit names: always, or on hover or tap). v0.134: a fight on screen (the countdown or
       // the replay) shows none at all (.fight21 in style21.css); a tap still opens the unit's details.
@@ -173,7 +179,7 @@
       const bchip = BIO && BIO.combat ? `<button class="bfx21" data-card="${esc(biome)}" aria-label="${esc(BIO.name + '. ' + BIO.combat)}">${art(BIO, 32)}<span>${esc(BIO.name)}</span></button>` : '';
       return `<div class="board${bg}${np ? ' np-on' : ''}${plan ? ' plan21' : ''}${fight ? ' fight21' : ''}${app.settings.shapes === false ? ' noshapes' : ''}${TMap ? ' tiles21' : ''}${TMap && trail.roaming() ? ' roam21' : ''}${skin ? ' skin21' : ''}${AR === 'walk' ? ' arrive21' : ''}" data-biome="${esc(biome || '')}" data-tint="${esc(tint)}"${place ? ` data-place="${esc(place)}"` : ''}${TMap ? ` data-box="${tileRect(TMap).box}"` : ''} style="--mv:${mv.toFixed(2)}s${TMap ? tileStyle(TMap) : skin ? skinStyle(skin) : ''}">${hexes}${R || CB || after ? arcanaRow(s) : ''}<div class="midline"></div>${bchip}
       ${veil ? `<div class="veil">${veil}</div>` : ''}${fog}
-      ${units.map(u => unitHTML(u, { sel: app.sel, inspect: app.inspect, wild, R, crowd, trail: trail.live(), big: trail.live() ? trail.bigKeys() : null, fig: !!TMap })).join('')}${trail.stageHTML()}
+      ${units.map(u => unitHTML(u, { sel: app.sel, inspect: app.inspect, wild, R, crowd, tags, trail: trail.live(), big: trail.live() ? trail.bigKeys() : null, fig: !!TMap })).join('')}${trail.stageHTML()}
       ${R && R.banner ? `<div class="banner21">${esc(R.banner)}</div>` : ''}
       ${app.countdown && app.countdown.text ? `<div class="count21">${esc(app.countdown.text)}</div>` : ''}
       ${R && R.t >= (R.ot || 1e9) ? '<div class="ot21">Overtime: +50% damage</div>' : ''}</div>`;
@@ -373,23 +379,30 @@
       });
       return rows.sort((a, b) => b.size - a.size);
     }
+    // The fight's last frame, which the board keeps under its result card.
+    const lastFrame = () => app.result && app.result.b && app.lastUnits && !app.finalBoard && app.shownBattle === app.s.battleTurn ? app.lastUnits : null;
+    // The units on screen, for the panel a tap opens and the hover tip: the fight's own while it plays, its opening positions through the reveal and the
+    // countdown (the engine has settled the fight and rolled the next one by then), its last frame under the result card, else the side you plan with.
+    function unitsShown() {
+      const b = app.replay ? null : app.countdown ? app.countdown.b : app.pendingReplay || encounterScene(), end = !app.replay && !b ? lastFrame() : null;
+      return app.replay ? Object.values(app.replay.units) : b ? b.result.start : end ? Object.values(end) : previewUnits().units;
+    }
     function infoStrip() {
       const key = app.sel || app.inspect;
       if (!key) return '';
-      const units = app.replay ? Object.values(app.replay.units) : previewUnits().units;
-      const u = units.find(x => x.key === key);
+      const u = unitsShown().find(x => x.key === key);
       if (!u) return '';
       const x = entry(u.id), mine = u.side === ME;
       const ab = x.ability ? `<div class="ab">${ICON.focus} ${esc(x.ability)}</div>` : '';
       const st = [`${ICON.atk} ${u.atk}`, `${ICON.spd} ${secs(u.spd)} s`, `${ICON.hp} ${Math.max(0, Math.round(u.hp))}/${u.max}`, `${ICON.armor} ${u.armor || 0} Armor`, `${ICON.ward} ${u.ward || 0} Magic Resist`, `${ICON.range} Range ${u.range || 1}`];
-      const hint = mine && app.sel && !app.replay ? 'Tap a gold hex to move it, or another of your units to swap.' : '';
+      const hint = mine && app.sel && !fightOnScreen() ? 'Tap a gold hex to move it, or another of your units to swap.' : '';
       // v0.35 screen fixes (v0.32): the unit's art and name lead; on desktop the panel stands beside the board on the left, with the
       // card's text, like the rival panel on the right.
-      const sub = uniq([x.race, [...(x.tags || []), u.sub || x.subtype || x.type].filter(Boolean).join(' ')]).filter(Boolean).join(' · '); // v0.76: tags first
+      const rank = rankWords(u, x), sub = uniq([x.race, [...(x.tags || []), u.sub || x.subtype || x.type].filter(Boolean).join(' ')]).filter(Boolean).join(' · '); // v0.76: tags first
       const schoolTag = u.magic ? ' · <span class="sc-' + String(u.school || 'arcane').toLowerCase() + '">' + esc(u.school || 'Magic') + ' damage</span>' : ''; // v0.44: school in its colour
       const text = x.kind === 'card' ? lines(x) : '';
       const R = app.replay, sign = v => (v > 0 ? '+' : '') + v, part = ([v, l]) => sign(v) + l;
-      let buffs = R ? [] : buffsOf(u).map(b => ({ name: b.name, text: b.parts.map(part).join(', '), neg: b.parts.every(q => q[0] < 0) }));
+      let buffs = fightOnScreen() ? [] : buffsOf(u).map(b => ({ name: b.name, text: b.parts.map(part).join(', '), neg: b.parts.every(q => q[0] < 0) }));
       if (R) { // in a fight: what it went in with (over its printed card), then what changed since the fight began
         const st = (R.b.result.start || []).find(q => q.key === u.key);
         if (st && st.armor !== undefined && (u.armor || 0) !== (st.armor || 0)) buffs.push({ name: 'This fight', text: sign((u.armor || 0) - (st.armor || 0)) + ' Armor' });
@@ -397,7 +410,7 @@
         const fz = fireMap(R)[u.key]; if (fz) { const M = R.meter[u.key], side = Object.entries(R.meter).filter(([k]) => (R.units[k] || {}).side === u.side).reduce((a, [, mm]) => a + mm.dealt, 0); buffs.push({ name: 'Blazing', text: Math.round(100 * M.dealt / side) + '% of its side\'s damage' }); }
       }
       const buffHTML = buffs.length ? `<ul class="buffs21">${buffs.map(b => `<li class="${b.neg ? 'neg' : ''}"><span>${esc(b.name)}</span><b>${esc(b.text)}</b></li>`).join('')}</ul>` : '';
-      return `<div class="strip21${mine ? ' mine' : ''}"><div class="uhead">${art(x, 64)}<div class="nm">${esc(x.name)}${u.n > 1 ? ' x' + u.n : ''}<small>${esc(sub)}${schoolTag}</small></div></div>
+      return `<div class="strip21${mine ? ' mine' : ''}"><div class="uhead">${art(x, 64)}<div class="nm">${esc(x.name)}${u.n > 1 ? ' x' + u.n : ''}${rank ? `<small class="rank21">${esc(rank)}</small>` : ''}<small>${esc(sub)}${schoolTag}</small></div></div>
       <div class="st">${st.map(t => `<span>${t}</span>`).join('')}</div>${buffHTML}${ab}${text ? `<div class="text">${text}</div>` : ''}${hint ? `<div class="hint21">${hint}</div>` : ''}
       <div class="btns"><button class="sbtn" data-a="unitcard" data-id="${esc(u.id)}">Card</button><button class="sbtn" data-a="unclose">Close</button></div></div>`;
     }
@@ -604,10 +617,7 @@
       const p = pos(u.c, u.r), f = document.createElement('div'); f.className = 'fx ' + (cls || ''); f.style.left = p.x + '%'; f.style.top = p.y + '%'; board.appendChild(f); setTimeout(() => f.remove(), 700);
       if (name && app.replay.speed <= 2) { const n = document.createElement('div'); n.className = 'float abil'; n.textContent = String(name).split(/[:(]/)[0].replace(/[.!\s]+$/, '').slice(0, 24) + '!'; n.style.left = p.x + '%'; n.style.top = (p.y - 4) + '%'; board.appendChild(n); setTimeout(() => n.remove(), 1100); }
     }
-    // Once a fight has played its XP shows as paid: the Chips the board keeps from the fight's last frame (under the result card, in a scene after the
-    // fight) take each seat's Leader level from the table the panels read from that moment, yours live and a rival's as the fight left it.
-    function paidLevels() { const U = app.lastUnits || {}; for (const k in U) { const m = U[k].leader && /^p(\d+):leader$/.exec(k), pl = m && (+m[1] === ME ? app.s : rivalView()).players[+m[1]]; if (pl && pl.lead) U[k].lv = pl.lead.level; } }
-    function endReplay() { if (app.replay) { app.lastFeed = app.replay.feed; app.lastMeter = app.replay.meter || {}; app.lastUnits = app.replay.units; } app.replay = null; paidLevels(); render(); }
+    function endReplay() { if (app.replay) { app.lastFeed = app.replay.feed; app.lastMeter = app.replay.meter || {}; app.lastUnits = app.replay.units; } app.replay = null; render(); }
     // v0.24: patch the board in place instead of rebuilding it, so each Chip keeps its node, its picture never reloads, and CSS slides it from hex to hex.
     function renderBoardOnly(depth) {
       const w = $('.g21 .fieldwrap .boardbox'); if (!w) return;
@@ -642,6 +652,6 @@
     }
     return { BD, boardVars, pos, previewUnits, hpScaleNow, tileRect, fightOnScreen, rivalView, myView, shownLife, mendHTML, campName, lifeBar, boardHTML,
       fireMap, standingsInfo, gaugeHTML, hiddenNow, rivalItems, rchip, rivalHTML, fitFar, growPct, rivalCard, rivalSheet, rivalPile, xpHTML,
-      infoStrip, startCountdown, stepReplay, meterHTML, LOGICON, fmtT, renderBoardOnly, fitTiles };
+      infoStrip, rankWords, unitsShown, startCountdown, stepReplay, meterHTML, LOGICON, fmtT, renderBoardOnly, fitTiles };
   };
 })(globalThis.Merchant = globalThis.Merchant || {});

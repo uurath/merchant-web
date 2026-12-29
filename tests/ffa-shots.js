@@ -4,7 +4,7 @@
 // standings screen. Fails on page errors, sideways scrolling, or a game screen that is taller or wider than the window.
 // Run: node tests/ffa-shots.js [screenshot dir] [turns]
 const { chromium } = require('playwright');
-const path = require('path'), fs = require('fs');
+const path = require('path'), fs = require('fs'), marks = require('./board-marks.js');
 const engineDeck = (() => { let e = null; return id => { if (!e) { const L = require('./lib21.js'); e = L.V.createEngine(L.db); } return e.deckFor(id); }; })(); // v0.101: the deck a builder save would hold
 (async () => {
   const out = process.argv[2] || path.join(__dirname, '..', 'shots21');
@@ -21,17 +21,17 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     page.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/fonts|ERR_/.test(m.text())) problems.push(name + ' console: ' + m.text()); });
     const hscroll = async where => { if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)) problems.push(`${name} ${where}: sideways scroll`); };
     const shot = async n => { await page.waitForTimeout(150); await rawCode(n); await page.screenshot({ path: `${out}/${name}-ffa-${n}.jpg`, quality: 80 }); };
-    // The level plate on each Leader Chip reads with no tap, yours and this turn's rival's (a ghost's too). In the Planning phase yours is your
-    // level now; while a fight plays every Leader shows the level it went into that fight with (the engine has already paid the fight's XP). In the
-    // Planning phase the number also stays on the screen, clear of a nameplate and of the Chip beside it.
-    const leaderLevels = async where => { const r = await page.evaluate(() => { const a = Merchant._app21, s = a.s, pre = a.lifeHold && a.lifeHold.pre, fight = !!(a.replay || a.countdown || a.pendingReplay), bad = [];
+    // What the units wear (tests/board-marks.js): in a fight and under its result card nothing but their rank's aura.
+    const wears = async (kind, where) => { const r = await page.evaluate(marks, kind); if (r) problems.push(`${name} ${where}: ${r}`); };
+    // The level plate on each Leader Chip reads with no tap in the Planning phase, yours and this turn's rival's (a ghost's too): yours is your level
+    // now, and the number stays on the screen, clear of a nameplate and of the Chip beside it.
+    const leaderLevels = async where => { const r = await page.evaluate(() => { const a = Merchant._app21, s = a.s, bad = [];
         const rect = el => el.getBoundingClientRect(), hit = (p, q) => p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1;
-        if (!fight && !document.querySelector('.board .u.leader[data-u="p0:leader"]')) bad.push('your Leader Chip is not on the board');
+        if (!document.querySelector('.board .u.leader[data-u="p0:leader"]')) bad.push('your Leader Chip is not on the board');
         for (const u of document.querySelectorAll('.board .u.leader')) { const who = u.dataset.u || '', m = /^p(\d+):leader$/.exec(who), b = u.querySelector('.lvl21'); if (!m) continue;
           if (!b || !/^([1-9]|10)$/.test(b.textContent)) { bad.push(who + ' shows no level'); continue; }
-          const want = fight ? (pre ? pre.players[+m[1]].lead.level : null) : +m[1] === 0 ? s.players[0].lead.level : null;
-          if (want !== null && b.textContent !== String(want)) bad.push(who + ' shows ' + b.textContent + (fight ? ' and went into the fight at ' : ' at level ') + want);
-          if (fight) continue;
+          const want = +m[1] === 0 ? s.players[0].lead.level : null;
+          if (want !== null && b.textContent !== String(want)) bad.push(who + ' shows ' + b.textContent + ' at level ' + want);
           const r = rect(b);
           if (r.width < 4 || r.height < 9 || parseFloat(getComputedStyle(b).fontSize) < 12) bad.push('the level on ' + who + ' is too small to read (' + Math.round(r.width) + ' x ' + Math.round(r.height) + ' px)');
           if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) bad.push('the level on ' + who + ' is off the screen');
@@ -289,7 +289,7 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     // While a fight or its result card shows, the screen names who you fight: a ghost is a rival's board, so the rival panel and the strip over the
     // board (a phone folds the panel, so the strip carries the name) read "Ghost of", and the strength gauge shows the ghost's TCS. Only a fight
     // against Monsters reads "Wild Monsters".
-    let ghostFight = false, ghostResult = false;
+    let ghostFight = false, ghostResult = false, framed = false;
     const foeNamed = async where => { const r = await page.evaluate(() => { const a = Merchant._app21, b = a.replay ? a.replay.b : a.result && a.result.b, bad = []; if (!b) return null;
         const txt = q => { const e = document.querySelector(q); return e ? e.textContent.trim() : ''; }, monsters = !['player', 'ghost'].includes(b.kind), is = b.kind === 'ghost';
         const panel = txt('.rival21 .rh'), bar = txt('.life21.top .who'), foe = txt('.gauge21 .tcs21.foe'), word = txt('.gauge21 em');
@@ -328,17 +328,13 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
         else if (!went) problems.push(`${name}: the fight did not go on after ${card} closed (clock ${f0.toFixed(2)} s and still there 5 s later)`);
         continue;
       }
-      if (st.replay) { await leaderLevels('fight of turn ' + st.turn); await page.click('[data-a=skip]'); await page.waitForFunction(() => !Merchant._app21.replay, null, { timeout: 5000 }).catch(() => problems.push(name + ': replay did not end after Skip')); continue; }
+      if (st.replay) { await wears('fight', 'fight of turn ' + st.turn); await page.click('[data-a=skip]'); await page.waitForFunction(() => !Merchant._app21.replay, null, { timeout: 5000 }).catch(() => problems.push(name + ': replay did not end after Skip')); continue; }
       if (await page.$('[data-a=sceneok]')) { await page.click('[data-a=sceneok]').catch(() => {}); continue; }
       if (await page.$('[data-a=turnok]')) { if (!clockTurn) { clockTurn = true; await clockRuns('on a Start of Turn card', 500); } await page.click('[data-a=turnok]'); continue; }
       if (await page.$('[data-a=closeResult]')) {
         if (!clockResult) { clockResult = true; await clockRuns('on a result card', 500); }
         if (await foeNamed('result card before turn ' + st.turn) === 'ghost') ghostResult = true;
-        { const lv = await page.evaluate(() => { const a = Merchant._app21, bad = []; if (a.replay || a.countdown || a.pendingReplay) return ''; // the fight has played: its XP shows as paid on the Chips it left
-            for (const el of document.querySelectorAll('.board .u.leader')) { const m = /^p(\d+):leader$/.exec(el.dataset.u || ''), b = el.querySelector('.lvl21'); if (!m || !b) continue;
-              const want = String((+m[1] === 0 ? a.s : a.view || a.s).players[+m[1]].lead.level); if (b.textContent !== want) bad.push(el.dataset.u + ' shows ' + b.textContent + ' with the table at level ' + want); }
-            return bad.join('; '); });
-          if (lv) problems.push(`${name} turn ${st.turn}: a Leader level is stale after the fight (${lv})`); }
+        if (await page.evaluate(marks.lastFrame)) { framed = true; await wears('after', 'under the result card before turn ' + st.turn); }
         if (st.turn >= 5 && !shotResult) { const around = await page.$('.result21 .tablenote21'); if (!around) problems.push(name + ': the result card after a battle turn shows nothing from around the table'); await shot('result'); shotResult = true; }
         await page.click('[data-a=closeResult]'); continue;
       }
@@ -350,7 +346,7 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
       if (await page.$('[data-a=boon]')) { await page.click('[data-a=boon]'); continue; }
       if (await page.$('[data-a=owe], [data-a=sell]') && st.phase === 'upkeep') { await page.click(await page.$('[data-a=owe]') ? '[data-a=owe]' : '[data-a=sell]'); continue; }
       if (st.phase === 'market' && !st.ready) {
-        if (st.turn !== lastTurn) { lastTurn = st.turn; await fits('turn ' + st.turn); await hscroll('turn ' + st.turn); await leaderLevels('turn ' + st.turn); }
+        if (st.turn !== lastTurn) { lastTurn = st.turn; await fits('turn ' + st.turn); await hscroll('turn ' + st.turn); await wears('plan', 'Planning phase of turn ' + st.turn); await leaderLevels('turn ' + st.turn); }
         const ok = await page.$('.hand21 .hc.ok');
         if (ok) { await ok.click(); await page.waitForSelector('.zoom'); const btn = await page.$('.zoom [data-a=play]'); if (btn) await btn.click(); else { await page.keyboard.press('Escape'); await page.mouse.click(5, 5); } continue; }
         if (st.turn >= 2 && !clockDone) { clockDone = true; await gameClockChecks(); continue; }
@@ -454,6 +450,7 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     const rows = await page.$$('.standings21.final li');
     if (rows.length !== 5) problems.push(`${name}: the standings screen lists ${rows.length} merchants`);
     await hscroll('standings'); await shot('over');
+    if (!framed) problems.push(name + ': no result card of the walk stood over the fight\'s last frame, so its bare figures went unchecked');
     if (!ghostFight || !ghostResult) problems.push(`${name}: the walk met no ghost to check (fight ${ghostFight}, result card ${ghostResult})`);
     if (!clockDone || !clockFight || !clockTurn || !clockResult) problems.push(`${name}: the game clock checks did not run (Planning ${clockDone}, fight ${clockFight}, Start of Turn card ${clockTurn}, result card ${clockResult})`);
     // The stamp against the card's own heading and against the widest one a table can end on ("2nd place"): in the corner it is out of the card's

@@ -5,7 +5,7 @@
 // scrolling, or a game screen that is taller or wider than the window. Saves screenshots.
 // Run: node tests/ui21-shots.js [screenshot dir] [turns]
 const { chromium } = require('playwright');
-const path = require('path'), fs = require('fs');
+const path = require('path'), fs = require('fs'), marks = require('./board-marks.js');
 // how long a clearing question's gold button waits before it answers (CARD_GRACE_MS in ui-wiring.js), and a little more
 const ASKED = 520;
 // v0.161 (Q-347 item 5): a Versus game as main's build saved it under merchant-save (rules v0.164, turn 2 of a five-seat table), kept as that build
@@ -559,20 +559,31 @@ async function playScreen(page) {
     if (name !== 'small-phone') await shot('scene-encounter');
     await page.click('.encounter21 [data-a=sceneok]');
     await fits('turn 1'); await hscroll('turn 1');
-    let placed3 = false, trained = false, extras = false, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false, askedMuster = false, catShown = false, shotLedger = false, raided = false, usedShown = false, disableShown = false, stackShown = false;
+    // With no badge on the board in a fight, a tap says who a unit is: your Leader's panel names the rank and the level they fight at, through the
+    // countdown and the replay, also when that very fight has already raised the level the game holds; and in the countdown every Chip opens as itself.
+    const tapped = { countdown: 0, replay: 0, raised: 0 };
+    const tapLeader = async () => { const r = await page.evaluate(() => { const a = Merchant._app21, b = a.replay ? a.replay.b : a.countdown && a.countdown.b; if (!b || !b.result || !b.result.start) return null;
+        const chip = k => document.querySelector(`.board .u[data-u="${k}"]`), me = b.result.start.find(u => u.key === 'p0:leader'), bad = [], was = a.inspect; if (!me || !me.lv || !chip('p0:leader')) return null;
+        const open = k => { a.inspect = null; chip(k).click(); const p = document.querySelector('.strip21'), t = p ? p.querySelector('.nm').textContent : 'nothing'; a.inspect = null; return t; };
+        const t = open('p0:leader'); if (!t.includes('Leader, level ' + me.lv)) bad.push('your Leader went in at level ' + me.lv + ' and a tap reads "' + t + '"');
+        if (!a.replay) for (const u of b.result.start) { const x = a.db.cards[u.id] || a.db.leaders[u.id] || (a.db.monsters || {})[u.id]; if (!x || !chip(u.key)) continue; const n = open(u.key); if (!n.startsWith(x.name)) bad.push(u.key + ' is ' + x.name + ' and a tap reads "' + n + '"'); }
+        a.inspect = was; a.rerender(); return { bad: bad.slice(0, 3).join('; '), kind: a.replay ? 'replay' : 'countdown', raised: a.s.players[0].lead.level !== me.lv }; });
+      if (!r) return; tapped[r.kind]++; if (r.raised) tapped.raised++;
+      if (r.bad) problems.push(`${name}, a tap in the ${r.kind}: ${r.bad}`); };
+    let placed3 = false, trained = false, extras = false, framed = 0, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false, askedMuster = false, catShown = false, shotLedger = false, raided = false, usedShown = false, disableShown = false, stackShown = false;
     const seen = new Set();
     for (let step = 0; step < 400; step++) {
       const st = await S();
       if (st.turn > turns || st.phase === 'over') break;
       seen.add(st.phase);
-      if (st.busy && !st.replay) { await page.waitForTimeout(100); continue; }
+      if (st.busy && !st.replay) { await tapLeader(); await page.waitForTimeout(100); continue; }
       if (st.replay) {
-        // The level plate on a Leader Chip: while a fight plays, each Leader shows the level it went into that fight with (the engine has already
-        // settled the fight and paid its XP), and the XP strip and your Field of Play chip agree with your Chip.
+        await tapLeader();
+        // While a fight plays the figures wear their rank's aura and nothing else, and the XP strip, your Field of Play chip and the Stacks tile read the
+        // level your Leader went in with (the engine has already settled the fight and paid its XP).
+        { const r = await page.evaluate(marks, 'fight'); if (r) problems.push(`${name}, the fight of turn ${st.turn}: ${r}`); }
         { const lv = await page.evaluate(() => { const a = Merchant._app21, pre = a.lifeHold && a.lifeHold.pre; if (!a.replay || !pre) return '';
             const txt = q => { const el = document.querySelector(q); return el ? el.textContent.trim() : null; }, bad = [];
-            for (const el of document.querySelectorAll('.board .u.leader')) { const m = /^p(\d+):leader$/.exec(el.dataset.u || ''), b = el.querySelector('.lvl21'); if (!m) continue;
-              const want = String(pre.players[+m[1]].lead.level); if (!b || b.textContent !== want) bad.push(el.dataset.u + ' shows ' + (b ? b.textContent : 'no level') + ' and went in at ' + want); }
             const mine = 'Lv ' + pre.players[0].lead.level, xp = txt('.xp21 .xplv b'), tag = txt('.fop .leaderchip .tag');
             if (xp !== null && xp !== mine) bad.push('the XP strip reads ' + xp + ', not ' + mine);
             if (tag !== null && tag !== mine) bad.push('the Field of Play chip reads ' + tag + ', not ' + mine);
@@ -608,12 +619,10 @@ async function playScreen(page) {
         await page.click('[data-a=turnok]'); continue;
       }
       if (await page.$('[data-a=closeResult]')) {
-        // Once the fight has played, its XP shows as paid: under the result card each seat's Leader Chip reads the level its panel shows, yours the
-        // level the game now holds, as the XP strip does, and a rival's the table as the fight left it (what it Trains in the Planning phase that
-        // has opened stays hidden until combat). A fight that raised a level went in one lower, and the plate must not keep that.
+        // Once the fight has played, its XP shows as paid: the XP strip reads the level the game now holds. The figures the board keeps from the fight's
+        // last frame stay bare under the result card.
+        if (await page.evaluate(marks.lastFrame)) { framed++; const r = await page.evaluate(marks, 'after'); if (r) problems.push(`${name}, under the result card before turn ${st.turn}: ${r}`); }
         { const lv = await page.evaluate(() => { const a = Merchant._app21, bad = []; if (a.replay || a.countdown || a.pendingReplay) return '';
-            for (const el of document.querySelectorAll('.board .u.leader')) { const m = /^p(\d+):leader$/.exec(el.dataset.u || ''), b = el.querySelector('.lvl21'); if (!m || !b) continue;
-              const want = String((+m[1] === 0 ? a.s : a.view || a.s).players[+m[1]].lead.level); if (b.textContent !== want) bad.push(el.dataset.u + ' shows ' + b.textContent + ' with its panel at level ' + want); }
             const xp = document.querySelector('.xp21 .xplv b'); if (xp && xp.textContent.trim() !== 'Lv ' + a.s.players[0].lead.level) bad.push('the XP strip reads ' + xp.textContent.trim());
             return bad.join('; '); });
           if (lv) problems.push(`${name} turn ${st.turn}: a Leader level is stale after the fight (${lv})`); }
@@ -786,6 +795,7 @@ async function playScreen(page) {
               if (!tip.startsWith('Terrace Farm ' + want)) problems.push(`${name}: the hover tip of a Stack of ${want} reads "${tip.slice(0, 40)}"`);
               await page.mouse.move(2, 2); }
           }
+          { const r = await page.evaluate(marks, 'plan'); if (r) problems.push(`${name}, the Planning phase of turn ${st.turn}: ${r}`); }
           { const lv = await page.evaluate(() => { const a = Merchant._app21, s = a.s, bad = [], rect = el => el.getBoundingClientRect();
               const hit = (p, q) => p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1;
               const num = P => { const c = document.querySelector(`.board .u.leader[data-u="p${P}:leader"]`), b = c && c.querySelector('.lvl21'); return b ? b.textContent : c ? 'no level' : 'no Chip'; };
@@ -1070,8 +1080,10 @@ async function playScreen(page) {
     // The fight hold on the XP strip and the Field of Play chip only shows in a fight that raises a level: the standard run has two (turns 5 and 8).
     // A run that has none would pass the level check above without ever testing the hold, so it says so.
     if (turns >= 9 && !LEADER && !ROUTE && end.turn >= 9 && !await page.evaluate(() => window.__lvHeld || 0)) problems.push(name + ': no fight of the run raised a Leader level, so the fight hold on the XP strip was never on show');
+    if (!tapped.countdown || !tapped.replay || (turns >= 9 && !LEADER && !ROUTE && end.turn >= 9 && !tapped.raised)) problems.push(name + ': the tap on your Leader was not tried in every kind of fight (' + JSON.stringify(tapped) + ')');
+    if (!framed) problems.push(name + ': no result card of the run stood over the fight\'s last frame, so its bare figures went unchecked');
     await fits('end'); await hscroll('end'); await shot('end');
-    console.log(name, 'reached turn', end.turn, end.phase, 'phases seen:', [...seen].join(' '));
+    console.log(name, 'reached turn', end.turn, end.phase, 'phases seen:', [...seen].join(' '), '; Leader tapped', JSON.stringify(tapped));
 
     // Pause stops the clock.
     if (end.phase === 'market') {

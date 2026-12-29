@@ -3810,7 +3810,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     check('walk-on: the board hides the opening Chips behind the cards, clips them while they walk and steps them (renderBoardOnly), and the bubble waits; every Chip stands on its walk hex; a walk strip strides when there is one',
       ui.includes("units = AR === 'hide' ? [] : CB.result.start") && ui.includes("${AR === 'walk' ? ' arrive21' : ''}") && ui.includes("if (!b || (app.arrive && !app.arrive.pending)) return '';")
       && ui.includes("rows: BD().rows, calm: calmNow(), fast: FAST, tick: () => { if (location.hash === '#play') renderBoardOnly(); }")
-      && ui.includes("aw ? 'a' : ''") && ui.includes('${aw ? aw.cls : \'\'}') && ui.includes('style="left:${q.x}%;top:${q.y}%${aw ? aw.style : \'\'}${opts.fig ? ') && ui.includes("spriteFig(sp, side, aw && M.UNIT_SPRITES['walk-' + u.id])")
+      && ui.includes("aw ? 'a' : ''") && ui.includes('${aw ? aw.cls : \'\'}') && ui.includes('style="left:${q.x}%;top:${q.y}%${aw ? aw.style : \'\'}${opts.fig ? ') && ui.includes("spriteFig(sp, side, aw && M.UNIT_SPRITES['walk-' + u.id], opts.fig ? '' : rank || sp.g)")
       && css.includes('.g21 .board.arrive21 { overflow: hidden; }') && css.includes('.st.stwalk21 { animation: swalk21 var(--ap) steps(4, end) infinite; }') && /\.g21 \.u \{[^}]*transition: left var\(--mv[^}]*top var\(--mv/.test(css));
     check('walk-on: a storied intro\'s show beat walks the Chips on (not on a tile map), stepped by the board redraw; the first scene on the board ends what is owed',
       trl.includes('M.ARRIVE.scene(app, went, { rows: V.boardOf(app.engine.boardId(app.s)).rows, calm: calm(), fast: FAST, tick: renderBoardOnly })') && trl.includes('!silent && went.length && !tileMap() && M.ARRIVE')
@@ -3857,7 +3857,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   // storage key so the pilot's remembered off setting is dropped.
   check('unit sprites: on by default, ?sprites=0 turns them off on this device (merchant-sprites) and ?sprites=1 back on, the pilot\'s sprites21 key is dropped unread (v0.144: a town on a tile map always shows figures); a unit with a strip stands as a figure on its side\'s base facing its target, every other unit keeps its portrait',
     /let SPRITES21 = true;/.test(ui) && ui.includes("localStorage.removeItem('sprites21');") && ui.includes("localStorage.setItem('merchant-sprites', q === '0' ? '0' : '1');")
-    && ui.includes("SPRITES21 = localStorage.getItem('merchant-sprites') !== '0';") && !/getItem\('sprites21'\)/.test(ui) && ui.includes("<span class=\"fr\">${sp ? spriteFig(sp, side, aw && M.UNIT_SPRITES['walk-' + u.id]) : art(x, 64)}</span>")
+    && ui.includes("SPRITES21 = localStorage.getItem('merchant-sprites') !== '0';") && !/getItem\('sprites21'\)/.test(ui) && ui.includes("<span class=\"fr\">${sp ? spriteFig(sp, side, aw && M.UNIT_SPRITES['walk-' + u.id], opts.fig ? '' : rank || sp.g) : art(x, 64)}</span>")
     && /const unitSprite = \(id, force\) => \(SPRITES21 \|\| force\) && M\.UNIT_SPRITES/.test(ui) && css.includes('.g21 .u.spr.left .fr .sfig21 .swin { transform: scaleX(-1); }') && css.includes('.g21 .u.spr.dead .fr .sfig21 .st { animation: none;'));
   { // pose(): a swing plays the wind-up then the strike, a hit the flinch, on the figure's strip only
     const mk = () => ({ anims: [], animate(kf, o) { this.anims.push([kf, o]); return {}; }, offsetHeight: 32 });
@@ -3925,8 +3925,8 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   const size = id => db.leaders[id] ? [40, 40, 8, 'leader'] : (db.cards[id] || {}).type === 'Hero' ? [36, 36, 8, 'hero']
     : ['Cavalry', 'Artillery'].includes((db.cards[id] || {}).subtype) || BIG.includes(id) ? [48, 40, 6, undefined] : [32, 32, 6, undefined];
   const wrong = HK.filter(id => { const sp = US[id], [w, h, n, g] = size(id); return !sp || sp.w !== w || sp.h !== h || sp.n !== n || sp.g !== g || !(db.leaders[id] || db.cards[id] || (db.monsters || {})[id]); });
-  check('unit sprites, campaign set: all 76 Human Kingdoms units have a strip (v0.155: Borguth\'s forward party, Goblin Rabble, Goblin Sneak and Orc Warrior); Leaders 40x40 and Heroes 36x36 with 8 frames (two cast frames) and their glow, Cavalry, Artillery and big Monsters 48x40, the rest 32x32; the glows are there',
-    HK.length === 76 && new Set(HK).size === 76 && !wrong.length && ['glow-hero', 'glow-leader'].every(k => US[k] && US[k].n === 1 && US[k].w === 40 && US[k].h === 14), wrong);
+  check('unit sprites, campaign set: all 76 Human Kingdoms units have a strip (v0.155: Borguth\'s forward party, Goblin Rabble, Goblin Sneak and Orc Warrior); Leaders 40x40 and Heroes 36x36 with 8 frames (two cast frames) and their glow, Cavalry, Artillery and big Monsters 48x40, the rest 32x32; an aura for each rank is there',
+    HK.length === 76 && new Set(HK).size === 76 && !wrong.length && [['glow-leader', 2, 51], ['glow-hero', 2, 19], ['glow-retainer', 1, 19]].every(([k, n, h]) => US[k] && US[k].n === n && US[k].w === 40 && US[k].h === h), wrong);
   { // every Leader, Hero and Retainer stands as a figure of their own, whoever plays them and in whatever mode (Jacob, Dec 29 2026)
     const named = Object.keys(db.leaders).concat(Object.keys(db.cards).filter(id => db.cards[id].type === 'Hero' || db.cards[id].rarity === 'Retainer')).filter(id => (db.leaders[id] || db.cards[id]).status !== 'Retired');
     const off = named.filter(id => { const sp = US[id], [w, h, n, g] = size(id); return !sp || sp.w !== w || sp.h !== h || sp.n !== n || sp.g !== g; }), twins = named.filter((id, i) => US[id] && named.slice(0, i).some(x => US[x] && US[x].src === US[id].src));
@@ -3943,8 +3943,8 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
       return (r.legs || []).slice(ch.where.leg - 1).map(biomeId).flatMap(b => Object.keys(db.monsters).filter(id => live(id) && (db.monsters[id].biomes || []).includes(b)))
         .concat((r.monsters || []).filter(id => live(id) && !(db.monsters[id].biomes || []).length)); }))];
     check('unit sprites, campaign set: every Monster a Human Kingdoms chapter\'s Legs can roll has a strip and is on the list', rolled.length >= 20 && rolled.every(id => US[id] && HK.includes(id)), rolled.filter(id => !US[id] || !HK.includes(id))); }
-  check('unit sprites, campaign set: any strip of 6 or more frames shows; the figure window takes the frame\'s own size, centred on the chip with its bottom on the chip\'s, a glow under a Leader or Hero, and a story scene\'s big unit is never scaled',
-    /M\.UNIT_SPRITES\[id\]\.n >= 6 \?/.test(ui) && ui.includes('--sn:${sp.n};--sw:${sp.w};--sh:${sp.h}') && ui.includes("U['glow-' + sp.g]") && ui.includes('data-n="${sp.n}"')
+  check('unit sprites, campaign set: any strip of 6 or more frames shows; the figure window takes the frame\'s own size, centred on the chip with its bottom on the chip\'s, an aura under a Leader, Hero or Retainer, and a story scene\'s big unit is never scaled',
+    /M\.UNIT_SPRITES\[id\]\.n >= 6 \?/.test(ui) && ui.includes('--sn:${sp.n};--sw:${sp.w};--sh:${sp.h}') && ui.includes("U['glow-' + aura]") && ui.includes('data-n="${sp.n}"')
     && css.includes('left: calc((var(--fw) - var(--px) * var(--sw)) / 2); bottom: 0;') && css.includes('.g21 .u.spr.big .fr .sfig21 img { transform: none; }')
     && !/@keyframes sidle21[^\n]*var\(--fw\)/.test(css));
   { // a Leader or Hero casts with its cast frames, anyone else with the wind-up and strike; a 48 px wide frame steps 48 px
@@ -4293,7 +4293,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   check('v0.134: the rail\'s Roguelike effect tile is .rfx21; no screen element outside the combat animations uses .fx21 (it threw the tile off screen)',
     ui.includes('<button class="r21 rfx21" data-a="effect"') && !/class="[^"]*\bfx21\b/.test(ui) && css.includes('.g21 .r21.rfx21 {') && !css.includes('.r21.fx21'));
   check('v0.134: a sprite figure has no square: no role, Legendary or tap box-shadow on its frame, a white outline on a tapped figure, a red one when Enraged',
-    css.includes('.g21 .u.spr .fr, .g21 .u.spr:is(.leader, .hero, .ret, .legendary, .sel) .fr { box-shadow: none; }') && css.includes('.g21 .u.spr.sel .fr .sfig21 .swin { filter: drop-shadow(')
+    css.includes('.g21 .u.spr .fr, .g21 .u.spr:is(.leader, .hero, .ret, .legendary, .sel) .fr { box-shadow: none; }') && css.includes('.g21 .u.spr.sel .fr .sfig21 .swin { filter: drop-shadow(1px 0 0 #fff9e8)')
     && css.includes('.g21 .u.spr.enraged .fr { animation: none; }') && /@keyframes enrs21/.test(css));
   // Q-331 (from Jacob: "i want it allowed"): a Hero goes to the bench and back like an Army Stack. Ruled A: no Upkeep and nothing given while benched
   // (item 1), and it keeps its Hero slot (item 2).
@@ -4988,10 +4988,10 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
       const snap = k => r.start.find(u => u.key === k);
       return a.lv === s0.players[0].lead.level && b.lv === 4 && snap('p0:leader').lv === 4 && snap('p1:leader').lv === s0.players[1].lead.level && r.end.find(u => u.key === 'p0:leader').lv === 4
         && r.start.filter(u => !u.leader).every(u => u.lv === undefined); })());
-  check('a Leader Chip on the board shows that level on a plate with no word: it is part of what the Chip shows (a level gained redraws it), and its markup follows the crown badge',
-    /const lv = u\.leader && u\.lv \? u\.lv : 0;/.test(ui) && /aw \? 'a' : '', lv \|\| ''\]\.join\('\|'\)/.test(ui)
+  check('while you plan a Leader Chip on the board shows that level on a plate with no word: it is part of what the Chip shows (a level gained redraws it), and its markup follows the crown badge',
+    /const tags = !!opts\.tags, lv = tags && u\.leader && u\.lv \? u\.lv : 0;/.test(ui) && /aw \? 'a' : '', tags \? 't' : '', lv \|\| ''\]\.join\('\|'\)/.test(ui)
     && /\$\{badge \? `<span class="lead">\$\{badge\}<\/span>` : ''\}\$\{lv \? `<b class="lvl21" aria-label="Leader level \$\{lv\}">\$\{lv\}<\/b>` : ''\}/.test(ui));
-  check('while a fight is on screen the XP strip and the Leader chip on your Field of Play read the table as it went into the fight, so they agree with the plate on your Leader\'s Chip',
+  check('while a fight is on screen the XP strip and the Leader chip on your Field of Play read the table as it went into the fight, so they name the level your Leader fights at',
     /const myView = \(\) => \{ const H = app\.lifeHold; return H && H\.pre && fightOnScreen\(\) \? H\.pre : app\.s; \};/.test(ui)
     && /x = e\.xpInfo\(myView\(\), ME\)/.test(ui) && ui.includes("tag: 'Lv ' + myView().players[ME].lead.level"));
   check('what a tap on the XP strip or on your Leader\'s chip opens reads the same held table, so the card never names a level the strip does not show',
@@ -5001,9 +5001,8 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     ui.includes("const V = myView(), stk = V === s ? eco : e.economyOf(V, ME);") && ui.includes("<b>${stk.fighting}/${stk.unitCap}</b><small>Stacks</small>")
     && ui.includes("else if (a === 'stacksinfo') { const V = myView(), eco = app.engine.economyOf(V, ME);") && ui.includes("3 plus your Leader's level (${V.players[ME].lead.level}).")
     && ui.includes("if (k === 'stacksinfo') { const stk = e.economyOf(myView(), ME);"));
-  check('once a fight has played, the Chips kept from its last frame show each seat\'s Leader at the level the panels show (the XP is paid); during the game\'s last fight the rival panel still reads the table as it went in',
-    ui.includes("function paidLevels() { const U = app.lastUnits || {}; for (const k in U) { const m = U[k].leader && /^p(\\d+):leader$/.exec(k), pl = m && (+m[1] === ME ? app.s : rivalView()).players[+m[1]]; if (pl && pl.lead) U[k].lv = pl.lead.level; } }")
-    && ui.includes("app.replay = null; paidLevels(); render(); }") && ui.includes("held = !!(H && H.pre && fightOnScreen()), v = held ? H.pre : app.view;") && ui.includes("s.phase !== 'mulligan' && (held || s.phase !== 'over') ? v : s;"));
+  check('during the game\'s last fight the rival panel still reads the table as it went in',
+    ui.includes("held = !!(H && H.pre && fightOnScreen()), v = held ? H.pre : app.view;") && ui.includes("s.phase !== 'mulligan' && (held || s.phase !== 'over') ? v : s;"));
   check('the level plate is 12 px type on 32 px Chips and 16 px on 64 px Chips, inside a portrait\'s lower left corner above the Health bar, and a town scene hides it with the crown',
     css.includes(".g21 .u .lvl21 { position: absolute; left: 4px; bottom: 5px;") && /\.g21 \.u \.lvl21 \{[^}]*font: 700 12px\/1 /.test(css)
     && /@container \(min-width: 584px\) \{[^}]*\n\s*\.g21 \.u \.lvl21 \{ left: 6px; bottom: 8px;[^}]*font-size: 16px; \}/.test(css)
@@ -5013,6 +5012,20 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     css.includes('.g21 .u.leader.spr .lvl21 { left: -6px; top: 12px; bottom: auto; }') && css.includes('.g21 .u.mine.leader.spr .lead { top: -12px; }')
     && css.includes('.g21 .u.mine.leader.spr .lvl21 { left: -4px; top: 4px; height: 13px; }')
     && css.includes('@container (min-width: 584px) { .g21 .u.leader.spr .lvl21, .g21 .u.mine.leader.spr .lvl21 { left: -7px; height: 20px; } }'));
+  // In a fight nothing hangs on a figure: the badges, the counts, the levels and the pennants are the Planning phase's, and an aura says who is who.
+  check('only the board you plan on hangs badges, Stack counts, levels and pennants on its units: the countdown, the fight, its last frame and a story scene draw none, nor does a trail fight with no formation to set',
+    /units, veil = null, wild, tags = false;/.test(ui) && /else \{ const pv = previewUnits\(\); units = pv\.units; veil = pv\.veil; wild = pv\.wild; tags = !trail\.on\(\) \|\| e\.trailPlace\(s\); \}/.test(ui) && (ui.match(/\btags = /g) || []).length === 3
+    && ui.includes(`\${tags && side === 'mine' ? '<i class="pen"></i>' : ''}\${tags && u.n > 1 ? \`<span class="n">x\${u.n}</span>\` : ''}`)
+    && ui.includes("const badge = tags && rank ? { leader: ICON.crown, retainer: ICON.ret, hero: ICON.star }[rank] : '';"));
+  check('each rank has an aura of its own shape: a Leader\'s and a Hero\'s two frames turn slowly, a Retainer\'s ring is still, and each lights a rim round the body; the light takes no taps, the fallen keep no light, calm motion stops the turning, and a tap\'s or Enrage\'s outline keeps the rim',
+    ui.includes("spriteFig(sp, side, aw && M.UNIT_SPRITES['walk-' + u.id], opts.fig ? '' : rank || sp.g)") && /\.sfig21\.a-leader \{ --gt: [\d.]+s; --aura: drop-shadow\(/.test(css) && /\.sfig21\.a-hero \{ --gt: [\d.]+s; --aura: drop-shadow\(/.test(css)
+    && /\.sfig21\.a-retainer \{ --aura: drop-shadow\(/.test(css) && /\.sfig21 \.sglow \{[^}]*pointer-events: none/.test(css) && css.includes('.g21 .u.spr.dead .sfig21 { --aura: ; }') && css.includes('.g21 .u.spr.dead .sfig21 .sglow { display: none; }')
+    && css.includes('.calm21 .u.spr .fr .sfig21 .sglow.two img { animation: none; }') && (css.match(/#fff9e8\) var\(--aura,\); \}/g) || []).length === 1 && (css.match(/var\(--aura,\);/g) || []).length === 5);
+  check('the panel a tap opens and the hover tip read the units on screen: the fight\'s own in the replay, its opening ones in the reveal and the countdown, its last frame under the result card',
+    ui.includes("const u = unitsShown().find(x => x.key === key);") && ui.includes("const u = unitsShown().find(x => x.key === el.dataset.u); if (!u) return;")
+    && ui.includes("return app.replay ? Object.values(app.replay.units) : b ? b.result.start : end ? Object.values(end) : previewUnits().units;") && ui.includes("app.countdown ? app.countdown.b : app.pendingReplay || encounterScene(), end = "));
+  check('the panel a tap opens and the hover tip name the rank the board no longer writes: Leader with the level, Retainer or Hero',
+    ui.includes("({ leader: 'Leader' + (u.lv ? ', level ' + u.lv : ''), retainer: 'Retainer', hero: 'Hero' }[rankOf(u, x)] || '')") && ui.includes('const rank = rankWords(u, x), sub = uniq([x.race,') && ui.includes("rankWords(u, entry(u.id)) ? ' · '"));
 }
 
 // v0.168 (Q-350 B, ruled by Jacob on its decision card, Dec 23 2026): a copy an effect puts into play joins the seat's fullest Stack of that

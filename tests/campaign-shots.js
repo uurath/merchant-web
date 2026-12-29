@@ -6,7 +6,7 @@
 // Siege board, Odile and Blood Money, Vorrakh, the campaign's last cards and the Campaign complete card).
 // Fails on page errors, a scene that never plays, a screen that does not fit, or raw ${} on screen. Run: node tests/campaign-shots.js [dir]
 const { chromium } = require('playwright');
-const path = require('path'), fs = require('fs');
+const path = require('path'), fs = require('fs'), marks = require('./board-marks.js');
 (async () => {
   const out = process.argv[2] || path.join(__dirname, '..', 'shots21');
   fs.mkdirSync(out, { recursive: true });
@@ -17,20 +17,18 @@ const path = require('path'), fs = require('fs');
     const page = await browser.newPage(opts);
     page.on('pageerror', e => problems.push(name + ': ' + e.message));
     page.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/fonts|ERR_/.test(m.text())) problems.push(name + ' console: ' + m.text()); });
-    // The level plate on your Leader's Chip, watched through every chapter: in a scene that follows a fight (a chapter's outro or end scene, cast from
-    // the fight's last frame) the plate reads the level the game holds, since the fight's XP is paid by then. A scene after a fight that raised a level
-    // must turn up in the run, or the watch proves nothing.
-    const lvSeen = { scenes: 0, raised: 0 }, lvStale = new Set();
-    await page.exposeFunction('__lvWatch', (kind, msg) => { if (kind === 'scene') lvSeen.scenes++; else if (kind === 'raised') lvSeen.raised++; else if (!lvStale.has(msg)) { lvStale.add(msg); problems.push(`${name}: ${msg}`); } });
-    await page.addInitScript(() => { let last = '', fought = null;
-      setInterval(() => { const M = window.Merchant, a = M && M._app21; if (!a || !a.s) return;
-        const want = String(a.s.players[0].lead.level), fight = a.replay || a.countdown || a.pendingReplay, sc = a.scenes && a.scenes[0];
-        const mine = a.replay && a.replay.units && a.replay.units['p0:leader']; if (mine && mine.lv) fought = String(mine.lv); // the level your Leader fights at, read from the fight on screen
-        if (fight || !sc || sc.kind !== 'trail' || (sc.part !== 'outro' && sc.part !== 'end')) return;
-        const el = document.querySelector('.board .u.leader[data-u="p0:leader"] .lvl21'); if (!el || !el.checkVisibility()) return;
-        const id = (a.level && a.level.id) + ':' + a.s.turn;
-        if (id !== last) { last = id; window.__lvWatch('scene', ''); if (fought !== null && fought !== want) window.__lvWatch('raised', ''); fought = null; }
-        if (el.textContent !== want) window.__lvWatch('stale', 'in a scene after a fight your Leader Chip shows level ' + el.textContent + ' with the game at level ' + want + ' (' + id + ')'); }, 60); });
+    // What the figures wear, watched through every chapter (tests/board-marks.js): in a scene on the hexes, a countdown and a fight nothing hangs on a
+    // Chip, and each Leader, Hero and Retainer stands in their aura. A town map is no hex board and counts for nothing. A board is read again whenever
+    // the Chips on it change, so a boss who rides up in a later beat is read too, and each kind of board must turn up in the run.
+    const worn = { scene: 0, countdown: 0, fight: 0, outro: 0 }, wornBad = new Set();
+    await page.exposeFunction('__wornWatch', (kind, msg) => { worn[kind]++; if (msg && !wornBad.has(msg) && wornBad.size < 8) { wornBad.add(msg); problems.push(`${name}, ${msg}`); } });
+    await page.addInitScript(src => { const marks = (0, eval)('(' + src + ')'); let last = '', tried = '';
+      setInterval(() => { const M = window.Merchant, a = M && M._app21, us = [...document.querySelectorAll('.board:not(.tiles21) .u')]; if (!a || !a.s || !us.length) return;
+        const sc = a.scenes && a.scenes[0], kind = a.replay ? 'fight' : a.countdown ? 'countdown' : !sc || sc.kind !== 'trail' ? '' : sc.part === 'outro' || sc.part === 'end' ? 'outro' : 'scene'; if (!kind) return;
+        const at = kind + ' ' + (a.level && a.level.id) + ':' + a.s.turn, id = at + ' ' + us.map(u => u.dataset.u).join(); if (id === last) return;
+        const bad = marks(kind === 'countdown' ? 'fight' : kind === 'outro' ? 'scene' : kind); // wrong twice running, so a frame between two screens is no fault
+        if (bad && tried !== id) { tried = id; return; }
+        last = id; tried = ''; window.__wornWatch(kind, bad && 'in the ' + at + ': ' + bad); }, 60); }, String(marks));
     const rawCode = async where => { const hit = await page.evaluate(() => { const t = document.body.innerText, i = t.indexOf('${'); return i >= 0 ? t.slice(Math.max(0, i - 30), i + 30) : ''; }); if (hit) problems.push(`${name} ${where}: raw code on screen (${hit.replace(/\s+/g, ' ')})`); };
     // Dec 15 2026 (Jacob, answer 4): every map name a briefing or loading screen shows sits wholly inside its window and above the briefing's caption
     // bar; one the window would cut is hidden (ui-loading.js fitMapNames). Each window still shows some names.
@@ -851,8 +849,8 @@ const path = require('path'), fs = require('fs');
     if (D.rows.some(r => /^The Caravan: two mules|^Beds at the inn/.test(r))) problems.push(name + ': the Crest walk still pays the full Caravan or the beds (' + D.rows.join('; ') + ')');
     if (D.caravan !== got.caravanMax + 5 || D.pike || D.swords !== 3 || D.rations !== 3) problems.push(name + ': after the Crest walk ' + JSON.stringify(D) + ' (the plain walk\'s Caravan had ' + got.caravanMax + ' Health)');
     await shot('hk1-crest-hand');
-    console.log(name, 'level plate watch: scenes after a fight', lvSeen.scenes, ', after a fight that raised a level', lvSeen.raised);
-    if (!lvSeen.raised) problems.push(name + ': no scene of the run followed a fight that raised your Leader\'s level, so the level plate was never watched where it could go stale');
+    console.log(name, 'bare figures watch:', JSON.stringify(worn));
+    if (Object.values(worn).includes(0)) problems.push(name + ': the run showed no ' + Object.keys(worn).filter(k => !worn[k]).join(' and no ') + ' on the hexes, so its figures went unchecked');
     await page.close();
   }
   await browser.close();
