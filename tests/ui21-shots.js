@@ -812,7 +812,8 @@ async function playScreen(page) {
             const foe = a.s.players[1]; foe.hand.unshift('night-raid'); foe.gold = 30; foe.ready = false; const n0 = a.s.rolls.length;
             const play = e.legalActions(a.s, 1).find(x => x.type === 'play' && x.idx === 0); if (!play) return 'the boss could not play Night Raid: ' + JSON.stringify(e.legalActions(a.s, 1).slice(0, 3));
             a.s = e.apply(a.s, play); a.noteRaids(n0); a.rerender(); const t = document.querySelector('.toast21'); return t ? (t.className + ' | ' + t.textContent) : 'no toast'; });
-          if (!/toast21 (warn|raid).*Night Raid/.test(r)) problems.push(name + ': no Night Raid toast when the boss raids you (' + r + ')');
+          // The toast's words follow the dice: "Theratrix raids you by night" when the boss wins the roll, "Theratrix's Night Raid ..." when it fails or ties.
+          if (!/toast21 (warn|raid).*(Night Raid|raids you by night)/.test(r)) problems.push(name + ': no Night Raid toast when the boss raids you (' + r + ')');
           await shot('raid-toast');
           await page.evaluate(() => { const a = Merchant._app21; a.s = a._keep.s; a.actions = a._keep.actions; delete a._keep; a.rerender(); });
           continue;
