@@ -2007,6 +2007,13 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.85: every themed deck is 55 cards, inside the copy limits and its Leader\'s Faction pool', bad.length === 0, bad);
   const names = [].concat(...T).map(t => t.name);
   check('v0.85: themed deck names stay clear of borrowed names (Waaagh, Free Masons, Horde, Swordmasters)', names.every(n => !/waaagh|free mason|horde|swordmaster/i.test(n)) && new Set(names).size === names.length, names);
+  // v0.176 (Q-354): the lists may change, the theme each deck is named for may not (card ids, and how many of them together at least)
+  const heart = { 'the-crown-lancers': [['knight-of-the-crown', 'royal-raiding-party', 'hired-lancer'], 6], 'crossbow-company': [['sellsword-crossbowman', 'pavise-guard'], 13], 'crusaders-of-light': [['gilded-flame-paladin', 'dawn-marshal'], 10],
+    'duskleaf-duelists': [['duskleaf-blade', 'elven-bladedancer'], 7], 'moonbow-volley': [['glade-archer', 'wrenna-the-moonbow'], 9], 'dwarven-artillery-crew': [['ballista'], 6], 'ironhold-shieldwall': [['dwarven-shieldbearer', 'anvilguard-warden', 'anvil-drummer'], 12],
+    'stonewright-lodge': [['dwarven-steam-drill', 'stonecutters-workshop', 'tariff', 'runekeepers-hall', 'royal-mint'], 9], 'the-rampaging-warclan': [['orc-berserker', 'warboar-vanguard', 'boar-raiding-party'], 12], 'goblin-artillery-squad': [['goblin-mortar', 'goblin-sapper', 'ashfang-war-wagon'], 10],
+    'the-cinder-circus': [['goblin-pyromancer', 'fire-tome'], 12], 'the-grave-conclave': [['lich-acolyte', 'crypt-lich', 'ossuary-seer', 'grave-chill'], 13], 'the-night-toll': [['blightborne-mercenary', 'cutthroat', 'backroad-smuggler', 'betty-the-toll-tolliver', 'silas-two-penny-graves'], 14],
+    'the-blackpurse-gang': [['cutthroat', 'raider', 'backroad-smuggler', 'sabotage'], 18] }, held = [].concat(...T).map(t => [t.id, heart[t.id] ? heart[t.id][0].reduce((n, c) => n + (t.cards[c] || 0), 0) : -1]);
+  check('v0.176: each of the 14 themed decks holds the cards it is named for, and two Heroes', held.length === 14 && held.every(([id, n]) => heart[id] && heart[id][0].every(c => db.cards[c]) && n >= heart[id][1]) && [].concat(...T).every(t => Object.keys(t.cards).filter(c => db.cards[c].type === 'Hero').length === 2), held);
   const F = V.createEngine(db, V.ffaConfig()), five = ['ancient-king', 'king-dom', 'goldraham', 'eldewyhen', 'gorblash-of-the-mountain'];
   const g = F.newGame({ seed: 5, leaders: five, themes: ['the-grave-conclave', 'no-such-deck'] }), std = F.newGame({ seed: 5, leaders: five });
   const counts = d => JSON.stringify(Object.entries(d.reduce((m, c) => (m[c] = (m[c] || 0) + 1, m), {})).sort());
