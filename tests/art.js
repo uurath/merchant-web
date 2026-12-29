@@ -45,6 +45,10 @@ for (const id of ['home-dusk', 'human-kingdoms', 'blightborne-bandits']) {
   const marks = ['chapter-won', 'chapter-next', 'chapter-ahead'].map(k => { const f = path.join(root, 'art', 'ui', k + '.png'); return fs.existsSync(f) ? png.size(fs.readFileSync(f)) : null; });
   check('the three chapter marks are 16x16 UI icons', marks.every(z => z && z.width === 16 && z.height === 16), marks); }
 check('ui-menus.js knows the three scenes', /'human-kingdoms': '#131435'/.test(fs.readFileSync(path.join(root, 'src', 'v21', 'ui-menus.js'), 'utf8')));
+// The Company's arms (tools/art-src/company.py): two sheets, a row a symbol and a column a field colour, and the list of what each symbol offers.
+{ const dir = path.join(root, 'art', 'company'), L = JSON.parse(fs.readFileSync(path.join(dir, 'arms.json'), 'utf8')), size = f => png.size(fs.readFileSync(path.join(dir, f)));
+  check('the Company arms sheets hold every symbol by every colour, at 64 and 24 px', [64, 24].every(n => { const z = size(`arms-${n}.png`); return z.width === n * L.colours.length && z.height === n * L.symbols.length; }));
+  check('every Company symbol has a 64x64 tile and at least three colours of its own', L.symbols.every(x => size(x.id + '.png').width === 64 && x.colours.length >= 3 && x.colours.every(c => L.colours.includes(c))), L.symbols.filter(x => x.colours.length < 3).map(x => x.id)); }
 const starters = ['town-militia', 'man-at-arms', 'royal-scout', 'barracks', 'wall', 'fire-tome', 'bank-loan', 'caravan-master', 'skeleton-levy', 'blightborne-mercenary', 'ghoul-stalker', 'night-raid', 'king-dom', 'bandit-king-theratrix'];
 check('start deck cards the build loads today all have real art', starters.every(id => (db.cards[id] || db.leaders[id]) && real.includes(id + '.png')), starters.filter(id => !(db.cards[id] || db.leaders[id]) || !real.includes(id + '.png')));
 done();

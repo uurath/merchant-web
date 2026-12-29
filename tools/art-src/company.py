@@ -2,18 +2,22 @@
 
 From Jacob, Dec 29 2026: "Make some fun new Heraldries/Icons that the player can choose from when they select their company.
 Base it on old Western European symbols and icons. Their Company name should show at the top of the page somewhere with the
-chosen icons." LOOK CHECK: Sarah signs off on the look, Jacob on the set; nothing in the game reads these files yet.
+chosen icons." The player picks a symbol and a field colour, each on its own: OFFER lists the colours each symbol comes in and
+CLOSE the pairs kept out because they sit too close to a real emblem. LOOK CHECK: Sarah signs off on the look; nothing in the
+game reads these files yet.
 
 Run from the repo root (needs numpy and Pillow):
-  python3 tools/art-src/company.py                write art/company/<id>.png (64x64) and art/company/small/<id>.png (24x24)
-  python3 tools/art-src/company.py --check        the PNGs match this script
-  python3 tools/art-src/company.py --sheet FILE [ID ...]   a review sheet at 4x (keep it outside docs/)
+  python3 tools/art-src/company.py                write art/company: <id>.png (64x64, the symbol in its own colour), arms-64.png and
+                                                  arms-24.png (every pair, a row a symbol and a column a colour) and arms.json (the list)
+  python3 tools/art-src/company.py --check        art/company matches this script
+  python3 tools/art-src/company.py --sheet FILE [ID ...]   a review sheet at 2x, both sizes (keep it outside docs/)
 
-Both sizes are cut out (clear round the shield) and both are drawn, never scaled: the 64 px arms are masks shaded here, the
+The two sheets are clear round the shield, and both sizes are drawn, never scaled: the 64 px arms are masks shaded here, the
 24 px arms are the pixel grids in company_small.py. The shield is the Company's own shape, square shoulders and a small point
 at the foot, so it never reads as a Guild's heater shield. House rules: only Sarah's palette, light from the top left, flat
-bevels, one bottom-right shadow, a warm-black outline, the rule of tincture (metal on colour, colour on metal)."""
-import os, sys
+bevels, one bottom-right shadow, a warm-black outline, the rule of tincture (metal on colour, colour on metal; a beast in its
+own colours may bend it where it still reads). A part that would be lost on a field changes colour with it: a.accent, a.deep."""
+import json, os, sys
 import numpy as np
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
@@ -27,7 +31,19 @@ _yy, _xx = np.mgrid[0:S * SS, 0:S * SS]
 FX, FY = (_xx + .5) / SS - .5, (_yy + .5) / SS - .5
 Y, X = np.mgrid[0:S, 0:S]
 
+# numpy's cos and sin differ in the last digit from one machine to the next, which can move a pixel: round them
+def cos(a): return np.round(np.cos(a), 9)
+def sin(a): return np.round(np.sin(a), 9)
+
 # ---------------- masks: points are (x, y); a pixel is in when half of it is ----------------
+def _kept(fn):
+    """A mask is the same on every field colour, so draw it once: the arms call for it again a colour at a time."""
+    memo = {}
+    def get(*args):
+        if args not in memo: memo[args] = fn(*args)
+        return memo[args].copy()
+    get.__doc__ = fn.__doc__; return get
+
 def _down(m): return m.reshape(S, SS, S, SS).mean(axis=(1, 3)) >= .5
 
 def _fill(pts):
@@ -51,18 +67,22 @@ def spline(pts, closed=True, n=8):
     if not closed: out.append(P[-1])
     return out
 
+@_kept
 def blob(*pts): return _down(_fill(spline(pts)))
+@_kept
 def poly(*pts): return _down(_fill(pts))
+@_kept
 def ell(x, y, rx, ry=None, deg=0):
-    a = np.radians(deg); dx, dy = FX - x, FY - y; u, v = dx * np.cos(a) + dy * np.sin(a), dy * np.cos(a) - dx * np.sin(a)
+    a = np.radians(deg); dx, dy = FX - x, FY - y; u, v = dx * cos(a) + dy * sin(a), dy * cos(a) - dx * sin(a)
     return _down((u / rx) ** 2 + (v / (ry or rx)) ** 2 <= 1)
+@_kept
 def limb(*pts):
     """A stroke through (x, y, radius) points, swelling and tapering between them, smoothed."""
     xy = [p[:2] for p in pts]; r = [p[2] for p in pts]; n = 6
     c = spline(xy, closed=False, n=n); rr = np.interp(np.arange(len(c)) / n, np.arange(len(r)), r)
     m = np.zeros(FX.shape, bool)
     for (a, ra), (b, rb) in zip(zip(c, rr), zip(c[1:], rr[1:])):
-        d = b - a; L = d @ d or 1e-9; t = np.clip(((FX - a[0]) * d[0] + (FY - a[1]) * d[1]) / L, 0, 1)
+        d = b - a; L = d[0] * d[0] + d[1] * d[1] or 1e-9; t = np.clip(((FX - a[0]) * d[0] + (FY - a[1]) * d[1]) / L, 0, 1)
         m |= (FX - a[0] - t * d[0]) ** 2 + (FY - a[1] - t * d[1]) ** 2 <= (ra + t * (rb - ra)) ** 2
     return _down(m)
 def wire(pts, w=1.0): return limb(*[(x, y, w / 2) for x, y in spline(pts, closed=False)][::2] + [(*pts[-1][:2], w / 2)])
@@ -72,7 +92,7 @@ def dots(*pts):
     return m
 def box(x0, y0, x1, y1): return (X >= x0) & (X <= x1) & (Y >= y0) & (Y <= y1)
 def leaf_(x, y, deg, L, W):
-    q = np.radians(deg); d = np.array([np.cos(q), np.sin(q)]); n = np.array([-d[1], d[0]]); o = np.array([x, y], float)
+    q = np.radians(deg); d = np.array([cos(q), sin(q)]); n = np.array([-d[1], d[0]]); o = np.array([x, y], float)
     return blob((*o, 1), tuple(o + d * L * .4 + n * W / 2), (*(o + d * L), 1), tuple(o + d * L * .4 - n * W / 2))
 def flip(m): return m[:, ::-1]
 def both(m): return m | flip(m)  # the shield's middle line runs between columns 31 and 32
@@ -82,9 +102,14 @@ SHIELD = _down(_fill(spline([(4.5, 2.5, 1), (58.5, 2.5, 1), (58.5, 28), (58, 37)
 
 SHADE = {('gold', 2): RAMPS['holy'][1], ('cloth', 1): OUTLINE}  # a field's shadow where the ramp's own step is too far away
 
+# The field colours a player can pick. A symbol keeps its own colours whatever the field; the rim is steel on gold, gold on the rest.
+COLOURS = {'purple': ('violet', 2), 'red': ('red', 2), 'blue': ('blue', 2), 'green': ('green', 2), 'black': ('cloth', 1), 'orange': ('fire', 2),
+           'gold': ('gold', 2), 'silver': ('bone', 3)}
+
 class Arms:
     """A shield being painted: the field first, then the charge's parts back to front."""
-    def __init__(self):
+    def __init__(self, colour=None):
+        self.pick = colour and COLOURS[colour]
         self.f = np.zeros((S, S, 3), np.uint8); self.c = np.zeros((S, S, 3), np.uint8); self.on = np.zeros((S, S), bool)
         self.rimr = 'gold'; self.inner = SHIELD & ~self.ring(3)
     @staticmethod
@@ -93,8 +118,12 @@ class Arms:
         for _ in range(n): m = m & ~grow(~m)
         return SHIELD & ~m
     # the field
-    def field(self, ramp, m=None, base=2):
-        if m is None: self.main = (ramp, base)
+    def field(self, ramp, m=None, base=2, own=False):
+        """The field, or the part of it inside m. The player's colour takes the place of this one unless the part is the arms' own."""
+        if not own:
+            ramp, base = self.main = self.pick or (ramp, base); self.rimr = 'steel' if ramp == 'gold' else 'gold'
+            self.accent = 'blue' if ramp == 'red' else 'red'  # a flag or band that would be lost on red turns blue there
+            self.deep = ramp not in ('gold', 'bone', 'fire')  # a dark field
         m = SHIELD if m is None else m & SHIELD
         self.f[m] = RAMPS[ramp][base]
         low = m & (~shift(self.inner, -2, -2) | ~shift(self.inner, -1, -3)) & (X + Y > 62)  # one shadow, bottom right
@@ -132,9 +161,9 @@ def arms(id_, name, blazon):
     def wrap(fn): ARMS[id_] = (name, blazon, fn); return fn
     return wrap
 
-def render(id_):
-    """The 64x64 arms, clear round the shield."""
-    a = Arms(); ARMS[id_][2](a); return a.done()
+def render(id_, colour=None):
+    """The 64x64 arms, clear round the shield, on the field colour asked for (its own when none is)."""
+    a = Arms(colour); ARMS[id_][2](a); return a.done()
 
 def tile(id_):
     """The 64x64 arms on the house's dithered Neutral square, with the house drop shadow: the picker's tile and the usual art slot."""
@@ -144,19 +173,30 @@ def tile(id_):
 # ---------------- the small arms, for the page header ----------------
 N2 = 24
 _ROWS = [(1, 22)] * 13 + [(1, 22), (2, 21), (2, 21), (3, 20), (4, 19), (5, 18), (7, 16), (9, 14), (11, 12)]  # the shield, row by row from y 1
-SMALL_FIELD = {'windmill': lambda x, y: ('blue', 3) if y < 17 else ('green', 2), 'fleur-de-lis': lambda x, y: ('gold', 2) if x < 12 else ('green', 2)}
+SMALL_FIELD = {'windmill': lambda x, y, r: y >= 17 and ('green', 2), 'fleur-de-lis': lambda x, y, r: x < 12 and (('bone', 3) if r == 'fire' else ('gold', 2))}  # the part of a field that is the arms' own
 
-def small(id_):
+def small(id_, colour=None):
     """The 24x24 arms: company_small.py's grid on the shield, clear round it."""
     from company_small import GRID, K
-    a = Arms(); ARMS[id_][2](a); sh = np.zeros((N2, N2), bool); out = np.zeros((N2, N2, 4), np.uint8)
+    a = Arms(colour); ARMS[id_][2](a); sh = np.zeros((N2, N2), bool); out = np.zeros((N2, N2, 4), np.uint8)
     for y, (x0, x1) in enumerate(_ROWS): sh[y + 1, x0:x1 + 1] = True
     inner = sh & ~grow(~sh); y2, x2 = np.mgrid[0:N2, 0:N2]; up = x2 + y2 < 25
     out[grow(sh)] = (*OUTLINE, 255)
     for y, x in zip(*np.nonzero(inner)):
-        r, i = SMALL_FIELD[id_](x, y) if id_ in SMALL_FIELD else a.main
+        r, i = (SMALL_FIELD[id_](x, y, a.main[0]) if id_ in SMALL_FIELD else None) or a.main
         out[y, x, :3] = RAMPS[r][i]
-    on = np.zeros((N2, N2), bool); rows = GRID[id_]
+    (r, i), rows = a.main, GRID[id_]
+    if id_ == 'fleur-de-lis': K = {**K, 'E': RAMPS[r][i + 1], 'e': RAMPS[r][i]}  # its left half is the field's colour
+    if r == 'red' and id_ in ('snail', 'cog', 'wheatsheaf'): K = {**K, 'R': K['B'], 'r': K['r' if id_ == 'cog' else 'b']}  # the cog's sail keeps its red
+    if r == 'red' and id_ == 'boar': K = {**K, 'R': K['E'], 'P': K['L']}
+    if r == 'red' and id_ == 'rooster': K = {**K, 'R': K['G']}
+    if r == 'fire' and id_ == 'lion': K = {**K, 'o': K['1']}
+    if r == 'fire' and id_ == 'rooster': K = {**K, 'j': K['G'], 'F': K['g']}
+    if r == 'fire' and id_ == 'fleur-de-lis': K = {**K, 'G': K['X'], 'g': K['x'], 'E': RAMPS['fire'][2], 'e': RAMPS['fire'][1]}
+    if r == 'cloth' and id_ == 'windmill': K = {**K, 'd': K['s']}
+    if a.deep and id_ == 'wyvern': K = {**K, 'e': K['E'], 'E': K['L'], 'u': K['o'], 'U': K['G'], 'v': K['g']}
+    if a.deep and id_ == 'merchants-mark': rows = GRID['merchants-mark, gold']
+    on = np.zeros((N2, N2), bool)
     for y, row in enumerate(rows):
         for x, ch in enumerate(row):
             if ch != '.' and inner[y + 3, x + 3]: on[y + 3, x + 3] = True; out[y + 3, x + 3, :3] = K[ch]
@@ -165,10 +205,11 @@ def small(id_):
     return Image.fromarray(out)
 
 # ---------------- beasts of arms ----------------
-@arms('lion', 'Lion', 'Purpure, a lion rampant Or, tongue Gules')
+@arms('lion', 'Lion', 'Purpure, a lion rampant Or holding a purse proper')
 def lion(a):
     a.field('violet')
     a.part(limb((44, 44, 1.8), (51, 40, 1.8), (49.5, 32, 1.6), (53, 25, 1.6), (51, 18, 1.6)) | blob((51, 21), (47, 16), (48, 12), (50.5, 7.5, 1), (54, 14), (53.5, 20)), 'gold')
+    a.part(blob((13.5, 35), (16.5, 38), (18, 42), (16, 45.5), (11.5, 45.5), (9.5, 42), (10.5, 38)), 'wood', 3, shade=2); a.within(box(12, 40, 14, 43), 'gold', 3); a.within(box(14, 41, 14, 43) | box(13, 43, 14, 43), 'gold', 1)   # its purse, a coin on it
     a.part(limb((32, 32, 4.5), (23, 36.5, 3.2), (14, 34, 2.8)), 'gold')                                          # the lower foreleg
     a.part(limb((40, 42, 7), (43, 49, 3.6), (38, 53, 2.8), (31, 54, 2.6)), 'gold')                                # the standing leg
     a.part(limb((32, 27, 7.6), (35, 34, 6.6), (39, 41, 7.2)), 'gold', shade=2)                                    # the body
@@ -179,8 +220,8 @@ def lion(a):
     a.part(blob((24, 19, 1), (19, 23, 1), (22, 25.5), (30, 25), (31, 18, 1)), 'gold')                              # the jaw
     a.part(blob((23, 10, 1), (29, 8.5), (34, 12), (34, 19), (28, 21.5), (24, 18.5, 1), (17, 18.5, 1), (16, 14.5), (17, 12, 1), (21.5, 11.5)), 'gold')
     mane = blob((25, 7.5, 1), (30, 8.2), (35, 6.5, 1), (37, 9.5), (42.5, 9, 1), (41, 13), (46, 17, 1), (42, 20), (45, 27, 1), (39, 27), (39, 35, 1), (34, 30), (29, 35, 1), (27, 29), (22, 30, 1), (25, 25.5), (30, 22), (31, 16), (29, 12))
-    a.part(mane, 'gold', 1, lit=False, line=RAMPS['gold'][0])
-    for q in ([(33, 11), (38, 11.5)], [(35, 14.5), (42, 17)], [(35, 20), (41, 24)], [(32, 24), (36, 31)], [(29, 26), (29, 31)]): a.within(wire(q, 1.8), 'gold', 2)
+    hair = 'horse' if a.main[0] == 'fire' else 'gold'; a.part(mane, hair, 1, lit=False, line=RAMPS[hair][0])   # a rust mane is lost on orange
+    for q in ([(33, 11), (38, 11.5)], [(35, 14.5), (42, 17)], [(35, 20), (41, 24)], [(32, 24), (36, 31)], [(29, 26), (29, 31)]): a.within(wire(q, 1.8), hair, 2)
     a.ink(box(24, 12, 26, 13)); a.ink(box(17, 13, 18, 14)); a.within(box(23, 10, 27, 10), 'gold', 1); a.within(box(19, 17, 23, 17), 'gold', 1)
 
 @arms('griffin', 'Griffin', 'Sable, a griffin head erased Or, beaked Tenne')
@@ -217,19 +258,19 @@ def unicorn(a):
 
 @arms('wyvern', 'Wyvern', 'Argent, a wyvern Vert winged Purpure')
 def wyvern(a):
-    a.field('bone', base=3)
-    a.part(blob((30, 32, 1), (29, 22), (31, 11, 1), (36, 17), (40, 16, 1), (40, 30, 1)), 'violet', 1, lit=False)               # the far wing
-    a.part(limb((34, 41, 5), (43, 46, 3.6), (50.5, 44, 2.6), (53, 38, 1.8)), 'green'); a.part(poly((49.5, 38.5), (53.2, 30.5), (56.5, 38.5), (53, 36.5)), 'green')
-    claw = limb((25, 35, 3.4), (18, 39, 2.4), (14, 36, 1.7)); a.part(claw, 'green')
-    for q in ((9, 34), (9.5, 38), (13, 31.5)): a.part(limb((14, 36, 1.3), (*q, 1)), 'green', sep=False)
-    a.part(limb((30, 42, 4.2), (31, 48, 2.4), (29, 51, 1.8)) | limb((30, 51.5, 1.4), (23, 52.5, 1.2)) | limb((30, 51.5, 1.4), (35, 52.5, 1.2)), 'green')
-    a.part(limb((20, 15, 3.6), (25, 18, 3.8), (26, 25, 4.4), (24.5, 32, 5.8), (30, 38, 6.6), (36, 42, 4.6)), 'green')
+    a.field('bone', base=3); g, wings = (3, 'gold') if a.deep else (2, 'violet')  # purple wings sink into a dark field
+    a.part(blob((30, 32, 1), (29, 22), (31, 11, 1), (36, 17), (40, 16, 1), (40, 30, 1)), wings, 1, lit=False)               # the far wing
+    a.part(limb((34, 41, 5), (43, 46, 3.6), (50.5, 44, 2.6), (53, 38, 1.8)), 'green', g); a.part(poly((49.5, 38.5), (53.2, 30.5), (56.5, 38.5), (53, 36.5)), 'green', g)
+    claw = limb((25, 35, 3.4), (18, 39, 2.4), (14, 36, 1.7)); a.part(claw, 'green', g)
+    for q in ((9, 34), (9.5, 38), (13, 31.5)): a.part(limb((14, 36, 1.3), (*q, 1)), 'green', g, sep=False)
+    a.part(limb((30, 42, 4.2), (31, 48, 2.4), (29, 51, 1.8)) | limb((30, 51.5, 1.4), (23, 52.5, 1.2)) | limb((30, 51.5, 1.4), (35, 52.5, 1.2)), 'green', g)
+    a.part(limb((20, 15, 3.6), (25, 18, 3.8), (26, 25, 4.4), (24.5, 32, 5.8), (30, 38, 6.6), (36, 42, 4.6)), 'green', g)
     for x, y in ((21, 27), (20, 31), (22, 35), (25, 39)): a.within(box(x, y, x + 3, y + 1), 'gold', 2)
-    a.part(blob((8, 17, 1), (13, 13), (19, 9), (26, 6, 1), (24, 11), (29, 12, 1), (24, 18), (20, 20), (15, 19, 1), (19, 21), (11, 24, 1), (14, 19, 1)), 'green')
+    a.part(blob((8, 17, 1), (13, 13), (19, 9), (26, 6, 1), (24, 11), (29, 12, 1), (24, 18), (20, 20), (15, 19, 1), (19, 21), (11, 24, 1), (14, 19, 1)), 'green', g)
     a.put(box(17, 13, 18, 14), 'fire', 3); a.put(wire([(14, 20.5), (10, 21), (7, 19)], 1.3), 'red', 2)
-    wing = blob((31, 34, 1), (34, 20), (40, 7, 1), (44, 13), (52, 10, 1), (50, 18), (55, 23, 1), (49, 26), (50, 33, 1), (43, 32), (36, 37, 1)); a.part(wing, 'violet')
-    for p in ((51, 12), (53, 23), (49, 32)): a.within(wire([(36, 24), p], 1.3) & wing, 'violet', 1)
-    a.part(limb((32, 34, 2.4), (34.5, 22, 1.9), (40, 8, 1.2)), 'green'); a.part(ell(35.5, 22, 2.2), 'green', sep=False)
+    wing = blob((31, 34, 1), (34, 20), (40, 7, 1), (44, 13), (52, 10, 1), (50, 18), (55, 23, 1), (49, 26), (50, 33, 1), (43, 32), (36, 37, 1)); a.part(wing, wings)
+    for p in ((51, 12), (53, 23), (49, 32)): a.within(wire([(36, 24), p], 1.3) & wing, wings, 1)
+    a.part(limb((32, 34, 2.4), (34.5, 22, 1.9), (40, 8, 1.2)), 'green', g); a.part(ell(35.5, 22, 2.2), 'green', g, sep=False)
 
 @arms('stag', 'Stag', 'Gules, a stag head caboshed Or')
 def stag(a):
@@ -244,10 +285,10 @@ def stag(a):
 
 @arms('boar', 'Boar', 'Or, a boar head couped Sable, an apple Gules in its mouth')
 def boar(a):
-    a.field('gold'); a.rimr = 'steel'
+    a.field('gold')
     a.part(poly((22, 22), (21, 14), (26, 17), (27, 9.5), (32, 13), (34, 6.5), (38, 10.5), (42, 6), (44, 10), (49, 8), (49, 20), (36, 24)), 'cloth', 1)
     neck = blob((34, 34, 1), (50, 28, 1), (49, 38), (52, 47, 1), (43, 50), (34, 52), (24, 52), (14, 48, 1), (16, 44, 1), (24, 43)); a.part(neck, 'cloth', 2, shade=2)   # the lower jaw and neck
-    a.part(ell(18, 39.5, 5.8), 'red', 2); a.put(box(15, 36, 16, 37), 'red', 4)
+    apple = 'green' if a.main[0] == 'red' else 'red'; a.part(ell(18, 39.5, 5.8), apple, 2 + (apple == 'green')); a.put(box(15, 36, 16, 37), apple, 4)
     a.part(limb((21, 36, .9), (23, 39, 1.6)), 'green', 3)
     head = blob((13, 21, 1), (22, 18.5), (30, 14), (39, 11), (50, 11, 1), (48.5, 24), (51, 40, 1), (42, 41), (33, 37), (25, 35), (12, 33.5, 1)); a.part(head, 'cloth', 2, shade=2)
     a.within(blob((14, 22, 1), (23, 19.5), (31, 15), (38, 13), (33, 18), (25, 22), (15, 25, 1)) & head, 'cloth', 3)          # the lit brow and snout
@@ -262,13 +303,13 @@ def boar(a):
 def snail(a):
     a.field('violet')
     a.part(limb((36, 6, .9), (36, 20, .9)), 'wood', 2)
-    a.part(blob((37, 6, 1), (46, 7), (54, 6, 1), (49, 10, 1), (53, 14, 1), (45, 13.5), (37, 14, 1)), 'red', 2)
+    a.part(blob((37, 6, 1), (46, 7), (54, 6, 1), (49, 10, 1), (53, 14, 1), (45, 13.5), (37, 14, 1)), a.accent, 2)
     a.part(limb((12.5, 27, .9), (9, 19, .9)) | ell(9, 18, 1.7), 'bone', 3); a.part(limb((16, 27, .9), (17.5, 19, .9)) | ell(17.5, 18, 1.7), 'bone', 3)
     a.part(limb((53, 47, 1), (46, 48, 3), (34, 49, 4), (22, 48.5, 4.5), (15.5, 42, 4.5), (13.5, 34, 4.6), (13.5, 30, 4.4)), 'bone', 3, shade=2)
     a.ink(box(11, 30, 12, 31)); a.within(wire([(9, 35), (13, 36)], 1), 'bone', 1)
     sh = ell(36, 31, 15, 14); a.part(sh, 'gold', 2, shade=3)
     t = np.linspace(0, 1, 40); th = np.radians(150 + 830 * t); r = 1.2 + 12.4 * t
-    a.within(wire([(37 + rr * np.cos(q), 32 + .94 * rr * np.sin(q)) for rr, q in zip(r, th)], 1.7) & sh, 'gold', 1)
+    a.within(wire([(37 + rr * cos(q), 32 + .94 * rr * sin(q)) for rr, q in zip(r, th)], 1.7) & sh, 'gold', 1)
 
 @arms('hare', 'Hare', 'Gules, a hare sejant Or sounding a trumpet Argent')
 def hare(a):
@@ -291,12 +332,12 @@ def hedgehog(a):
     a.part(limb((24, 46, 2.6), (23, 52, 2.3), (20.5, 52.6, 1.6)) | limb((43, 46, 2.6), (42, 52, 2.3), (39.5, 52.6, 1.6)), 'wood', 3)
     ring = [(47 - 30 * t, 0) for t in (0, 1)]; pts = []
     for k in range(13):                                                                              # the back: thirteen spines, all swept away from the face
-        q = np.radians(196 + 13.2 * k); c, d = np.cos(q), np.sin(q); r = 15.5; o = (33 + r * c, 44 + r * 1.02 * d)
-        q1 = q + np.radians(20); pts += [(*o, 1), (33 + (r + 6.5) * np.cos(q + .16), 44 + (r + 6) * np.sin(q + .16), 1)]
+        q = np.radians(196 + 13.2 * k); c, d = cos(q), sin(q); r = 15.5; o = (33 + r * c, 44 + r * 1.02 * d)
+        q1 = q + np.radians(20); pts += [(*o, 1), (33 + (r + 6.5) * cos(q + .16), 44 + (r + 6) * sin(q + .16), 1)]
     back = blob(*pts, (50, 46, 1), (46, 49), (26, 49), (19, 46, 1)); a.part(back, 'horse', 2, shade=2)
     for r, n, t in ((13.5, 9, 3), (9, 7, 1), (5, 5, 3)):                                              # three rows of long strokes over it
         for k in range(n):
-            q = np.radians(200 + (142 / (n - 1)) * k); p = (34 + r * np.cos(q), 45 + r * np.sin(q)); e = (34 + (r + 5) * np.cos(q + .2), 45 + (r + 5) * np.sin(q + .2))
+            q = np.radians(200 + (142 / (n - 1)) * k); p = (34 + r * cos(q), 45 + r * sin(q)); e = (34 + (r + 5) * cos(q + .2), 45 + (r + 5) * sin(q + .2))
             a.within(limb((*p, 1), (*e, .55)), 'horse', t)
     a.part(limb((26, 47, 2.4), (44, 46.5, 2)), 'wood', 4, sep=False)
     face = blob((25, 31, 1), (24, 35, 1), (29, 37, 1), (26, 40, 1), (30, 43, 1), (27, 48.5), (18, 48.5), (12, 47), (9, 45.5), (10, 43), (15, 40), (19.5, 34)); a.part(face, 'wood', 4)
@@ -320,7 +361,7 @@ def goose(a):
 @arms('owl', 'Owl', 'Sable, an owl affronty proper on a branch Or')
 def owl(a):
     a.field('cloth', base=1)
-    for x, y in ((10, 12), (52, 15), (11, 32), (53, 31)): a.on_field(dots((x, y), (x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)), 'gold', 3)
+    for x, y in ((10, 12), (52, 15), (11, 32), (53, 31)) if a.deep else (): a.on_field(dots((x, y), (x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)), 'gold', 3)
     body = blob((14, 6, 1), (20, 10), (31.5, 9.5), (43, 10), (49, 6, 1), (48, 19), (48, 32), (42, 44), (31.5, 48), (21, 44), (15, 32), (15, 19)); a.part(body, 'wood', 2, shade=2)
     belly = blob((31.5, 25), (39.5, 29), (40.5, 38), (31.5, 46), (22.5, 38), (23.5, 29)); a.part(belly, 'bone', 3, sep=False)
     for y, xs in ((32, (27, 32, 37)), (36, (25, 30, 34, 39)), (40, (28, 32, 36))):
@@ -347,7 +388,7 @@ def fox(a):
 
 @arms('squirrel', 'Squirrel', 'Or, a squirrel sejant proper with an acorn')
 def squirrel(a):
-    a.field('gold'); a.rimr = 'steel'
+    a.field('gold')
     tail = limb((38, 54, 2.6), (46.5, 49, 4.6), (49, 41, 5), (43.5, 31, 4.8), (43, 20, 5.2), (47, 13.5, 5), (51.5, 17, 3.4))
     a.part(tail, 'horse', 2, shade=2)
     a.within(wire([(40, 53), (48, 49), (52, 41), (49, 33), (42, 26), (41, 18), (45, 13)], 1.6) & tail, 'horse', 3)
@@ -376,19 +417,19 @@ def bee(a):
 
 @arms('rooster', 'Rooster', 'Argent, a cock crowing Sable, crested Gules, armed Or')
 def rooster(a):
-    a.field('bone', base=3)
+    a.field('bone', base=3); comb = 'gold' if a.main[0] == 'red' else 'red'; plume = 'gold' if a.main[0] == 'fire' else 'fire'
     for p, r, t in (([(40, 36, 2), (46, 26, 3), (52, 23, 2.4), (54, 31, 1)], 'green', 1), ([(39, 37, 2), (46, 32, 3), (51, 32, 2.4), (53, 40, 1)], 'green', 2),
                     ([(39, 33, 2), (40, 21, 3.2), (46, 13, 2.8), (53, 16, 1)], 'green', 2), ([(38, 39, 2), (45, 39, 2.8), (48, 43, 2), (47, 48, .8)], 'green', 1)):
         a.part(limb(*p), r, t)
     for x in (29, 36): a.part(limb((x, 45, 1.6), (x, 52, 1.4)) | limb((x, 52, 1.2), (x - 5, 54, 1)) | limb((x, 52, 1.2), (x + 3, 54, 1)), 'gold', 2)
     body = blob((25, 19), (30, 19), (32, 27), (38, 32), (43, 34), (42, 42), (35, 47), (27, 46), (20, 41), (18, 32), (22, 25)); a.part(body, 'cloth', 1, shade=2)
-    hack = blob((20, 16), (28, 16), (31, 23), (35, 31, 1), (30, 30), (29, 35, 1), (25, 31), (22, 36, 1), (19, 30), (15, 32, 1), (18, 23)); a.part(hack, 'fire', 2)
-    for q in ([(24, 21), (22, 29)], [(27, 21), (28, 29)]): a.within(wire(q, 1.2), 'fire', 1)
+    hack = blob((20, 16), (28, 16), (31, 23), (35, 31, 1), (30, 30), (29, 35, 1), (25, 31), (22, 36, 1), (19, 30), (15, 32, 1), (18, 23)); a.part(hack, plume, 2)
+    for q in ([(24, 21), (22, 29)], [(27, 21), (28, 29)]): a.within(wire(q, 1.2), plume, 1)
     a.part(blob((28, 36), (36, 35), (42, 38, 1), (38, 42), (31, 42)), 'horse', 1)
-    a.part(blob((15, 13, 1), (14, 7, 1), (18, 10, 1), (20, 5.5, 1), (23.5, 9, 1), (27, 6, 1), (27.5, 10, 1), (32, 11, 1), (28, 17), (18, 16)), 'red', 2)
-    a.part(ell(21.5, 16, 5.2, 4.8), 'fire', 2)
+    a.part(blob((15, 13, 1), (14, 7, 1), (18, 10, 1), (20, 5.5, 1), (23.5, 9, 1), (27, 6, 1), (27.5, 10, 1), (32, 11, 1), (28, 17), (18, 16)), comb, 2)
+    a.part(ell(21.5, 16, 5.2, 4.8), plume, 2)
     a.part(poly((17, 13), (8.5, 9.5), (10, 13.5), (17, 16.5)) | poly((17, 16), (11, 19), (17, 20)), 'gold', 2)
-    a.part(blob((17, 20, 1), (20, 20), (20.5, 26), (18, 28), (16, 25)), 'red', 2); a.ink(box(20, 14, 21, 15))
+    a.part(blob((17, 20, 1), (20, 20), (20.5, 26), (18, 28), (16, 25)), comb, 2); a.ink(box(20, 14, 21, 15))
 
 @arms('elephant', 'Elephant', 'Purpure, an elephant Argent laden with bales proper')
 def elephant(a):
@@ -398,7 +439,7 @@ def elephant(a):
     body = blob((25, 24), (34, 22), (44, 22.5), (50, 28), (50.5, 37), (46, 42), (30, 42), (24, 37)); a.part(body, 'steel', 3, shade=2)
     for x in (27, 46): a.part(box(x - 3, 36, x + 3, 50), 'steel', 3, sep=False); a.within(box(x - 2, 49, x + 2, 49), 'bone', 4)
     a.within(box(31, 41, 31, 49) | box(42, 41, 42, 49), 'steel', 0)
-    a.part(blob((30, 22.5, 1), (46, 22.5, 1), (47, 31, 1), (38, 33), (30, 31, 1)), 'red', 2); a.within(box(30, 29, 47, 30), 'gold', 3)
+    a.part(blob((30, 22.5, 1), (46, 22.5, 1), (47, 31, 1), (38, 33), (30, 31, 1)), a.accent, 2); a.within(box(30, 29, 47, 30), 'gold', 3)
     a.part(limb((25, 35, 1.8), (22, 39, 1.6), (17.5, 38.5, .8)), 'bone', 4)
     a.part(limb((17, 29, 4.6), (13, 36, 3.2), (12.5, 42, 2.5), (14.5, 46.5, 2), (18.5, 45.5, 1.6)), 'steel', 3)
     a.within(box(11, 38, 14, 38) | box(11, 42, 14, 42), 'steel', 2)
@@ -413,13 +454,13 @@ def elephant(a):
 def cog(a):
     a.field('blue')
     a.part(limb((32, 6, 1.1), (32, 40, 1.4)), 'wood', 2)
-    a.part(poly((33, 5), (43, 7), (38, 9), (42, 11), (33, 11)), 'red', 2)
+    a.part(poly((33, 5), (43, 7), (38, 9), (42, 11), (33, 11)), a.accent, 2)
     sail = blob((14, 14, 1), (32, 15.5), (50, 14, 1), (52, 22), (49, 32, 1), (32, 35), (15, 32, 1), (12, 22)); a.part(sail, 'bone', 4, shade=2)
     for x in (18, 30, 42): a.within(blob((x, 11, 1), (x + 5, 11, 1), (x + 5.5, 24), (x + 5, 38, 1), (x, 38, 1), (x - .5, 24)) & sail & ~shift(~sail, -1, -1), 'red', 2)
     a.part(limb((12, 13.5, 1.3), (52, 13.5, 1.3)), 'wood', 3)
     hull = blob((9, 31, 1), (17, 31, 1), (19, 38, 1), (32, 40), (45, 38, 1), (47, 30, 1), (55, 30, 1), (52, 42), (46, 50, 1), (18, 50, 1), (12, 42)); a.part(hull, 'wood', 2, shade=2)
     a.within(wire([(11, 40), (18, 43), (32, 45), (46, 43), (53, 39)], 1.3) & hull, 'wood', 1); a.within(box(10, 33, 17, 34) | box(47, 32, 54, 33), 'gold', 3)
-    top = 48 + 1.6 * np.sin((X + 1) / 2.2); sea = (Y >= top) & SHIELD; a.part(sea, 'blue', 3, lit=False, shade=0)
+    top = 48 + 1.6 * sin((X + 1) / 2.2); sea = (Y >= top) & SHIELD; a.part(sea, 'blue', 3, lit=False, shade=0)
     a.put(sea & (Y < top + 1.6), 'steel', 4); a.put(sea & (np.abs(Y - top - 5) < .8), 'steel', 4)
 
 @arms('key', 'Key', 'Sable, a key palewise between four bezants Or')
@@ -435,13 +476,13 @@ def key(a):
 
 @arms('windmill', 'Windmill', 'Per fess Azure and Vert, a windmill Argent')
 def windmill(a):
-    a.field('blue', base=3); a.field('green', Y >= 46 - 3 * np.sin((X - 6) / 17.0))
+    a.field('blue', base=3 if a.pick in (None, COLOURS['blue']) else 2); a.field('green', Y >= 46 - 3 * sin((X - 6) / 17.0), own=True)
     a.part(poly((25, 27), (38, 27), (42, 53), (21, 53)), 'bone', 3, shade=3)
     a.ink(blob((28.5, 53.5, 1), (28.5, 47), (31.5, 44.5), (34.5, 47), (34.5, 53.5, 1))); a.put(box(30, 47, 33, 52), 'red', 2); a.ink(box(30, 37, 33, 41)); a.put(box(31, 38, 32, 40), 'fire', 3)
-    a.part(blob((21, 29, 1), (23, 20), (31.5, 12), (40, 20), (42, 29, 1)), 'steel', 1, shade=2)
+    a.part(blob((21, 29, 1), (23, 20), (31.5, 12), (40, 20), (42, 29, 1)), 'steel', 2 if a.main[0] == 'cloth' else 1, shade=2)
     o = np.array([31.5, 25.0]); h = 21.5
     for k in range(4):
-        q = np.radians(45 + 90 * k); d = np.array([np.cos(q), np.sin(q)]); n = np.array([-d[1], d[0]]); P = lambda r, s_: tuple(o + d * r + n * s_)
+        q = np.radians(45 + 90 * k); d = np.array([cos(q), sin(q)]); n = np.array([-d[1], d[0]]); P = lambda r, s_: tuple(o + d * r + n * s_)
         vane = poly(P(8, .5), P(h, .5), P(h, 7.6), P(8, 7.6)); a.part(vane, 'bone', 4, shade=0)
         for r in (12.5, 17): a.within(limb((*P(r, .5), .7), (*P(r, 7), .7)) & vane, 'wood', 3)
         a.part(limb((*P(0, 0), 1.3), (*P(h, 0), 1.2)), 'wood', 2)
@@ -449,11 +490,12 @@ def windmill(a):
 
 @arms('merchants-mark', "Merchant's Mark", "Or, a merchant's mark Sable between two roundels Gules")
 def merchants_mark(a):
-    a.field('gold'); a.rimr = 'steel'
-    m = limb((33, 9, 2.1), (33, 52, 2.1)) | limb((33, 9, 2.1), (17, 26, 2.1)) | limb((17, 26, 2.1), (47, 26, 2.1)) | limb((47, 21, 2), (47, 31, 2))
-    m |= limb((33, 37, 2.1), (20, 50, 2.1)) | limb((33, 37, 2.1), (46, 50, 2.1))
-    a.part(m, 'cloth', 1); a.within(m & ~shift(m, 1, 1), 'cloth', 3)
-    for x in (18, 48): a.part(ell(x, 38, 3.8), 'red', 2); a.put(box(x - 2, 35, x - 1, 36), 'red', 4)
+    a.field('gold')
+    m = limb((33, 9, 2.1), (33, 37, 2.1)) | limb((33, 9, 2.1), (17, 26, 2.1)) | limb((17, 26, 2.1), (47, 26, 2.1)) | limb((47, 21, 2), (47, 31, 2))
+    m |= limb((33, 35, 2), (21.5, 48, 2)) | limb((33, 35, 2), (44.5, 48, 2)) | limb((21.5, 48, 2), (44.5, 48, 2))   # it stands on a triangle: a split foot is a rune with a bad name
+    if not a.deep: a.part(m, 'cloth', 1); a.within(m & ~shift(m, 1, 1), 'cloth', 3); ball = 'red'
+    else: a.part(m, 'gold', 2); ball = 'steel'                                                        # a gold mark on the dark fields
+    for x in (18, 48): a.part(ell(x, 38, 3.8), ball, 2 + (ball == 'steel')); a.put(box(x - 2, 35, x - 1, 36), ball, 4)
 
 @arms('horseshoe', 'Horseshoe', 'Tenne, a horseshoe Argent')
 def horseshoe(a):
@@ -470,7 +512,7 @@ def horseshoe(a):
 def wheatsheaf(a):
     a.field('green')
     def ear(x, y, deg, n=4):
-        q = np.radians(deg); d = np.array([np.sin(q), -np.cos(q)]); s_ = np.array([d[1], -d[0]]); o = np.array([x, y], float); m = ell(*(o + d * (n * 3.1 + .6)), 1.5, 2.8, deg)
+        q = np.radians(deg); d = np.array([sin(q), -cos(q)]); s_ = np.array([d[1], -d[0]]); o = np.array([x, y], float); m = ell(*(o + d * (n * 3.1 + .6)), 1.5, 2.8, deg)
         for k in range(n): m |= ell(*(o + d * k * 3.1 + s_ * 2), 1.7, 2.5, deg + 28) | ell(*(o + d * k * 3.1 - s_ * 2), 1.7, 2.5, deg - 28)
         a.part(m, 'gold', 2); a.within(limb((*(o - d * 2), .5), (*(o + d * n * 3), .5)) & m, 'gold', 1)
     stalks = both(poly((31, 40), (36, 40), (46, 53), (39, 53.5), (36, 56), (31, 56))); a.part(stalks, 'gold', 2)
@@ -478,30 +520,30 @@ def wheatsheaf(a):
     fan = both(poly((31, 39), (35.5, 39), (45, 24), (31, 20))); a.part(fan, 'gold', 2, lit=False)
     for x0, x1 in ((34.5, 41), (33.5, 36.5), (32, 32), (31, 31), (29.5, 26.5), (28.5, 22)): a.within(limb((x0, 38, .5), (x1, 22, .5)) & fan, 'gold', 1)
     for x, y, deg in ((44, 25, 58), (19, 25, -58), (40, 21, 33), (23, 21, -33), (35.4, 20, 11), (27.6, 20, -11)): ear(x, y, deg)
-    a.part(both(blob((31, 35, 1), (37, 35.5), (38.5, 38.5), (37, 42), (31, 42.5, 1))), 'red', 2)
+    a.part(both(blob((31, 35, 1), (37, 35.5), (38.5, 38.5), (37, 42), (31, 42.5, 1))), a.accent, 2)
 
 @arms('fleur-de-lis', 'Fleur-de-lis', 'Per pale Or and Vert, a fleur-de-lis counterchanged')
 def fleur_de_lis(a):
     L = X < 32
-    a.field('gold', L); a.field('green', ~L)
+    a.field('green', ~L); mine = a.main; metal = ('bone', 3) if mine[0] == 'fire' else ('gold', 2); a.field(metal[0], L, metal[1], own=True)
     mid = blob((31.5, 5, 1), (38, 15), (39, 24), (35, 34, 1), (28, 34, 1), (24, 24), (25, 15))
     side = blob((36, 36, 1), (38, 25), (45, 18), (53, 21), (55, 29), (50, 35), (48, 31, 1), (49.5, 27), (46, 25.5), (42, 30), (41, 38, 1))
     foot = both(blob((31, 38, 1), (36, 39), (38.5, 44), (44, 43.5), (46, 47.5, 1), (41, 51), (36, 48.5, 1), (34, 53), (31.5, 56.5, 1), (31, 50, 1)))
     band = both(blob((31, 34, 1), (43, 34, 1), (44, 37.5), (43, 41, 1), (31, 41, 1)))
     for m in (foot, both(side), mid, band):
         line = grow(m) & ~m & a.on; a.on |= m; a.c[line] = OUTLINE
-        for half, r, b in ((L, 'green', 2), (~L, 'gold', 2)):
+        for half, r, b in ((L, *mine), (~L, *metal)):
             a.c[m & half] = RAMPS[r][b]; a.c[m & half & ~shift(m, -2, -2)] = SHADE.get((r, b), RAMPS[r][b - 1]); a.c[m & half & ~shift(m, 1, 1)] = RAMPS[r][b + 1]
 
 @arms('green-man', 'Green Man', 'Or, a Green Man affronty proper')
 def green_man(a):
-    a.field('gold'); a.rimr = 'steel'; dark = RAMPS['green'][0]
+    a.field('gold'); dark = RAMPS['green'][0]
     def oak(x, y, deg, L, W, t):  # a broad leaf: a point, two shoulders, its midrib a tone down
-        q = np.radians(deg); d = np.array([np.cos(q), np.sin(q)]); n = np.array([-d[1], d[0]]); o = np.array([x, y], float); P = lambda u, s_: tuple(o + d * L * u + n * W / 2 * s_)
+        q = np.radians(deg); d = np.array([cos(q), sin(q)]); n = np.array([-d[1], d[0]]); o = np.array([x, y], float); P = lambda u, s_: tuple(o + d * L * u + n * W / 2 * s_)
         m = blob(P(0, .5), P(.3, .95), P(.45, .62), P(.62, .85), (*P(1, 0), 1), P(.62, -.85), P(.45, -.62), P(.3, -.95), P(0, -.5))
         a.part(m, 'green', t, line=dark); a.within(limb((*P(.2, 0), .6), (*P(.8, 0), .6)) & m, 'green', t - 1)
     for deg in (-90, -45, -135, 0, 180, 42, 138, 72, 108):
-        q = np.radians(deg); oak(31.5 + 11 * np.cos(q), 29.5 + 11 * np.sin(q), deg, 13, 13, 2)
+        q = np.radians(deg); oak(31.5 + 11 * cos(q), 29.5 + 11 * sin(q), deg, 13, 13, 2)
     face = blob((31.5, 15), (40, 17), (44, 24), (42.5, 34), (37, 42), (31.5, 45), (26, 42), (20.5, 34), (19, 24), (23, 17)); a.part(face, 'green', 4, shade=2, lit=False)
     a.within(blob((31.5, 15, 1), (34, 18), (31.5, 21.5, 1), (29, 18)), 'green', 3)
     a.part(both(blob((33, 24, 1), (36, 20.5), (41, 20), (47, 17, 1), (45, 23), (39, 25.5))), 'green', 2, line=dark)
@@ -512,41 +554,104 @@ def green_man(a):
     a.part(both(blob((31, 36.5, 1), (36, 35.5), (40, 36.5), (47, 35, 1), (43, 40), (37, 41), (31, 39.5, 1))), 'green', 2, line=dark)
 
 # ---------------- files ----------------
+# The colours each symbol offers, its own first. A colour is left out when the symbol does not stand off it (checked at both sizes by
+# fresh eyes) or when the pair is in CLOSE.
+OFFER = {k: v.split() for k, v in {
+    'lion': 'purple silver orange',
+    'griffin': 'black purple red blue green',
+    'unicorn': 'blue purple red green black',
+    'wyvern': 'silver gold orange red blue purple black',
+    'stag': 'red purple green black',
+    'boar': 'gold silver orange red blue',
+    'snail': 'purple blue green black red',
+    'hare': 'red purple blue green black',
+    'hedgehog': 'silver gold blue purple green',
+    'goose': 'blue purple red green black',
+    'owl': 'black purple green red gold silver',
+    'fox': 'green purple red black gold silver',
+    'squirrel': 'gold silver orange blue purple',
+    'bee': 'green purple red blue orange',
+    'rooster': 'silver blue purple orange',
+    'elephant': 'purple black orange gold',
+    'cog': 'blue purple green black silver orange red',
+    'key': 'black purple red blue green',
+    'windmill': 'blue purple red black orange gold',
+    'merchants-mark': 'gold silver orange purple red blue green black',
+    'horseshoe': 'orange purple red green black blue gold',
+    'wheatsheaf': 'green purple black red',
+    'fleur-de-lis': 'green red orange',
+    'green-man': 'gold silver orange red purple blue',
+}.items()}
+# Pairs that read well enough but sit too close to an emblem people know. Search again before moving one of these into OFFER.
+CLOSE = {
+    'lion': {'green': 'Sporting CP', 'red': 'Bulgaria, Gryffindor, House Lannister', 'black': 'Belgium', 'blue': 'the Netherlands'},
+    'stag': {'blue': 'Clan Mackenzie'},
+    'owl': {'blue': 'Sheffield Wednesday'},
+    'fox': {'blue': 'Leicester City'},
+    'rooster': {'gold': 'Gallo Nero (Chianti Classico)'},
+    'elephant': {'red': 'the old flag of Siam', 'blue': 'Bahujan Samaj Party', 'green': 'United National Party of Sri Lanka'},
+    'cog': {'gold': 'New Brunswick'},
+    'wheatsheaf': {'blue': 'the Grosvenors, Cheshire'},
+    'fleur-de-lis': {'blue': 'France', 'black': 'New Orleans Saints', 'purple': 'Saints Row'},
+}
+
 OUT = os.path.join(ROOT, 'art', 'company')
-LANES = {'': tile, 'cut': render, 'small': small}  # art/company/<id>.png (the 64x64 tile), cut/ (clear round the shield), small/ (24x24)
 
-def _draw(job):
-    lane, i = job; im = LANES[lane](i); a = np.array(im.convert('RGBA'))
-    off = {tuple(int(v) for v in c) for c in a[a[..., 3] == 255][:, :3]} - palette()
-    assert not off, (i, lane, 'colours outside merchant-palette.hex', ['#%02x%02x%02x' % c for c in off])
-    assert set(np.unique(a[..., 3])) <= {0, 255}, (i, lane, 'soft edges')
-    assert im.size == ((N2, N2) if lane == 'small' else (S, S)), (i, lane, im.size)
-    return lane, i, im
+def _clean(im, name, size):
+    a = np.array(im.convert('RGBA')); off = {tuple(int(v) for v in c) for c in a[a[..., 3] == 255][:, :3]} - palette()
+    assert not off, (name, 'colours outside merchant-palette.hex', ['#%02x%02x%02x' % c for c in off])
+    assert set(np.unique(a[..., 3])) <= {0, 255}, (name, 'soft edges')
+    assert im.size == (size, size), (name, im.size)
+    return im
 
-def draw_all(ids=None):
+def _draw(i):
+    return i, _clean(tile(i), i, S), [(k, _clean(render(i, k), (i, k), S), _clean(small(i, k), (i, k), N2)) for k in OFFER[i]]
+
+def outputs():
+    """Every file in art/company, drawn: a tile a symbol in its first colour, the two sheets the game cuts its arms from, and their list."""
     from multiprocessing import Pool
-    with Pool() as p: return p.map(_draw, [(l, i) for i in (ids or ARMS) for l in LANES])
+    ids, cs = list(ARMS), list(COLOURS); out = {}
+    sheets = {n: Image.new('RGBA', (len(cs) * n, len(ids) * n), (0, 0, 0, 0)) for n in (S, N2)}
+    with Pool() as p: done = p.map(_draw, ids, chunksize=1)
+    for i, t, pairs in done:
+        out[i + '.png'] = t
+        for k, big, little in pairs:
+            for n, im in ((S, big), (N2, little)): sheets[n].paste(im, (cs.index(k) * n, ids.index(i) * n))
+    out['arms-64.png'], out['arms-24.png'] = sheets[S], sheets[N2]
+    out['arms.json'] = json.dumps({'about': 'Written by tools/art-src/company.py. arms-64.png and arms-24.png: a row a symbol, a column a colour, both in this order. '
+                                   'A symbol offers only the colours it lists, its own first; the other cells are empty.',
+                                   'colours': cs, 'symbols': [{'id': i, 'name': ARMS[i][0], 'colours': OFFER[i]} for i in ids]}, indent=1) + '\n'
+    return out
 
-if __name__ == '__main__':
-    args = sys.argv[1:]
+def _same(name, want):
+    f = os.path.join(OUT, name)
+    if not os.path.exists(f): return False
+    if isinstance(want, str): return open(f, encoding='utf-8').read() == want
+    a, b = np.array(Image.open(f).convert('RGBA')), np.array(want.convert('RGBA')); return a.shape == b.shape and np.array_equal(a, b)
+
+def main():
     from company_small import GRID
-    assert set(GRID) == set(ARMS), set(GRID) ^ set(ARMS)
-    if '--check' in args:
-        bad = []
-        for lane, i, im in draw_all():
-            f = os.path.join(OUT, lane, i + '.png')
-            if not os.path.exists(f) or not np.array_equal(np.array(Image.open(f).convert('RGBA')), np.array(im.convert('RGBA'))): bad.append(os.path.join(lane, i))
-        print(len(ARMS), 'arms checked,', 'stale: ' + ' '.join(bad) if bad else 'art/company matches company.py'); sys.exit(1 if bad else 0)
-    ids = [a for a in args if a in ARMS]; done = draw_all(ids)
+    args = sys.argv[1:]
+    assert {g.split(',')[0] for g in GRID} == set(ARMS) == set(OFFER), (set(GRID) ^ set(ARMS), set(OFFER) ^ set(ARMS))
+    for i, ks in OFFER.items(): assert not set(ks) - set(COLOURS) and len(set(ks)) == len(ks) and not set(ks) & set(CLOSE.get(i, {})), (i, ks)
     if '--sheet' in args:
-        sheet_to = args[args.index('--sheet') + 1]; n = len(ids or ARMS); W = 6; P = S * 4 + 16
-        im = Image.new('RGB', (W * P, (n + W - 1) // W * (P + N2 * 4 + 8)), RAMPS['green'][0])
-        for lane, i, a in done:
-            if not lane: continue
-            k = (ids or list(ARMS)).index(i); a = a.resize((a.width * 4, a.height * 4), Image.NEAREST)
-            im.paste(a, (k % W * P + 8, k // W * (P + N2 * 4 + 8) + (8 if lane == 'cut' else S * 4 + 12)), a)
-        im.save(sheet_to); print('wrote', sheet_to)
-    else:
-        for lane, i, im in done:
-            os.makedirs(os.path.join(OUT, lane), exist_ok=True); im.save(os.path.join(OUT, lane, i + '.png'), optimize=True)
-        print('wrote', len(ids or ARMS), 'arms to', OUT)
+        to = args[args.index('--sheet') + 1]; ids = [a for a in args if a in ARMS] or list(ARMS); cs = list(COLOURS); P = S * 2 + N2 * 2 + 16
+        im = Image.new('RGB', (len(cs) * P, len(ids) * (S * 2 + 8)), RAMPS['green'][0])
+        for y, i in enumerate(ids):
+            for k in OFFER[i]:
+                x = cs.index(k) * P + 4
+                for a, dx, dy in ((render(i, k), 0, 4), (small(i, k), S * 2 + 4, 44)):
+                    a = a.resize((a.width * 2, a.height * 2), Image.NEAREST); im.paste(a, (x + dx, y * (S * 2 + 8) + dy), a)
+        im.save(to); print('wrote', to); return
+    out = outputs(); pairs = sum(map(len, OFFER.values()))
+    if '--check' in args:
+        bad = [n for n, w in out.items() if not _same(n, w)] + sorted(set(os.listdir(OUT) if os.path.isdir(OUT) else []) - set(out))
+        print(f'{len(ARMS)} symbols in {pairs} pairs checked,', 'stale: ' + ' '.join(bad) if bad else 'art/company matches company.py'); sys.exit(1 if bad else 0)
+    os.makedirs(OUT, exist_ok=True)
+    for n, w in out.items():
+        f = os.path.join(OUT, n)
+        if isinstance(w, str): open(f, 'w', encoding='utf-8').write(w)
+        else: w.save(f, optimize=True)
+    print('wrote', len(ARMS), 'symbols in', pairs, 'pairs to', OUT)
+
+if __name__ == '__main__': main()
