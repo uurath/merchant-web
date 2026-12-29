@@ -85,7 +85,9 @@
     star: ic('star', 'Hero'), ret: ic('retainer', 'Retainer'), income: ic('income', 'Income'), stacks: ic('stacks', 'Army Stacks'), boons: ic('boons', 'Boons'),
     effect: ic('effect', 'Roguelike effect'), timer: ic('timer', 'Timer'), chart: ic('chart', 'Highlights'), caravan: ic('caravan', 'Caravan round'),
     map: ic('map', 'Excursion'), fight: ic('fight', 'Battle'), scry: ic('scry', 'Scry'), fort: ic('fort', 'Trading Post'), skull: ic('skull', 'Death'), res: ic('stacks', 'Resources'), range: ic('range', 'Range'), ops: ic('upkeep', 'Operations'),
-    'chapter-won': ic('chapter-won'), 'chapter-next': ic('chapter-next'), 'chapter-ahead': ic('chapter-ahead') }; // the Play screen's chapter marks
+    'chapter-won': ic('chapter-won'), 'chapter-next': ic('chapter-next'), 'chapter-ahead': ic('chapter-ahead'), // the Play screen's chapter marks
+    // The controls. Their buttons carry the label, so the pictures stay silent to a screen reader.
+    menu: ic('menu'), pause: ic('pause'), play: ic('play'), close: ic('close'), sound: ic('sound'), 'sound-off': ic('sound-off') };
   try { Object.assign(app.settings, JSON.parse(localStorage.getItem('merchant-settings') || '{}')); } catch (e) { /* private mode */ }
   // v0.69: the Plays & Dice pane is open by default on desktop, one tap away on phones (a new setting key, so an old closed pane opens once).
   if (app.settings.log === undefined) app.settings.log = typeof matchMedia === 'function' && matchMedia('(min-width: 900px)').matches;
