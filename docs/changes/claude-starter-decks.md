@@ -43,3 +43,6 @@ picked deck and your own seat never change, Normal, Hard and the campaign don't 
 Leaders calls V.versusRivals, which the draw moved into, instead of reading ui21.js. tests/ffa-shots.js: the marks are whole and clear of the names on
 both lists, on phone, small phone and desktop; the deck row; Easy's words; the seat sheet at Easy and Normal; a table that starts with starters; a new
 deck from a starter.
+
+The branch also carries the one CSS line of PR #320 (a rival Leader's level plate on a 360 px phone), word for word, so its own tests can pass before that
+PR merges. The two merge in either order.

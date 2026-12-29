@@ -607,6 +607,7 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .g21 .u.mine.leader.spr .lead { top: -12px; }
 .g21 .u.mine.leader.spr .lvl21 { left: -4px; top: 4px; height: 13px; }
 @container (min-width: 584px) { .g21 .u.leader.spr .lvl21, .g21 .u.mine.leader.spr .lvl21 { left: -7px; height: 20px; } }
+@container (max-width: 270px) { .g21 .u.leader.spr .lvl21 { left: -2px; } } /* a 360 px phone: the hexagons are 33 px apart, so a rival's plate moves in, clear of the figure on its left */
 .g21 .board.noshapes .u .fr, .g21 .board.noshapes .u .fr img { clip-path: none; border-radius: 6px; }
 .g21 .board.noshapes .u .pen { display: none; }
 /* Names show on the unit you tap (UX 2), or always with the setting on */
