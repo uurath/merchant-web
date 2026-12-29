@@ -596,3 +596,17 @@ From Jacob, Dec 29 2026 ("make sprites and animations for anything else that nee
 - `fallen=dict(...)` in a spec changes the figure for the down frame only: ground cover left out (or it lies on its side with the body), a prop dropped, the arms slack.
 - Learned: a weapon has to be held in every frame, and its head and haft drawn as one piece, or it comes apart at 32 px; keep one blade shape from rest to blow; an effect ends inside the frame with a front of its own, never at the frame's edge; a light trail over the face reads as the unit being hit; a smooth upright tube with a round end needs a bend.
 - Drive: Merchant Art/Unit Sprites.
+
+## The auras: a light for each rank (Dec 29 2026)
+
+_Merged Dec 29 2026, PR #321._
+
+From Jacob, Dec 29 2026 ("we can have the Leader, Retainer, and Hero each have their own subtle distinct glow or aura, whichever works best"). tools/art-src/sprites.py draws three strips in Sarah's palette; the first two take the place of the dithered base glows (her S4). Placeholders until Sarah signs off.
+
+- `glow-leader` (40 x 51, 2 frames): a pool of gold and five rays, a crown's five points. Gold tones 2 and 3, shown at .55.
+- `glow-hero` (40 x 19, 2 frames): an eight-pointed star lying on the ground. Violet tones 3 and 4, shown at .7.
+- `glow-retainer` (40 x 19, 1 frame): a ring, two pixels at the sides and one at the front. Steel tones 3 and 4, shown at .85.
+- The strips keep alpha at 0 or 255; the see-through is one opacity in style21.css. The ground row is nine rows above the bottom in all three.
+- The rim round the body is code (drop-shadow, one sprite pixel at a time: two tones for a Leader and a Hero, one for a Retainer), so it follows every frame of every figure.
+- Learned: a dithered glow vanishes on the Meadow, whose ground is dithered too, so an aura is solid tone at a low opacity. Rays that rise beside the body show between the figures of a crowd; a ring or a star shows only where the ground does. A ring alone reads as a selection mark and hides behind whoever stands in front, so it needs a rim to belong with the other two. Small flames in violet read as smoke, and loose sparkles as noise.
+- Drive: Merchant Art/Unit Sprites.
