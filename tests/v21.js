@@ -3885,6 +3885,18 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     const swing = FX.plan([{ t: 2, k: 'hit', u: 'X', to: 'f', dmg: 5, hp: 35, ty: 'phys', sc: 'Physical', b: 1 }], [X('man-at-arms'), { key: 'f', side: 1, c: 3, r: 4, range: 1 }]);
     const stake = FX.plan([{ t: 2, k: 'ability', u: 'X', name: 's', kind: 'strike', to: 'f' }, { t: 2, k: 'proc', u: 'X', name: 'Stake and Silver' }, { t: 2, k: 'hit', u: 'X', to: 'f', dmg: 50, hp: 0, ty: 'phys', sc: 'Physical' }], [X('man-at-arms', { range: 4 }), { key: 'f', side: 1, c: 3, r: 1, range: 1 }]);
     check('animations: a plain swing still poses its attacker, and a Stake Shot that kills still flies', swing.some(c => c.fx === 'lunge' && !c.still) && !swing.some(c => c.fx === 'cast') && stake.some(c => c.fx === 'bolt' && c.big), [swing, stake]);
+    const swingAt = t => ({ t, k: 'hit', u: 'X', to: 'f', dmg: 5, hp: 35, ty: 'phys', sc: 'Physical', b: 1 }), F = { key: 'f', side: 1, c: 3, r: 4, range: 1 };
+    const after = FX.plan([{ t: 2, k: 'ability', u: 'X', name: 'h', kind: 'healAll' }, swingAt(2.2), swingAt(3.2)], [X('man-at-arms'), F]).filter(c => c.fx === 'lunge').map(c => !!c.still);
+    check('animations: a swing a moment after the cast lands without breaking the caster\'s move off, and the next one poses again', after.join() === 'true,false', after);
+    const real = V.runBattle([[{ key: 's', atk: 0, hp: 500, armor: 0, spd: 1, subtype: 'Soldier', fx: { immobile: true, startToken: 'turret' } }], [{ key: 'e', atk: 1, hp: 60, armor: 0, spd: 1, subtype: 'Soldier', fx: { immobile: true } }]],
+      { seed: 1, fightCap: 12, tokens: { turret: { name: 'Turret', atk: 5, hp: 100, armor: 0, spd: 1, subtype: 'Archer' } } }), call = real.events.find(ev => ev.k === 'spawn');
+    const shoots = (st, en) => { const Q = FX.plan(real.events, st, en).filter(c => c.u === call.u); return Q.some(c => c.fx === 'bolt' && c.look === 'arrow') && !Q.some(c => c.fx === 'lunge'); };
+    check('animations: a Turret shoots its arrows, whether it stands there as the fight starts or joins in the middle of it', !!call && shoots(real.start) && shoots(real.start.filter(u => u.key !== call.u), real.end), call);
+    const dive = FX.plan([swingAt(2)], [X('hawk', { range: 4, sub: 'Archer' }), Object.assign({}, F, { r: 1 })]).filter(c => c.u === 'X' && c.fx !== 'jolt').map(c => c.fx + (c.dive ? '+dive' : ''));
+    check('animations: a Hawk strikes from afar with its claws: it dives on its prey, no arrow', dive.join() === 'lunge+dive,slash', dive);
+    const both = FX.plan([{ t: 2, k: 'ability', u: 'X', name: 'a', kind: 'healAll' }, { t: 2, k: 'ability', u: 'Y', name: 'b', kind: 'healAll' }], [X('priestess-kari', { leader: true }), X('goldraham', { key: 'Y', side: 1, r: 2, leader: true })]);
+    const sp = both.filter(c => c.fx === 'splash').map(c => c.at), firstCast = Math.min(...both.filter(c => c.fx === 'cast').map(c => c.at));
+    check('animations: two Leaders who first cast in the same moment get their splashes one after the other, both before either moves', sp.length === 2 && Math.abs(sp[0] - sp[1]) > 0.0005 && Math.max(...sp) < firstCast, [sp, firstCast]);
     const gain = id => planOf(id).filter(c => c.fx === 'burst' && c.to === 'a').map(c => c.look).join();
     check('animations: a war horn, a war cry and a banner sharpen their side with a glint under a ring of sound, a Mercenary captain\'s Pay Day pays in coins; the Grave Piper\'s dirge is umbral, not leaves',
       ['goblin-hornblower', 'orc-warlord', 'crown-vanguard'].every(id => gain(id) === 'glint' && planOf(id).some(c => c.fx === 'ring' && c.look === 'song')) && ['captain-odile-varrow', 'odile-the-turncoat'].every(id => gain(id) === 'coins')

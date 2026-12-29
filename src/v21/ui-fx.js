@@ -25,13 +25,18 @@
   const FLIGHT = { arrow: [0.12, 0.04, 0.36], orb: [0.16, 0.05, 0.45], shot: [0.3, 0.04, 0.55], rocket: [0.34, 0.03, 0.6], purse: [0.3, 0.04, 0.55] };
   const flight = (lk, d) => { const F = FLIGHT[lk] || FLIGHT.orb; return Math.min(F[2], F[0] + F[1] * Math.max(1, d)); };
   const LUNGE_LEAD = 0.07; // a lunge starts this much fight time before its hit so it peaks as the damage lands
+  const DIVE_LEAD = 0.24; // a flyer that strikes from afar sets off this much earlier: it has the whole way to go
+  const CAST_POSE = 0.48; // how long an ability's pose stays on its caster, in fight seconds
   const REST = 0.3; // fight seconds between two heal flashes, shield glints or coin bursts on one unit
 
-  function plan(events, start) {
+  // end (optional) is the fight's closing list: a unit that joins in the middle of the fight stands in it and not in start, so its reach and school come from there.
+  function plan(events, start, end) {
     const hd = V().hexDist || ((a, b) => Math.abs(a.c - b.c) + Math.abs(a.r - b.r));
     const U = {}, cues = [], src = {}, rest = {};
-    (start || []).forEach(u => { U[u.key] = { c: u.c, r: u.r, side: u.side, range: u.range || 1, magic: !!u.magic, sub: u.sub || '', school: u.school, armor: u.armor || 0,
-      leader: !!u.leader, id: u.id, name: u.name }; });
+    const known = {}, meet = u => ({ c: u.c, r: u.r, side: u.side, range: u.range || 1, magic: !!u.magic, sub: u.sub || '', school: u.school, armor: u.armor || 0,
+      leader: !!u.leader, id: u.id, name: u.name });
+    (end || []).forEach(u => { known[u.key] = meet(u); });
+    (start || []).forEach(u => { known[u.key] = U[u.key] = meet(u); });
     let seq = 0, tag = null, raised = null, cry = {}; // tag: the Leader cast the cues being made belong to; raised: a Raise the Fallen just cast; cry: when a side's last war cry went up
     const warCry = id => { const A = (V().ABILITIES || {})[id]; return !!A && A.kind === 'payday' && !A.tag; }; // Attack given by a horn or a banner, not by the Pay Day of a captain of Mercenaries
     const casts = [], splashed = {}, moves = {}; // moves: each cast's caster, and when its move starts
@@ -73,7 +78,7 @@
         case 'move': if (u) { const C = tag; if (C && C.kind === 'ambush' && C.from && ev.leap) { cue({ at: t, fx: 'dash', u: ev.u, from: C.from, hex: { c: ev.c, r: ev.r }, look: C.id === 'merchant-king-farhollow' ? 'gold' : 'umbral' }); C.from = null; }
           u.c = ev.c; u.r = ev.r; } return;
         case 'revive': if (u) { u.c = ev.c; u.r = ev.r; } if (raised && raised.t === t) { tag = raised; cue({ at: t, fx: 'pillar', to: ev.u, look: 'grave' }); raised = null; } burst(t, ev.u, 'raise'); return;
-        case 'spawn': U[ev.u] = { c: ev.c, r: ev.r, side: ev.side, range: 1, magic: false, sub: '', armor: ev.armor || 0 }; burst(t, ev.u, 'dust'); return;
+        case 'spawn': U[ev.u] = Object.assign({ range: 1, magic: false, sub: '' }, known[ev.u], { c: ev.c, r: ev.r, side: ev.side, armor: ev.armor || 0, leader: false }); burst(t, ev.u, 'dust'); return;
         case 'aura': if (u && u.leader) { const C = leaderCast(ev, u); tag = C; src[k] = { kind: 'aura', n: 0, cast: C }; // King Dom's Royal Aura
             moves[k] = { u: ev.u, at: t, cast: C.n }; cue({ at: t, fx: 'rise', u: ev.u, look: 'crown' }); cue({ at: t, fx: 'ring', u: ev.u, look: 'royal', radius: 2.5 }); return; } // falls through for any other aura
         case 'volley': case 'volatile': src[k] = { kind: ev.k, n: 0 }; return;
@@ -124,7 +129,8 @@
       const near = hd(u, tg) <= 1;
       if (ev.b) { // a basic attack (battle.js marks it): the attacker's own swing or shot
         src[k] = { kind: 'extra', n: 0, to: ev.to };
-        if (u.range >= 2) { const sh = u.magic ? 'orb' : /artillery/i.test(u.sub) ? 'shot' : 'arrow'; bolt(ev, sh, { sc: lk }); burst(t, ev.to, u.magic ? lk : sh === 'shot' ? 'crash' : 'spark', 'sm'); }
+        if (u.range >= 2 && !u.magic && ((V().UNIT_FX || {})[u.id] || {}).flying) { cue({ at: t - DIVE_LEAD, fx: 'lunge', u: ev.u, to: ev.to, dive: true, land: t }); cue({ at: t, fx: 'slash', u: ev.u, to: ev.to, look: lk, crit: !!ev.crit }); } // a Hawk has an Archer's reach and no bow: it dives on its prey and flies back
+        else if (u.range >= 2) { const sh = u.magic ? 'orb' : /artillery/i.test(u.sub) ? 'shot' : 'arrow'; bolt(ev, sh, { sc: lk }); burst(t, ev.to, u.magic ? lk : sh === 'shot' ? 'crash' : 'spark', 'sm'); }
         else if (near) melee(ev, ev.charge, ev.crit);
         else burst(t, ev.to, lk === 'phys' ? 'spark' : lk, 'sm');
         return;
@@ -156,9 +162,13 @@
     cues.forEach(c => { if (c.stagger) c.at -= 0.06 * c.stagger; }); // a launch puff leaves with its rocket
     // The splash: just before the first cue of each Leader's first cast in the fight (a rocket leaves before its hit), so the cast plays after it.
     tag = null;
-    cues.forEach(c => { const m = (c.fx === 'bolt' || c.fx === 'lunge') && moves[c.u + '@' + c.land]; if (m) { c.still = true; m.at = Math.min(m.at, c.at); } });
-    Object.values(moves).forEach(m => cue(Object.assign({ fx: 'cast' }, m)));
-    casts.forEach(C => { if (!C.first) return; const at = cues.reduce((m, c) => c.cast === C.n ? Math.min(m, c.at) : m, C.t) - 0.001;
+    const blows = cues.filter(c => c.fx === 'bolt' || c.fx === 'lunge'), mine = {};
+    blows.forEach(c => { const m = moves[c.u + '@' + c.land]; if (m) { c.still = true; m.at = Math.min(m.at, c.at); } });
+    Object.values(moves).forEach(m => { (mine[m.u] = mine[m.u] || []).push(m); cue(Object.assign({ fx: 'cast' }, m)); });
+    blows.forEach(c => { if ((mine[c.u] || []).some(m => c.at >= m.at && c.at < m.at + CAST_POSE)) c.still = true; }); // a swing a moment later lands without breaking the move off
+    const held = []; // two Leaders who first cast in the same moment sweep across one after the other
+    casts.forEach(C => { if (!C.first) return; let at = cues.reduce((m, c) => c.cast === C.n ? Math.min(m, c.at) : m, C.t) - 0.001;
+      while (held.some(h => Math.abs(h - at) < 0.0005)) at -= 0.001; held.push(at);
       cue({ at, fx: 'splash', u: C.u, id: C.id, name: C.name, side: C.side, cast: C.n }); });
     return cues.sort((a, b) => a.at - b.at || a.seq - b.seq);
   }
@@ -223,7 +233,7 @@
   }
   const COL = { fire: 'var(--fire)', frost: 'var(--frost)', umbral: 'var(--umbral)', light: 'var(--light)', nature: 'var(--nature)', arcane: 'var(--arcane)', lightflame: '#f8b838', true: '#f0f2e4', phys: '#fff9e8', gold: '#f3d469' };
   const MAX_FX = 48; // effects on the board at once; past this a new one is dropped (a crowded 4x fight)
-  const lastJolt = {};
+  const lastJolt = {}, casting = {}; // casting: when each figure's ability pose ends, so a hit in the middle of it knocks the caster back without wiping the move
 
   // ctx: { board, units (the replay's units by key), pos(c, r) -> {x, y} in % of the board, speed, cols, now (fight time) }
   function play(c, ctx) {
@@ -244,10 +254,11 @@
     const a = U[c.u], b = U[c.to];
     if (c.fx === 'lunge') {
       if (!a || !b || !(a.hp > 0)) return; const fr = frOf(c.u); if (!fr || !fr.animate) return;
-      const p = px(a), q = px(b), dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy) || 1, L = Math.min(len * (c.big ? 0.5 : 0.35), fxu * (c.big ? 0.6 : 0.4));
-      fr.animate([{ transform: 'translate(0, 0)' }, { transform: `translate(${(dx / len * L).toFixed(1)}px, ${(dy / len * L).toFixed(1)}px)`, offset: 0.35 }, { transform: 'translate(0, 0)' }],
-        { duration: ms(c.big ? 280 : 220), easing: 'ease-out', composite: 'add' });
-      if (!c.still) pose(B, c.u, [[2, 0], [3, 0.3]], ms(c.big ? 280 : 220) + 160);
+      const p = px(a), q = px(b), dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy) || 1, L = c.dive ? Math.max(len * 0.35, len - fxu * 0.6) : Math.min(len * (c.big ? 0.5 : 0.35), fxu * (c.big ? 0.6 : 0.4));
+      const dur = c.dive ? DIVE_LEAD * 2000 : c.big ? 280 : 220;
+      fr.animate([{ transform: 'translate(0, 0)' }, { transform: `translate(${(dx / len * L).toFixed(1)}px, ${(dy / len * L).toFixed(1)}px)`, offset: c.dive ? 0.5 : 0.35 }, { transform: 'translate(0, 0)' }],
+        { duration: ms(dur), easing: 'ease-out', composite: 'add' });
+      if (!c.still) pose(B, c.u, [[2, 0], [3, 0.3]], ms(dur) + (c.dive ? 0 : 160));
       return;
     }
     if (c.fx === 'jolt') {
@@ -258,7 +269,7 @@
       const kf = p ? [{ transform: 'translate(0, 0)', filter: 'brightness(2.4) saturate(.3)' }, { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`, offset: 0.3 }, { transform: 'translate(0, 0)', filter: 'none' }]
         : [{ transform: 'translate(0, 0)', filter: 'brightness(2.4) saturate(.3)' }, { transform: `translate(${-dx}px, 0)`, offset: 0.25 }, { transform: `translate(${dx}px, 0)`, offset: 0.6 }, { transform: 'translate(0, 0)', filter: 'none' }];
       fr.animate(kf, { duration: ms(c.crit ? 260 : 180), easing: 'ease-out', composite: 'add' });
-      if (b.hp > 0) pose(B, c.to, [[4, 0]], ms(c.crit ? 260 : 180) + 80);
+      if (b.hp > 0 && !(casting[c.to] > now)) pose(B, c.to, [[4, 0]], ms(c.crit ? 260 : 180) + 80);
       return;
     }
     if (c.fx === 'bolt') {
@@ -305,7 +316,7 @@
     }
     if (!a) return;
     const p = px(a);
-    if (c.fx === 'cast') { if (a.hp > 0) pose(B, c.u, 'cast', ms(480)); return; }
+    if (c.fx === 'cast') { if (a.hp > 0) { const d = ms(CAST_POSE * 1000); casting[c.u] = performance.now() + d; pose(B, c.u, 'cast', d); } return; }
     if (c.fx === 'ring') { const life = ms(c.look === 'channel' ? 900 : 520), el = add('ring21 r-' + c.look, p, '', life);
       el.style.setProperty('--rad', Math.round(2 * c.radius * hexW + fxu * 0.6) + 'px'); el.style.animationDuration = (c.look === 'channel' ? Math.round(life / 3) : life) + 'ms'; return; } // a channel glows three times
     if (c.fx === 'blade') { const sw = sprite(c.look === 'elf' ? 'elf' : 'sword', S), life = ms(c.n === 3 ? 700 : 560), el = add('blade21' + (c.n === 3 ? ' tri' : ''), p, `<i>${sw}</i><i>${sw}</i>${c.n === 3 ? `<i>${sw}</i>` : ''}`, life);

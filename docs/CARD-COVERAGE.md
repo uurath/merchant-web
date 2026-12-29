@@ -260,7 +260,7 @@ Nothing.
 - **Tower Shields** (Technology / Armament, Human / Elf, Basic): Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Town Militia** (Army / Militia, Human, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
 - **Trebuchet** (Army / Artillery, Human / Neutral, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
-- **Turret** (Token / Archer, Orcs & Goblins, Token): Stats ok, Passive ok
+- **Turret** (Token / Archer, Orcs & Goblins, Token): Stats ok, Passive ok; also in v21.js
 - **Varethin Lionsbane** (Hero / Archer, Elf, Hero): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok
 - **Village Reeve** (Civilian / Worker, Neutral, Rare): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
 - **Wall** (Structure / Defense, Neutral, Basic): Play ok, Upkeep ok, Passive ok, Operation ok; also in v21.js
