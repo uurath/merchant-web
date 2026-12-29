@@ -436,8 +436,8 @@
     // (src/v21/console.js) as gold, give, restart, turn and export.
     function game() {
       syncTimer();
-      const pl = app.s.players[ME], FB = app.replay ? app.replay.b : app.countdown && app.countdown.b, neutral = FB ? FB.kind !== 'player' : app.engine.isNeutralTurn(app.s.turn);
-      const ghost = FB ? FB.kind === 'ghost' && FB.p === ME : isFFA() && app.s.ghost && app.s.ghost.p === ME;
+      const pl = app.s.players[ME], FB = app.replay ? app.replay.b : app.countdown && app.countdown.b, neutral = FB ? !['player', 'ghost'].includes(FB.kind) : app.engine.isNeutralTurn(app.s.turn);
+      const RB = app.result && app.result.b, GB = FB || (RB && RB.ps ? RB : null), ghost = GB ? GB.kind === 'ghost' && GB.p === ME : isFFA() && app.s.ghost && app.s.ghost.p === ME; // behind a result card the bar still names that fight's rival (FOE), so the ghost is that fight's too
       const foeLabel = neutral ? 'Wild Monsters' + (app.engine.biomeOf(app.s) ? ' · ' + entry(app.engine.biomeOf(app.s)).name : '') : ghost ? 'Ghost of ' + shortName(FOE()) : leaderName(FOE()); // Q-282 A: a ghost's bar label uses the Short name
       const top = neutral ? '' : lifeBar(FOE(), foeLabel, ghost);
       const ov = app.overlayOpen === 'leave' ? leaveHTML() : app.overlayOpen === 'options' ? optionsHTML() : app.overlayOpen === 'guide' ? guide.html(true) : app.overlayOpen === 'settings' ? settingsHTML() : app.overlayOpen === 'ledger' ? ledgerHTML(false) : overlay();

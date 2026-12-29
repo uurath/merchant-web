@@ -189,7 +189,7 @@
     }
     function tcsNow() {
       const s = app.s, e = app.engine, FB = shownBattle(); // v0.95: the result card counts too, so the TCS gauge matches the fight it sums up
-      const wild = FB ? FB.kind !== 'player' : e.isNeutralTurn(s.turn) || s.phase === 'mulligan';
+      const wild = FB ? !['player', 'ghost'].includes(FB.kind) : e.isNeutralTurn(s.turn) || s.phase === 'mulligan'; // a ghost is a rival's board, never Monsters: its fight keeps the rival's name and TCS
       const mine = FB ? (FB.tcs ? FB.tcs[0] : e.tcsOf(s, ME)) : e.tcsOf(s, ME);
       const foe = wild ? (FB ? (FB.enc || {}).tcs : ((s.players[ME].encounter || {}).tcs)) : FB && FB.tcs ? FB.tcs[1] : e.tcsOf(rivalView(), FOE());
       return { mine, foe, wild };
@@ -274,7 +274,7 @@
       }
       // Their Field of Play is one row across the far side of the board, as many chips as the row holds, then +N, which opens the rest.
       const P = scoutSeat(), S = rivalView(), f = S.players[P], eco = e.economyOf(S, P), scouting = P !== FOE();
-      const T = V.twistOf(app.level), ghost = !scouting && isFFA() && !app.replay && !app.countdown && !app.result && s.ghost && s.ghost.p === ME;
+      const T = V.twistOf(app.level), FB = shownBattle(), ghost = !scouting && isFFA() && (FB ? FB.kind === 'ghost' && FB.p === ME : s.ghost && s.ghost.p === ME); // while a fight or its result card shows, the ghost is that fight's
       const items = rivalItems(P, S), ROOM = farRoom(items), shown = items.length > ROOM ? items.slice(0, ROOM - 1) : items, more = items.length - shown.length;
       let prev = null;
       const chips = shown.map(it => { const brk = prev && prev !== it.k ? ' brk' : ''; prev = it.k; return rchip(it, P, brk); }).join('')
