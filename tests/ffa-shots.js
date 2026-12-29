@@ -247,11 +247,27 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
       name === 'desktop' ? ['Plays & Dice beside the board', async () => { if (!await page.$('.g21 .log21')) await page.click('.bar [data-a=chronicle]', quick); await page.waitForSelector('.g21 .log21', quick); }, async () => {}, true]
         : ['Plays & Dice over the board', async () => { await page.click('.bar [data-a=chronicle]', quick); await page.waitForSelector('.g21 .log21', quick); }, () => page.click('.log21 [data-a=chronicle]', quick), true],
     ];
+    // While a fight or its result card shows, the screen names who you fight: a ghost is a rival's board, so the rival panel and the strip over the
+    // board (a phone folds the panel, so the strip carries the name) read "Ghost of", and the strength gauge shows the ghost's TCS. Only a fight
+    // against Monsters reads "Wild Monsters".
+    let ghostFight = false, ghostResult = false;
+    const foeNamed = async where => { const r = await page.evaluate(() => { const a = Merchant._app21, b = a.replay ? a.replay.b : a.result && a.result.b, bad = []; if (!b) return null;
+        const txt = q => { const e = document.querySelector(q); return e ? e.textContent.trim() : ''; }, monsters = !['player', 'ghost'].includes(b.kind), is = b.kind === 'ghost';
+        const panel = txt('.rival21 .rh'), bar = txt('.life21.top .who'), foe = txt('.gauge21 .tcs21.foe'), word = txt('.gauge21 em');
+        if (!!document.querySelector('.rival21.wild') !== monsters) bad.push('the panel reads "' + panel + '" in a fight of kind ' + b.kind);
+        if (!monsters) {
+          if (/^Ghost of /.test(panel) !== is) bad.push('the panel reads "' + panel + '"');
+          if (a.replay && !bar) bad.push('no strip over the board names the rival');
+          if (bar && /^Ghost of /.test(bar) !== is) bad.push('the strip over the board reads "' + bar + '"');
+          if (foe !== String(b.tcs[1]) || word === 'No foe yet') bad.push('the gauge reads ' + foe + ' and "' + word + '", the rival went in at ' + b.tcs[1]); }
+        return { kind: b.kind, bad: bad.join('; ') }; });
+      if (r && r.bad) problems.push(`${name} ${where}: ${r.bad}`); return r && r.kind; };
     for (let step = 0; step < 600; step++) {
       const st = await S();
       if (st.turn > turns || st.phase === 'over' || st.out) { if (FIGHTS.length && st.turn > 6) problems.push(`${name}: no running fight was left to try under ${FIGHTS.map(f => f[0]).join(', ')}`); break; }
       if (st.replay && !clockFight) { clockFight = true; await clockRuns('while a fight played', 700); }
       if (st.busy && !st.replay) { await page.waitForTimeout(100); continue; }
+      if (st.replay && await foeNamed('fight of turn ' + st.turn) === 'ghost' && !ghostFight) { ghostFight = true; await shot('ghost-fight'); }
       // v0.161 (Q-347 item 2 A): a card open over the board holds a running fight: its clock stands still and no sound plays under the card, and the
       // fight goes on from there when the card closes. Every kind of card is tried: Paused, an info popup and a card read large; with Plays & Dice
       // open the fight must play on. (A fight that ended before the card opened is tried again on the next one.)
@@ -278,6 +294,7 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
       if (await page.$('[data-a=turnok]')) { if (!clockTurn) { clockTurn = true; await clockRuns('on a Start of Turn card', 500); } await page.click('[data-a=turnok]'); continue; }
       if (await page.$('[data-a=closeResult]')) {
         if (!clockResult) { clockResult = true; await clockRuns('on a result card', 500); }
+        if (await foeNamed('result card before turn ' + st.turn) === 'ghost') ghostResult = true;
         { const lv = await page.evaluate(() => { const a = Merchant._app21, bad = []; if (a.replay || a.countdown || a.pendingReplay) return ''; // the fight has played: its XP shows as paid on the Chips it left
             for (const el of document.querySelectorAll('.board .u.leader')) { const m = /^p(\d+):leader$/.exec(el.dataset.u || ''), b = el.querySelector('.lvl21'); if (!m || !b) continue;
               const want = String((+m[1] === 0 ? a.s : a.view || a.s).players[+m[1]].lead.level); if (b.textContent !== want) bad.push(el.dataset.u + ' shows ' + b.textContent + ' with the table at level ' + want); }
@@ -398,6 +415,7 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     const rows = await page.$$('.standings21.final li');
     if (rows.length !== 5) problems.push(`${name}: the standings screen lists ${rows.length} merchants`);
     await hscroll('standings'); await shot('over');
+    if (!ghostFight || !ghostResult) problems.push(`${name}: the walk met no ghost to check (fight ${ghostFight}, result card ${ghostResult})`);
     if (!clockDone || !clockFight || !clockTurn || !clockResult) problems.push(`${name}: the game clock checks did not run (Planning ${clockDone}, fight ${clockFight}, Start of Turn card ${clockTurn}, result card ${clockResult})`);
     // The stamp against the card's own heading and against the widest one a table can end on ("2nd place"): in the corner it is out of the card's
     // flow; a narrow phone tall enough to keep the big heading puts it on a line under the heading, and takes that line's height back from the
