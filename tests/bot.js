@@ -96,6 +96,7 @@ check('every card in every ladder deck has a role the bot plays from the hand', 
   });
   // Versus as the game screen deals and plays it (King Dom and four rivals drawn from the seed, the level's brain, the page's order of play): Normal seed 92
   // (an eco rival, the Interest tier lifted by the benched Upkeep), Normal seed 383 (a boss rival, the same), Easy seed 356 (an Easy rival, which never reads the fight).
+  // The two Normal seeds stuck on the plain plan; the sharp plan (1c) plays other games on them, and the hand-built boards below hold the cause.
   [['normal', 92], ['normal', 383], ['easy', 356]].forEach(([diff, seed]) => {
     V.BOT_FIGHT_CACHE.clear();
     const e = V.createEngine(db, V.ffaConfig({ difficulty: diff })), ctl = V.CONTROLLERS[V.difficultyOf(e.cfg).brain], rnd = V.countingRandom(seed * 7 + 1);
@@ -159,6 +160,64 @@ check('every card in every ladder deck has a role the bot plays from the hand', 
       w2.fired === 0 && seq.filter(x => x === 'bench').length === 12 && !seq.includes('ready') && w3.fired === 0 && seq3.every(x => x === 'bench'), { seq, seq3 });
     V.BOT_NET.fired = fired0; // the two checks above made the net fire on purpose; the count the suites read stays the games' own
   }
+}
+
+// 1c. The sharp plan: what every Versus seat adds from Normal up (V.botSharp). Most checks ask one seat for its moves from the same position on both
+// plans: Normal's engine (sharp) and Easy's (plain), on a turn V.botSitsOut lets the Easy seat play.
+{
+  const clone = x => JSON.parse(JSON.stringify(x)), eng = difficulty => V.createEngine(db, V.ffaConfig({ difficulty })), N = eng('normal'), E = eng('easy');
+  check('the sharp plan is on in Versus at Normal and Hard, and off at Easy, in a campaign chapter and outside Versus (the ladder, the balance check)',
+    V.botSharp(N) && V.botSharp(eng('hard')) && !V.botSharp(E) && !V.botSharp(V.createEngine(db)) && !V.botSharp({ cfg: N.cfg, chapter: { id: 'x' } }));
+  const five = ['king-dom', 'priestess-kari', 'goldraham', 'eldewyhen', 'symbrollic-the-strong'];
+  // A five-seat table played by the versus brain up to the Planning phase of a turn, and a seat that Easy lets play on it.
+  const table = (seed, turn) => { V.BOT_FIGHT_CACHE.clear(); const rnd = V.seededRandom(seed); let s = N.newGame({ seed, leaders: five });
+    for (let i = 0; i < 8000 && s.phase !== 'over' && !(s.phase === 'market' && s.turn >= turn); i++) s = N.apply(s, V.botMove(N, s, N.actor(s), 'versus', rnd));
+    return clone(s); };
+  const seatOf = s => s.players.findIndex((pl, p) => p > 0 && !pl.out && !V.botSitsOut(s, p, 4));
+  const ask = (e, s, p, style) => { V.BOT_FIGHT_CACHE.clear(); return V.botMove(e, clone(s), p, style, V.seededRandom(1)); };
+  // One seat's whole Planning phase: the cards it played and the state it left.
+  const plan = (e, s, p, style) => { V.BOT_FIGHT_CACHE.clear(); let t = clone(s); const played = [], rnd = V.seededRandom(1);
+    for (let i = 0; i < 80 && t.phase === 'market' && t.turn === s.turn && !t.players[p].ready; i++) { const a = V.botMove(e, t, p, style, rnd); if (a.type === 'play') played.push(t.players[p].hand[a.idx]); if (a.type === 'ready') return { played, t, ready: true }; t = e.apply(t, a); }
+    return { played, t, ready: false }; };
+
+  // The opening hand: four cards it can afford, not one a Civilian.
+  { const s = clone(N.newGame({ seed: 3, leaders: five })), pl = s.players[2]; pl.hand = ['town-militia', 'town-militia', 'tithe', 'town-militia']; pl.field = []; pl.deck = ['peasant'].concat(pl.deck); pl.gold = 10;
+    const again = clone(s); again.players[2].mulligans = 1; const kept = clone(s); kept.players[2].hand[0] = 'peasant';
+    const got = [ask(N, s, 2, 'boss').type, ask(E, s, 2, 'boss').type, ask(N, again, 2, 'boss').type, ask(N, kept, 2, 'boss').type];
+    check('sharp: an opening hand with no Civilian goes back once, a second one is kept, and one with a Civilian is kept; the plain plan keeps the first', got.join(',') === 'mulligan,keep,keep,keep', got); }
+
+  const mid = table(11, 6), p = seatOf(mid);
+  // The Boon: the seat holds less Gold than its Interest cap needs, so a higher cap does nothing for it; its Trading Post is far enough down for a heal.
+  { const offer = (ids, hp) => { const s = clone(mid), pl = s.players[p]; s.phase = 'boon'; s.players.forEach(x => { x.boonOffer = null; x.resOffer = null; }); pl.boonOffer = ids; pl.gold = 4; pl.fort.hp = hp === undefined ? pl.fort.max : hp; return s; };
+    const pick = (e, ids, hp, style) => ask(e, offer(ids, hp), p, style || 'boss').id, max = mid.players[p].fort.max;
+    const got = [pick(N, ['treasury-seal', 'war-banner', 'traveling-masons']), pick(E, ['treasury-seal', 'war-banner', 'traveling-masons']), pick(N, ['treasury-seal', 'traveling-masons', 'tempered-steel'], max - 20),
+      pick(N, ['war-banner', 'traveling-masons'], max - 20), pick(N, ['hidden-cache', 'war-banner'], max, 'rush'), pick(N, ['war-banner', 'hidden-cache'], max, 'eco')];
+    check('sharp: a Boon is picked for what it does now (Attack over an Interest cap out of reach, a heal for a hurt Trading Post over Armor but not over Attack), and a tie goes by style (rush Attack, eco Gold); the plain plan takes the economy Boon',
+      got.join(',') === 'war-banner,treasury-seal,traveling-masons,war-banner,war-banner,hidden-cache', got); }
+
+  // Short at Upkeep: two spare cards in hand can pay it, then a hand that can't.
+  { const due = (hand, short) => { const s = clone(mid); s.phase = 'upkeep'; s.players.forEach(x => { x.upkeepDone = true; }); const pl = s.players[p]; pl.upkeepDone = false; pl.gold = 2; pl.upkeepDue = 2 + short; pl.hand = hand; return s; };
+    const price = id => N.sellPrice(id, 'hand', mid.players[p]), dear = ['blacksmith', 'gold-mine', 'cathedral'].sort((a, b) => price(b) - price(a))[0], cheap = 'man-at-arms', short = price(cheap);
+    const sold = (e, s, style) => { const a = ask(e, s, p, style); return a.type === 'sellHand' ? s.players[p].hand[a.idx] : a.type; };
+    const got = [sold(N, due([dear, cheap], short), 'rush'), sold(N, due([dear, cheap], price(dear)), 'boss'), sold(E, due([dear, cheap], short), 'rush'), sold(N, due(['peasant'], short), 'rush'), sold(N, due([cheap], price(dear)), 'rush')];
+    check('sharp: a seat short at Upkeep sells the cheapest hand card that covers the gap, and owes only when the hand cannot pay it; the plain plan owes', short > 0 && price(dear) > short && got.join(',') === [cheap, dear, 'owe', 'owe', 'owe'].join(','), { got, short, dear: price(dear) }); }
+
+  // Rush on turn 2, the Leader winning the Monster round alone: a Civilian, a paid unit and Gold for both.
+  { const s = table(12, 2), q = seatOf(s), pl = s.players[q]; pl.hand = ['man-at-arms', 'village-reeve']; pl.deck = []; pl.field = []; pl.gold = 12; pl.tutor = null; pl.scry = null; pl.found = null;
+    const O = V.botOutlook(N, s, q), rush = plan(N, s, q, 'rush'), plain = plan(E, s, q, 'rush'), boss = plan(N, s, q, 'boss');
+    check('sharp: before its first rival the rush style buys economy and holds a unit that costs Upkeep; the plain plan fields the unit first',
+      O && O.neutral && O.mine >= O.foe && rush.ready && rush.played.join(',') === 'village-reeve' && plain.played[0] === 'man-at-arms' && boss.ready, { mine: O && O.mine, foe: O && O.foe, rush: rush.played, plain: plain.played });
+    // Every slot taken by Stacks that cost no Upkeep, and a stronger card that costs some in hand: no swap that undoes itself (Q-347 F1).
+    const full = clone(s), pf = full.players[q], cap = N.economyOf(full, q).unitCap; pf.hand = ['tower-guard']; pf.gold = 19; pf.field = Array.from({ length: cap }, (_, i) => ({ uid: 'm' + i, id: 'town-militia', n: 1, turn: 1, slot: null, bench: false }));
+    const held = plan(N, full, q, 'rush'); check('sharp: at its Stack limit a gathering rush seat does not bench a Stack for a card it is holding back, and presses Ready', held.ready && held.t.players[q].field.every(f => !f.bench), { ready: held.ready, played: held.played });
+    // Turn 4, the first rival: everything it held goes down.
+    const s4 = table(12, 4), q4 = seatOf(s4), p4 = s4.players[q4]; p4.hand = ['man-at-arms', 'tower-guard']; p4.deck = []; p4.gold = 20; p4.tutor = null; p4.scry = null;
+    const go = plan(N, s4, q4, 'rush'); check('sharp: on turn 4 the rush style fields the units it held', go.ready && go.played.includes('man-at-arms') && go.played.includes('tower-guard'), go.played); }
+
+  // Rush late, with Gold and nothing to buy.
+  { const s = table(13, 13), q = seatOf(s), pl = s.players[q]; pl.hand = []; pl.deck = []; pl.gold = 80; pl.tutor = null; pl.scry = null;
+    const did = e => { const t = plan(e, s, q, 'rush').t.players[q]; return t.lead.level * 1000 + t.lead.xp; }, was = pl.lead.level * 1000 + pl.lead.xp;
+    check('sharp: past the last turn economy is bought, a rush seat with Gold to spare Trains; the plain rush never does', s.turn >= 13 && did(N) > was && did(E) === was, { turn: s.turn, was, sharp: did(N), plain: did(E) }); }
 }
 
 // 2. Sample games: every deck card gets played.
