@@ -236,7 +236,7 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
       }
     };
     let clockDone = false, clockFight = false, clockTurn = false, clockResult = false;
-    let shotTable = false, shotGhost = false, shotStand = false, shotScout = false, shotResult = false, shotOut = false, shotThink = false, shotHold = false, lastTurn = 0;
+    let shotTable = false, shotGhost = false, shotStand = false, shotScout = false, shotResult = false, shotOut = false, shotThink = false, shotHold = false, lastTurn = 0, noReady = 0;
     // v0.161 (Q-347 item 2 A): the cards a running fight is tried under, one after the other (the checks are in the walk below). Plays & Dice is a
     // drawer over the board on a phone; on desktop it is a column beside the board. The fight must play on with either (v0.170, Q-347 follow-up 32).
     const quick = { timeout: 3000 };
@@ -287,6 +287,8 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
         await page.click('[data-a=closeResult]'); continue;
       }
       if (await page.$('[data-a=windfall]')) { await page.click('[data-a=windfall]'); continue; }
+      // v0.173: Priestess Kari's deck runs the Tabby Cat, whose search opens a pick card: take the first card that lands with one tap, or none.
+      if (await page.$('.ov21 [data-a=tutor]')) { await page.click(await page.$('.ov21 [data-a=tutor][data-id]') ? '.ov21 [data-a=tutor][data-id]' : '.ov21 [data-a=tutor]'); await page.waitForTimeout(100); continue; }
       if (await page.$('[data-a=keep]')) { await page.click('[data-a=keep]'); continue; }
       if (await page.$('[data-a=routeres]')) { await page.click('[data-a=routeres]'); continue; } // v0.135 (Q-330): a won boss round's Resource pick
       if (await page.$('[data-a=boon]')) { await page.click('[data-a=boon]'); continue; }
@@ -374,7 +376,9 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
           const landed = await S(); if (landed.turn === st.turn && !landed.ready && !landed.replay && !landed.busy) problems.push(name + ': the Ready behind the thinking beat did not land');
           continue;
         }
-        await page.click('.handrow .ready21').catch(async () => { await page.evaluate(() => Merchant._app21.rerender()); });
+        // A card this walk does not answer covers Ready: say which one instead of pressing under it for the rest of the 600 steps.
+        await page.click('.handrow .ready21', { timeout: 10000 }).then(() => { noReady = 0; }, async () => { noReady++; await page.evaluate(() => Merchant._app21.rerender()); });
+        if (noReady > 2) { problems.push(`${name}: Ready cannot be pressed on turn ${st.turn}, under ${await page.evaluate(() => { const h = document.querySelector('.ov21 h2, .zoom h2, .zoom h3'); return h ? 'the card "' + h.textContent.trim() + '"' : 'no card'; })}`); break; }
         continue;
       }
       await page.waitForTimeout(100);
@@ -427,7 +431,7 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
       await p2.goto(url + '?fast&nocoach&noscenes'); await p2.waitForSelector('img.logo21'); // without a ?seed the game screen deals nothing by itself, so the game starts from the Versus menu
       await p2.evaluate(() => { localStorage.setItem('merchant-vs-guide', 'seen'); location.hash = '#versus'; }); await p2.waitForSelector('.picks21');
       await p2.click('.lpick21[data-id="king-dom"]'); await p2.click('.vsconfirm21 [data-a=ffastart]'); await p2.waitForSelector('.g21 .track21 .gclock21 b');
-      const stepOn = pg => async () => { const b = await pg.$('[data-a=keep], [data-a=sceneok], [data-a=turnok], [data-a=skip], [data-a=closeResult], [data-a=windfall], [data-a=boon]'); if (b) await b.click().catch(() => {}); await pg.waitForTimeout(100); };
+      const stepOn = pg => async () => { const b = await pg.$('[data-a=keep], [data-a=sceneok], [data-a=turnok], [data-a=skip], [data-a=closeResult], [data-a=windfall], .ov21 [data-a=tutor], [data-a=boon]'); if (b) await b.click().catch(() => {}); await pg.waitForTimeout(100); };
       const step2 = stepOn(p2);
       for (let i = 0; i < 100 && !await p2.evaluate(() => Merchant._app21.actions.some(x => x.p === 0)); i++) await step2();
       const before = await p2.evaluate(() => { const a = Merchant._app21; a.gclock.ms = 125000; return { seed: a.s.seed, acts: a.actions.some(x => x.p === 0) ? a.actions.length : 0 }; });
@@ -997,7 +1001,7 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
         await page.click('[data-a=closeResult]'); continue;
       }
       let other = false;
-      for (const sel of ['[data-a=turnok]', '[data-a=windfall]', '[data-a=keep]', '[data-a=routeres]', '[data-a=boon]', '[data-a=owe]']) if (!other && await page.$(sel)) { other = true; await page.click(sel).catch(() => {}); }
+      for (const sel of ['[data-a=turnok]', '[data-a=windfall]', '.ov21 [data-a=tutor]', '[data-a=keep]', '[data-a=routeres]', '[data-a=boon]', '[data-a=owe]']) if (!other && await page.$(sel)) { other = true; await page.click(sel).catch(() => {}); }
       if (other) continue;
       if (st.phase === 'market' && !st.ready) {
         // Your seat plays its turn with the bot's moves (it used to press Ready with an empty Field of Play, so from v0.86 on seed 11
