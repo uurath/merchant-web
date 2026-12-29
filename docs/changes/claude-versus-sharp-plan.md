@@ -2,7 +2,7 @@ Version: none
 
 ## Sharper Versus rivals on Normal and Hard: better Boons, a rush that saves up, no idle Gold (Dec 29 2026, no version)
 
-From Jacob, Dec 28 2026 ("Run simulations aimed to improve our Versus bots and overall gameplay/balance."). Bot play only: no rule, card or number changes. How hard Normal and Hard should be is his call, so the merge is too.
+From Jacob, Dec 28 2026 ("Run simulations aimed to improve our Versus bots and overall gameplay/balance."). Bot play only: no rule, card or number changes. Playing it on Normal as well as Hard is Claude's pick, not Jacob's ruling: he can still keep it to Hard, a small change to `V.botSharp` and its tests.
 
 **What the rivals did badly** (full five-seat games on the 14 new Leader decks):
 - They took any economy Boon before turn 13, Treasury Seal among them, which lifts an Interest cap they almost never reach. Before turn 13 they never took War Banner over an economy Boon.
@@ -24,10 +24,13 @@ From Jacob, Dec 28 2026 ("Run simulations aimed to improve our Versus bots and o
 - With every seat on it, 160 games: 21.8 turns (was 21.0), and 27% of games reach turn 24 (was 15%), so games run a little longer. Kinds of cards a seat plays: 15.4 (same). Rush holds 2 idle Gold after turn 18 (was 55). The seat with the most Trading Post Health on turn 15 wins about as often as before: lower in this run (53%, was 62%), higher in an 80-game run before it (71%, was 54%).
 - Rush goes from the weakest style to the strongest: average place 2.74, boss 3.08, eco 3.17 (was 3.22, 2.89, 2.90).
 - Tables of 2, 3 and 8 gain too, and the safety net never pressed Ready for a seat.
+- On the Leader decks main has now (38ea921), 36 games: the new plan wins 78% and places 2.31 against 3.69, so it does not need the new decks to merge first.
 
 **What a player will notice.** A rush rival looks weak through turn 3 and can hit hard on turn 4. The strength gauge shows the last fight's board, as it always has, so it reads Favoured against it more often on that turn.
 
 **Tried and left out.** Resting a Hero on the bench for Monster rounds is worth about half a place, because a benched Hero costs no Upkeep (Q-331 A). It made the gauge wrong before the next fight, and whether that trick should pay is a rules question. Keeping Workers from mustering was worth a quarter of a place, but it filled the field with single Workers, and a version without that clutter gained next to nothing. Healing Boons first made games longer and won no more of them.
+
+**Known and left as it is.** A Human Kingdoms rush that holds its units on turns 2 and 3 still picks Levy for its Royal Decree, and the 1 Gold off an Army card goes unused. It costs the rival at most 1 Gold on some of those turns, and the numbers above were played with it.
 
 Balance check (tools/balance-check.js, its two sides played without git, against main 38ea921): eco v eco, the frozen guard decks, 300 games: King Dom wins 47%, the average game ends on turn 16.0, every game came out the same. eco v rush, the workbook Test Decks, 200 games: King Dom wins 25%, turn 14.8, every game came out the same.
 
