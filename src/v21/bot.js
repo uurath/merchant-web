@@ -3,7 +3,8 @@
 // while that fight is safe (V.botReserve), buys draws when its hand is dead and Trains for a Stack slot. style: 'random' any legal move; 'eco'
 // banks up to the 30 tier and buys economy first (the ladder's test bot and the campaign's stand-in for the player); 'boss' banks up to 20, digs
 // and swaps weak Stacks (campaign rivals); 'rush' never banks, buys units before economy, plays its Hero at once and never Trains; 'versus'
-// (every Versus rival, at every difficulty) is whichever of the three the seat rolled for the game (V.versusStyle, Q-338). A card's role comes
+// (every Versus rival, at every difficulty) is whichever of the three the seat rolled for the game (V.versusStyle, Q-338). From Normal up a Versus
+// seat adds the sharp plan (V.botSharp), the rules marked Sharp below; they bend its style in places. A card's role comes
 // from the data (V.botRole), never a list of ids; tests/bot.js checks every live card has a role and the sample games play every deck card.
 (function (M) {
   const V = M.V21 = M.V21 || {};
@@ -85,7 +86,7 @@
     const pick = arr => arr[Math.floor(rnd() * arr.length)];
     if (style === 'random') return (rnd() < 0.2 && A.find(a => a.type === 'ready' || a.type === 'owe' || a.type === 'keep')) || pick(A);
     if (style === 'versus') style = V.versusStyle(s, p); // v0.147 (Q-338): the style this seat rolled for the whole game
-    const pl = s.players[p], def = id => engine.def(id) || {};
+    const pl = s.players[p], def = id => engine.def(id) || {}, sharp = V.botSharp(engine);
     { const hire = A.find(a => a.type === 'hireHero'); if (hire) return hire; } // v0.129: chapter 7's Wrenna, offered for her pay (the bots bring her)
     // v0.52: the rival this turn; with nobody left to compare to, the bot is never "behind".
     const foeLife = q => { const f = engine.foeOf ? engine.foeOf(s, q) : 1 - q; if (f === null) return -1; const x = s.players[f]; return x.fort ? x.fort.hp : x.caravan.hp; };
@@ -96,13 +97,20 @@
       if (wf) return wf;
       const mull = A.find(a => a.type === 'mulligan');
       const dead = !pl.hand.includes('caravan-master') && !pl.hand.some(id => (def(id).cost || 0) <= pl.gold);
-      if (mull && dead && pl.mulligans === 0) return mull;
+      // Sharp: a hand with no Civilian, and none put on the Field by Windfall, goes back once too: it has no income, no draw and no Population.
+      const folk = id => def(id).type === 'Civilian', noFolk = sharp && !pl.hand.some(folk) && !pl.field.some(f => folk(f.id)) && pl.deck.some(folk);
+      if (mull && (dead || noFolk) && pl.mulligans === 0) return mull;
       return A.find(a => a.type === 'keep');
     }
     if (s.phase === 'boon') {
       if (A.some(a => a.type === 'routeRes')) { const id = V.botResourcePick(A.map(a => a.id)); return A.find(a => a.id === id); } // v0.135 (Q-330)
       const want = s.turn >= 13 ? ['combat', 'economy', 'other'] : ['economy', 'combat', 'other'];
       const kindOf = id => (V.BOONS[id] || {}).kind || (V.RESOURCES[id] ? 'economy' : 'other'); // a Resource only in an offer saved before v0.132
+      // Sharp: what the Boon does for this seat now comes first (V.botBoonWorth); a tie goes to the style's taste (rush a fight Boon, eco an economy one).
+      if (sharp && A.every(a => V.BOONS[a.id])) {
+        const taste = style === 'rush' ? ['combat', 'economy', 'other'] : style === 'eco' ? ['economy', 'combat', 'other'] : want, worth = new Map(A.map(a => [a, V.botBoonWorth(engine, s, p, a.id)]));
+        return A.slice().sort((a, b) => worth.get(b) - worth.get(a) || taste.indexOf(kindOf(a.id)) - taste.indexOf(kindOf(b.id)))[0];
+      }
       return A.slice().sort((a, b) => want.indexOf(kindOf(a.id)) - want.indexOf(kindOf(b.id)))[0];
     }
     // v0.83 Scry (paired with bought draws). wanted(c): would a player take this card now? Bottom what is dead weight this turn; keep
@@ -147,10 +155,18 @@
       const owe = A.find(a => a.type === 'owe');
       const short = pl.upkeepDue - pl.gold;
       // v0.108 (chapter 3's pay chest, Q-310): in a campaign chapter with only a Caravan, the bot sells before it owes, as the Royal Coffers prompt
-      // teaches: there Debt eats the Caravan every End Phase. The field's cheapest card first (it cuts the Upkeep too), then the hand. Versus is unchanged.
-      if (engine.chapter && p === 0 && !pl.fort && style !== 'random' && short > 0) { // v0.110: the player's seat only (chapter 7's Corvin plays as in Versus)
+      // teaches: there Debt eats the Caravan every End Phase. The field's cheapest card first (it cuts the Upkeep too), then the hand.
+      if (engine.chapter && p === 0 && !pl.fort && style !== 'random' && short > 0) { // v0.110: the player's seat only (chapter 7's Corvin owes, as a ladder seat does)
         const fieldSale = A.filter(a => a.type === 'sell').sort((a, b) => engine.salePrice(s, p, a.uid) - engine.salePrice(s, p, b.uid))[0];
         return fieldSale || A.find(a => a.type === 'sellHand') || owe;
+      }
+      // Sharp: Debt costs the Trading Post Health and the turn's Interest, so when the cards in hand can pay the whole gap the seat sells from the hand:
+      // the cheapest card that covers it, a unit last among equals, else the dearest first. The Field of Play is left alone.
+      if (sharp && short > 0) {
+        const H = A.filter(a => a.type === 'sellHand'), price = a => engine.sellPrice(pl.hand[a.idx], 'hand', pl), unit = a => def(pl.hand[a.idx]).type === 'Army' ? 1 : 0;
+        const copies = a => pl.hand.filter(id => id === pl.hand[a.idx]).length; // one sale is offered per card name
+        if (H.reduce((g, a) => g + price(a) * copies(a), 0) >= short)
+          return H.filter(a => price(a) >= short).sort((a, b) => price(a) - price(b) || unit(a) - unit(b))[0] || H.sort((a, b) => price(b) - price(a) || unit(a) - unit(b))[0];
       }
       if (owe && (style === 'rush' || short < 10)) return owe;
       // v0.70 (Q-227): short by 10 or more with Mercenaries fielded, the bot lets them go rather than sell the rest of its board.
@@ -170,7 +186,10 @@
     if (ease.sitOut && V.botSitsOut(s, p, ease.sitOut)) { const idle = A.find(a => a.type === 'ready'); if (idle) return idle; }
     const eco = engine.economyOf(s, p), TU = V.BOT_TUNE;
     const O = ease.blind ? null : V.botOutlook(engine, s, p);
-    const Rz = V.botReserve(engine, s, p, style, eco, O);
+    // Sharp: the rush style gathers while its Caravan travels. The Leader and his Retainer win those Monster rounds alone, so it buys economy, pays no
+    // Upkeep and holds Gold like the boss style, then fields everything at once for its first rival on turn 4.
+    const gather = sharp && style === 'rush' && !pl.fort && !!O && O.neutral && O.mine >= O.foe;
+    const Rz = V.botReserve(engine, s, p, gather ? 'boss' : style, eco, O);
     const reserve = Rz.reserve, danger = Rz.danger;
     const plays = A.filter(a => a.type === 'play');
     const after = a => pl.gold - engine.costOf(s, p, pl.hand[a.idx]);
@@ -201,8 +220,10 @@
     if (loan && pl.gold < eco.upkeep + 2) return loan;
     // 2. economy cards with Gold to spare: Civilians and every card that pays Gold or cards each turn or cuts a running cost (role economy), by role.
     //    Economy pays back over the turns left: none past turn 12 (TU.econUntil; a Structure then is Gold off the board for a fight that counts).
-    //    The rush style buys it after its units (step 3).
+    //    The rush style buys it after its units (step 3), except while it gathers.
     const econ = plays.filter(a => (role(a) === 'economy' || role(a) === 'civilian') && ok(a) && s.turn <= TU.econUntil);
+    const seed = gather ? plays.find(a => (role(a) === 'economy' || role(a) === 'civilian') && after(a) - extraUpkeep(a) >= eco.upkeep && sustainable(a)) : null;
+    if (seed) return seed;
     if (econ.length && style !== 'rush') return econ[0];
     // Comeback cards (Night Raid) when behind on Trading Post Health; a Hero as soon as it is affordable.
     const raid = plays.find(a => role(a) === 'comeback' && life(p) < foeLife(p));
@@ -210,13 +231,13 @@
     // A Hero's 5 Upkeep waits for an economy that carries it (TU.heroNet: boss and eco net 0 or better after him; rush plays him at once), unless
     // the next fight is in doubt and the Hero is what tips it (a turn 2 Hero on 3 Base Income starves the economy for the whole game).
     const hero = plays.find(a => kind(a).type === 'Hero' && ok(a) && (eco.net - extraUpkeep(a) >= TU.heroNet[style] || (O && O.win < TU.safeWin)));
-    if (hero) return hero;
+    if (hero && !gather) return hero;
     // v0.24 Hero tutors and cheap draws (role dig: the Summons, Market Rumors, the Tome, Rally since v0.46); v0.91: Swamp Hag Srah while a Tarot Deck is in
     // the deck (she lays them out even from the bench); v0.96: the Tabby Cat while a Civilian is in the deck.
     const dig = plays.find(a => (role(a) === 'dig' || (fxOf(a).tarotTutor && pl.deck.includes(fxOf(a).tarotTutor.id)) || (fxOf(a).civilianTutor && pl.deck.some(c => def(c).type === 'Civilian'))) && ok(a));
     if (dig) return dig;
     // 3. units: grow an existing Stack (no extra Upkeep) before starting a new one; new Stacks only while under the cap.
-    const units = plays.filter(a => role(a) === 'unit' && ok(a));
+    const units = plays.filter(a => role(a) === 'unit' && ok(a) && (!gather || extraUpkeep(a) === 0));
     // On a Leg whose Biome line helps a kind of unit, that kind is bought first; a line that hurts a kind doesn't push it back. The line touches both sides
     // alike, so it only picks which unit, never whether to buy one.
     const bfx = (V.BIOME_FX || {})[engine.biomeOf ? engine.biomeOf(s) : ''], lean = d => bfx && bfx[0] !== 'all' && bfx[2] > 0 && V.biomeFxWho(d, bfx[0]) ? 1 : 0;
@@ -226,8 +247,9 @@
     const fresh = units.find(a => a.into === 'new' && eco.fighting < eco.unitCap);
     if (fresh) return fresh;
     if (econ.length && style === 'rush') return econ[0]; // rush: the economy only once no unit is left to field
-    // At the unit cap, every style: bench the weakest fighting Stack when a new Army card is clearly stronger, then play it.
-    if (units.length && eco.fighting >= eco.unitCap) {
+    // At the unit cap, every style: bench the weakest fighting Stack when a new Army card is clearly stronger, then play it. Not while the rush gathers: at
+    // the cap a card's Upkeep reads as none, on the open slot it does not, so the card would be refused and the Stack fielded again for ever (Q-347 F1).
+    if (!gather && units.length && eco.fighting >= eco.unitCap) {
       const power = (d, n) => (d.attack || 0) * n * (d.health || 0) * n / Math.max(0.3, d.attackSec || 1);
       const weak = pl.field.filter(f => !f.bench && def(f.id).type === 'Army').map(f => ({ f, v: power(def(f.id), f.n) })).sort((x, y) => x.v - y.v)[0];
       const bench = weak && A.find(a => a.type === 'bench' && a.uid === weak.f.uid);
@@ -299,14 +321,31 @@
     if (dr && pl.hand.length < 7 && eco.drawPrice <= TU.drawMax && spare >= eco.drawPrice + (danger ? 1 : TU.drawSpare) && s.turn >= 2) return dr;
     // v0.31 Train (buy Leader XP). A level that opens a Stack slot within one Train, with a unit waiting for it (benched, or in hand at the cap), is
     // bought whenever Upkeep stays covered. Otherwise Train only from Gold above the reserve (TU.trainPast): XP is the last thing spare Gold buys,
-    // after the draws. The rush style never Trains. v0.131 (Q-328): past the last level that adds a Stack (leaderStackLevel) the same rule holds.
+    // after the draws. The rush style never Trains; sharp, it does once economy is done (TU.econUntil), when its Gold has nothing else to buy.
+    // v0.131 (Q-328): past the last level that adds a Stack (leaderStackLevel) the same rule holds.
     const train = A.find(a => a.type === 'train'), T = engine.cfg.trainXp || { cost: 4, xp: 4 }, xi = engine.xpInfo ? engine.xpInfo(s, p) : null;
     const pastStacks = pl.lead.level >= (engine.cfg.leaderStackLevel || Infinity);
     const slotSoon = train && xi && xi.next !== null && xi.next - xi.xp <= T.xp && !pastStacks && eco.fighting >= eco.unitCap
       && (pl.field.some(f => f.bench && def(f.id).type === 'Army') || plays.some(a => role(a) === 'unit' && a.into === 'new' && after(a) - T.cost >= eco.upkeep));
     if (slotSoon && style !== 'rush' && pl.gold - T.cost >= eco.upkeep) return train;
-    if (train && style !== 'rush' && pl.gold - T.cost >= eco.upkeep + reserve + TU.trainPast) return train;
+    if (train && (style !== 'rush' || (sharp && s.turn > TU.econUntil)) && pl.gold - T.cost >= eco.upkeep + reserve + TU.trainPast) return train;
     return A.find(a => a.type === 'ready');
+  };
+  // The sharp plan is how every seat plays in Versus from Normal up. Easy (its rivals never read the fight ahead), campaign chapters and one-on-one games
+  // (the Leader ladder, the balance check) keep the plain plan, so Easy stays easy and the numbers read there stay comparable.
+  V.botSharp = engine => !!engine.cfg && engine.cfg.mode === 'ffa' && !engine.chapter && !(V.difficultyOf(engine.cfg).edge || {}).blind;
+  // What a Boon does for this seat now, 0 to 3, read from its own numbers. 3: more Attack or speed for every unit, Gold while economy is still bought,
+  // Base Income before the late game, XP when every Stack slot is full. 2: other XP or Gold, a heal the Trading Post can use in full. 1: Armor, a cheaper
+  // first draw, late Base Income, a heal half used, a higher Interest cap for a seat at the cap. 0: a heal or a cap it has no use for.
+  V.botBoonWorth = function (engine, s, p, id) {
+    const B = V.BOONS[id] || {}, pl = s.players[p], hurt = pl.fort ? pl.fort.max - pl.fort.hp : 0;
+    if (B.fortHeal) return hurt >= B.fortHeal ? 2 : hurt * 2 >= B.fortHeal ? 1 : 0; // no higher: heals first made games longer and won no more of them
+    if (B.attack || B.speed) return 3;
+    if (B.gold) return s.turn <= V.BOT_TUNE.econUntil ? 3 : 2;
+    if (B.income) return s.turn < (engine.cfg.lateTurn || 10) ? 3 : 1;
+    if (B.xp) { const xi = engine.xpInfo ? engine.xpInfo(s, p) : null, eco = engine.economyOf(s, p); return xi && xi.next === null ? 0 : eco.fighting >= eco.unitCap && pl.lead.level < (engine.cfg.leaderStackLevel || Infinity) ? 3 : 2; }
+    if (B.interestMax) return engine.incomeOf(s, p).full ? 1 : 0;
+    return 1;
   };
   // The next fight, read the way a player reads it: both sides' Total Combat Strength (the higher TCS wins about 78 fights in 100, nearly all
   // of them outside the 0.8 to 1.3 band), and inside that band the fight played on a salted clone with the boards as they stand

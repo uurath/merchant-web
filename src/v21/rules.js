@@ -913,9 +913,8 @@
   // v0.123 Versus difficulty (Q-323); v0.147 (Q-338): every level plays the versus brain, which rolls the seat's style at the start of the game, and
   // a level is only its edge. brain: the V.CONTROLLERS id the AI plays; edge: what each AI seat gets on top. incomeBonus adds to Base Income each
   // turn; blind and sitOut ease how the seat plays (src/v21/bot.js V.botEase: it never reads the fight ahead, and buys nothing one Planning phase in
-  // sitOut). v0.150 (Q-338 ruled; Q-340): Hard earns 1 more Base Income; Easy takes no Income handicap and plays loosely instead. Versus only: a
-  // campaign chapter keeps its own tuning. Planner bot sims at a 5-seat table: a banking player finishes in the top half 75% against Easy, 68%
-  // against Normal and 61% against Hard (a spending player 78%, 73% and 62%).
+  // sitOut). v0.150 (Q-338 ruled; Q-340): Hard earns 1 more Base Income; Easy takes no Income handicap and plays loosely instead. Normal and Hard
+  // seats also play the sharp plan (V.botSharp), which a blind seat doesn't. Versus only: a campaign chapter keeps its own tuning.
   V.DIFFICULTIES = {
     easy: { name: 'Easy', brain: 'versus', edge: { blind: true, sitOut: 4 }, text: 'Easy rivals sit out a turn now and then and never plan for the next fight.' },
     normal: { name: 'Normal', brain: 'versus', edge: {}, text: 'Normal rivals play on even terms.' },
@@ -923,8 +922,8 @@
   };
   V.difficultyOf = cfg => V.DIFFICULTIES[(cfg || {}).difficulty] || V.DIFFICULTIES.normal;
   // v0.147 (Q-338): the styles an AI merchant can roll in Versus, one for the whole game, and the roll: a hash of the game seed and the seat, so a
-  // replay of the seed rolls the same and the game's own dice (shuffles, Trade Route rolls) are untouched. rush buys units first and never banks;
-  // eco banks for Interest while its next fight is safe; boss spends as it goes and digs for cards (src/v21/bot.js).
+  // replay of the seed rolls the same and the game's own dice (shuffles, Trade Route rolls) are untouched. rush buys units first and never banks
+  // (from Normal up it gathers until its first rival on turn 4); eco banks for Interest while its next fight is safe; boss spends as it goes and digs for cards (src/v21/bot.js).
   V.VERSUS_STYLES = ['rush', 'eco', 'boss'];
   V.versusStyle = function (s, p) {
     let h = (((s && s.seed) || 0) >>> 0) ^ Math.imul(p + 1, 0x9e3779b9);
