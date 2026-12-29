@@ -161,13 +161,13 @@ Nothing.
 - **Hammer Paladin** (Army / Paladin, Dwarf, Rare): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Hargra Ashtusk** (Hero / Soldier, Orcs & Goblins, Hero): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Harrow Blight** (Army / Soldier, Blightborne, Rare): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok
-- **Harrow Knight** (Army / Soldier, Human, Rare): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok
+- **Harrow Knight** (Army / Soldier, Human, Rare): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Hawk** (Token / Archer, Elf, Token): Stats ok, Passive ok; also in v21.js
 - **Hill Troll** (Army / Tank, Orcs & Goblins, Rare): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok, Max Stack ok
 - **Hired Lancer** (Army / Cavalry, Neutral, Basic): Stats ok, Play ok, Upkeep ok, Combat ok, Max Stack ok; also in v21.js
 - **Hired Sellsword** (Army / Soldier, Human, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Hiring Hall** (Structure / Seat, Human, Basic): Play ok, Upkeep ok, Start of Turn ok, Operation ok; also in v21.js
-- **Hodric Palebane** (Hero / Archer, Dwarf, Hero): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok
+- **Hodric Palebane** (Hero / Archer, Dwarf, Hero): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Ilsabeth Greymourn** (Hero / Priest, Blightborne, Hero): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Infirmary** (Structure / Defense, Neutral, Basic): Play ok, Upkeep ok, End Phase ok
 - **Ironhold Bulwark** (Army / Tank, Dwarf, Legendary): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
