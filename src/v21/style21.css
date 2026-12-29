@@ -607,6 +607,7 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .g21 .u.mine.leader.spr .lead { top: -12px; }
 .g21 .u.mine.leader.spr .lvl21 { left: -4px; top: 4px; height: 13px; }
 @container (min-width: 584px) { .g21 .u.leader.spr .lvl21, .g21 .u.mine.leader.spr .lvl21 { left: -7px; height: 20px; } }
+@container (max-width: 270px) { .g21 .u.leader.spr .lvl21 { left: -2px; } } /* a 360 px phone: the hexagons are 33 px apart, so a rival's plate moves in, clear of the figure on its left */
 .g21 .board.noshapes .u .fr, .g21 .board.noshapes .u .fr img { clip-path: none; border-radius: 6px; }
 .g21 .board.noshapes .u .pen { display: none; }
 /* Names show on the unit you tap (UX 2), or always with the setting on */
@@ -947,6 +948,12 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .lpick21 h3 { margin: 0; font-family: 'Cinzel', serif; font-size: 15px; color: var(--gold-light); }
 .lpick21 small { color: var(--cream-muted); font-size: 12px; }
 .lpick21 p { margin: 0; font-size: 12px; color: var(--parch-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+/* v0.175 (Q-355): the Starter mark. On a Leader card it sits on the top border, clear of the name and the portrait, so the card is no taller for it; on
+   a deck button it follows the name; in the seat sheet it stands under it. */
+.stmark21 { font: 700 11px/1 'Alegreya Sans', sans-serif; letter-spacing: .02em; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--gold-dark); background: #110c0e; color: var(--gold-light); white-space: nowrap; }
+.lpick21 { position: relative; }
+.lpick21 > .stmark21 { position: absolute; top: -10px; right: 10px; }
+.deckpick21.pickrow .btn.pick > .stmark21 { display: inline-block; white-space: nowrap; line-height: 1; overflow: visible; }
 /* The table: one seat per merchant in standings order. You are gold, this turn's rival red (dashed when it is a ghost), the fallen dim. */
 .g21 .table21 { flex: none; display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
 .g21 .table21 .tseat { flex: none; display: flex; flex-direction: column; align-items: center; gap: 1px; width: 40px; padding: 2px 0; border-radius: 8px;
@@ -1829,7 +1836,7 @@ button.chrow21:hover { border-color: var(--gold); background: #110c0e66; }
   .vs21 .gcount { text-align: center; }
   .vs21 .ffarand21 { width: auto; justify-content: center; }
   .vs21 .ffarand21 .btn { flex: 0 1 420px; }
-  .vs21 .picks21 { display: flex; flex-wrap: wrap; justify-content: center; align-content: start; max-height: calc(100dvh - 246px); overflow-y: auto; overscroll-behavior: contain; }
+  .vs21 .picks21 { display: flex; flex-wrap: wrap; justify-content: center; align-content: start; margin-top: -10px; padding-top: 10px; max-height: calc(100dvh - 236px); overflow-y: auto; overscroll-behavior: contain; } /* v0.175: 10 px of room over the first row, for its Starter marks */
   .vs21 .picks21 .lcell21 { flex: 0 0 calc((100% - 16px) / 3); }
 }
 @media (min-width: 1100px) { .vs21 .picks21 .lcell21 { flex-basis: calc((100% - 24px) / 4); } } /* four across, as the grid had */
