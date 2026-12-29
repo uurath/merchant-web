@@ -3886,6 +3886,10 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   const wrong = HK.filter(id => { const sp = US[id], [w, h, n, g] = size(id); return !sp || sp.w !== w || sp.h !== h || sp.n !== n || sp.g !== g || !(db.leaders[id] || db.cards[id] || (db.monsters || {})[id]); });
   check('unit sprites, campaign set: all 76 Human Kingdoms units have a strip (v0.155: Borguth\'s forward party, Goblin Rabble, Goblin Sneak and Orc Warrior); Leaders 40x40 and Heroes 36x36 with 8 frames (two cast frames) and their glow, Cavalry, Artillery and big Monsters 48x40, the rest 32x32; the glows are there',
     HK.length === 76 && new Set(HK).size === 76 && !wrong.length && ['glow-hero', 'glow-leader'].every(k => US[k] && US[k].n === 1 && US[k].w === 40 && US[k].h === 14), wrong);
+  { // every Leader, Hero and Retainer stands as a figure of their own, whoever plays them and in whatever mode (Jacob, Dec 29 2026)
+    const named = Object.keys(db.leaders).concat(Object.keys(db.cards).filter(id => db.cards[id].type === 'Hero' || db.cards[id].rarity === 'Retainer')).filter(id => (db.leaders[id] || db.cards[id]).status !== 'Retired');
+    const off = named.filter(id => { const sp = US[id], [w, h, n, g] = size(id); return !sp || sp.w !== w || sp.h !== h || sp.n !== n || sp.g !== g; }), twins = named.filter((id, i) => US[id] && named.slice(0, i).some(x => US[x] && US[x].src === US[id].src));
+    check('unit sprites: every Leader (40x40) and every Hero (36x36) has a strip with the two ability frames and the glow, every Retainer one of 32x32, and no two share one', named.length > 40 && !off.length && !twins.length, off.concat(twins)); }
   { // Monsters by Biome: each chapter opens on its own Leg and walks on to the Route's later Legs (legTurns), so any live Monster of those Biomes, or a
     // Route Monster with no Biome, can come up in a Monster round. Each of them needs a strip, or the campaign shows a portrait Chip among sprites.
     const live = id => db.monsters[id] && db.monsters[id].status !== 'Retired', biomeId = L => { const B = db.biomes[L] || Object.values(db.biomes).find(x => x.name === L); return B ? B.id : L; };
