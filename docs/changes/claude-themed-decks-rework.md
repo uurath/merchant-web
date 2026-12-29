@@ -16,7 +16,7 @@ node tools/leader-sims.js 30 --only --theme, 780 games in each frame, noise abou
 - The Crown Lancers (King Dom): 1 to 48% (boss 45%)
 - Crossbow Company (Prince Thibault): 3 to 45% (boss 46%)
 - Crusaders of Light (Priestess Kari): 6 to 54% (boss 52%)
-- Duskleaf Duelists (Forest King Illendhevar): 7 to 44% (boss 42%)
+- Duskleaf Duelists (Forest King Illendhevar): 7 to 42% (boss 40%)
 - Moonbow Volley (Eldewyhen): 5 to 45% (boss 46%)
 - Dwarven Artillery Crew (Goldraham): 3 to 45% (boss 48%)
 - Ironhold Shieldwall (Symbrollic the Strong): 1 to 50% (boss 50%)
@@ -25,14 +25,16 @@ node tools/leader-sims.js 30 --only --theme, 780 games in each frame, noise abou
 - Goblin Artillery Squad (Rockbomb the Mad): 4 to 45% (boss 47%)
 - The Cinder Circus (Skreellem de Booma): 1 to 49% (boss 54%)
 - The Grave Conclave (Ancient King): 4 to 51% (boss 58%)
-- The Night Toll (Bandit King Theratrix): 6 to 45% (boss 48%)
+- The Night Toll (Bandit King Theratrix): 6 to 42% (boss 44%)
 - The Blackpurse Gang (Corvin Blackpurse): 8 to 51% (boss 45%)
 
-Every deck is inside the 40 to 60% band with the eco bots (44 to 54%); with the boss bots they read 42 to 58%.
+Every deck is inside the 40 to 60% band with the eco bots (42 to 54%); with the boss bots they read 40 to 58%.
 
-**What it took.** The old lists had the same fault as the old standard decks: many plain attackers, few healers and casters, and Workshops where the
-new decks run Civilians that pay. Each new list keeps its theme cards as the body and takes healers, casters and a richer economy
-around them, with a second Hero where the old list had one. The purest lists tried lost badly (nearly all cavalry 9%, nearly all Mercenaries 14%).
+**What it took.** The old lists had the same fault as the old standard decks: many plain attackers, few healers, and Workshops where the new decks
+run Civilians that pay. The new lists hold 14 to 20 Civilians (9 to 12 before) and two Heroes (nine decks had one). 12 of them run more healers, and
+six more damage casters (Crown Lancers, Crossbow Company, Goblin Artillery Squad, Grave Conclave, Night Toll, Blackpurse Gang). Only Stonewright
+Lodge keeps its Workshops, since Structures are its theme. More theme alone lost: the Crown Lancers list with the most cavalry (13 of 30 Army
+cards) won 9%, and a Crossbow Company of nearly all Mercenaries 14%.
 
 **Cards out and in.**
 - The Crown Lancers (King Dom)
@@ -60,8 +62,8 @@ around them, with a second Hero where the old list had one. The purest lists tri
     Summons, 2 Dawn Blessing.
 - Duskleaf Duelists (Forest King Illendhevar)
   - Out: 2 Elven Warden, 8 Elven Spearman, 4 Glade Archer, 3 Bowyer's Workshop, 1 Counting House, 2 Rally, 1 Elderwood Court, 1 Moonmere Sanctum.
-  - In: 4 Grove Cleric, 1 Elder's Call, 2 City Elf, 2 Glade Farm, 6 Elven Bladedancer, 1 Saelith Twinfire, 4 Village Reeve, 1 Tabby Cat, 1 Windfall.
-  - The deck: 5 Duskleaf Blade, 8 Elven Warden, 6 Elven Bladedancer, 7 Grove Cleric, 1 Wrenna the Moonbow, 1 Saelith Twinfire, 10 City Elf, 4 Village
+  - In: 4 Grove Cleric, 1 Elder's Call, 2 City Elf, 2 Glade Farm, 7 Elven Bladedancer, 1 Saelith Twinfire, 3 Village Reeve, 1 Tabby Cat, 1 Windfall.
+  - The deck: 5 Duskleaf Blade, 8 Elven Warden, 7 Elven Bladedancer, 7 Grove Cleric, 1 Wrenna the Moonbow, 1 Saelith Twinfire, 10 City Elf, 3 Village
     Reeve, 1 Caravan Master, 1 Tabby Cat, 4 Glade Farm, 1 Almanac, 1 Windfall, 1 Crown Charter, 3 Elder's Call, 1 Tome of Many Roads.
 - Moonbow Volley (Eldewyhen)
   - Out: 3 Glade Bulwark, 10 Elven Spearman, 3 Bowyer's Workshop, 1 Counting House, 2 Rally, 2 Elderwood Court, 1 Moonmere Sanctum, 2 Moonmere
@@ -122,11 +124,11 @@ around them, with a second Hero where the old list had one. The purest lists tri
     Walker, 5 Ossuary Seer, 1 Village Reeve, 1 Caravan Master, 1 Tabby Cat, 4 Blight Farm, 1 Almanac, 1 Windfall, 3 Grave Summons, 1 Tome of Many
     Roads, 2 Grave Chill.
 - The Night Toll (Bandit King Theratrix)
-  - Out: 5 Blightborne Mercenary, 1 Cutthroat, 4 Raider, 1 Grave Summons, 1 Backroad Smuggler, 3 Bonewright's Workshop, 1 Crown Charter, 1 Counting
-    House, 1 Sellsword's Contract, 1 Night Raid, 1 Grave Blight.
-  - In: 4 Bone Hulk, 1 Grave Priest, 4 Corpse Walker, 2 Blight Farm, 5 Crypt Lich, 2 Village Reeve, 1 Tabby Cat, 1 Tome of Many Roads.
-  - The deck: 5 Blightborne Mercenary, 5 Cutthroat, 8 Bone Hulk, 5 Crypt Lich, 5 Grave Priest, 1 Silas "Two-Penny" Graves, 1 Betty "The Toll"
-    Tolliver, 8 Corpse Walker, 3 Backroad Smuggler, 2 Village Reeve, 1 Caravan Master, 1 Tabby Cat, 4 Blight Farm, 1 Almanac, 1 Windfall, 3 Grave
+  - Out: 3 Blightborne Mercenary, 1 Cutthroat, 4 Raider, 1 Grave Priest, 1 Grave Summons, 3 Bonewright's Workshop, 1 Crown Charter, 1 Counting House,
+    1 Sellsword's Contract, 1 Night Raid, 1 Grave Blight.
+  - In: 4 Bone Hulk, 3 Corpse Walker, 2 Blight Farm, 5 Crypt Lich, 2 Village Reeve, 1 Tabby Cat, 1 Tome of Many Roads.
+  - The deck: 7 Blightborne Mercenary, 5 Cutthroat, 8 Bone Hulk, 5 Crypt Lich, 3 Grave Priest, 1 Silas "Two-Penny" Graves, 1 Betty "The Toll"
+    Tolliver, 7 Corpse Walker, 4 Backroad Smuggler, 2 Village Reeve, 1 Caravan Master, 1 Tabby Cat, 4 Blight Farm, 1 Almanac, 1 Windfall, 3 Grave
     Summons, 1 Tome of Many Roads.
 - The Blackpurse Gang (Corvin Blackpurse)
   - Out: 6 Free Company Pikeman, 4 Pavise Guard, 1 Captain Odile Varrow, 1 Royal Summons, 2 Workshop, 1 Counting House, 2 Sellsword's Contract, 2
@@ -138,7 +140,13 @@ around them, with a second Hero where the old list had one. The purest lists tri
     1 Tome of Many Roads, 1 Sabotage.
 
 **Left for Jacob, not changed.**
+- The Night Toll holds fewer bandits than before: 12 of its 28 Army cards are Bandits (20 of 28 in the old list), beside 8 Bone Hulks, 5 Crypt Liches
+  and 3 Grave Priests. Six lists with 13 to 15 Bandits won 20 to 37% (208 games each), so his
+  bandits need stronger cards before a deck of mostly bandits keeps up.
 - Prince Thibault's and the Ancient King's themed decks now read higher than their own standard decks (45 against 38% and 51 against 39%), so
-  those two standard decks may have room.
-- Dorran Halfpenny looks strong: in Priestess Kari's themed deck one card, Dorran for Aldruin, went with 60 against 40%.
-- Tabby Cat is in all 14 again. Royal Raiding Party, Ogre Bruiser and Sellsword Crossbowman gave little for their Gold.
+  those two standard decks may have room. King Dom's reads 48 against 44%, inside the noise.
+- Dorran Halfpenny looks strong: in a draft of Priestess Kari's themed deck one card, Dorran for Aldruin, went with 60 against 40% (208 games each,
+  about 7 points of noise).
+- Tabby Cat is in all 14 again. Ogre Bruiser gave little for its Gold: two more of them went with a fall from 47 to 35%.
+- Duskleaf Duelists and Moonbow Volley run 3 Village Reeves though only one can stand, so that the first comes early. With 2 they won 40 to 41% and
+  40 to 44%, where 3 won 44 and 47% (520 games each, about 4 points of noise).
