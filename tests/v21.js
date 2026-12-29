@@ -3866,6 +3866,30 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
       swing && swing[0][0].transform === 'translateX(-64px)' && swing[0][1].transform === 'translateX(-96px)' && swing[0].every(k => !k.easing || k.easing === 'steps(1, end)')
       && flinch && flinch[0][0].transform === 'translateX(-128px)', [swing && swing[0], flinch && flinch[0]]);
   }
+  { // every ability moves its caster (from Jacob, Dec 29 2026: "make sprites and animations for anything else that needs it"): healers, drummers, horn blowers and
+    // summoners used to stand still while they cast, because only a ring or a shot posed the figure
+    const live = Object.keys(V.ABILITIES).filter(id => { const c = db.leaders[id] || db.cards[id] || (db.monsters || {})[id]; return c && c.status !== 'Retired'; });
+    const SHOT = ['fireball', 'random', 'lowest', 'multi', 'drain', 'hex', 'strike', 'bounty', 'rockets', 'split', 'ambush'];
+    const X = (id, more) => { const c = db.leaders[id] || db.cards[id] || db.monsters[id]; return Object.assign({ key: 'X', side: 0, id, leader: !!db.leaders[id], c: 3, r: 5, range: 1, sub: c.subtype || '' }, more); };
+    const planOf = (id, more, far) => { const A = V.ABILITIES[id], st = [X(id, more), { key: 'a', side: 0, c: 2, r: 5, range: 1 }, { key: 'f', side: 1, c: 3, r: far ? 1 : 4, range: 1 }, { key: 'g', side: 1, c: 3, r: 2, range: 1 }];
+      const E = [{ t: 2, k: 'ability', u: 'X', name: id, kind: A.kind, to: 'f' }];
+      if (SHOT.includes(A.kind)) ['f', 'g'].forEach(to => E.push({ t: 2, k: 'hit', u: 'X', to, dmg: 8, hp: 40, ty: 'phys', sc: 'Physical' }));
+      if (A.kind === 'payday') E.push({ t: 2, k: 'attack', u: 'a', atk: 5, gain: 2 });
+      E.push({ t: 2, k: 'hit', u: 'X', to: 'f', dmg: 5, hp: 35, ty: 'phys', sc: 'Physical', b: 1 }); // the swing that filled the bar lands in the same moment
+      return FX.plan(E, st); };
+    const bad = (id, more, far) => { const q = planOf(id, more, far), own = q.filter(c => c.u === 'X' && (c.fx === 'cast' || (c.fx === 'bolt' || c.fx === 'lunge') && !c.still)), swings = q.filter(c => c.u === 'X' && (c.fx === 'bolt' || c.fx === 'lunge'));
+      return own.length !== 1 || own[0].fx !== 'cast' || swings.some(c => c.at < own[0].at) || q.some(c => c.fx === 'cast' && c.u !== 'X'); };
+    const still = live.filter(id => bad(id) || bad(id, { range: 4 }) || bad(id, {}, true));
+    check('animations: the caster of every live ability makes one move of its own, starting with the first shot or lean of that moment, and neither its shots nor the swing that filled its bar cut it off',
+      live.length > 60 && !still.length, still);
+    const swing = FX.plan([{ t: 2, k: 'hit', u: 'X', to: 'f', dmg: 5, hp: 35, ty: 'phys', sc: 'Physical', b: 1 }], [X('man-at-arms'), { key: 'f', side: 1, c: 3, r: 4, range: 1 }]);
+    const stake = FX.plan([{ t: 2, k: 'ability', u: 'X', name: 's', kind: 'strike', to: 'f' }, { t: 2, k: 'proc', u: 'X', name: 'Stake and Silver' }, { t: 2, k: 'hit', u: 'X', to: 'f', dmg: 50, hp: 0, ty: 'phys', sc: 'Physical' }], [X('man-at-arms', { range: 4 }), { key: 'f', side: 1, c: 3, r: 1, range: 1 }]);
+    check('animations: a plain swing still poses its attacker, and a Stake Shot that kills still flies', swing.some(c => c.fx === 'lunge' && !c.still) && !swing.some(c => c.fx === 'cast') && stake.some(c => c.fx === 'bolt' && c.big), [swing, stake]);
+    const gain = id => planOf(id).filter(c => c.fx === 'burst' && c.to === 'a').map(c => c.look).join();
+    check('animations: a war horn, a war cry and a banner sharpen their side with a glint under a ring of sound, a Mercenary captain\'s Pay Day pays in coins; the Grave Piper\'s dirge is umbral, not leaves',
+      ['goblin-hornblower', 'orc-warlord', 'crown-vanguard'].every(id => gain(id) === 'glint' && planOf(id).some(c => c.fx === 'ring' && c.look === 'song')) && ['captain-odile-varrow', 'odile-the-turncoat'].every(id => gain(id) === 'coins')
+      && planOf('grave-piper').some(c => c.fx === 'foes' && c.look === 'umbral') && planOf('eldewyhen').some(c => c.fx === 'foes' && c.look === 'vines'), ['goblin-hornblower', 'orc-warlord', 'crown-vanguard', 'captain-odile-varrow'].map(id => id + ' ' + gain(id)));
+  }
   // Campaign set (from Jacob, Dec 13 2026: "just make the sprites for prince thibaults campaign"): every unit that fights in the Human
   // Kingdoms campaign (prologue to chapter 8, from the chapter decks, boards and sims), Leaders on 40x40 and Heroes on 36x36 (his idea the
   // same day: draw them slightly larger) with two cast frames and Sarah's base glow (S4), Cavalry, Artillery and big Monsters on 48x40.
@@ -3880,7 +3904,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     // the Monsters a chapter's own Leg (or a later Leg of its Route) can roll, Monsters by Biome (found in the chapter 7 playtest shots)
     'cave-bear', 'maneless-prowler', 'steppe-man-eater', 'fire-imp', 'magma-beetle', 'volcanic-beetle', 'glade-sprite', 'will-o-wisp', 'zealot-monk',
     'crypt-chanter', 'ogre-brute'];
-  const BIG = ['griffin', 'rock-troll', 'stone-golem', 'blighted-treant', 'vorrakh-the-sealed', 'ogre-brute'];
+  const BIG = ['griffin', 'rock-troll', 'stone-golem', 'blighted-treant', 'vorrakh-the-sealed', 'ogre-brute', 'bark-treant', 'kraken-spawn', 'giant-crab', 'ogre-bruiser', 'hill-troll', 'bone-hulk'];
   const size = id => db.leaders[id] ? [40, 40, 8, 'leader'] : (db.cards[id] || {}).type === 'Hero' ? [36, 36, 8, 'hero']
     : ['Cavalry', 'Artillery'].includes((db.cards[id] || {}).subtype) || BIG.includes(id) ? [48, 40, 6, undefined] : [32, 32, 6, undefined];
   const wrong = HK.filter(id => { const sp = US[id], [w, h, n, g] = size(id); return !sp || sp.w !== w || sp.h !== h || sp.n !== n || sp.g !== g || !(db.leaders[id] || db.cards[id] || (db.monsters || {})[id]); });
@@ -3890,6 +3914,11 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     const named = Object.keys(db.leaders).concat(Object.keys(db.cards).filter(id => db.cards[id].type === 'Hero' || db.cards[id].rarity === 'Retainer')).filter(id => (db.leaders[id] || db.cards[id]).status !== 'Retired');
     const off = named.filter(id => { const sp = US[id], [w, h, n, g] = size(id); return !sp || sp.w !== w || sp.h !== h || sp.n !== n || sp.g !== g; }), twins = named.filter((id, i) => US[id] && named.slice(0, i).some(x => US[x] && US[x].src === US[id].src));
     check('unit sprites: every Leader (40x40) and every Hero (36x36) has a strip with the two ability frames and the glow, every Retainer one of 32x32, and no two share one', named.length > 40 && !off.length && !twins.length, off.concat(twins)); }
+  { // ... and so does everything else that fights: every live Army card, Token and Monster (Jacob, Dec 29 2026: "make sprites and animations for anything else that needs it")
+    const live = x => x.status !== 'Retired', rest = Object.keys(db.cards).filter(id => ['Army', 'Token'].includes(db.cards[id].type) && live(db.cards[id])).concat(Object.keys(db.monsters).filter(id => live(db.monsters[id])));
+    const off = rest.filter(id => { const sp = US[id], [w, h, n] = size(id); return !sp || sp.w !== w || sp.h !== h || sp.n !== n; }), twins = rest.filter((id, i) => US[id] && rest.slice(0, i).some(x => US[x] && US[x].src === US[id].src));
+    check('unit sprites: every live Army card, Token and Monster has a strip of six frames, 48x40 for Cavalry, Artillery and the giants, 32x32 for the rest, and no two share one, so no fight mixes figures and portrait Chips',
+      rest.length > 140 && !off.length && !twins.length, [rest.length].concat(off, twins)); }
   { // Monsters by Biome: each chapter opens on its own Leg and walks on to the Route's later Legs (legTurns), so any live Monster of those Biomes, or a
     // Route Monster with no Biome, can come up in a Monster round. Each of them needs a strip, or the campaign shows a portrait Chip among sprites.
     const live = id => db.monsters[id] && db.monsters[id].status !== 'Retired', biomeId = L => { const B = db.biomes[L] || Object.values(db.biomes).find(x => x.name === L); return B ? B.id : L; };
