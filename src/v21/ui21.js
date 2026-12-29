@@ -65,14 +65,16 @@
     if (q !== null) localStorage.setItem('merchant-sprites', q === '0' ? '0' : '1');
     SPRITES21 = localStorage.getItem('merchant-sprites') !== '0';
   } catch (e) { /* no storage: figures */ }
-  // Campaign set: every Human Kingdoms unit; Leaders on 40x40 frames and Heroes on 36x36 with two cast frames and a base glow; Cavalry, siege and big
+  // Campaign set: every Human Kingdoms unit; Leaders on 40x40 frames and Heroes on 36x36 with two cast frames; Cavalry, siege and big
   // Monsters on 48x40.
   // v0.144: a town on a tile map always shows its people as figures (force), whatever the setting.
   const unitSprite = (id, force) => (SPRITES21 || force) && M.UNIT_SPRITES && id && M.UNIT_SPRITES[id] && M.UNIT_SPRITES[id].n >= 6 ? M.UNIT_SPRITES[id] : null;
-  function spriteFig(sp, side, walk) { // a Leader's or Hero's glow, the base in the side's shape, a low ground shadow, then a window one frame wide over the strip
-    const U = M.UNIT_SPRITES, b = U['base-' + side] || U['base-mine'], sh = U.shadow, g = sp.g && U['glow-' + sp.g];
+  // aura: 'leader', 'hero' or 'retainer', the light a figure of that rank stands in (glow-<rank>, one or two frames in a window of its own; the rim of
+  // the same light round the body is style21.css .a-<rank>). It says who they are in a fight, where no badge hangs on them.
+  function spriteFig(sp, side, walk, aura) { // the aura, the base in the side's shape, a low ground shadow, then a window one frame wide over the strip
+    const U = M.UNIT_SPRITES, b = U['base-' + side] || U['base-mine'], sh = U.shadow, g = aura && U['glow-' + aura];
     if (walk && walk.w === sp.w && walk.h === sp.h) sp = Object.assign({}, sp, { n: walk.n, src: walk.src, walk: true }); // the walk-on: a figure with a walk strip (sprites.py WALKERS) steps through it
-    return `<span class="sfig21" style="--sn:${sp.n};--sw:${sp.w};--sh:${sp.h}">${g ? `<img class="px sglow" alt="" src="${g.src}" width="${g.w}" height="${g.h}">` : ''}`
+    return `<span class="sfig21${g ? ' a-' + aura : ''}" style="--sn:${sp.n};--sw:${sp.w};--sh:${sp.h}">${g ? `<span class="sglow${g.n > 1 ? ' two' : ''}" style="--gw:${g.w};--gh:${g.h};--gn:${g.n}"><img class="px" alt="" src="${g.src}" width="${g.n * g.w}" height="${g.h}"></span>` : ''}`
       + `<img class="px sbase" alt="" src="${b.src}" width="${b.w}" height="${b.h}">${sh ? `<img class="px sshadow" alt="" src="${sh.src}" width="${sh.w}" height="${sh.h}">` : ''}`
       + `<span class="swin"><img class="px st${sp.walk ? ' stwalk21' : ''}" alt="" data-n="${sp.n}" src="${sp.src}" width="${sp.n * sp.w}" height="${sp.h}"></span></span>`;
   }
@@ -197,7 +199,7 @@
     keptHTML, tcsInfo, exportLog, fastForward, togglePause;
   // the battlefield, the rivals panel and the fight replay (src/v21/ui-board.js), built after the menus below
   let BD, boardVars, pos, previewUnits, hpScaleNow, tileRect, fightOnScreen, rivalView, myView, shownLife, mendHTML, campName, lifeBar, boardHTML, fireMap,
-    standingsInfo, gaugeHTML, hiddenNow, rivalItems, rchip, rivalHTML, fitFar, growPct, rivalCard, rivalSheet, rivalPile, xpHTML, infoStrip,
+    standingsInfo, gaugeHTML, hiddenNow, rivalItems, rchip, rivalHTML, fitFar, growPct, rivalCard, rivalSheet, rivalPile, xpHTML, infoStrip, rankWords, unitsShown,
     startCountdown, stepReplay, meterHTML, LOGICON, fmtT, renderBoardOnly, fitTiles;
   // the overlays, the Ledger, results, scenes, settings and the first-game tips (src/v21/ui-overlays.js), built after the menus below
   let needsTurnCard, miniCard, cfgNow, roadNow, legDotsHTML, encounterScene, settingsHTML, game, saveCoach, coachDone, placeCoach, goldOut, kwTip,
@@ -802,7 +804,7 @@
     render: (...a) => render(...a) }));
   // the battlefield and the replay (src/v21/ui-board.js)
   ({ BD, boardVars, pos, previewUnits, hpScaleNow, tileRect, fightOnScreen, rivalView, myView, shownLife, mendHTML, campName, lifeBar, boardHTML, fireMap,
-    standingsInfo, gaugeHTML, hiddenNow, rivalItems, rchip, rivalHTML, fitFar, growPct, rivalCard, rivalSheet, rivalPile, xpHTML, infoStrip,
+    standingsInfo, gaugeHTML, hiddenNow, rivalItems, rchip, rivalHTML, fitFar, growPct, rivalCard, rivalSheet, rivalPile, xpHTML, infoStrip, rankWords, unitsShown,
     startCountdown, stepReplay, meterHTML, LOGICON, fmtT, renderBoardOnly, fitTiles } = M.ui21Board({ V, app, $, esc, ME, ENR_WHY, enrPct, enrTaken, FOE, dressCls,
     isFFA, FAST, REVEAL_PAUSE, unitSprite, spriteFig, ICON, calmNow, sfx, entry, art, isLeg, uniq, leaderName, shortName, lines, secs, zoom, popup,
     trail, arcanaRow, blocking, playerHeld, syncFopFx, combatSecs, miniCard: (...a) => miniCard(...a), encounterScene: (...a) => encounterScene(...a), offLeft,
@@ -819,7 +821,7 @@
     calmNow, SND, sfx, vol, applySound, entry, art, uniq, leaderName, shortName, recordWords, secs, zoom, closeZoom, leaderLevelRows, popup, toast,
     vsAct, campaigns, menu, modes, versus, startFFA, gallery, rules, lab, runSims, resName, ffaLeaders, screenTop, backBar, coll, trail, guide, roadUI,
     newGame, savedGame, resumeSaved, dropSaved, closeDropped, droppedCard, versusLive, askLeave, leaveVersus, playerHeld, autosave, saveCamp, flushAchievements, copyPlaytest, copyGame, playOut, act, opsInfo, graceDone, blocking, holdTimer, BD, previewUnits,
-    mendHTML, campName, standingsInfo, rivalItems, rchip, fitFar, rivalCard, rivalSheet, rivalPile, infoStrip, startCountdown, stepReplay, meterHTML,
+    mendHTML, campName, standingsInfo, rivalItems, rchip, fitFar, rivalCard, rivalSheet, rivalPile, infoStrip, rankWords, unitsShown, startCountdown, stepReplay, meterHTML,
     renderBoardOnly, fitTiles, myView, shownTurn, roundKind, ROUND_PIP, trackSpan, gameClock, shownGold, fopChip, fopItems, fitFop, stackOf, needsTurnCard, roadNow, game,
     saveCoach, coachDone, placeCoach, kwTip, marketNudge, placeKey, handZoom, playAsk, fieldZoom, perkText, perkLive, heraldryInfo, popInfo,
     resourceInfo, campResInfo, tcsInfo, exportLog, fastForward, togglePause }));

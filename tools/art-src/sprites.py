@@ -4,7 +4,7 @@ a CSS pixel on a phone board and two on a big one; 3A six drawn frames (idle 1, 
 flash made by code (the board's jolt); 4B drawn by code first ("Sarah may still redraw them but lets start w the code to help refine the
 skill"); 5A a side-coloured base under the feet in the side's shape (round yours, cut corners a rival's, a hexagon for wild Monsters);
 6A the figure faces its target (the game mirrors it). Sarah's answers the same day: S1 a flat bevel with highlights, S2 a dithered
-warm-black ground shadow at a very low opacity, S4 the base glows under a Leader and a Hero, a little more under a Leader.
+warm-black ground shadow at a very low opacity, S4 a base glow under a Leader and a Hero, a little more under a Leader (the auras now, a Retainer's too).
 Pilot (PR #216): five units behind ?sprites=1. Campaign set (from Jacob, Dec 13 2026: "just make the sprites for prince thibaults
 campaign since thats what ill be playtesting the most"): every unit that fights in the Human Kingdoms campaign, with his idea from the
 same day built in to try: Leaders drawn on a 40x40 frame and Heroes on 36x36, slightly larger than the rest. Cavalry, siege engines and
@@ -27,7 +27,7 @@ Run from the repo root (needs numpy and Pillow):
   python3 tools/art-src/sprites.py --check        CI: the strips and unit-sprites.js match this script
   python3 tools/art-src/sprites.py --sheet FILE   also write a review sheet at 3x on a board-green ground (keep it outside docs/)
   python3 tools/art-src/sprites.py --only a,b --sheet FILE   just those units' sheet; writes nothing in the repo"""
-import os, sys, io, json, base64, math
+import os, sys, io, csv, json, base64, math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
@@ -4823,16 +4823,38 @@ def shadow():
     c = Canvas(32, 10); m = c.ell(15.5, 4.5, 11, 3.4)
     c.px[m & ((c.X + c.Y) % 2 == 0)] = (*OUTLINE, 255); return c.px
 
-def glow(strength):
-    """Sarah's S4: a dithered holy light round the base under a Leader (strength 2) or a Hero (1). 40 x 14, centred on the ground row."""
-    c = Canvas(40, 14); r = hypot((c.X - 19.5) / 19, (c.Y - 6.5) / 6.2)
-    share = np.clip(1.05 - r, 0, 1) * (.55 if strength > 1 else .38)
-    m = (r < 1) & (c.bay < share)
-    c.put(m & (r < .7), 'holy', 4); c.put(m & (r >= .7), 'holy', 3)
+# The auras: who a figure is, told by the light it stands in, so a fight needs no badge on it. Each has a shape and a strength of its own as well as
+# a colour (the role colours its card wears): a Leader's gold light rises behind them in the five points of a crown and breathes, a Hero stands on an
+# eight-pointed violet star that twinkles, a Retainer on a still silver ring. The game shows them see-through behind the base (style21.css .sglow)
+# and gives the body a rim of the same light, a Leader's the strongest and a Retainer's the faintest. The ground row is AURA_FOOT rows above the bottom in all three, whatever their
+# height. Placeholders until Sarah signs off.
+AURA_FOOT = 9
+def _aura(h): c = Canvas(40, h); return c, 19.5, h - AURA_FOOT  # the canvas, its middle, the ground row
+
+def _star(c, x, y, rx, ry, inner, n=8):
+    """A star of n points lying on the ground, seen at the base's slant."""
+    return c.poly([(x + rx * k * cos(math.radians(i * 180 / n)), y + ry * k * sin(math.radians(i * 180 / n))) for i in range(2 * n) for k in [inner if i % 2 else 1]])
+
+def glow_leader(ph):
+    c, x, g = _aura(51); rays = [(d, h + 2 * ((i + ph) % 2)) for i, (d, h) in enumerate([(-17.5, 17), (-9.5, 29), (0, 38), (9.5, 29), (17.5, 17)])]
+    c.put(c.ell(x, g + .5, 18, 6.8), 'gold', 2)
+    for d, h in rays: c.put(c.poly([(x + d * .55 - 3.4, g), (x + d, g - h), (x + d * .55 + 3.4, g)]), 'gold', 2)
+    for d, h in rays: c.put(c.poly([(x + d * .55 - 1.4, g), (x + d, g - h + 4), (x + d * .55 + 1.4, g)]), 'gold', 3)
+    c.put(c.ell(x, g + .5, 17, 6.2) & ~c.ell(x, g + .5, 15, 5.4), 'gold', 3)
     return c.px
 
-EXTRAS = {'base-mine': lambda: base('round', 'blue'), 'base-foe': lambda: base('cut', 'red'), 'base-wild': lambda: base('hex', 'red'), 'shadow': shadow,
-          'glow-hero': lambda: glow(1), 'glow-leader': lambda: glow(2)}
+def glow_hero(ph):
+    c, x, g = _aura(19); rx, ry = (18, 7.6) if ph else (19.5, 8.2)
+    c.put(_star(c, x, g + .5, rx, ry, .74), 'violet', 3); c.put(_star(c, x, g + .5, rx - 2.5, ry - 1.2, .78), 'violet', 4)
+    return c.px
+
+def glow_retainer():
+    c, x, g = _aura(19); m = c.ell(x, g + .5, 18, 7.4) & ~c.ell(x, g + .5, 16.2, 6.2)
+    c.put(m, 'steel', 3); c.put(m & (c.Y > g), 'steel', 4)
+    return c.px
+
+EXTRAS = {'base-mine': lambda: [base('round', 'blue')], 'base-foe': lambda: [base('cut', 'red')], 'base-wild': lambda: [base('hex', 'red')], 'shadow': lambda: [shadow()],
+          'glow-leader': lambda: [glow_leader(0), glow_leader(1)], 'glow-hero': lambda: [glow_hero(0), glow_hero(1)], 'glow-retainer': lambda: [glow_retainer()]}
 
 # ---------------- the main menu's passers-by ----------------
 # From Jacob, Dec 14 2026 ("stardew valley has a really nice main menu and there is some nice sprites flying across the screen. Maybe we can
@@ -4934,7 +4956,7 @@ def build(only=None):
         name, S = UNITS[uid]; fr = [humanoid(S, f).finish().px for f in WALK] + [humanoid(S, 'idle-1').finish().px]
         items.append(('walk-' + uid, len(fr), fr[0].shape[1], fr[0].shape[0], checked('walk-' + uid, fr)))
     for name, fn in EXTRAS.items():
-        px = fn(); items.append((name, 1, px.shape[1], px.shape[0], checked(name, [px])))
+        fr = fn(); items.append((name, len(fr), fr[0].shape[1], fr[0].shape[0], checked(name, fr)))
     for name, fr in AMBIENT.items():  # the main menu's passers-by
         if only and name not in only: continue
         items.append((name, len(fr), fr[0].shape[1], fr[0].shape[0], checked(name, fr)))
@@ -4951,7 +4973,7 @@ def js(items):
     return ('// Generated by tools/art-src/sprites.py (unit sprites; Jacob\'s sprites study rulings and the campaign set, Dec 13 2026). Do not edit by hand.\n'
             '// id: { n: frames (idle 1, idle 2, wind-up, strike, hit, down, then cast 1 and 2 for a Leader or Hero; a town\'s walker: idle 1 and 2,\n'
             '// then four run or trot frames), w and h: one frame in pixels\n'
-            '// (feet 3 px above its bottom, its middle on the middle), g: leader or hero (the base glows), src: the strip }; base-*, shadow, glow-*: one frame\n'
+            '// (feet 3 px above its bottom, its middle on the middle), g: leader or hero (the auras), src: the strip }; base-*, shadow: one frame; glow-*: an aura, one or two frames\n'
             '// amb-*: the main menu\'s passers-by, drawn at the home backdrop\'s pixel scale, facing right (feet on the row above the bottom)\n'
             '(function (M) { M.UNIT_SPRITES = ' + json.dumps(units, indent=0) + '; })'
             '(typeof Merchant !== "undefined" ? Merchant : (globalThis.Merchant = globalThis.Merchant || {}));\n')
@@ -4963,8 +4985,9 @@ WILD = {'bandit-warrior', 'bandit-crossbow', 'highwayman', 'desert-nomad', 'stre
         'drowned-monarch'}
 
 def sheet(items, path, S=3):
-    """Each unit's frames at 3x, standing on a base with the shadow (and a Leader's or Hero's glow), on the board's green."""
+    """Each unit's frames at 3x, standing on a base with the shadow (and a Leader's, Hero's or Retainer's aura), on the board's green."""
     G, CW, CH = 10, 48, 42
+    with open(os.path.join(ROOT, 'data', 'v21', 'cards.csv'), encoding='utf-8') as f: retainers = {r['ID'] for r in csv.DictReader(f) if r['Rarity'] == 'Retainer'}
     units = [it for it in items if it[0] in UNITS]; ex = {it[0]: np.asarray(it[4]) for it in items if it[0] not in UNITS}
     W = 8 * CW * S + 2 * G + 190; H = len(units) * (CH * S + G) + G
     im = Image.new('RGB', (W, H), (52, 78, 44)); d = ImageDraw.Draw(im)
@@ -4982,7 +5005,8 @@ def sheet(items, path, S=3):
         arr = np.asarray(strip)
         for k in range(n):
             cell = np.zeros((CH, CW, 4), np.uint8); fy = CH - 3
-            if sz in ('hero', 'leader'): over(cell, ex['glow-' + sz], CW // 2 - 20, fy - 6)
+            rank = sz if sz in ('hero', 'leader') else 'retainer' if uid in retainers else ''
+            if rank: g = ex['glow-' + rank]; over(cell, g[:, (k % 2) * 40 % g.shape[1]:][:, :40], CW // 2 - 20, fy + AURA_FOOT - g.shape[0])
             over(cell, ex[bname], CW // 2 - 16, fy - 4)
             over(cell, arr[:, k * w:(k + 1) * w], CW // 2 - w // 2, CH - h)
             tile = Image.fromarray(cell, 'RGBA').resize((CW * S, CH * S), Image.NEAREST)
