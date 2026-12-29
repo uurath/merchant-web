@@ -80,7 +80,7 @@
       const role = u.leader ? ' leader' : u.ret ? ' ret' : x.type === 'Hero' ? ' hero' : '';
       const sel = opts.sel === u.key || opts.inspect === u.key;
       const aw = M.ARRIVE && !opts.R ? M.ARRIVE.css(app, u, pos) : null, q = aw ? aw.at : p; // the walk-on: a Chip on its way in, hex by hex from past the board's edge (ui-arrive.js)
-      const lv = u.leader && u.lv ? u.lv : 0; // a Leader's level, as its unit was built (engine.js leaderUnit): the plate in its Chip's corner
+      const lv = u.leader && u.lv ? u.lv : 0; // a Leader's level, as its unit was built (engine.js leaderUnit): the plate by its crown
       const crowd = opts.crowd && opts.crowd.has(u.key), sig = [u.id, u.n, side, role, u.enr ? 'enr' : '', crowd ? 'c' : '', aw ? 'a' : '', lv || ''].join('|'); // what the Chip's picture shows; bars, aim and position patch in place (renderBoardOnly)
       // v0.69: a small arrow on each Chip points at its target; the Health bar turns amber, then red, as Health runs low; Focus has its own gold bar.
       const R = opts.R, tg = R && u.tgt && R.units[u.tgt];
