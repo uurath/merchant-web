@@ -1370,7 +1370,7 @@ def pack(c):  # Symbrollic: an expedition's pack, as high as his brow, with a be
 def far_axe(c):  # the axe in his far hand, over the shoulder; it comes down in front on the strike (both need a pose with t2)
     if c.f != 'strike': axe(c, c.P['s'], c.P['t2'], False, c.S.get('skin', 'skin'))
 def near_axe(c):
-    if c.f == 'strike': crescent(c, 15, 16, 10, 15, -110, 18, 'steel'); axe(c, c.P['s'], c.P['t2'], False, c.S.get('skin', 'skin'))
+    if c.f == 'strike': crescent(c, 15, 16, c.S.get('swing', 10), 15, -110, c.S.get('swing_to', 18), 'steel'); axe(c, c.P['s'], c.P['t2'], False, c.S.get('skin', 'skin'))
 
 def tattoo(c):  # Symbrollic's blue ink, brow to crown
     x, y = c.hx, c.hy; head_zoom(c, x, y, c.S); c.put(((np.abs(c.Y - (y - 1.4)) < .4) & (c.X > x - 1.4) & (c.X < x + 2.4) | (np.abs(c.X - (x + .6)) < .4) & (c.Y < y - 1) & (c.Y > y - 2.6)) & ~c.empty(), 'blue', 3); c.zoom()
@@ -2807,7 +2807,7 @@ unit('warboar-vanguard', 'Warboar Vanguard', plan=rd_rider, size='big', down='sq
 # Blightborne Cavalry: a horse of bare bone with a mane of green ghost fire, a skeleton with a scythe
 unit('bone-raiding-party', 'Bone Raiding Party', plan=rd_rider, size='big', down='squash', kind='bonehorse', mount='bone', hoof='stone', arms='scythe', arc='necro',
      rider=dict(head='skull', eyes='necro', hand='bone', body='cloth', arm='cloth', tone=3, bones=True, legs='bone', leg_tone=3, boots='bone', cloak='cloth', belt='necro', hat='rd_shroud',
-         z=.92), hold={'idle-1': dict(t=(-4, -13)), 'idle-2': dict(t=(-4.4, -12.6)), 'windup': dict(h=(-2.2, -4.8), t=(-4.4, -12), sh=-1), 'strike': dict(h=(6, -7), t=(16.4, -9.4), arc=1), 'hit': dict(t=(-1.8, -11.6))})
+         z=.92), hold={'idle-1': dict(t=(-2.4, -13)), 'idle-2': dict(t=(-2.8, -12.6)), 'windup': dict(h=(-1.4, -4.8), t=(-.6, -12.4), sh=-1), 'strike': dict(h=(6, -9), t=(17.6, -13.4), arc=1), 'hit': dict(t=(-.2, -11.6))})
 # Blightborne Rare Cavalry, no portrait: a horned black helm with green eyes over a dead horse in a torn violet caparison, blight off its hooves
 unit('blight-knight', 'Blight Knight', plan=rd_rider, size='big', down='squash', kind='horse', mount='cloth', hair='violet', plate='steel', plate2='violet', horned='violet', rot=True, eye='necro', cloth=('violet',
      'necro', 'torn'), blight=True, arms='sword',
@@ -2933,9 +2933,9 @@ def _(c, P, S, hr):
     handdot(c, P['s'], hr); handdot(c, P['h'], hr, 1.3)
     if c.f == 'strike':
         for q in ((27, 10, 1.2), (22, 6, 1)): hu_note(c, q[0], q[1], 'gold', q[2])
-POSES['hu_lute'] = {'idle-1': dict(h=(12, 22.4), s=(23.6, 14), lute=(15, 20.4, -37)), 'idle-2': dict(b=1, h=(13.4, 24.6), s=(23.6, 15), lute=(15, 21.4, -37)), 'windup': dict(l=-1, h=(8.6, 12.4), s=(21, 12.6),
+POSES['hu_lute'] = {'idle-1': dict(h=(12, 22.4), s=(23.6, 14), lute=(15, 20.4, -37)), 'idle-2': dict(b=1, h=(13, 23.4), s=(23.6, 15), lute=(15, 21.4, -37)), 'windup': dict(l=-1, h=(8.6, 12.4), s=(21, 12.6),
      lute=(14.4, 20.6, -52), back=-1),
-                    'strike': dict(l=1, h=(18, 25.4), s=(25, 18), lute=(15.4, 21, -18), fore=2), 'hit': dict(l=-2, hurt=1, h=(13, 22), s=(20.8, 14.8), lute=(13, 21.4, -42))}
+                    'strike': dict(l=1, h=(17.4, 21.4), s=(25, 18), lute=(15.4, 21, -18), fore=2), 'hit': dict(l=-2, hurt=1, h=(13, 22), s=(20.8, 14.8), lute=(13, 21.4, -42))}
 
 unit('tavern-bard', 'Tavern Bard', settle=True, weapon='hu_lute', body='red', arm='red', legs='wood', boots='darkwood', belt='gold', build='slim', hat='beret', hc='red', hc2='gold', feather='bone',
      hair_back='horse', hair_len=5, mid=[hu_face], big={'hat': 1.1})
@@ -2944,9 +2944,9 @@ unit('tavern-bard', 'Tavern Bard', settle=True, weapon='hu_lute', body='red', ar
 def hu_crownwall(c):
     x, y = c.P['h']; f = hu_board(c, x, y, 5.8, 8.2, 'gold'); c.shade(f, 'blue', 2); hu_crownmark(c, f, x, y - 1.6, 3.6, 5)
 
-unit('tower-guard', 'Tower Guard', settle=True, weapon='front', body='steel', mail=True, arm='steel', hand='steel', legs='cloth', boots='steel', hat='kettle', hc='steel', big={'hat': 1.12}, behind=[far_axe],
+unit('tower-guard', 'Tower Guard', settle=True, swing=13.4, swing_to=-46, weapon='front', body='steel', mail=True, arm='steel', hand='steel', legs='cloth', boots='steel', hat='kettle', hc='steel', big={'hat': 1.12}, behind=[far_axe],
      over=[hu_face, hu_crownwall, near_axe],
-     poses={'idle-1': dict(h=(22.4, 20.6)), 'idle-2': dict(h=(22.4, 21.2)), 'windup': dict(h=(20.6, 20.4)), 'strike': dict(h=(20, 20.4), s=(23, 12), t2=(31, 17)), 'hit': dict(h=(19.4, 20))})
+     poses={'idle-1': dict(h=(22.4, 20.6)), 'idle-2': dict(h=(22.4, 21.2)), 'windup': dict(h=(20.6, 20.4)), 'strike': dict(h=(18, 21), s=(24, 15.6), t2=(30.4, 9.6)), 'hit': dict(h=(19.4, 20))})
 
 # crown-vanguard: the portrait's blue banner with the gold crown, on a gold-tipped pole, and the sword under it.
 def hu_banner(c):
@@ -3465,7 +3465,7 @@ unit('dwarven-shieldbearer', 'Dwarven Shieldbearer', weapon='dw_shield', body='s
 unit('dwarven-tunneler', 'Dwarven Tunneler', weapon='dw_pick', pick=4.8, onehand=True, body='cloth', arm='cloth', legs='cloth', hat='dw_lamp', big={'head': 1.12}, mid=[dw_beard('stone', 3, 7.6, 'point')], over=[dw_burrow],
      **{**dw_kin, 'tall': -6}, poses={'idle-1': dict(l=-2.6, h=(22, 17), t=(26, 9), s=(6.6, 17)), 'idle-2': dict(l=-2.6, b=1, h=(22, 18), t=(26, 10), s=(6.6, 17)),
             'windup': dict(l=-1, b=1.6, h=(20, 7.4), t=(10, 3.4), s=(8.4, 17.4), back=0),
-            'strike': dict(l=2, b=-3, h=(23, 14.6), t=(27.8, 19.6), s=(8, 11), fore=1, back=-2, arc=(15, 13.6, 10, 15, -130, -20)), 'hit': dict(l=-3.4, b=1, h=(19, 18), t=(23, 9), s=(6, 18))}, fallen=dict(over=[], poses={'hit': dict(b=-3, h=(19, 16), t=(23, 7), s=(9, 15))}))
+            'strike': dict(l=2, b=-3, h=(23, 14.6), t=(27.8, 19.6), s=(12, 16), fore=1, back=-2, arc=(15, 14, 13.2, 14.8, -56, -22)), 'hit': dict(l=-3.4, b=1, h=(19, 18), t=(23, 9), s=(6, 18))}, fallen=dict(over=[], poses={'hit': dict(b=-3, h=(19, 16), t=(23, 7), s=(9, 15))}))
 # A cleric of the old runes: the heavy stone disc on its chain, the pale rune in it; brown robe, grey hood, a white beard to the belt.
 unit('rune-cleric', 'Rune Cleric', weapon='dw_runestone', onehand=True, form='robe', body='horse', arm='horse', armw=3, trim='stone', hat='hood', hc='stone', big={'head': 1.1}, behind=[lambda c: c.f == 'windup' and dw_disc(c)],
      mid=[dw_beltham, dw_beard('bone', 3, 10.6, 'point')], **dw_kin)
@@ -3742,7 +3742,7 @@ POSES.update({
     # the far arm throws, the near one takes the aim
     'og_javelin': {'idle-1': dict(h=(24, 17), s=(8, 20), t2=(22.6, 28), t=(26, 2.6)), 'idle-2': dict(b=1, h=(24, 18), s=(8, 21), t2=(22.6, 28.6), t=(26, 3.6)),
                        'windup': dict(l=-1, b=2, h=(8.6, 6), s=(24, 15), t2=(-.6, 8.6), t=(22, 1.8), back=-2, fore=1),
-                   'strike': dict(l=1, b=2, h=(23.4, 11), s=(8, 20), t2=(13, 3.4), t=(31, 5), fore=3, back=-2), 'hit': dict(l=-2, hurt=1, h=(20, 20), s=(7, 18), t2=(17, 29), t=(24.6, 6))},
+                   'strike': dict(l=0, b=3, h=(22.6, 8.4), s=(7, 21), t2=(13.4, 3), t=(31, 4.4), fore=3, back=-2), 'hit': dict(l=-2, hurt=1, h=(20, 20), s=(7, 18), t2=(17, 29), t=(24.6, 6))},
     'og_firebomb': {'idle-1': dict(l=-2, h=(25.6, 11), t=(23.8, 7), s=(21.6, 10.6)), 'idle-2': dict(l=-2, b=1, h=(25.6, 11.8), t=(23.8, 7.8), s=(21.6, 11.4)), 'windup': dict(l=0, h=(10.6, 9.6), t=(8.4, 6), s=(6.4, 9.6)),
                     'strike': dict(l=-1, b=1, h=(21.6, 15.6), t=(26, 12), s=(20.4, 18)), 'hit': dict(l=-2, hurt=1, h=(20.6, 17), t=(23, 14), s=(18, 19))},
     'og_warhorn': {'idle-1': dict(l=-3, h=(20.4, 18.6), s=(16.6, 16), q1=(17, 21), q2=(24, 22), t=(25.6, 8.6)), 'idle-2': dict(l=-3, b=1, h=(20.4, 19.6), s=(16.6, 17), q1=(17, 22), q2=(24, 23), t=(25.6, 9.6)),
@@ -3921,7 +3921,7 @@ def bl_ghoul(S, f):
     c.part(c.poly([(hx - 1, hy - 1.6), (hx - 9.4, hy - 8.4), (hx - 3.6, hy + 2)]), R, 2, hi=(hx - 5, hy - 4)); c.put(c.line([(hx - 3, hy - .6), (hx - 7, hy - 5.4)], 1), R, 1)
     arm((14.6 + l, 17 + b), P['e'], P['h'], 2)
     if P.get('cut'):  # three red slashes hang in the air where the claws went
-        for x, y in ((23.4, 5), (26.8, 4), (30, 5.6)): c.part(c.poly([(x - 3.4, y), (x + .6, y + 6), (x + 2.6, y + 14.6), (x - 1.4, y + 8)]), 'red', 3)
+        for x, y in ((21.8, 5), (25, 4), (28.2, 5.6)): c.part(c.poly([(x - 3.4, y), (x + .6, y + 6), (x + 2.6, y + 14.6), (x - 1.4, y + 8)]), 'red', 3)
     return c
 
 # ---- the bone-caller
@@ -4074,7 +4074,7 @@ def bl_lich(S, f):
     for y, s in ((-4.8, .3), (-7.6, -.3)): c.put(mt & (np.abs(c.Y - (hy + y) - (c.X - hx) * s) < .5), 'steel', 1)
     c.part(c.disc(16.4 + l, 19.4 + b, 1.7), 'necro', 3); c.put(c.dots([(16 + l, 19 + b)]), 'necro', 4)
     c.part(c.limb((20 + l, 16 + b), P['h'], 3), 'violet', 2); handdot(c, P['h'], 'bone', 1.6)
-    for q in P['q'] + (((5.4, 24.4),) if f != 'hit' else ()): bl_crystal(c, *q, 2)
+    for q in () if S.get('dark') else P['q'] + (((5.4, 24.4),) if f != 'hit' else ()): bl_crystal(c, *q, 2)
     if P.get('orb'):  # the harvest: a ball of green light let go from both hands, its tail still between them
         c.put(c.poly([(19, 17.4), (26, 13.6), (26, 23.4), (19, 19.6)]), 'necro', 2); c.part(c.disc(26.2, 18.4, 4.4), 'necro', 3); c.put(c.disc(26.6, 18.2, 2.6), 'necro', 4)
     return c
@@ -4273,7 +4273,7 @@ unit('grave-archer', 'Grave Archer', weapon='bl_bonebow', form='bones', head='sk
 # Bone Hulk: a giant skeleton. From the card: the huge skull with arrows in it, the green eyes, the open ribs.
 unit('bone-hulk', 'Bone Hulk', size='big', plan=bl_hulk, body='bone', down='squash')
 # Crypt Lich: a skull in a tall wrapped mitre, off the ground. From the card: the mitre, the dark collar, the violet mantle, the crystals.
-unit('crypt-lich', 'Crypt Lich', plan=bl_lich, body='violet')
+unit('crypt-lich', 'Crypt Lich', plan=bl_lich, body='violet', settle=True, fallen=dict(dark=True))
 # Grave Piper: a bare skull at a set of pipes. From the card: the pipes made of bones, the green notes.
 unit('grave-piper', 'Grave Piper', weapon='bl_pipes', form='bones', head='skull', hat='bl_bare', big={'head': 1.14}, belt='horse', behind=[lambda c: mantle(c, 'violet', 2, wide=1, ragged=True)], over=[bl_tune])
 # Barrow Chancellor: a dead minister in his chain. From the card: the tall gold crown, the gold chain with its green stone, the dark collar, the violet robe.
@@ -4294,7 +4294,7 @@ unit('harrow-blight', 'Harrow Blight', weapon='bl_warscythe', head='skull', body
 unit('bonebound', 'Bonebound', weapon='bl_rustblade', form='bones', head='skull', hat='bl_bare', eyes='bone', tall=-2, behind=[bl_grave], over=[bl_slab],
      poses={'idle-1': dict(s=(11, 20)), 'idle-2': dict(s=(11, 21)), 'windup': dict(h=(8, 10.4), t=(4, 3.4), s=(12, 21)), 'strike': dict(s=(10, 20)), 'hit': dict(s=(9, 20.4))}, fallen=dict(behind=[]))
 POSES['bl_rustblade'] = {'idle-1': dict(h=(21.6, 18), t=(25, 9.6), s=(11, 20)), 'idle-2': dict(b=1, h=(21.6, 19), t=(25, 10.6), s=(11, 21)), 'windup': dict(l=-1, h=(17, 7), t=(9.6, 2.6), s=(10, 17)),
-                         'strike': dict(l=2, b=1, h=(24, 15), t=(31, 20), s=(13, 19), arc=(15, 15, 10.6, 15, -120, 14)), 'hit': dict(l=-2, hurt=1, h=(18, 20), t=(22, 11), s=(9, 17))}
+                         'strike': dict(l=2, b=1, h=(24, 15), t=(31, 20), s=(13, 19), arc=(15, 15, 13.2, 15, -100, -6)), 'hit': dict(l=-2, hurt=1, h=(18, 20), t=(22, 11), s=(9, 17))}
 # Risen Soldier: a levy who was not let go. From the card: the wide kettle hat with a red mark, the striped grey-blue coat, the tall spear.
 unit('risen-soldier', 'Risen Soldier', weapon='spear', head='skull', hand='bone', body='steel', arm='steel', legs='bone', legw=1.4, boots='darkwood', hat='bl_levyhat',
      poses={'idle-1': dict(h=(22.6, 19), t=(24, 1.6)), 'idle-2': dict(h=(22.6, 20), t=(24, 2.6)), 'strike': dict(l=1, b=1, h=(20, 17), t=(31, 16), s=(14, 18)), 'windup': dict(l=-2, h=(8, 18), t=(21.6, 13), s=(12, 19))})
@@ -4427,7 +4427,7 @@ def mo_kraken(S, f):
     if f == 'strike': mo_tube(c, ((x + 3, 19.6), (x + 7, 22), (x + 12, 18), (33.4, 16.4)), 2.6, 1.3, 'red', 2, dots='bone', n=36); crescent(c, 16, 18, 14, 18, -62, -10, 'red')
     return c
 
-MO_LEECH = {'idle-1': ((4, 26), (7, 21.4), (12, 20), (17, 23), (21, 18.6), (21, 11.4)), 'idle-2': ((4, 26), (6.8, 22.4), (12, 21), (17.4, 23.4), (21.8, 19), (22.4, 12.4)),
+MO_LEECH = {'idle-1': ((4, 26), (7, 21.4), (12, 20), (17, 23), (21, 18.6), (21.4, 11.4)), 'idle-2': ((4, 26), (6.8, 22.4), (12, 21), (17.4, 23.4), (21.8, 19), (22.4, 12.4)),
             'windup': ((4, 26), (8, 23), (13.6, 24), (18, 20.6), (15, 14.6), (9, 11.4)), 'strike': ((4.4, 26), (8, 24), (12, 24), (16, 22), (21, 22.6), (24.4, 20.8)), 'hit': ((4, 26), (7.6, 23), (13, 24), (17.6, 21),
                  (17, 16), (12, 13.4))}
 def mo_leech(S, f):
@@ -4717,8 +4717,8 @@ unit('cave-bat', 'Cave Bat', plan=mo_bat, down='flip')
 unit('kobold-digger', 'Kobold Digger', weapon='pick', pick=4.8, skin='ghoul', body='horse', arm='horse', legs='wood', boots='darkwood', belt='gold', build='goblin', tall=-3, hat='mo_kobold', big={'head': 1.14},
      settle=True, behind=[mo_tail],
      poses={'idle-1': dict(l=-1, h=(23.4, 16.4), t=(26.4, 4.8), s=(21, 19.4)), 'idle-2': dict(l=-1, b=1, h=(23.4, 17.4), t=(26.4, 5.8), s=(21, 20.4)), 'windup': dict(l=-2, h=(11, 9), t=(5, 1.6), s=(13.6, 11.4)),
-            'strike': dict(l=0, h=(20.6, 14.4), t=(27.4, 19), s=(17.6, 12.4), arc=(15, 16, 12, 15, -70, -4)), 'hit': dict(l=-3, h=(18.6, 18), t=(24.6, 9), s=(16, 20))},
-     fallen=dict(behind=[], poses={'hit': dict(l=-3, h=(17, 20), t=(16.4, 29), s=(9, 19))}))
+            'strike': dict(l=-2, h=(21, 18.6), t=(27.2, 22.4), s=(17, 20), arc=(14, 18, 13.4, 15.2, -80, -22)), 'hit': dict(l=-3, h=(18.6, 18), t=(24.6, 9), s=(16, 20))},
+     fallen=dict(behind=[], poses={'hit': dict(l=-3, h=(18, 16), t=(18.6, 25), s=(9, 19))}))
 # The Sea Raider: the card's striped bandana, black beard, gold earring, striped shirt and cutlass.
 unit('sea-raider', 'Sea Raider', weapon='mo_cutlass', onehand=True, body='bone', arm='bone', legs='wood', belt='red', hat='mo_stripes', big={'head': 1.2}, settle=True, mid=[mo_shirt('bone', 'blue')],
      arm_over=[mo_sleeve('bone', 'blue')])
