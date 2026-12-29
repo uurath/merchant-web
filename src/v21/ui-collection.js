@@ -16,7 +16,7 @@
     dz(); addEventListener('resize', dz);
   }
   M.ui21Collection = function (K) {
-    const { $, V, app, art, esc, render, zoom, closeZoom, popup, toast, sfx, screenTop, backBar, ffaLeaders, raceBg } = K;
+    const { $, V, app, art, esc, render, zoom, closeZoom, popup, toast, sfx, screenTop, backBar, ffaLeaders, starterMark, raceBg } = K;
     const ME = 0;
     // The builder's engine: the default rules (deck numbers and the Faction pool); a game in progress is not touched.
     const eng = () => app.dkEngine || (app.dkEngine = V.createEngine(app.db));
@@ -52,19 +52,19 @@
     // ---------- New deck: pick a Leader, then name it and choose what it starts from ----------
     function deckNew() {
       const leaders = ffaLeaders();
-      const cards = leaders.map(l => `<div class="lcell21"><button class="lpick21" data-a="dk" data-k="newpick" data-id="${esc(l.id)}">${art(l, 64)}<div><h3>${esc(l.name)}</h3><small>${esc(l.race)}${l.title ? ', ' + esc(l.title) : ''}${F(l.id) ? ', ' + esc(F(l.id).name) : ''}</small>${l.passive ? `<p>${esc(l.passive)}</p>` : ''}</div></button></div>`).join('');
+      const cards = leaders.map(l => `<div class="lcell21"><button class="lpick21" data-a="dk" data-k="newpick" data-id="${esc(l.id)}">${eng().starterFor(l.id) ? starterMark : ''}${art(l, 64)}<div><h3>${esc(l.name)}</h3><small>${esc(l.race)}${l.title ? ', ' + esc(l.title) : ''}${F(l.id) ? ', ' + esc(F(l.id).name) : ''}</small>${l.passive ? `<p>${esc(l.passive)}</p>` : ''}</div></button></div>`).join('');
       return `${screenTop('New deck')}<div class="wrap vs21 dknew21">
         <p class="gcount">Pick the Leader the deck is for. Its Faction sets which cards the deck may run.</p>
         <div class="picks21 navcol21">${cards}</div></div>${backBar('#gallery/decks')}${st().newPick ? newConfirm(st().newPick) : ''}`;
     }
     function newConfirm(id) {
-      const l = L(id), themes = eng().themesFor(id), from = st().newFrom === undefined ? 'standard' : st().newFrom;
+      const l = L(id), themes = eng().themesFor(id), S = eng().starterFor(id), from = st().newFrom === undefined ? 'standard' : st().newFrom;
       const opt = (k, name, line) => `<button class="btn alt pick${k === from ? ' on' : ''}" data-a="dk" data-k="newfrom" data-v="${esc(k)}" role="radio" aria-checked="${k === from}">${esc(name)}${line ? `<small>${esc(line)}</small>` : ''}</button>`;
       return `<div class="ov21"><div class="box vsconfirm21 dkconfirm21"><h2>New deck for ${esc(l.name)}</h2>
         <div class="vswho21">${art(l, 64)}<div><b>${esc(l.name)}</b><small>${esc(l.race)}${F(id) ? ', ' + esc(F(id).name) : ''}</small></div></div>
         <label class="dkfield21">Name<input class="dkinput21" id="dknewname" maxlength="40" value="${esc(st().newName || V.defaultDeckName(app.db, id))}"></label>
         <p class="brline21">Start from</p>
-        <div class="pickrow dkfrom21" role="radiogroup" aria-label="Start from">${opt('', 'Empty', '0 cards')}${opt('standard', 'Standard deck', cap() + ' cards')}${themes.map(t => opt(t.id, t.name, cap() + ' cards')).join('')}</div>
+        <div class="pickrow dkfrom21" role="radiogroup" aria-label="Start from">${opt('', 'Empty', '0 cards')}${opt('standard', 'Standard deck', cap() + ' cards')}${S ? opt(S.id, S.name, cap() + ' cards, starter deck') : ''}${themes.map(t => opt(t.id, t.name, cap() + ' cards')).join('')}</div>
         <div class="foot21"><div class="btnrow"><button class="btn alt" data-a="dk" data-k="newclose">Back</button><button class="btn" data-a="dk" data-k="newmake" data-id="${esc(id)}">Create the deck</button></div></div></div></div>`;
     }
 

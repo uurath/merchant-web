@@ -105,7 +105,7 @@
     ['barracksEvery', 3, 'Barracks makes a Soldier Token (Barracks Recruit) every this many turns after it is built, one per Barracks', 'Card text; built in v0.24 (bug from ' + J4 + ')'],
     ['ffaSeats', 5, 'Versus: merchants at the table unless you pick another number, you and 4 AI; the confirm card seats 1 to 7 rivals (2 to 8 merchants)', 'v0.52 (from Jacob, Dec 4 2026, v0.32 wishlist 12: "versus 4 other AI\'s"; Claude\'s reading of that line, Q-186). v0.112 (from Jacob, Dec 10 2026, big update scope question 24 A): 1 to 7 rivals, 4 by default, 8 merchants the most a table holds (TFT\'s table); each rival seat is Random unless you pick its Leader (menu ruling 10 B, Dec 9 2026)'],
     ['ffaBrain', 'versus', 'Versus: the bot brain every AI merchant plays at every difficulty (versus: rolls rush, eco or boss for the game at the start, V.versusStyle); the levels and their edges are in V.DIFFICULTIES', 'v0.52, Claude\'s draft (Q-186): the campaign boss brain without its rule twist or hardening. v0.123 (Q-323): the brain of Normal. v0.147 (Q-338, from Jacob\'s ruling on the bot audit, Dec 16 2026: "the bot being able to play rush, eco or hard at any difficulty and randomizing which one they do at the start"): the versus brain at every level'],
-    ['difficulty', 'normal', 'Versus: how hard the AI merchants play (easy, normal or hard, V.DIFFICULTIES: Hard 1 more Base Income; Easy rivals never read the fight ahead and sit out their shopping one turn in four); the confirm card sets it, Normal unless you pick another', 'v0.123 (Q-323, Jacob\'s pick 3 of the bot review, Dec 13 2026: "yeah do them in order as you see fit"). v0.147 (Q-338): a level is only an edge, since every AI merchant rolls its style. v0.150 (Q-338 ruled by Jacob, Dec 16 2026, 1 C and 4 A): Easy keeps even Income, Hard earns 1 more; Q-340 (Jacob\'s pick D on the card, Dec 16 2026): Easy plays loosely instead. Campaign chapters keep their own tuning'],
+    ['difficulty', 'normal', 'Versus: how hard the AI merchants play (easy, normal or hard, V.DIFFICULTIES: Hard 1 more Base Income; Easy rivals never read the fight ahead, sit out their shopping one turn in four and play their Leader\'s starter deck); the confirm card sets it, Normal unless you pick another', 'v0.123 (Q-323, Jacob\'s pick 3 of the bot review, Dec 13 2026: "yeah do them in order as you see fit"). v0.147 (Q-338): a level is only an edge, since every AI merchant rolls its style. v0.150 (Q-338 ruled by Jacob, Dec 16 2026, 1 C and 4 A): Easy keeps even Income, Hard earns 1 more; Q-340 (Jacob\'s pick D on the card, Dec 16 2026): Easy plays loosely instead. v0.175 (Q-355, Jacob\'s pick A on the card, Dec 29 2026: "All six, and Easy rivals use them too"): Easy rivals play the starter decks. Campaign chapters keep their own tuning'],
     ['takeNothingGold', 3, 'Campaign: Take Nothing on a won chapter\'s reward pick adds this much Gold to the next chapter\'s first Ledger, before anything a story takes from the Purse and after a cap on it', 'v0.140 (from Jacob, Dec 16 2026, audit answer 12 A: "instead of skip say Take Nothing or something to that effect and give a small bonus for taking nothing like starting with some extra gold"); 3, one turn\'s Base Income, from the chained campaign sims (taking nothing every chapter at 3 Gold plays about level with always taking the strongest card); Q-334 ruled by Jacob, Dec 16 2026: 3 Gold, paid after the take or cap, and the Ledger row reads Take Nothing; v0.169 (Q-348 item 2 ruled B by Jacob, Dec 23 2026): a story that takes the Purse takes it too'],
     ['caravanBoon', true, 'Caravan Boon at the end of turn 3: pick from as many Boons as Caravan rounds you won (1 to 3)', 'v0.39 (from Jacob, Dec 4 2026, v0.32 report): always a boon, choices equal to rounds won. Was: only after winning all 3 (' + J2 + ')'],
   ];
@@ -914,13 +914,28 @@
   // a level is only its edge. brain: the V.CONTROLLERS id the AI plays; edge: what each AI seat gets on top. incomeBonus adds to Base Income each
   // turn; blind and sitOut ease how the seat plays (src/v21/bot.js V.botEase: it never reads the fight ahead, and buys nothing one Planning phase in
   // sitOut). v0.150 (Q-338 ruled; Q-340): Hard earns 1 more Base Income; Easy takes no Income handicap and plays loosely instead. Normal and Hard
-  // seats also play the sharp plan (V.botSharp), which a blind seat doesn't. Versus only: a campaign chapter keeps its own tuning.
+  // seats also play the sharp plan (V.botSharp), which a blind seat doesn't. v0.175 (Q-355): starters gives each AI seat its Leader's starter deck
+  // (engine newGame) and seats the Leaders that have one first (V.versusRivals). Versus only: a campaign chapter keeps its own tuning.
   V.DIFFICULTIES = {
-    easy: { name: 'Easy', brain: 'versus', edge: { blind: true, sitOut: 4 }, text: 'Easy rivals sit out a turn now and then and never plan for the next fight.' },
+    easy: { name: 'Easy', brain: 'versus', edge: { blind: true, sitOut: 4, starters: true }, text: 'Easy rivals play starter decks, sit out a turn now and then and never plan for the next fight.' },
     normal: { name: 'Normal', brain: 'versus', edge: {}, text: 'Normal rivals play on even terms.' },
     hard: { name: 'Hard', brain: 'versus', edge: { incomeBonus: 1 }, text: 'Hard rivals earn 1 more Base Income.' },
   };
   V.difficultyOf = cfg => V.DIFFICULTIES[(cfg || {}).difficulty] || V.DIFFICULTIES.normal;
+  // The rivals of a Versus table, one Leader id a seat. picks: the seats' picked Leaders ('' = Random); a Random seat draws from the seed among the
+  // Leaders not at the table. v0.175 (Q-355): at Easy it draws among those with a starter deck while any is left, so a table of up to five Random
+  // rivals plays starter decks only.
+  V.versusRivals = function (db, seed, me, picks, difficulty) {
+    const r = V.seededRandom((seed * 13 + 5) >>> 0), edge = V.difficultyOf({ difficulty }).edge || {}, out = [];
+    const pool = Object.keys(db.leaders).filter(id => V.playableLeader(db.leaders[id]) && id !== me && !picks.includes(id));
+    for (let i = 0; i < picks.length && (picks[i] || pool.length); i++) {
+      const first = edge.starters && !picks[i] ? pool.filter(id => (db.starterDecks || {})[id]) : [], from = first.length ? first : pool;
+      const id = picks[i] || from[Math.floor(r() * from.length)];
+      if (!picks[i]) pool.splice(pool.indexOf(id), 1);
+      out.push(id);
+    }
+    return out;
+  };
   // v0.147 (Q-338): the styles an AI merchant can roll in Versus, one for the whole game, and the roll: a hash of the game seed and the seat, so a
   // replay of the seed rolls the same and the game's own dice (shuffles, Trade Route rolls) are untouched. rush buys units first and never banks
   // (from Normal up it gathers until its first rival on turn 4); eco banks for Interest while its next fight is safe; boss spends as it goes and digs for cards (src/v21/bot.js).

@@ -7,6 +7,7 @@
 // (V.DIFFICULTIES: its brain and its edge) while seat 1 stands in for you on --brain, and adds a line on how seat 1 placed.
 // v0.147 (Q-338): every level's brain is versus, which rolls rush, eco or boss for each seat from the seed, so a table mixes the styles.
 // v0.150 (Q-340): an Easy seat also plays blind to the fight ahead and sits out one Planning phase in four (V.botEase); seat 1 never does.
+// v0.175 (Q-355): an Easy seat plays its Leader's starter deck and the Easy seats are drawn as in Versus (V.versusRivals); seat 1 is any Leader on its Standard deck.
 // From Normal up every seat plays the sharp plan (V.botSharp), seat 1 too; at Easy none does. So seat 1's line compares Normal with Hard, not Easy with either.
 const os = require('os');
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
@@ -18,7 +19,10 @@ const diff = flag('difficulty'), STYLE = { 'test-bot': 'eco', 'test-bot-rush': '
 if (diff && !V.DIFFICULTIES[diff]) { console.error('--difficulty takes ' + Object.keys(V.DIFFICULTIES).join(', ')); process.exit(1); }
 const rival = diff ? STYLE[V.DIFFICULTIES[diff].brain] : brain, styles = [brain].concat(Array(seats - 1).fill(rival));
 const leaders = Object.keys(db.leaders).filter(id => V.playableLeader(db.leaders[id])).sort(); // v0.104: no boss-only seats
-function tableFor(seed) { const r = V.seededRandom((seed * 7919 + 13) >>> 0), pool = leaders.slice(), out = []; for (let i = 0; i < seats; i++) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]); return out; }
+const starters = !!diff && !!V.DIFFICULTIES[diff].edge.starters;
+function tableFor(seed) {
+  if (starters) { const me = leaders[Math.floor(V.seededRandom((seed * 7919 + 13) >>> 0)() * leaders.length)]; return [me].concat(V.versusRivals(db, seed, me, Array(seats - 1).fill(''), diff)); }
+  const r = V.seededRandom((seed * 7919 + 13) >>> 0), pool = leaders.slice(), out = []; for (let i = 0; i < seats; i++) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]); return out; }
 function run(seeds) {
   const e = V.createEngine(db, V.ffaConfig(diff ? { difficulty: diff } : {})), t = V.newSimTally();
   t.you = [];

@@ -87,6 +87,45 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     if (nl.leader !== 'forest-king-illendhevar' || nl.hand !== 5 || nl.mull || !/Mulligan/.test(nl.off) || !/Noble Lineage/.test(nl.off) || !/Noble Lineage.*no Mulligan/.test(nl.text)) problems.push(name + ': Noble Lineage should show 5 cards and a greyed Mulligan with the reason, got ' + JSON.stringify(nl));
     await shot('noble-lineage');
 
+    // v0.175 (Q-355): the six Leaders with a starter deck carry the Starter mark on the Versus and New deck lists, whole and clear of the name; the
+    // confirm card offers the deck beside Standard, which stays the default; at Easy the seat sheet marks them too; and the table starts with your
+    // starter deck and every rival on one. A page of its own, so no pick or seat is left behind for the walk below.
+    { const p3 = await browser.newPage(opts), bad = m => problems.push(name + ' starter decks: ' + m), snap = async n => { await p3.waitForTimeout(150); await p3.screenshot({ path: `${out}/${name}-ffa-${n}.jpg`, quality: 80 }); };
+      p3.on('pageerror', e => bad(e.message));
+      const marks = (pg = p3) => pg.evaluate(() => { const L = [...document.querySelectorAll('.lpick21')], rect = el => el.getBoundingClientRect(), off = [];
+        const on = L.filter(b => b.querySelector('.stmark21')); on.forEach(b => { b.scrollIntoView({ block: 'center' }); const m = rect(b.querySelector('.stmark21')), h = b.querySelector('h3'), g = document.createRange(); g.selectNodeContents(h); const t = document.elementFromPoint((m.left + m.right) / 2, m.top + 2);
+          if ([...g.getClientRects()].some(r => m.left < r.right && r.left < m.right && m.top < r.bottom && r.top < m.bottom)) off.push(b.dataset.id + ' over its name');
+          if (!t || !t.closest('.stmark21') || m.right > innerWidth || m.height < 12) off.push(b.dataset.id + ' cut or covered'); });
+        return on.map(b => b.dataset.id).sort().join() + (off.length ? ' / ' + off.join(', ') : ''); });
+      const six = 'ancient-king,corvin-blackpurse,eldewyhen,goldraham,gorblash-of-the-mountain,king-dom';
+      await p3.goto(url + '?seed=7&fast&nocoach#versus'); await p3.waitForSelector('.picks21 .lpick21');
+      { const m = await marks(); if (m !== six) bad('the marks on the Versus list read ' + m); }
+      await p3.evaluate(() => { window.scrollTo(0, 0); document.querySelector('.picks21').scrollTop = 0; }); await snap('starter-list');
+      await p3.click('.lpick21[data-id="king-dom"]'); await p3.waitForSelector('.vsconfirm21 .deckpick21');
+      { const d = await p3.$$eval('.vsconfirm21 .deckpick21 [data-a=pickdeck]', bs => bs.map(b => b.dataset.deck + (b.classList.contains('on') ? '*' : '') + (b.querySelector('.stmark21') ? '!' : '')).slice(0, 2).join());
+        if (d !== '*,crown-and-shield!') bad('the deck row opens with ' + d); }
+      await p3.click('.vsconfirm21 .deckpick21 [data-deck="crown-and-shield"]'); await p3.click('.vsconfirm21 .seg21 [data-id=easy]');
+      if (!await p3.$('.vsconfirm21 .deckpick21 .on[data-deck="crown-and-shield"][aria-checked=true]') || !/starter decks/.test(await p3.textContent('.vsconfirm21 .vsrivals21 .vsdiffnote21'))) bad('the pick or Easy\'s words did not take');
+      { const over = await p3.evaluate(() => { const c = document.querySelector('.vsconfirm21'), r = c.getBoundingClientRect(); return Math.max(0, Math.round(r.bottom - innerHeight), Math.round(c.scrollHeight - c.clientHeight)); }); if (over > 12) bad('the confirm card runs ' + over + ' px past the window'); }
+      await snap('starter-confirm');
+      await p3.click('.vsseats21 [data-i="0"]'); await p3.waitForSelector('.vsseatpick21');
+      if (await p3.$$eval('.vsseatpick21 .vsopt21', bs => bs.filter(b => b.querySelector('.stmark21')).map(b => b.dataset.id).sort().join()) !== six || !/marked Starter/.test(await p3.textContent('.vsseatpick21 .vsnote21'))) bad('the seat sheet at Easy does not mark the six');
+      await snap('starter-seats'); await p3.click('[data-a=vsseatclose]');
+      await p3.click('.vsconfirm21 .seg21 [data-id=normal]'); await p3.click('.vsseats21 [data-i="0"]'); await p3.waitForSelector('.vsseatpick21');
+      if (await p3.$('.vsseatpick21 .stmark21')) bad('the seat sheet marks starters at Normal, where rivals play their Standard decks');
+      await p3.click('[data-a=vsseatclose]'); await p3.click('.vsconfirm21 .seg21 [data-id=easy]');
+      await p3.click('.vsconfirm21 [data-a=ffastart]'); await p3.waitForSelector('.g21');
+      { const t = await p3.evaluate(() => { const a = Merchant._app21, D = a.db.starterDecks; return { me: a.s.players[0].theme, easy: a.engine.cfg.difficulty, rivals: a.s.players.slice(1).every(p => D[p.leader] && p.theme === D[p.leader].id), n: a.s.players.length }; });
+        if (t.me !== 'crown-and-shield' || t.easy !== 'easy' || !t.rivals || t.n !== 5) bad('the table started as ' + JSON.stringify(t)); }
+      await p3.close();
+      const p4 = await browser.newPage(opts); p4.on('pageerror', e => bad(e.message)); await p4.goto(url + '?seed=7&fast&nocoach#deck/new'); await p4.waitForSelector('.dknew21 .lpick21');
+      { const m = await marks(p4); if (m !== six) bad('the marks on the New deck list read ' + m); }
+      await p4.click('.lpick21[data-id="goldraham"]'); await p4.click('.dkconfirm21 [data-k=newfrom][data-v="stone-and-anvil"]'); await p4.waitForSelector('.dkconfirm21 .on[data-v="stone-and-anvil"]');
+      if (!/starter deck/.test(await p4.textContent('.dkconfirm21 [data-v="stone-and-anvil"]'))) bad('New deck does not say which deck is the starter');
+      await p4.waitForTimeout(150); await p4.screenshot({ path: `${out}/${name}-ffa-starter-new-deck.jpg`, quality: 80 });
+      await p4.click('.dkconfirm21 [data-k=newmake]'); await p4.waitForSelector('.build21'); if (!/^55 of 55/.test((await p4.textContent('.dkcount21')).trim())) bad('a new deck from the starter is not 55 cards');
+      await p4.close(); }
+
     // v0.101: a deck from the deck builder (a legal 55 for Priestess Kari: her standard deck, as the builder would save it) is picked for Versus
     const myDeck = { id: 'dkshot1', name: 'Shot Kari', leader: 'priestess-kari', made: 1, edited: 1, cards: {} };
     engineDeck('priestess-kari').forEach(id => { myDeck.cards[id] = (myDeck.cards[id] || 0) + 1; });

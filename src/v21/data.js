@@ -67,12 +67,16 @@
     glossary: { file: 'glossary.csv', read: r => ({ kind: 'term', type: 'Term', termKind: r['Kind'] || '', era: r['Era'] || '', paladin: r["In Paladin's day"] || '', merchant: r["In Merchant's day"] || '', canon: r['Canon'] || '' }) },
   };
   // v0.52: leader-decks.csv holds Versus decks for Leaders with no Test Deck (not a workbook tab; same columns as test-decks.csv). v0.85 (Q-274):
-  // themed-decks.csv holds the themed decks a player may pick (Deck, Leader, Card, Copies, Notes). scenes.csv holds every campaign line by id (not a
-  // workbook tab; tools/export_scenes.py); campaign.js V.applyScenes puts the words in when the data loads.
-  V.TABLES = Object.assign({}, TABLES, { decks: { file: 'test-decks.csv' }, leaderDecks: { file: 'leader-decks.csv' }, themedDecks: { file: 'themed-decks.csv' }, scenes: { file: 'scenes.csv' },
+  // themed-decks.csv holds the themed decks a player may pick (Deck, Leader, Card, Copies, Notes). v0.175 (Q-355): starter-decks.csv holds the starter
+  // decks, one per Faction, in the same columns. scenes.csv holds every campaign line by id (not a workbook tab; tools/export_scenes.py); campaign.js
+  // V.applyScenes puts the words in when the data loads.
+  V.TABLES = Object.assign({}, TABLES, { decks: { file: 'test-decks.csv' }, leaderDecks: { file: 'leader-decks.csv' }, themedDecks: { file: 'themed-decks.csv' }, starterDecks: { file: 'starter-decks.csv' },
+    scenes: { file: 'scenes.csv' },
     // The campaigns as data (campaign.js V.applyChapters, docs/CHAPTERS.md): five workbook tabs and the scenes' staging (not a workbook tab).
     campaigns: { file: 'campaigns.csv' }, chapters: { file: 'chapters.csv' }, chapterFights: { file: 'chapter-fights.csv' }, chapterFoes: { file: 'chapter-foes.csv' },
     chapterTurns: { file: 'chapter-turns.csv' }, chapterScripts: { file: 'campaign-scripts.json' } });
+  // A deck a Leader can bring by its id: one of its themed decks, or its starter deck; null for its standard deck (no id) or an id it doesn't have.
+  V.namedDeck = (db, leader, id) => { if (!id) return null; const S = (db.starterDecks || {})[leader]; return Object.values((db.themedDecks || {})[leader] || {}).concat(S || []).find(t => t.id === id) || null; };
   V.deckSlug = name => String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   // v0.43: the Resources a Trade Route's Biomes name, one of each in Leg order, no repeats (v0.99: read from legs; Biomes are matched by id or name).
   // Shown on the route's zoom card and the Routes atlas; completing the route offers a pick of every Leg's Resource (engine routeResources, v0.135).
@@ -106,7 +110,7 @@
 
   // texts: { leaders, cards, routes, monsters, biomes, resources, effects, guilds, decks } raw CSV strings
   V.loadData = function (texts) {
-    const db = { warnings: [], decks: {}, leaderDecks: {}, themedDecks: {} };
+    const db = { warnings: [], decks: {}, leaderDecks: {}, themedDecks: {}, starterDecks: {} };
     Object.entries(TABLES).forEach(([key, t]) => {
       db[key] = {};
       const rows = M.parseCSV(texts[key] || '');
@@ -127,16 +131,19 @@
       if (!db.cards[r['Card']]) db.warnings.push(file + ': unknown card ' + r['Card']);
       (db[key][L] = db[key][L] || {})[r['Card']] = (db[key][L][r['Card']] || 0) + (num(r['Copies']) || 0);
     }));
-    // v0.85 themed decks: db.themedDecks[leader][deck id] = { id, name, leader, notes, cards: { card id: copies } }, in file order.
-    M.parseCSV(texts.themedDecks || '').forEach(r => {
-      const L = leaderByName[r['Leader']], id = V.deckSlug(r['Deck']);
-      if (!L) { db.warnings.push('themed-decks.csv: unknown Leader ' + r['Leader']); return; }
-      if (!id) { db.warnings.push('themed-decks.csv: row without a Deck name skipped'); return; }
-      if (!db.cards[r['Card']]) db.warnings.push('themed-decks.csv: unknown card ' + r['Card']);
-      const T = (db.themedDecks[L] = db.themedDecks[L] || {})[id] = db.themedDecks[L][id] || { id, name: r['Deck'], leader: L, notes: '', cards: {} };
+    // v0.85 themed decks: db.themedDecks[leader][deck id] = { id, name, leader, notes, cards: { card id: copies } }, in file order. v0.175 (Q-355): the
+    // starter decks read the same way, one a Leader at most, into db.starterDecks[leader] = the same shape with starter: true.
+    [['themedDecks', 'themed-decks.csv'], ['starterDecks', 'starter-decks.csv']].forEach(([key, file]) => M.parseCSV(texts[key] || '').forEach(r => {
+      const L = leaderByName[r['Leader']], id = V.deckSlug(r['Deck']), starter = key === 'starterDecks';
+      if (!L) { db.warnings.push(file + ': unknown Leader ' + r['Leader']); return; }
+      if (!id) { db.warnings.push(file + ': row without a Deck name skipped'); return; }
+      if (!db.cards[r['Card']]) db.warnings.push(file + ': unknown card ' + r['Card']);
+      let T = starter ? db.starterDecks[L] : (db.themedDecks[L] || {})[id];
+      if (starter && (T ? T.id !== id : (db.themedDecks[L] || {})[id])) { db.warnings.push(file + ': ' + r['Leader'] + ' has a second deck, ' + r['Deck'] + ', skipped'); return; }
+      if (!T) { T = { id, name: r['Deck'], leader: L, notes: '', cards: {} }; if (starter) db.starterDecks[L] = Object.assign(T, { starter: true }); else (db.themedDecks[L] = db.themedDecks[L] || {})[id] = T; }
       if (r['Notes'] && !T.notes) T.notes = r['Notes'];
       T.cards[r['Card']] = (T.cards[r['Card']] || 0) + (num(r['Copies']) || 0);
-    });
+    }));
     // The Cards tab's Faction column, filled on Hero rows, matched by name like a Leader's. v0.93 (Q-291): a Hero's Factions also set which
     // decks may run it (engine poolProblem). A Hero may serve more than one; the first is its flag.
     Object.values(db.cards).forEach(c => { c.factions = [];

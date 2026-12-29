@@ -736,9 +736,11 @@
       return P;
     }
     // A Leader's deck: its workbook Test Deck, else its free-for-all draft deck (v0.52, data/v21/leader-decks.csv).
-    // v0.85 (Q-274): a themed deck id picks one of the Leader's themed decks (data/v21/themed-decks.csv) instead.
-    const themeOf = (leader, theme) => theme ? ((db.themedDecks || {})[leader] || {})[theme] || null : null;
+    // v0.85 (Q-274): a themed deck id picks one of the Leader's themed decks (data/v21/themed-decks.csv) instead. v0.175 (Q-355): so does the id of
+    // its starter deck (data/v21/starter-decks.csv), for a Leader that has one.
+    const themeOf = (leader, theme) => V.namedDeck(db, leader, theme);
     const themesFor = leader => Object.values((db.themedDecks || {})[leader] || {});
+    const starterFor = leader => (db.starterDecks || {})[leader] || null;
     function deckFor(leader, theme) {
       const T = themeOf(leader, theme);
       const list = T ? T.cards : db.decks[leader] || (db.leaderDecks || {})[leader];
@@ -762,7 +764,9 @@
       // v0.123 Versus difficulty (Q-323): every AI seat (all but seat 0, yours) takes its level's edge (V.DIFFICULTIES; Hard: Base Income).
       const edgeOf = p => cfg.mode === 'ffa' && p > 0 && V.difficultyOf ? V.difficultyOf(cfg).edge || {} : {};
       for (let p = 0; p < leaders.length; p++) {
-        const theme = themeOf(leaders[p], (opts.themes || [])[p]); // v0.85 (Q-274): the seat's themed deck, if one was picked
+        // v0.85 (Q-274): the seat's themed deck, if one was picked. v0.175 (Q-355): at a level whose edge says starters (Easy) an AI seat with no deck
+        // of its own plays its Leader's starter deck; a Leader with none plays its standard deck.
+        const theme = themeOf(leaders[p], (opts.themes || [])[p]) || (edgeOf(p).starters ? starterFor(leaders[p]) : null);
         const deck = shuffle(s, ((opts.decks && opts.decks[p]) || deckFor(leaders[p], theme && theme.id)).slice());
         s.players.push({ index: p, leader: leaders[p], theme: theme && !(opts.decks && opts.decks[p]) ? theme.id : null, gold: pcfgOf(p).startingGold + (edgeOf(p).startingGold || 0), incomeBonus: edgeOf(p).incomeBonus || 0, caravan: { hp: pcfgOf(p).caravanHealth || cfg.caravanHealth, max: pcfgOf(p).caravanHealth || cfg.caravanHealth }, fort: null, // v0.157: a seat's own Caravan Health (Rest on the road)
           deck, hand: [], discard: [], exhaust: [], field: [], lead: { xp: 0, level: 1, slot: null }, retSlots: {}, ready: false, drawsBought: 0,
@@ -2057,7 +2061,7 @@
     }
 
     return { cfg, db, def, locked, lockOf: (p, k) => (LOCKS[p] || {})[k] || null, fortHit, operations, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, mulliganPrice, sellPrice,
-      tcsOf, buildSide, biomeUnits, evilGlow, encounter, disableTargets, aimable, isOff, deckFor, themesFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, debtDamageFor, mustSell, biomeOf, effectPool, unitCap, stackGrowthOf, perk, heroCard, deckProblems, poolProblem, windfallOffer, placeByEffect,
+      tcsOf, buildSide, biomeUnits, evilGlow, encounter, disableTargets, aimable, isOff, deckFor, themesFor, starterFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, debtDamageFor, mustSell, biomeOf, effectPool, unitCap, stackGrowthOf, perk, heroCard, deckProblems, poolProblem, windfallOffer, placeByEffect,
       heroSlots, resourceInfo, canUseResource, guildPerk: (s, p) => perk(s.players[p]), perkLabel: (s, p) => perkLabel(s.players[p]), mendRoom, raidCost, stackMaxOf, musterOnPlay, effectStack, fieldCount, tcsBreakdown, xpInfo, canTrain, leaderGrowth, bossTurn: BOSS, lastExcursion: LAST,
       fieldLimitOf, atFieldLimit, salePrice, // v0.95: Field limit keyword, same-turn sale price (Q-293)
       foeOf, alivePs, isOut, standingsOf, // v0.52 free-for-all
