@@ -70,10 +70,11 @@ function loadDecks(real, heroes, theme) {
     decks[id] = e.deckFor(id); notes[id] = (db.decks[id] ? 'Test Deck ' : 'free-for-all deck ') + deckName(id);
   }); }
   // v0.85 (Q-274): --theme=<themed deck id> plays that themed deck for its Leader (data/v21/themed-decks.csv); the rest keep their standard decks.
+  // v0.175 (Q-355): it takes the id of a starter deck too (data/v21/starter-decks.csv).
   // v0.86 fix: worker threads don't see the command line, so the theme also comes in workerData (before, --theme changed only the parity line).
   const th = theme !== undefined ? theme : (process.argv.find(x => x.startsWith('--theme=')) || '').split('=')[1];
-  if (th) { const e = V.createEngine(db), T = [].concat(...Object.keys(db.leaders).map(id => e.themesFor(id))).find(t => t.id === th);
-    if (!T) throw new Error('--theme: no themed deck ' + th); decks[T.leader] = e.deckFor(T.leader, T.id); notes[T.leader] = 'themed deck ' + T.name; }
+  if (th) { const e = V.createEngine(db), T = [].concat(...Object.keys(db.leaders).map(id => e.themesFor(id).concat(e.starterFor(id) || []))).find(t => t.id === th);
+    if (!T) throw new Error('--theme: no themed or starter deck ' + th); decks[T.leader] = e.deckFor(T.leader, T.id); notes[T.leader] = (T.starter ? 'starter deck ' : 'themed deck ') + T.name; }
   // SIM_TWEAK_DECKS='decks["rockbomb-the-mad"] = ...' changes the deck lists (arrays of card IDs) for a what-if run.
   if (process.env.SIM_TWEAK_DECKS) new Function('decks', process.env.SIM_TWEAK_DECKS)(decks);
   return { decks, notes };

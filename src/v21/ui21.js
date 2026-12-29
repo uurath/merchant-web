@@ -188,7 +188,7 @@
   }
 
   // Menu screens live in src/v21/ui-menus.js; filled in just before startUI21 below.
-  let vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, modes, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar, droppedCard, chapterPlay;
+  let vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, modes, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, ffaLeaders, anyRaceLeaders, deckPickOf, starterMark, duskLayer, screenTop, backBar, droppedCard, chapterPlay;
   let coll = null; // v0.101: the Collection's deck screens (src/v21/ui-collection.js), filled in with the menus below
   let trail = null; // v0.104: the scripted trail chapters' scene player (src/v21/ui-trail.js), built with them
   let guide = null; // v0.139: How Versus works (src/v21/ui-guide.js), built with them
@@ -230,12 +230,11 @@
       const me = app.ffaLeader && ids.includes(app.ffaLeader) ? app.ffaLeader : V.newId(params.get('leader')) && ids.includes(V.newId(params.get('leader'))) ? V.newId(params.get('leader')) : 'king-dom';
       app.ffaLeader = me;
       // v0.112 Versus seats: 1 to 7 rivals (4 by default), each Random or a Leader picked on the confirm card; a Leader sits at the table once. Random seats
-      // draw from the seed, so four Random seats deal the same rivals as before. ?rivals=N sets the count on a test page.
+      // draw from the seed (V.versusRivals). ?rivals=N sets the count on a test page.
       const n = params.has('rivals') ? Math.max(1, Math.min(V.FFA_MAX_SEATS - 1, Math.round(+params.get('rivals')) || 1)) : vsRivals(), picks = vsSeatPicks(me, n);
-      const r = V.seededRandom((seed * 13 + 5) >>> 0), pool = ids.filter(id => id !== me && !picks.includes(id)), others = [];
-      for (let i = 0; i < n && (picks[i] || pool.length); i++) others.push(picks[i] || pool.splice(Math.floor(r() * pool.length), 1)[0]);
+      const others = V.versusRivals(app.db, seed, me, picks, app.difficulty);
       const race = V.PLAYABLE_RACES.includes(app.corvinRace) ? app.corvinRace : V.PLAYABLE_RACES[0]; // v0.60 (Q-202): your seat's race if your Leader reads Any; AI seats roll theirs
-      const theme = params.has('deck') ? params.get('deck') : deckPickOf(me); // v0.85 (Q-274): your themed deck, or ?deck=<id> on a test page
+      const theme = params.has('deck') ? params.get('deck') : deckPickOf(me); // v0.85 (Q-274): your themed or starter deck, or ?deck=<id> on a test page
       // v0.101: a deck built in the Collection (pick my:<deck id>) goes in as its card list, and rides in the record so a resume or a replay deals the same
       // cards.
       const mine = coll && theme && theme.startsWith('my:') ? coll.deckListFor(theme) : null;
@@ -788,8 +787,8 @@
   }, 250);
   // The parts are built after the menus and the other screens ui21.js builds, so those reach the parts' functions through
   // wrappers, (...a) => fn(...a), which look the function up when it is called; a part built before another reaches it the same way.
-  ({ vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, modes, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar, droppedCard, chapterPlay } = M.ui21Menus({ $, FOE, ICON, ME, V, app, art, cardHTML: (...a) => cardHTML(...a), cfgNow: (...a) => cfgNow(...a), esc, game: (...a) => game(...a), isFFA, leaderName, newGame, render: (...a) => render(...a), resEntry: (...a) => resEntry(...a), settingsHTML: (...a) => settingsHTML(...a), savedGame, get coll() { return coll; } })); // the getter: coll is built on the next line
-  coll = M.ui21Collection({ $, V, app, art, esc, render: (...a) => render(...a), zoom: (...a) => zoom(...a), closeZoom: (...a) => closeZoom(...a), popup: (...a) => popup(...a), toast, sfx, screenTop, backBar, ffaLeaders, raceBg }); // v0.101
+  ({ vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, modes, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, ffaLeaders, anyRaceLeaders, deckPickOf, starterMark, duskLayer, screenTop, backBar, droppedCard, chapterPlay } = M.ui21Menus({ $, FOE, ICON, ME, V, app, art, cardHTML: (...a) => cardHTML(...a), cfgNow: (...a) => cfgNow(...a), esc, game: (...a) => game(...a), isFFA, leaderName, newGame, render: (...a) => render(...a), resEntry: (...a) => resEntry(...a), settingsHTML: (...a) => settingsHTML(...a), savedGame, get coll() { return coll; } })); // the getter: coll is built on the next line
+  coll = M.ui21Collection({ $, V, app, art, esc, render: (...a) => render(...a), zoom: (...a) => zoom(...a), closeZoom: (...a) => closeZoom(...a), popup: (...a) => popup(...a), toast, sfx, screenTop, backBar, ffaLeaders, starterMark, raceBg }); // v0.101
   trail = M.ui21Trail({ $, V, app, esc, act, render: (...a) => render(...a), renderBoardOnly: (...a) => renderBoardOnly(...a), entry, pos: (...a) => pos(...a), previewUnits: (...a) => previewUnits(...a), FAST, params, ICON, saveCoach: (...a) => saveCoach(...a), goldOut: (...a) => goldOut(...a), tileRect: (...a) => tileRect(...a), redeal: (...a) => redeal(...a), bankFlags: (...a) => bankFlags(...a), sfx }); // goldOut: the purse count; tileRect: the tile maps // v0.104 scripted trail chapters
   guide = M.ui21Guide({ V, app, esc, ICON, art, render: (...a) => render(...a) }); // v0.139
   roadUI = M.ui21Road({ V, app, art, esc, ICON, render: (...a) => render(...a), sfx, params, FAST, calm: calmNow, chapterPlay }); // v0.144 (Q-336): the Road screen between chapters

@@ -17,6 +17,7 @@ TABS = {'Leaders': 'leaders.csv', 'Cards': 'cards.csv', 'Trade Routes': 'trade-r
         'Biomes': 'biomes.csv', 'Resources': 'resources.csv', 'Roguelike Effects': 'roguelike-effects.csv', 'Backlog': 'backlog.csv', 'Guilds': 'guilds.csv', 'Test Decks': 'test-decks.csv',
         'Factions': 'factions.csv',  # v0.76 (Q-241 to Q-266): the six Factions
         'Themed Decks': 'themed-decks.csv',  # v0.85 (Q-274): Deck, Leader (name), Card (name), Copies, Notes
+        'Starter Decks': 'starter-decks.csv',  # v0.175 (Q-355): one starter deck a Faction, the same columns
         'Regions': 'regions.csv',  # Dec 10 2026: the world map's geography sheet (regions, places, rivers); layout lives in data/v21/world-map.json
         'Achievements': 'achievements.csv',  # v0.115 (Q-315): the achievements list
         'Skins': 'skins.csv',  # v0.158 (Q-345): Field of Play skins and the achievements that unlock them
@@ -49,7 +50,7 @@ for tab, fname in TABS.items():
         hdr = ['Deck', 'Card', 'Copies', 'Notes']
         body = [r[:4] for r in body if r[0] and r[1] and r[2]]
         body = [[r[0], cid(r[1]), r[2], r[3]] for r in body]
-    if tab == 'Themed Decks':
+    if tab in ('Themed Decks', 'Starter Decks'):
         hdr = ['Deck', 'Leader', 'Card', 'Copies', 'Notes']
         body = [r[:5] + [''] * (5 - len(r[:5])) for r in body if r[0] and r[1] and r[2] and r[3]]
         body = [[r[0], r[1], cid(r[2]), r[3], r[4]] for r in body]

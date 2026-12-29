@@ -3460,7 +3460,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     /class="vsrivals21"/.test(ui) && /data-a="vsrivals" data-d="-1"/.test(ui) && /data-a="vsrivals" data-d="1"/.test(ui) && /data-a="vsseat" data-i=/.test(ui) && /class="ov21 vsseatov21"/.test(ui)
     && /data-a="vsseatset"/.test(ui) && /merchant-vs-seats/.test(ui) && /\.vsseats21 \{/.test(css) && /\.vsgrid21 \{/.test(css));
   check('v0.112: newGame seats the picked Leaders in their seats and draws the Random ones from the seed as before (four Random seats deal the v0.52 table)',
-    /pool = ids\.filter\(id => id !== me && !picks\.includes\(id\)\)/.test(ui) && /others\.push\(picks\[i\] \|\| pool\.splice\(Math\.floor\(r\(\) \* pool\.length\), 1\)\[0\]\)/.test(ui));
+    /others = V\.versusRivals\(app\.db, seed, me, picks, app\.difficulty\)/.test(ui) && ['', 'goldraham', '', 'corvin-blackpurse'].every((id, i, P) => { const R = V.versusRivals(db, 7, 'king-dom', P, 'normal'); return R.length === 4 && (!id || R[i] === id) && !R.includes('king-dom') && new Set(R).size === 4; })); // the draw itself is pinned in the v0.175 block
   check('v0.112: a table of one rival plays as Versus (its story card names one rival, it ends on the Versus card); the playtest log says Versus, not Free-for-all',
     /if \(isFFA\(\) \|\| app\.mode === 'ffa'\) return ffaOverHTML\(\)/.test(ui) && /sc\.kind === 'story' && app\.mode === 'ffa'/.test(ui) && /'Versus, ' \+ s\.players\.length \+ ' merchants'/.test(ui) && !/'Free-for-all, '/.test(ui));
 }
@@ -5073,6 +5073,53 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
       && css.includes(".ov21 .opt .bname .lands21 {") && css.includes(".lands21.mu, ") );
     check('v0.168 (Q-350 B): the second tap of a double tap answers no search: a tap on a pick, on Take none or on Yes is dropped for a moment after the question opens or a card read large closes',
       ui.includes("if ((a === 'tutor' || (a === 'playask' && el.dataset.id)) && Date.now() - (app.cardAt || 0) < CARD_GRACE_MS) return;") && ui.includes("if (z) { app.cardAt = Date.now(); z.remove();") && /app\.cardAt = Date\.now\(\);\n      const n = f\.n \+ 1/.test(ui)); }
+}
+
+// ---------- v0.175 (Q-355): six starter decks, one a Faction, and Easy rivals that play them ----------
+{
+  const S = db.starterDecks, L = Object.keys(S), all = Object.values(S), facs = Object.keys(db.factions), eng = V.createEngine(db);
+  const count = d => JSON.stringify(Object.entries(d.reduce((m, c) => (m[c] = (m[c] || 0) + 1, m), {})).sort()), dealt = pl => count(pl.deck.concat(pl.hand));
+  check('v0.175: one starter deck for each of the six Factions, each a playable Leader\'s', verAtLeast('0.175') && L.length === 6 && L.every(id => V.playableLeader(db.leaders[id]) && S[id].leader === id && S[id].starter === true)
+    && facs.length === 6 && new Set(L.map(id => db.leaders[id].faction)).size === 6, L.map(id => [id, (db.leaders[id] || {}).faction]));
+  const bad = all.map(t => [t.id, eng.deckFor(t.leader, t.id).length, eng.deckProblems(eng.deckFor(t.leader, t.id), t.leader)]).filter(x => x[1] !== 55 || x[2].length);
+  check('v0.175: every starter deck is a legal 55 for its Leader', bad.length === 0, bad);
+  // The core every starter shares: 10 of one Worker, Caravan Master, 2 Village Reeves, 2 Farms and the Almanac, Windfall, Crown Charter, Tome of Many Roads, 2 Heroes and 3 copies of the race's Hero search.
+  const TUTOR = ['royal-summons', 'elders-call', 'oathstone-horn', 'warchiefs-drum', 'grave-summons'], WORKER = ['peasant', 'city-elf', 'ironvault-assayer', 'drudge', 'corpse-walker'], FARM = ['farmland', 'glade-farm', 'terrace-farm', 'boar-farm', 'blight-farm'];
+  const core = t => { const n = id => t.cards[id] || 0, sum = ids => ids.reduce((a, id) => a + n(id), 0); return WORKER.some(w => n(w) === 10) && FARM.some(f => n(f) === 2) && TUTOR.some(x => n(x) === 3) && sum(TUTOR) === 3 && n('caravan-master') === 1 && n('village-reeve') === 2
+    && n('almanac') === 1 && n('windfall') === 1 && n('crown-charter') === 1 && n('tome-of-many-roads') === 1 && Object.keys(t.cards).filter(id => db.cards[id].type === 'Hero').length === 2; };
+  check('v0.175: the six share one core of 24 cards, and none runs the Tabby Cat (it asks for a pick each time, and it is the first card to add)', all.every(t => core(t) && !t.cards['tabby-cat']), all.filter(t => !core(t)).map(t => t.id));
+  const themes = [].concat(...Object.keys(db.leaders).map(id => eng.themesFor(id)));
+  check('v0.175: starter names are their own and never stand among the themed decks; a deck id finds a starter only for its own Leader',
+    new Set(all.map(t => t.name).concat(themes.map(t => t.name))).size === all.length + themes.length && !themes.some(t => t.starter) && L.every(id => eng.starterFor(id) === S[id] && V.namedDeck(db, id, S[id].id) === S[id])
+    && V.namedDeck(db, 'priestess-kari', S['king-dom'].id) === null && V.namedDeck(db, 'king-dom', '') === null && V.namedDeck(db, 'king-dom', 'constructor') === null && eng.starterFor('priestess-kari') === null);
+  { const head = 'Deck,Leader,Card,Copies,Notes\n', w = V.loadData(Object.assign({}, require('./lib21.js').texts, { starterDecks: head + 'A,King Dom,peasant,3,\nB,King Dom,peasant,3,\nThe Crown Lancers,Eldewyhen,no-such-card,1,\nC,Nobody,peasant,1,\n' }));
+    check('v0.175: a second starter for a Leader, an unknown card and an unknown Leader are named in the data warnings', w.starterDecks['king-dom'].id === 'a' && w.starterDecks['king-dom'].cards.peasant === 3 && w.warnings.filter(x => /^starter-decks\.csv/.test(x)).length === 3, w.warnings); }
+  // A player's seat plays the starter it picked at any level; the AI seats play theirs at Easy only, and a Leader with none its Standard deck.
+  const five = ['eldewyhen', 'king-dom', 'priestess-kari', 'corvin-blackpurse', 'goldraham'], at = (d, o) => V.createEngine(db, V.ffaConfig({ difficulty: d })).newGame(Object.assign({ seed: 9, leaders: five }, o));
+  const ez = at('easy'), nm = at('normal'), hd = at('hard'), std = id => count(eng.deckFor(id)), stt = id => count(eng.deckFor(id, S[id].id));
+  check('v0.175: at Easy every rival with a starter deck plays it and Kari, who has none, her Standard deck; your own seat keeps the deck you picked',
+    ez.players.map(pl => pl.theme).join() === [null, 'crown-and-shield', null, 'coin-and-dagger', 'stone-and-anvil'].join() && dealt(ez.players[0]) === std('eldewyhen') && dealt(ez.players[2]) === std('priestess-kari')
+    && [1, 3, 4].every(p => dealt(ez.players[p]) === stt(five[p])), ez.players.map(pl => pl.theme));
+  check('v0.175: at Normal and Hard every rival plays its Standard deck', [nm, hd].every(g => g.players.every((pl, p) => !pl.theme && dealt(pl) === std(five[p]))));
+  { const mine = at('hard', { themes: ['grove-and-spear'] }), own = at('easy', { decks: [null, eng.deckFor('king-dom')] }), camp = V.createEngine(db).newGame({ seed: 9, leaders: ['eldewyhen', 'king-dom'] });
+    check('v0.175: a starter deck you pick is dealt at any level and named in the log; a seat given a deck of its own keeps it at Easy; outside Versus nobody is given a starter',
+      mine.players[0].theme === 'grove-and-spear' && dealt(mine.players[0]) === stt('eldewyhen') && mine.log.some(l => /Eldewyhen plays the Grove and Spear deck/.test(l.text)) && own.players[1].theme === null && dealt(own.players[1]) === std('king-dom')
+      && camp.players.every(pl => !pl.theme)); }
+  { const rec = JSON.parse(JSON.stringify(V.gameRecord(ez, [], { level: 'ffa', difficulty: 'easy' }))), back = V.replayRecord(V.recordEngine(db, rec), rec);
+    check('v0.175: an Easy game\'s record keeps the rivals\' starter decks, so a reload deals the same cards', rec.themes.join() === ez.players.map(pl => pl.theme).join() && JSON.stringify(back.players) === JSON.stringify(ez.players) && V.recordMatches(rec, back)); }
+  // The Random seats. Normal and Hard draw as they always did: this is that draw, written out.
+  const ids = Object.keys(db.leaders).filter(id => V.playableLeader(db.leaders[id])), old = (seed, me, picks) => { const r = V.seededRandom((seed * 13 + 5) >>> 0), pool = ids.filter(id => id !== me && !picks.includes(id)); return picks.map(x => x || pool.splice(Math.floor(r() * pool.length), 1)[0]); };
+  const seen = new Set(); let same = true, first = true, table = true;
+  for (let seed = 1; seed <= 200; seed++) { const me = ids[seed % ids.length], n = 1 + seed % 7, picks = Array(n).fill(''); if (seed % 3 === 0 && ids[(seed + 5) % 14] !== me) picks[0] = ids[(seed + 5) % 14];
+    same = same && ['normal', 'hard'].every(d => V.versusRivals(db, seed, me, picks, d).join() === old(seed, me, picks).join());
+    const R = V.versusRivals(db, seed, me, picks, 'easy'), rnd = R.filter((id, i) => !picks[i]), free = L.filter(id => id !== me && !picks.includes(id)).length; rnd.forEach(id => seen.add(id));
+    table = table && R.length === n && new Set(R.concat(me)).size === n + 1 && R.every((id, i) => !picks[i] || picks[i] === id); first = first && rnd.every((id, i) => i >= free || !!S[id]); }
+  check('v0.175: Random rivals at Normal and Hard are the ones the seed always drew; at Easy they come from the Leaders with a starter deck while any is left, a picked rival stays, and nobody sits twice (200 seeds, 1 to 7 rivals)',
+    same && first && table && L.every(id => seen.has(id)), { same, first, table, seen: seen.size });
+  { const nd = V.newDeck(db, eng, 'goldraham', 'Mine', 'stone-and-anvil'); check('v0.175: New deck starts from a copy of the starter deck', V.deckSize(nd.cards) === 55 && count(V.deckList(nd.cards)) === stt('goldraham') && !V.deckProblemsOf(eng, nd).length); }
+  { const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8'), D = V.DIFFICULTIES;
+    check('v0.175: only Easy\'s edge gives starters, and its words and the difficulty row say so; the game draws its rivals with V.versusRivals', D.easy.edge.starters === true && !D.normal.edge.starters && !D.hard.edge.starters && /starter decks/.test(D.easy.text)
+      && /starter deck/.test(V.NUMBERS.find(x => x[0] === 'difficulty')[2]) && /others = V\.versusRivals\(app\.db, seed, me, picks, app\.difficulty\)/.test(src('ui21.js'))); }
 }
 
 done();

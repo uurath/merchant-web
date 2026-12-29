@@ -319,14 +319,17 @@
       return `<div class="racepick21"><p>${esc(L.map(l => l.name).join(' and '))} takes the race you pick: it sets his Retainer's race and what Race checks see.</p>
         <div class="pickrow" role="radiogroup" aria-label="${esc(L[0].name)}'s race">${V.PLAYABLE_RACES.map(r => `<button class="btn alt pick${r === pick ? ' on' : ''}" data-a="pickrace" data-id="${esc(r)}" role="radio" aria-checked="${r === pick}">${esc(r)}</button>`).join('')}</div></div>`;
     }
-    // v0.85 (Q-274): a Leader with themed decks shows a deck row: Standard or a themed deck, remembered on this device; AI seats play their standard decks.
+    // v0.85 (Q-274): a Leader with themed decks shows a deck row: Standard or a themed deck, remembered on this device; AI seats play their Standard decks, or at Easy their starter decks.
     // v0.101: my:<deck id> is one of the player's own decks (coll.pickValid checks it exists, is this Leader's and is ready).
-    const deckPickOf = id => { const t = (app.deckPicks || {})[id]; return t && (((app.db.themedDecks || {})[id] || {})[t] || (coll() && coll().pickValid(id, t))) ? t : ''; };
+    // v0.175 (Q-355): a Leader with a starter deck (data/v21/starter-decks.csv) shows it right after Standard with its mark, and carries the same mark in the
+    // Leader lists of Versus and New deck. Standard stays the pick until the player picks another.
+    const starterOf = id => (app.db.starterDecks || {})[id] || null, starterMark = '<span class="stmark21">Starter</span>';
+    const deckPickOf = id => { const t = (app.deckPicks || {})[id]; return t && (V.namedDeck(app.db, id, t) || (coll() && coll().pickValid(id, t))) ? t : ''; };
     function deckPickHTML(l) {
-      const T = Object.values((app.db.themedDecks || {})[l.id] || {}), mine = coll() ? coll().myDecksFor(l.id) : [];
-      const on = deckPickOf(l.id), b = (id, name) => `<button class="btn alt pick${id === on ? ' on' : ''}" data-a="pickdeck" data-id="${esc(l.id)}" data-deck="${esc(id)}" role="radio" aria-checked="${id === on}">${esc(name)}</button>`;
+      const T = Object.values((app.db.themedDecks || {})[l.id] || {}), S = starterOf(l.id), mine = coll() ? coll().myDecksFor(l.id) : [];
+      const on = deckPickOf(l.id), b = (id, name, mark) => `<button class="btn alt pick${id === on ? ' on' : ''}" data-a="pickdeck" data-id="${esc(l.id)}" data-deck="${esc(id)}" role="radio" aria-checked="${id === on}">${esc(name)}${mark ? ' ' + mark : ''}</button>`;
       // v0.101: the player's own decks for this Leader sit beside Standard and the themed decks (one short of 55 shows its count and can't be picked); New deck opens the builder.
-      return `<div class="deckpick21 pickrow" role="radiogroup" aria-label="${esc(l.name)}'s deck"><span>Deck</span>${b('', 'Standard')}${T.map(t => b(t.id, t.name)).join('')}${coll() ? coll().myDeckButtons(l.id, on) : ''}${mine.length ? '' : `<button class="btn alt pick newdeck21" data-go="#deck/new" data-leader="${esc(l.id)}">New deck</button>`}</div>`;
+      return `<div class="deckpick21 pickrow" role="radiogroup" aria-label="${esc(l.name)}'s deck"><span>Deck</span>${b('', 'Standard')}${S ? b(S.id, S.name, starterMark) : ''}${T.map(t => b(t.id, t.name)).join('')}${coll() ? coll().myDeckButtons(l.id, on) : ''}${mine.length ? '' : `<button class="btn alt pick newdeck21" data-go="#deck/new" data-leader="${esc(l.id)}">New deck</button>`}</div>`;
     }
     // ---------- Versus (v0.98) ----------
     // Pick a Leader, then confirm: the card shows your Leader, the deck row, Corvin's race, the rivals and the road (v0.99, Random Route by default), with
@@ -371,15 +374,16 @@
     function seatPickHTML(me) {
       const i = app.vsSeatOpen; if (i === null || i === undefined || !(i >= 0 && i < vsRivals())) return '';
       const picks = vsSeatPicks(me, RIVALS_MAX), cur = picks[i] || '', taken = new Set([me].concat(picks.filter((id, j) => id && j !== i && j < vsRivals())));
-      const opt = (id, inner, label, off) => `<button class="vsopt21${id === cur ? ' on' : ''}" data-a="vsseatset" data-i="${i}" data-id="${esc(id)}" aria-pressed="${id === cur}"${off ? ' disabled' : ''} aria-label="${esc(label + (off ? ', already at the table' : ''))}">${inner}<small>${esc(label)}</small></button>`;
+      const easy = !!V.DIFFICULTIES[vsDifficulty()].edge.starters; // v0.175 (Q-355): only at Easy does a rival's starter deck matter, so only there is it marked
+      const opt = (id, inner, label, off) => { const st = easy && starterOf(id); return `<button class="vsopt21${id === cur ? ' on' : ''}" data-a="vsseatset" data-i="${i}" data-id="${esc(id)}" aria-pressed="${id === cur}"${off ? ' disabled' : ''} aria-label="${esc(label + (st ? ', starter deck' : '') + (off ? ', already at the table' : ''))}">${inner}<small>${esc(label)}</small>${st ? starterMark : ''}</button>`; };
       return `<div class="ov21 vsseatov21"><div class="box vsseatpick21"><h2>Choose a rival</h2>
         <div class="vsgrid21">${opt('', '<i aria-hidden="true">?</i>', 'Random', false)}${ffaLeaders().map(l => opt(l.id, art(l, 32), l.short || l.name, taken.has(l.id))).join('')}</div>
-        <p class="vsnote21">A greyed Leader is already at the table.</p>
+        <p class="vsnote21">A greyed Leader is already at the table.${easy ? ' Leaders marked Starter bring a starter deck, the others their Standard deck.' : ''}</p>
         <div class="foot21"><button class="btn alt" data-a="vsseatclose">Back</button></div></div></div>`;
     }
     function versus() {
       const leaders = ffaLeaders();
-      const cards = leaders.map(l => `<div class="lcell21"><button class="lpick21" data-a="vspick" data-id="${esc(l.id)}">${art(l, 64)}<div><h3>${esc(l.name)}</h3><small>${esc(l.race)}${l.title ? ', ' + esc(l.title) : ''}${(app.db.factions || {})[l.faction] ? ', ' + esc(app.db.factions[l.faction].name) : ''}</small>${l.passive ? `<p>${esc(l.passive)}</p>` : ''}</div></button></div>`).join('');
+      const cards = leaders.map(l => `<div class="lcell21"><button class="lpick21" data-a="vspick" data-id="${esc(l.id)}">${starterOf(l.id) ? starterMark : ''}${art(l, 64)}<div><h3>${esc(l.name)}</h3><small>${esc(l.race)}${l.title ? ', ' + esc(l.title) : ''}${(app.db.factions || {})[l.faction] ? ', ' + esc(app.db.factions[l.faction].name) : ''}</small>${l.passive ? `<p>${esc(l.passive)}</p>` : ''}</div></button></div>`).join('');
       return `${duskLayer()}${screenTop('Versus')}<div class="wrap vs21">
         <p class="gcount">You and ${aiMerchants(vsRivals())} on one road. Each battle turn pairs off whoever still stands; the last Trading Post standing wins. <button class="lnk" data-a="guideopen">How Versus works</button></p>
         <div class="btnrow ffarand21"><button class="btn" data-a="ffarandom">Random Leader<small>One of the ${leaders.length}, rolled for you</small></button></div>
@@ -486,6 +490,6 @@
         <line x1="${P}" y1="${H - 18}" x2="${W - 8}" y2="${H - 18}" class="axis"/><text x="2" y="${y(max) + 4}">${Math.round(max)}</text><text x="2" y="${H - 18}">${Math.round(min)}</text>
         ${ticks}${paths}</svg><div class="legend">${series.map((s, si) => `<span class="${cls[si % cls.length]}">${esc(s.name)}</span>`).join('')}</div></figure>`;
     }
-    return { vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, modes, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, ffaLeaders, anyRaceLeaders, deckPickOf, duskLayer, screenTop, backBar, droppedCard, isDesktopClient, chapterPlay };
+    return { vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, modes, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, ffaLeaders, anyRaceLeaders, deckPickOf, starterMark, duskLayer, screenTop, backBar, droppedCard, isDesktopClient, chapterPlay };
   };
 })(globalThis.Merchant = globalThis.Merchant || {});

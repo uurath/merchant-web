@@ -81,7 +81,7 @@
 
   // ---------- the player's decks ----------
   V.newDeckId = () => 'dk' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36).padStart(2, '0');
-  // A new deck for a Leader: empty, or a copy of its standard deck or one of its themed decks (from = '' | 'standard' | themed deck id).
+  // A new deck for a Leader: empty, or a copy of its standard deck, its starter deck or one of its themed decks (from = '' | 'standard' | that deck's id).
   V.newDeck = function (db, engine, leader, name, from) {
     const cards = {};
     if (from) { const list = from === 'standard' ? engine.deckFor(leader) : engine.deckFor(leader, from); list.forEach(id => { cards[id] = (cards[id] || 0) + 1; }); }
