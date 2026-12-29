@@ -32,6 +32,6 @@ From Jacob, Dec 28 2026 ("Run simulations aimed to improve our Versus bots and o
 
 **Known and left as it is.** A Human Kingdoms rush that holds its units on turns 2 and 3 still picks Levy for its Royal Decree, and the 1 Gold off an Army card goes unused. It costs the rival at most 1 Gold on some of those turns, and the numbers above were played with it.
 
-Balance check (tools/balance-check.js, its two sides played without git, against main 38ea921): eco v eco, the frozen guard decks, 300 games: King Dom wins 47%, the average game ends on turn 16.0, every game came out the same. eco v rush, the workbook Test Decks, 200 games: King Dom wins 25%, turn 14.8, every game came out the same.
+Balance check (tools/balance-check.js against main 38ea921): eco v eco, the frozen guard decks, 300 games: King Dom wins 47%, the average game ends on turn 16.0, every game came out the same. eco v rush, the workbook Test Decks, 200 games: King Dom wins 25%, turn 14.8, every game came out the same.
 
 Tests: tests/bot.js 1c, eight checks on hand-built positions, most asked of both plans: where the sharp plan is on, the opening hand, the Boon pick, the hand sale, the rush holding on turn 2 and striking on turn 4, no bench swap that undoes itself while it holds (Q-347 F1), and the late Train.
