@@ -45,7 +45,7 @@ Nothing.
 - **Anvil Drummer** (Army / Bard, Dwarf, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Anvilguard Warden** (Army / Tank, Dwarf, Epic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Ashfang War Wagon** (Army / Artillery, Orcs & Goblins, Legendary): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
-- **Backroad Smuggler** (Civilian / Merchant, Human / Blightborne, Basic): Play ok, Upkeep ok, Combat ok, Max Stack ok
+- **Backroad Smuggler** (Civilian / Merchant, Human / Blightborne, Basic): Play ok, Upkeep ok, Combat ok, Max Stack ok; also in v21.js
 - **Ballista** (Army / Artillery, Human / Dwarf, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Bank Loan** (Economy, Neutral, Basic): Play ok, Upkeep ok, Passive ok, On Play ok
 - **Barbed Arrows** (Technology / Armament, Elf / Human, Basic): Play ok, Upkeep ok, Passive ok; also in v21.js
@@ -67,7 +67,7 @@ Nothing.
 - **Blood Pit** (Structure / Defense, Orcs & Goblins, Epic): Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Blood Rite** (Magic / Umbral, Orcs & Goblins, Basic): Play ok, Upkeep ok, Combat ok; also in v21.js
 - **Boar Farm** (Structure / Farm, Orcs & Goblins, Basic): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
-- **Boar Raiding Party** (Army / Cavalry, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Combat ok, Max Stack ok
+- **Boar Raiding Party** (Army / Cavalry, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Combat ok, Max Stack ok; also in v21.js
 - **Bone Caller** (Army / Summoner, Blightborne, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Bone Hulk** (Army / Tank, Blightborne, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Bone Raiding Party** (Army / Cavalry, Blightborne, Basic): Stats ok, Play ok, Upkeep ok, Combat ok, Max Stack ok; also in v21.js
@@ -112,7 +112,7 @@ Nothing.
 - **Dwarven Tunneler** (Army / Assassin, Dwarf, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok
 - **Elder's Call** (Magic / Summons, Elf, Epic): Play ok, Upkeep ok, On Play ok; also in v21.js
 - **Elderwood Court** (Structure / Defense, Elf, Epic): Play ok, Upkeep ok, Passive ok, Start of Turn ok; also in v21.js
-- **Elven Bladedancer** (Army / Assassin, Elf, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok
+- **Elven Bladedancer** (Army / Assassin, Elf, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
 - **Elven Hawkmaster** (Army / Archer, Elf, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Elven Raiding Party** (Army / Cavalry, Elf, Basic): Stats ok, Play ok, Upkeep ok, Combat ok, Max Stack ok
 - **Elven Spearman** (Army / Militia, Elf, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
@@ -215,7 +215,7 @@ Nothing.
 - **Royal Longbowman** (Army / Archer, Human, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
 - **Royal Mint** (Structure / Market, Human / Dwarf / Elf, Legendary): Play ok, Upkeep ok, Passive ok, Start of Turn ok; also in v21.js
 - **Royal Observatory** (Structure / Library, Human, Rare): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
-- **Royal Raiding Party** (Army / Cavalry, Human, Basic): Stats ok, Play ok, Upkeep ok, Combat ok, Max Stack ok
+- **Royal Raiding Party** (Army / Cavalry, Human, Basic): Stats ok, Play ok, Upkeep ok, Combat ok, Max Stack ok; also in v21.js
 - **Royal Relief** (Comeback, Neutral, Rare): Play ok, Upkeep ok, On Play ok; also in v21.js
 - **Royal Scout** (Army / Assassin, Human, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
 - **Royal Stables** (Structure / Defense, Human, Epic): Play ok, Upkeep ok, Passive ok, Operation ok; also in v21.js
