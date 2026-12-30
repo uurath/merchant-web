@@ -490,14 +490,14 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
     rounds.length >= 6 && pairs.length >= 4 && rounds.every(x => x.first === 0 && x.step !== 1 && x.step !== 'mixed') && rounds.some(x => F(x.seed) === 1) && pairs.every(x => x.first === F(x.seed) && (x.step === null || x.step === x.first)) && both(pairs)
     && ran.every(x => x.first === (x.pair ? F(x.seed) : 0)), fights.map(x => [x.player ? 'pair' : 'round', x.first, F(x.seed)]));
   // A bot's estimate (V.botFightSim, four samples) plays the kind of fight it reads, on its own salted seeds: side 0 first against the Monsters of
-  // turns 2 and 3 (both seats' rounds), the seed's side in the player fights of turns 4 and 5. Each estimate runs on a fresh cache and leaves the
+  // turns 2 and 3 (its own round alone, never the other seat's: v0.182), the seed's side in the player fights of turns 4 and 5. Each estimate runs on a fresh cache and leaves the
   // game as it was.
   const estimate = (turn, foe) => { const at = plans[turn]; if (!at) return { runs: [], same: false }; const was = JSON.stringify(at); V.BOT_FIGHT_CACHE = new Map(); const runs = tap(() => V.botFightSim(e, at, 0, foe, { samples: 4 }));
     const real = [0, 1].map(p => seedOf(at, { kind: foe === null ? 'caravan' : 'player', turn, p, ps: [0, 1] })); return { runs: runs.map(x => ({ seed: x.seed, first: x.first, step: x.step, pair: x.pair, real: real.includes(x.seed) })), same: JSON.stringify(at) === was }; };
   const estRounds = [2, 3].map(turn => estimate(turn, null)), estPairs = [4, 5].map(turn => estimate(turn, 1)); V.BOT_FIGHT_CACHE = cache;
   const runsOf = list => [].concat(...list.map(E => E.runs)), estOk = (list, n) => list.every(E => E.same) && runsOf(list).length === n && runsOf(list).every(x => !x.real && x.step !== 'mixed' && (x.step === null || x.step === x.first));
   check('v0.162: a bot\'s estimate of a fight uses the first side the real fight of that kind will: side 0 against Monsters, also on a salted seed that names side 1, and the side its own salted seed names in a player fight, both sides coming up; never the real fight\'s seed, and the game is left untouched',
-    estOk(estRounds, 16) && runsOf(estRounds).every(x => !x.pair && x.first === 0) && runsOf(estRounds).some(x => F(x.seed) === 1) && estOk(estPairs, 8) && runsOf(estPairs).every(x => x.pair && x.first === F(x.seed)) && both(runsOf(estPairs)),
+    estOk(estRounds, 8) && runsOf(estRounds).every(x => !x.pair && x.first === 0) && runsOf(estRounds).some(x => F(x.seed) === 1) && estOk(estPairs, 8) && runsOf(estPairs).every(x => x.pair && x.first === F(x.seed)) && both(runsOf(estPairs)),
     { rounds: runsOf(estRounds).map(x => [x.first, F(x.seed), x.step]), pairs: runsOf(estPairs).map(x => [x.first, F(x.seed), x.step]), untouched: estRounds.concat(estPairs).map(E => E.same) });
 }
 
@@ -3492,7 +3492,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
 }
 
 // v0.123 Versus difficulty (Q-323; Jacob's pick 3 of the bot review, Dec 13 2026: "yeah do them in order as you see fit"). Easy, Normal or Hard
-// on the Rivals block: each level names the brain the AI merchants play and the edge each AI seat gets (Hard: 1 more Base Income); Normal is
+// on the Rivals block: each level names the brain the AI merchants play and the edge each AI seat gets (Hard: 1 more Base Income, and it moves its units to answer yours); Normal is
 // the v0.52 table exactly (the boss brain, no edge); a campaign chapter keeps its own tuning; a saved game replays at its difficulty.
 {
   const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
