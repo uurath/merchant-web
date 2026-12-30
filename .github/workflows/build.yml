@@ -8,7 +8,7 @@ name: Latest build
 # GitHub Pages (https://uurath.github.io/merchant-web/) doesn't need this: it runs from src/ and data/.
 #
 # First the after-merge job (from Jacob, Dec 13 2026; docs/changes/README.md): PRs no longer write the top of docs/CHANGELOG.md,
-# the end of docs/ART-STYLE.md, the number in V.RULES_VERSION or the contact sheets, so open PRs stop colliding. This job folds the
+# the end of docs/ART-LOG.md, the number in V.RULES_VERSION or the contact sheets, so open PRs stop colliding. This job folds the
 # merged PR's docs/changes notes into those places, redraws the sheets and commits that to main. It works from main's newest
 # commit and folds every note it finds, so a run cancelled by the next merge loses nothing.
 #
@@ -73,7 +73,7 @@ jobs:
         env:
           SUMMARY: ${{ steps.fold.outputs.summary }}
         run: |
-          git add -A docs/changes docs/CHANGELOG.md docs/ART-STYLE.md src/v21/rules.js docs/art-sheet.png docs/ui-icons-sheet.png
+          git add -A docs/changes docs/CHANGELOG.md docs/ART-LOG.md src/v21/rules.js docs/art-sheet.png docs/ui-icons-sheet.png
           if git diff --cached --quiet; then echo "Nothing to fold or redraw"; exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898283+github-actions[bot]@users.noreply.github.com'
