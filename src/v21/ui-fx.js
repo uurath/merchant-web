@@ -87,7 +87,9 @@
         case 'armor': if (u) { if (ev.armor > u.armor && rested(ev.u, t, 'a')) burst(t, ev.u, 'shield'); u.armor = ev.armor; } return;
         case 'attack': if (u && rested(ev.u, t, 'g')) burst(t, ev.u, cry[u.side] === t ? 'glint' : 'coins'); return;
         case 'bounty': if (u && ev.gold) burst(t, ev.u, 'coins', 'big'); return;
-        case 'deflect': if (u) burst(t, ev.u, 'shield'); return;
+        case 'deflect': case 'spellguard': if (u) burst(t, ev.u, 'shield'); return;
+        case 'hush': if (U[ev.to]) cue({ at: t, fx: 'ring', u: ev.to, look: 'hush', radius: 0.6 }); return; // v0.179 (Q-358)
+        case 'blast': src[k] = { kind: 'explode', n: 0 }; if (u) { cue({ at: t, fx: 'ring', u: ev.u, look: 'fire', radius: ev.radius || 1 }); burst(t, ev.u, 'fire', 'big'); } return;
         case 'enrage': if (u) burst(t, ev.u, 'rage'); return;
         case 'sand': if (U[ev.to]) burst(t, ev.to, 'dust'); return;
         case 'heal': if (U[ev.to] && !ev.share && rested(ev.to, t, 'h')) burst(t, ev.to, ev.drain ? 'drain' : 'heal'); return; // v0.166 (Q-349): a Leader's share of a Retainer's hit is a number only

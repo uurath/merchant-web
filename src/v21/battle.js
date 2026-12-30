@@ -191,10 +191,22 @@
       const n = Math.floor(L.owed + 1e-9);
       if (n >= 1) { L.owed -= n; heal(L, n, from, false, true); }
     }
+    // v0.179 Spellguard (Q-358): the first enemy ability (a cast, a full Focus bar) that would hit the unit each fight does nothing to it. CAST is the
+    // cast being played and the units that shrug it off, so all of one cast (each of its bolts, its stun, its bleed) is one ability. True when o is
+    // spared the cast now played; the first time it says so spends the guard.
+    let CAST = null;
+    function shrugs(o) {
+      if (!CAST || !o.fx.spellguard || o.side === CAST.x.side || !alive(o)) return false;
+      if (CAST.off.has(o)) return true;
+      if (o.guardSpent) return false;
+      o.guardSpent = true; CAST.off.add(o); out.events.push({ t, k: 'spellguard', u: o.key, by: CAST.x.key });
+      return true;
+    }
     // type: 'phys' (cut by Armor) or 'magic' (cut by Ward, shown as Magic Resist); 'true' ignores both (effects like Rockslide are Physical).
     // v0.24: magic damage has a school (Fire, Frost, Umbral, Light, Nature, Arcane); every school is cut by Magic Resist the same way.
     function damage(x, dmg, from, type, school, crit, basic) {
       if (!alive(x) || dmg <= 0) return 0;
+      if (from && CAST && from === CAST.x && shrugs(x)) return 0; // v0.179 Spellguard (Q-358)
       type = type || (from && from.magic ? 'magic' : 'phys');
       const sch = type === 'magic' ? school || (from && from.school) || 'Arcane' : 'Physical';
       // v0.166 (Q-349): a unit is immune to all damage for a while after a cast with immune set (cast: ambush). Stuns, slows and Taunts still land.
@@ -252,7 +264,12 @@
         });
         // v0.88 Kobold Digger: a chance to drop Gold for the side that beat it.
         if (x.fx.loot && rand() < x.fx.loot.chance) { const L = x.fx.loot, g = L.min + Math.floor(rand() * (L.max - L.min + 1)); out.loot[1 - x.side] += g; out.events.push({ t, k: 'bounty', u: x.key, gold: g, loot: true }); }
-        if (x.fx.deathBlast) units.filter(o => o.side !== x.side && alive(o) && dist(o, x) <= 1).forEach(o => damage(o, sc(x.fx.deathBlast), x, 'phys'));
+        // On Death effects. deathBlast hits every enemy near it: a plain number is Physical within 1 hex (Magma Beetle); an object names its amount,
+        // school and radius, and a Max Stack may reach farther (blastRadius). deathShot (v0.179, Q-358) answers the unit that killed it.
+        if (x.fx.deathBlast) { const D = typeof x.fx.deathBlast === 'number' ? { amount: x.fx.deathBlast } : x.fx.deathBlast, rad = x.bonus.blastRadius || D.radius || 1;
+          if (D.school) out.events.push({ t, k: 'blast', u: x.key, radius: rad });
+          units.filter(o => o.side !== x.side && alive(o) && dist(o, x) <= rad).forEach(o => damage(o, sc(D.amount), x, D.school ? 'magic' : 'phys', D.school)); }
+        if (x.fx.deathShot && from && from.side !== x.side && alive(from)) { out.events.push({ t, k: 'proc', u: x.key, name: 'Last Shot' }); damage(from, sc(x.fx.deathShot), x, 'phys'); }
         if (x.fx.deathSummon) for (let i = 0; i < x.fx.deathSummon.count; i++) spawn(x, x.fx.deathSummon.token); // v0.64 Barrow Chancellor (Q-214): Bonebound rise where it fell
     }
     const foesOf = x => units.filter(o => o.side !== x.side && alive(o) && o.hiddenUntil < t);
@@ -334,7 +351,8 @@
     const mostWounded = (list, n) => list.filter(o => o.hp < o.maxHp).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp || a.order - b.order).slice(0, n);
     // Q-234: a full Smite bar with no enemy within its radius waits; the caster walks until one is that close.
     const smiteHold = (x, foes) => !!(x.ability && x.ability.kind === 'smite' && x.focusMax && x.focus >= x.focusMax && !foes.some(o => dist(o, x) <= x.ability.radius));
-    function cast(x) {
+    function cast(x) { CAST = { x, off: new Set() }; castNow(x); CAST = null; }
+    function castNow(x) {
       const A = x.ability, pw = x.bonus.power || A.power || 1, foes = foesOf(x), allies = alliesOf(x); // v0.61: a Max Stack can double an ability's power (the Bards)
       const amt = n => Math.ceil(n * pw * S);
       const cev = { t, k: 'ability', u: x.key, name: A.name || A.kind, kind: A.kind }; out.events.push(cev); // v0.69: kind so the screen can pick a sound
@@ -343,7 +361,7 @@
       else if (A.kind === 'paladin') { heal(x, amt(A.amount) * healX, x); mostWounded(allies.filter(o => o !== x && dist(o, x) <= 1), 1).forEach(o => heal(o, amt(A.amount) * healX, x)); }
       else if (A.kind === 'healAll') allies.forEach(o => heal(o, amt(A.amount), x));
       else if (A.kind === 'summon') { const near = A.at === 'target' && x.target && alive(x.target) ? x.target : null; for (let i = 0; i < (x.bonus.summonCount || A.count); i++) spawn(x, A.token, x.bonus.tokenX, near); }
-      else if (A.kind === 'drain') foes.slice().sort((a, b) => a.hp - b.hp || a.order - b.order).slice(0, x.bonus.drainTargets || A.targets).forEach(o => { damage(o, amt(A.amount), x, 'magic'); heal(x, amt(A.amount), x); });
+      else if (A.kind === 'drain') foes.slice().sort((a, b) => a.hp - b.hp || a.order - b.order).slice(0, x.bonus.drainTargets || A.targets).forEach(o => { if (shrugs(o)) return; damage(o, amt(A.amount), x, 'magic'); heal(x, amt(A.amount), x); });
       // v0.114: a fireball may carry its own school (Light Flame), two schools each dealing the amount (Twin Flare), a heal for allies round the target
       // (Light Flame) and Gilded Zeal (x.gilded: Orla's extra damage and heal from the Gold held; engine.js). v0.163 (Q-347 item 16): Gilded Zeal
       // joins the printed amount before it is scaled, so it grows with the fight's pacing as the amount does.
@@ -352,12 +370,12 @@
         if (A.healSplash) units.filter(o => o.side === x.side && alive(o) && dist(o, tg) <= 1).forEach(o => heal(o, amt(A.healSplash + z), x));
         volatile(x, tg, amt(x.bonus.splash || A.splash), ty); } // v0.64: dmgType 'phys' for the War Wagon's Shrapnel Shell; v0.67: Volatile
       else if (A.kind === 'song') allies.filter(o => dist(o, x) <= A.radius).forEach(o => { o.haste = A.haste; o.hasteUntil = t + (x.bonus.songDuration || A.duration); });
-      else if (A.kind === 'loyalty' && foes.length) { const top = foes.slice().sort((a, b) => b.atk - a.atk || a.order - b.order)[0]; top.silentUntil = t + A.duration * pw; cev.to = top.key; } // To, for the screen's purse (screen only)
+      else if (A.kind === 'loyalty' && foes.length) { const top = foes.slice().sort((a, b) => b.atk - a.atk || a.order - b.order)[0]; if (!shrugs(top)) top.silentUntil = t + A.duration * pw; cev.to = top.key; } // To, for the screen's purse (screen only)
       // v0.91 Evil Eye (Swamp Hag Srah, Q-289): Umbral damage to the enemy with the most Attack, which attacks slower for a while.
-      else if (A.kind === 'hex' && foes.length) { const tg = foes.slice().sort((a, b) => b.atk - a.atk || a.order - b.order)[0]; damage(tg, amt(A.amount), x, 'magic', A.school); if (alive(tg)) { tg.slowUntil = t + A.duration * pw; tg.slow = A.slow; } }
-      else if (A.kind === 'roots') foes.forEach(o => { o.slowUntil = t + A.duration * pw; o.slow = A.slow; });
+      else if (A.kind === 'hex' && foes.length) { const tg = foes.slice().sort((a, b) => b.atk - a.atk || a.order - b.order)[0]; damage(tg, amt(A.amount), x, 'magic', A.school); if (alive(tg) && !shrugs(tg)) { tg.slowUntil = t + A.duration * pw; tg.slow = A.slow; } }
+      else if (A.kind === 'roots') foes.forEach(o => { if (shrugs(o)) return; o.slowUntil = t + A.duration * pw; o.slow = A.slow; });
       else if (A.kind === 'whirl') { foes.filter(o => reachTo(x, o) <= (A.radius || 1)).forEach(o => { damage(o, amt(A.amount), x, A.magic ? 'magic' : 'phys', A.school);
-          if (A.bleed && alive(o)) { o.bleedLeft = amt(A.bleed.amount); o.bleedPer = o.bleedLeft / A.bleed.duration; o.bleedCd = 0; o.bleedFrom = x; } }); // v0.114 Splinter Spin: the splinters bleed (a new spin resets them)
+          if (A.bleed && alive(o) && !shrugs(o)) { o.bleedLeft = amt(A.bleed.amount); o.bleedPer = o.bleedLeft / A.bleed.duration; o.bleedCd = 0; o.bleedFrom = x; } }); // v0.114 Splinter Spin: the splinters bleed (a new spin resets them)
         if (A.selfHeal) heal(x, amt(A.selfHeal), x); } // v0.110: radius, school and selfHeal for Vorrakh's Blight Burst
       else if (A.kind === 'guard') { const ldr = allies.find(o => o.isLeader); [x].concat(ldr && ldr !== x ? [ldr] : []).forEach(o => gainArmor(o, Math.ceil(A.amount * pw))); }
       else if (A.kind === 'strike' && foes.length) {
@@ -371,7 +389,7 @@
       else if (A.kind === 'deflect') x.deflectUntil = t + A.duration * pw;
       // Bone Slam (Bone Hulk): the amount split evenly, rounded up, between its target and every enemy next to the target. Physical.
       else if (A.kind === 'split' && foes.length) { const tg = x.target && alive(x.target) ? x.target : foes.slice().sort((a, b) => dist(x, a) - dist(x, b) || a.order - b.order)[0]; const grp = [tg].concat(foes.filter(o => o !== tg && dist(o, tg) <= 1)); const each = Math.ceil(amt(A.amount + (A.perExtra || 0) * ((x.n || 1) - 1)) / grp.length); /* Q-239 B: Bone Slam grows with the Stack */ grp.forEach(o => damage(o, each, x, 'phys')); }
-      else if (A.kind === 'slam') foes.filter(o => reachTo(x, o) <= 1).forEach(o => { damage(o, amt(A.amount), x, 'phys'); o.stunUntil = t + A.stun; });
+      else if (A.kind === 'slam') foes.filter(o => reachTo(x, o) <= 1).forEach(o => { damage(o, amt(A.amount), x, 'phys'); if (!shrugs(o)) o.stunUntil = t + A.stun; });
       else if (A.kind === 'rockets' && foes.length) {
         const pool = foes.slice(), tg = [];
         for (let i = 0; i < (x.bonus.rocketCount || A.count); i++) tg.push(pool.length ? pool.splice(Math.floor(rand() * pool.length), 1)[0] : foes[Math.floor(rand() * foes.length)]);
@@ -406,7 +424,7 @@
       // fizzles (Focus spent, nobody pulled). Heroes are not immune.
       else if (A.kind === 'taunt') {
         const tg = x.target && alive(x.target) && !x.target.isLeader ? x.target : null;
-        if (tg) { tg.tauntedBy = x; tg.tauntUntil = t + A.duration * pw; }
+        if (tg && !shrugs(tg)) { tg.tauntedBy = x; tg.tauntUntil = t + A.duration * pw; }
         out.events.push({ t, k: 'taunt', u: x.key, to: tg ? tg.key : null });
       }
       // v0.51 Prince Thibault's Heroes (Q-183). Pay Day: every allied unit of the subtype gains Attack for the rest of the fight.
@@ -612,6 +630,9 @@
         if (h.tg.deflectUntil >= t && h.x.range > 1 && alive(h.tg)) { h.tg.deflectUntil = -1; out.events.push({ t, k: 'deflect', u: h.tg.key, by: h.x.key }); return; } // v0.70 Deflect
         if (h.x.fx.weave) { const wv = h.x.fx.weave; h.x.weaveN = h.x.weaveN || 0; h.x.school = wv[h.x.weaveN++ % wv.length]; } // v0.114 Pure Weave (Saelith Twinfire): her attacks take Fire and Light in turn
         const d = damage(h.tg, h.dmg, h.x, undefined, undefined, h.crit, true);
+        // v0.179 Hushblade (Q-358): its first attack each fight empties the target's Focus bar; at Max Stack its first attack on each enemy does.
+        if (h.x.fx.hush) { const H = h.x.hushed = h.x.hushed || new Set(); if (h.x.bonus.hushAll ? !H.has(h.tg.key) : !H.size) { H.add(h.tg.key);
+          if (d > 0 && alive(h.tg) && h.tg.focusMax) { h.tg.focus = 0; out.events.push({ t, k: 'hush', u: h.x.key, to: h.tg.key }); } } }
         if (d > 0 && h.x.fx.sealOfWrath && h.x.range <= 1 && alive(h.tg) && rand() < h.x.fx.sealOfWrath) { out.events.push({ t, k: 'proc', u: h.x.key, name: 'Seal of Wrath' }); damage(h.tg, h.dmg, h.x, 'magic', 'Light'); } // v0.70 Seal of Wrath (25%, Q-229)
         { const cl = sweepOf(h.x); if (d > 0 && cl && h.x.range <= 1) foesOf(h.x).filter(o => o !== h.tg && alive(o) && reachTo(h.x, o) <= 1 && strikable(h.x, o)).forEach(o => damage(o, Math.round(h.dmg * cl), h.x)); } // v0.104 Club Sweep (v0.142: only foes standing in their hex)
         if (d > 0 && h.x.bonus.lifeOnHit) heal(h.x, sc(h.x.bonus.lifeOnHit), null, true); if (d > 0 && h.x.fx.lifesteal) heal(h.x, Math.round(d * h.x.fx.lifesteal), h.x, true); // v0.54 Mire Leech (Q-195): heals a share of the damage it dealt
