@@ -559,7 +559,7 @@
       if (gold - eco.upkeep < 0) { app.warnedTurn = s.turn; toast(`Your Upkeep (${eco.upkeep}) is more than you can pay. Sell a unit: tap a card on your Field or in your hand, then Sell.`, 'warn'); }
       else if (eco.net < 0) { app.warnedTurn = s.turn; toast(`Your Upkeep (${eco.upkeep}) is more than your income: you lose ${-eco.net} Gold a turn. You can pay it this turn.`, 'warn'); }
     }
-    return { needsTurnCard, miniCard, cfgNow, roadNow, legDotsHTML, encounterScene, settingsHTML, game, saveCoach, coachDone, placeCoach, goldOut,
+    return { needsTurnCard, miniCard, roadNow, legDotsHTML, encounterScene, settingsHTML, game, saveCoach, coachDone, placeCoach, goldOut,
       kwTip, onKey, marketNudge };
   };
 })(globalThis.Merchant = globalThis.Merchant || {});
