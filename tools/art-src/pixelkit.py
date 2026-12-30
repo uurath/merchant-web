@@ -20,9 +20,24 @@ def hx(s):
 
 # Sarah's palette (Dec 18 2026): merchant-palette.hex beside this file is her Aseprite palette, one hex a line, and the
 # only colours any art script may use. Edit it in Aseprite and every ramp below must still name colours from it.
-import os as _os
+import io as _io, os as _os
 PALETTE_FILE = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'merchant-palette.hex')
 SARAH = [hx(l.strip()) for l in open(PALETTE_FILE) if l.strip()]
+
+def png_bytes(im):
+    """An image as a PNG file's bytes. A picture with 256 colours or fewer (every one we draw) lists its colours once and
+    then a number a pixel: the same pixels in about half the bytes of a full colour a pixel. Every art script saves through here."""
+    plain = _io.BytesIO(); im.save(plain, 'PNG', optimize=True); plain = plain.getvalue()
+    a = np.asarray(im.convert('RGBA')); colours, at = np.unique(a.reshape(-1, 4), axis=0, return_inverse=True)
+    if len(colours) > 256: return plain
+    order = np.argsort(colours[:, 3], kind='stable'); colours = colours[order]  # see-through colours first: only they need an alpha
+    p = Image.fromarray(np.argsort(order)[at.reshape(a.shape[:2])].astype(np.uint8), 'P'); p.putpalette(colours[:, :3].tobytes())
+    clear = colours[colours[:, 3] < 255, 3].tobytes(); small = _io.BytesIO()
+    p.save(small, 'PNG', optimize=True, **({'transparency': clear} if clear else {}))
+    return min(small.getvalue(), plain, key=len)
+
+def save_png(im, path):
+    with open(path, 'wb') as f: f.write(png_bytes(im))
 
 OUTLINE = hx('#110c0e')  # the warm near-black outline (Sarah: outlines stay in the darkest grey)
 
@@ -314,4 +329,4 @@ class Icon:
         return np.dstack([img, np.where(grow(self.solid, 1), 255, 0).astype(np.uint8)])
 
     def save(self, path):
-        Image.fromarray(self.render()).save(path)
+        save_png(Image.fromarray(self.render()), path)

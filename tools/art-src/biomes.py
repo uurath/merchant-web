@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
-from pixelkit import RAMPS as R, OUTLINE, palette
+from pixelkit import RAMPS as R, OUTLINE, palette, save_png
 
 W, H = 160, 154
 YY, XX = np.mgrid[0:H, 0:W]
@@ -262,7 +262,7 @@ def main(argv):
     imgs = []
     for b in ids:
         a = render(b)
-        if b in pick: a.save(os.path.join(out, b + '.png'))
+        if b in pick: save_png(a, os.path.join(out, b + '.png'))
         imgs.append((b, a))
     sheet(imgs).save(os.path.join(ROOT, 'docs', 'biome-skins-preview.png'))
     print('wrote', len(pick), 'Biome skins and docs/biome-skins-preview.png')

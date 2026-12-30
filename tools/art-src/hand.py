@@ -22,7 +22,7 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from pixelkit import palette
+from pixelkit import palette, save_png
 
 # lane: cell size, sheet columns, the order file of the sheet the artist holds
 LANES = {'ui': {'size': 16, 'cols': 8, 'order': os.path.join(HERE, 'hand', 'ui-sheet.txt')},
@@ -105,7 +105,7 @@ def slice_sheet(lane, src):
             continue
         prev = load(lane, i)
         if prev is None or not np.array_equal(np.array(prev), a): changed.append(i)
-        cell.save(path(lane, i), optimize=True)
+        save_png(cell, path(lane, i))
     for b in bad: print('NOT TAKEN', b)
     print('hand-finished now or changed:', ', '.join(changed) or 'none')
     if back: print('back to the code drawing:', ', '.join(back))

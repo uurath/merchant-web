@@ -8961,13 +8961,13 @@ if __name__ == '__main__':
     imgs = []
     for i in ids:
         img = render(i); check_palette(img, i)
-        Image.fromarray(img).save(os.path.join(out, i + '.png'), optimize=True)
+        save_png(Image.fromarray(img), os.path.join(out, i + '.png'))
         if i.startswith(CUT_PREFIXES):
             os.makedirs(os.path.join(out, 'cut'), exist_ok=True)
-            Image.fromarray(render_cut(i), 'RGBA').save(os.path.join(out, 'cut', i + '.png'), optimize=True)
+            save_png(Image.fromarray(render_cut(i), 'RGBA'), os.path.join(out, 'cut', i + '.png'))
         if i == 'app-icon':
             os.makedirs(os.path.join(out, 'ui'), exist_ok=True)
-            Image.fromarray(touch_icon(img)).save(os.path.join(out, TOUCH), optimize=True)
+            save_png(Image.fromarray(touch_icon(img)), os.path.join(out, TOUCH))
         imgs.append(img)
     if args:
         prev = prev or os.path.join(ROOT, 'docs', 'art-preview.png')

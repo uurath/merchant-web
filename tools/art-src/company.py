@@ -22,7 +22,7 @@ import numpy as np
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, HERE)
-from pixelkit import RAMPS, OUTLINE, Icon, palette
+from pixelkit import RAMPS, OUTLINE, Icon, palette, save_png
 from fx import shift, grow
 
 S = 64
@@ -653,7 +653,7 @@ def main():
     for n, w in out.items():
         f = os.path.join(OUT, n)
         if isinstance(w, str): open(f, 'w', encoding='utf-8').write(w)
-        else: w.save(f, optimize=True)
+        else: save_png(w, f)
     print('wrote', len(ARMS), 'symbols in', pairs, 'pairs to', OUT)
 
 if __name__ == '__main__': main()

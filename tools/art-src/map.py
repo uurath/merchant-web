@@ -21,7 +21,7 @@ import sys, os, json, math, zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from PIL import Image, ImageDraw
-from pixelkit import RAMPS, OUTLINE, palette
+from pixelkit import RAMPS, OUTLINE, palette, save_png
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DATA = os.path.join(ROOT, 'data', 'v21', 'world-map.json')
@@ -1223,7 +1223,7 @@ def main(argv):
         if not os.path.exists(LJS) or open(LJS).read() != js: print('STALE src/v21/map-labels.js (run tools/art-src/map.py)'); return 1
         print('art/map and map-labels.js match map.py'); return 0
     os.makedirs(OUT, exist_ok=True)
-    plain.save(os.path.join(OUT, 'luminara.png')); pins.save(os.path.join(OUT, 'luminara-campaign.png')); base.save(os.path.join(OUT, 'luminara-base.png'))
+    for im, name in ((plain, 'luminara'), (pins, 'luminara-campaign'), (base, 'luminara-base')): save_png(im, os.path.join(OUT, name + '.png'))
     open(LJS, 'w').write(js)
     print('wrote art/map/luminara.png', plain.size, 'colours', len(used))
     return 0
