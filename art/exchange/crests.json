@@ -1,0 +1,457 @@
+{
+ "about": "Written by tools/art-src/exchange.py. small: the cell in crests-24.png, big: the cell in crests-64.png, both counted along the rows from 0. art: a listing whose 64 px picture is art/<art>.png. kind: what its outline says it is.",
+ "columns": {
+  "small": 8,
+  "big": 8
+ },
+ "crests": [
+  {
+   "id": "wheat",
+   "name": "Wheat",
+   "walk": "goods",
+   "kind": "good",
+   "small": 0,
+   "art": "wheat"
+  },
+  {
+   "id": "salt",
+   "name": "Salt",
+   "walk": "goods",
+   "kind": "good",
+   "small": 1,
+   "art": "salt"
+  },
+  {
+   "id": "fertilizer",
+   "name": "Fertilizer",
+   "walk": "goods",
+   "kind": "good",
+   "small": 2,
+   "art": "fertilizer"
+  },
+  {
+   "id": "truffles",
+   "name": "Truffles",
+   "walk": "goods",
+   "kind": "good",
+   "small": 3,
+   "art": "truffles"
+  },
+  {
+   "id": "iron",
+   "name": "Iron",
+   "walk": "goods",
+   "kind": "good",
+   "small": 4,
+   "art": "iron"
+  },
+  {
+   "id": "spices",
+   "name": "Spices",
+   "walk": "goods",
+   "kind": "good",
+   "small": 5,
+   "art": "spices"
+  },
+  {
+   "id": "silk",
+   "name": "Silk",
+   "walk": "goods",
+   "kind": "good",
+   "small": 6,
+   "art": "silk"
+  },
+  {
+   "id": "amber",
+   "name": "Amber",
+   "walk": "goods",
+   "kind": "good",
+   "small": 7,
+   "art": "amber"
+  },
+  {
+   "id": "amethyst",
+   "name": "Amethyst",
+   "walk": "goods",
+   "kind": "good",
+   "small": 8,
+   "art": "amethyst"
+  },
+  {
+   "id": "curseglass",
+   "name": "Curseglass",
+   "walk": "goods",
+   "kind": "good",
+   "small": 9,
+   "art": "curseglass"
+  },
+  {
+   "id": "starmetal",
+   "name": "Starmetal",
+   "walk": "goods",
+   "kind": "good",
+   "small": 10,
+   "art": "starmetal"
+  },
+  {
+   "id": "gold",
+   "name": "Gold",
+   "walk": "goods",
+   "kind": "good",
+   "small": 11,
+   "art": "gold"
+  },
+  {
+   "id": "the-crowns-annuity",
+   "name": "The Crown's annuity",
+   "walk": "the-crown",
+   "kind": "seal",
+   "small": 12,
+   "big": 0
+  },
+  {
+   "id": "grand-harbor",
+   "name": "Grand Harbor",
+   "walk": "crownlands",
+   "kind": "seal",
+   "small": 13,
+   "big": 1
+  },
+  {
+   "id": "tollbridge",
+   "name": "Tollbridge",
+   "walk": "crownlands",
+   "kind": "seal",
+   "small": 14,
+   "big": 2
+  },
+  {
+   "id": "saffron-way",
+   "name": "The tolls of the Saffron Way",
+   "walk": "crownlands",
+   "kind": "sign",
+   "small": 15,
+   "big": 3
+  },
+  {
+   "id": "guildhall-circuit",
+   "name": "The tolls of the Guildhall Circuit",
+   "walk": "crownlands",
+   "kind": "sign",
+   "small": 16,
+   "big": 4
+  },
+  {
+   "id": "gloriandum",
+   "name": "Gloriandum",
+   "walk": "crownlands",
+   "kind": "seal",
+   "small": 17,
+   "big": 5
+  },
+  {
+   "id": "order-of-the-crown",
+   "name": "Order of the Crown",
+   "walk": "crownlands",
+   "kind": "shield",
+   "small": 18,
+   "art": "cut/emblem-order-of-the-crown"
+  },
+  {
+   "id": "church-of-light",
+   "name": "Church of Light",
+   "walk": "crownlands",
+   "kind": "shield",
+   "small": 19,
+   "art": "cut/emblem-church-of-light"
+  },
+  {
+   "id": "taleson-tollroad",
+   "name": "The tolls of the Taleson Tollroad",
+   "walk": "taleson",
+   "kind": "sign",
+   "small": 20,
+   "big": 6
+  },
+  {
+   "id": "lanternfall-road",
+   "name": "The tolls of Lanternfall Road",
+   "walk": "dimia",
+   "kind": "sign",
+   "small": 21,
+   "big": 7
+  },
+  {
+   "id": "rock-of-dimia",
+   "name": "The Rock of Dimia",
+   "walk": "dimia",
+   "kind": "seal",
+   "small": 22,
+   "big": 8
+  },
+  {
+   "id": "sylvan-circle",
+   "name": "Sylvan Circle",
+   "walk": "lightwood",
+   "kind": "shield",
+   "small": 23,
+   "art": "cut/emblem-sylvan-circle"
+  },
+  {
+   "id": "silverleaf-road",
+   "name": "The trading concern on Silverleaf Road",
+   "walk": "lightwood",
+   "kind": "tag",
+   "small": 24,
+   "big": 9
+  },
+  {
+   "id": "illendhevars-court",
+   "name": "Illendhevar's Court",
+   "walk": "lightwood",
+   "kind": "seal",
+   "small": 25,
+   "big": 10
+  },
+  {
+   "id": "dwarven-mining-guild",
+   "name": "Dwarven Mining Guild",
+   "walk": "kheldrin",
+   "kind": "shield",
+   "small": 26,
+   "art": "cut/emblem-dwarven-mining-guild"
+  },
+  {
+   "id": "amberdeep-pass",
+   "name": "The tolls of Amberdeep Pass",
+   "walk": "kheldrin",
+   "kind": "sign",
+   "small": 27,
+   "big": 11
+  },
+  {
+   "id": "kharad-stoneway",
+   "name": "The tolls of the Kharad Stoneway",
+   "walk": "kheldrin",
+   "kind": "sign",
+   "small": 28,
+   "big": 12
+  },
+  {
+   "id": "amberdeep",
+   "name": "Amberdeep",
+   "walk": "kheldrin",
+   "kind": "seal",
+   "small": 29,
+   "big": 13
+  },
+  {
+   "id": "kharad-gate",
+   "name": "Kharad Gate",
+   "walk": "kheldrin",
+   "kind": "seal",
+   "small": 30,
+   "big": 14
+  },
+  {
+   "id": "merchant-guild",
+   "name": "Merchant Guild",
+   "walk": "florandum",
+   "kind": "shield",
+   "small": 31,
+   "art": "cut/emblem-merchant-guild"
+  },
+  {
+   "id": "house-calendre",
+   "name": "House Calendre",
+   "walk": "florandum",
+   "kind": "tag",
+   "small": 32,
+   "big": 15
+  },
+  {
+   "id": "saltcliff-crossing",
+   "name": "The shipping concern on the Saltcliff Crossing",
+   "walk": "florandum",
+   "kind": "tag",
+   "small": 33,
+   "big": 16
+  },
+  {
+   "id": "florandum",
+   "name": "Florandum",
+   "walk": "florandum",
+   "kind": "seal",
+   "small": 34,
+   "big": 17
+  },
+  {
+   "id": "tinkers-consortium",
+   "name": "Tinkers' Consortium",
+   "walk": "warclans",
+   "kind": "shield",
+   "small": 35,
+   "art": "cut/emblem-tinkers-consortium"
+  },
+  {
+   "id": "black-iron-raiders",
+   "name": "Black Iron Raiders",
+   "walk": "warclans",
+   "kind": "shield",
+   "small": 36,
+   "art": "cut/emblem-black-iron-raiders"
+  },
+  {
+   "id": "skullgate",
+   "name": "Skullgate",
+   "walk": "warclans",
+   "kind": "seal",
+   "small": 37,
+   "big": 18
+  },
+  {
+   "id": "thrakmar",
+   "name": "Thrakmar",
+   "walk": "warclans",
+   "kind": "seal",
+   "small": 38,
+   "big": 19
+  },
+  {
+   "id": "redwater-docks",
+   "name": "The Redwater Docks",
+   "walk": "warclans",
+   "kind": "seal",
+   "small": 39,
+   "big": 20
+  },
+  {
+   "id": "mournwater-causeway",
+   "name": "The Mournwater Causeway toll house",
+   "walk": "mournwater",
+   "kind": "sign",
+   "small": 40,
+   "big": 21
+  },
+  {
+   "id": "gravesalt-road",
+   "name": "The tolls of Gravesalt Road",
+   "walk": "mournwater",
+   "kind": "sign",
+   "small": 41,
+   "big": 22
+  },
+  {
+   "id": "ruined-kingdom",
+   "name": "Ruined Kingdom",
+   "walk": "mournwater",
+   "kind": "shield",
+   "small": 42,
+   "art": "cut/emblem-ruined-kingdom"
+  },
+  {
+   "id": "wellsend",
+   "name": "Wellsend with the Redstone Trail",
+   "walk": "frontier",
+   "kind": "seal",
+   "small": 43,
+   "big": 23
+  },
+  {
+   "id": "sunscorch-trail",
+   "name": "The Sunscorch Trail caravans",
+   "walk": "frontier",
+   "kind": "sign",
+   "small": 44,
+   "big": 24
+  },
+  {
+   "id": "cloudstep-road",
+   "name": "Cloudstep Road with Crownspire Monastery",
+   "walk": "frontier",
+   "kind": "seal",
+   "small": 45,
+   "big": 25
+  },
+  {
+   "id": "crownlands-walk",
+   "name": "The Crownlands walk",
+   "walk": "crownlands",
+   "kind": "banner",
+   "small": 46,
+   "art": "cut/flag-human-kingdoms"
+  },
+  {
+   "id": "taleson-walk",
+   "name": "The Taleson walk",
+   "walk": "taleson",
+   "kind": "banner",
+   "small": 47,
+   "big": 26
+  },
+  {
+   "id": "dimia-walk",
+   "name": "The Dimia walk",
+   "walk": "dimia",
+   "kind": "banner",
+   "small": 48,
+   "big": 27
+  },
+  {
+   "id": "lightwood-walk",
+   "name": "The Lightwood walk",
+   "walk": "lightwood",
+   "kind": "banner",
+   "small": 49,
+   "art": "cut/flag-elven-forest-kingdoms"
+  },
+  {
+   "id": "kheldrin-walk",
+   "name": "The Kheldrin walk",
+   "walk": "kheldrin",
+   "kind": "banner",
+   "small": 50,
+   "art": "cut/flag-dwarven-mountain-guilds"
+  },
+  {
+   "id": "florandum-walk",
+   "name": "The Florandum walk",
+   "walk": "florandum",
+   "kind": "banner",
+   "small": 51,
+   "big": 28
+  },
+  {
+   "id": "warclans-walk",
+   "name": "The Warclans walk",
+   "walk": "warclans",
+   "kind": "banner",
+   "small": 52,
+   "art": "cut/flag-orc-goblin-warclans"
+  },
+  {
+   "id": "mournwater-walk",
+   "name": "The Mournwater walk",
+   "walk": "mournwater",
+   "kind": "banner",
+   "small": 53,
+   "art": "cut/flag-drowned-kingdoms"
+  },
+  {
+   "id": "frontier-walk",
+   "name": "The frontier walk",
+   "walk": "frontier",
+   "kind": "banner",
+   "small": 54,
+   "big": 29
+  },
+  {
+   "id": "the-exchange",
+   "name": "The Exchange fund",
+   "walk": "all",
+   "kind": "banner",
+   "small": 55,
+   "big": 30
+  }
+ ]
+}

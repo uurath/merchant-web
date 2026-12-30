@@ -107,16 +107,16 @@ COLOURS = {'purple': ('violet', 2), 'red': ('red', 2), 'blue': ('blue', 2), 'gre
            'gold': ('gold', 2), 'silver': ('bone', 3)}
 
 class Arms:
-    """A shield being painted: the field first, then the charge's parts back to front."""
+    """A shield being painted: the field first, then the charge's parts back to front. Another outline takes another shape (exchange.py)."""
+    shape = SHIELD
     def __init__(self, colour=None):
         self.pick = colour and COLOURS[colour]
         self.f = np.zeros((S, S, 3), np.uint8); self.c = np.zeros((S, S, 3), np.uint8); self.on = np.zeros((S, S), bool)
-        self.rimr = 'gold'; self.inner = SHIELD & ~self.ring(3)
-    @staticmethod
-    def ring(n):
-        m = SHIELD
+        self.rimr = 'gold'; self.inner = self.shape & ~self.ring(3)
+    def ring(self, n):
+        m = self.shape
         for _ in range(n): m = m & ~grow(~m)
-        return SHIELD & ~m
+        return self.shape & ~m
     # the field
     def field(self, ramp, m=None, base=2, own=False):
         """The field, or the part of it inside m. The player's colour takes the place of this one unless the part is the arms' own."""
@@ -124,7 +124,7 @@ class Arms:
             ramp, base = self.main = self.pick or (ramp, base); self.rimr = 'steel' if ramp == 'gold' else 'gold'
             self.accent = 'blue' if ramp == 'red' else 'red'  # a flag or band that would be lost on red turns blue there
             self.deep = ramp not in ('gold', 'bone', 'fire')  # a dark field
-        m = SHIELD if m is None else m & SHIELD
+        m = self.shape if m is None else m & self.shape
         self.f[m] = RAMPS[ramp][base]
         low = m & (~shift(self.inner, -2, -2) | ~shift(self.inner, -1, -3)) & (X + Y > 62)  # one shadow, bottom right
         dim = SHADE.get((ramp, base), RAMPS[ramp][base - 1])
@@ -152,8 +152,8 @@ class Arms:
         img[on] = self.c[on]; img[line] = OUTLINE
         r1, r2 = self.ring(1), self.ring(2); r = RAMPS[self.rimr]; up = X + Y < 66
         img[r2 & up] = r[3]; img[r2 & ~up] = r[2]; img[r2 & ~r1 & up] = r[2]; img[r2 & ~r1 & ~up] = r[1]
-        out = np.zeros((S, S, 4), np.uint8); edge = grow(SHIELD)
-        out[edge] = (*OUTLINE, 255); out[SHIELD, :3] = img[SHIELD]
+        out = np.zeros((S, S, 4), np.uint8); edge = grow(self.shape)
+        out[edge] = (*OUTLINE, 255); out[self.shape, :3] = img[self.shape]
         return Image.fromarray(out)
 
 ARMS = {}
@@ -625,8 +625,8 @@ def outputs():
                                    'colours': cs, 'symbols': [{'id': i, 'name': ARMS[i][0], 'colours': OFFER[i]} for i in ids]}, indent=1) + '\n'
     return out
 
-def _same(name, want):
-    f = os.path.join(OUT, name)
+def _same(name, want, out=OUT):
+    f = os.path.join(out, name)
     if not os.path.exists(f): return False
     if isinstance(want, str): return open(f, encoding='utf-8').read() == want
     a, b = np.array(Image.open(f).convert('RGBA')), np.array(want.convert('RGBA')); return a.shape == b.shape and np.array_equal(a, b)
