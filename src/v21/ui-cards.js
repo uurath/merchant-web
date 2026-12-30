@@ -291,7 +291,7 @@
       const step = TB ? trail.stripStep() : SC ? (SC.part === 'intro' ? 0 : 3) : app.replay || app.countdown ? 2 : s.phase === 'upkeep' || app.result ? 3 : ['market', 'boon'].includes(s.phase) ? 1 : 0;
       const strip = (TB ? TB.strip : ['Start', 'Planning', 'Combat', 'End']).map((l, i) => `<span class="${i === step ? 'on' : i < step ? 'done' : ''}">${l}</span>`).join('');
       const track = trackHTML(t, strip);
-      return `<div class="bar${track ? ' tracked21' : ''}"><div class="barl21"><button class="sbtn" data-a="options" aria-label="Menu">☰</button>
+      return `<div class="bar${track ? ' tracked21' : ''}"><div class="barl21"><button class="sbtn" data-a="options" aria-label="Menu">${ICON.menu}</button>
       <div class="title"><b aria-label="${esc(phase)}: ${TB ? esc(TB.long) : `Turn ${t}, ${esc(roundName(t))}`}" data-a="devtap"><span class="tl">${TB ? esc(TB.long) : `Turn ${t} · ${esc(roundName(t))}`}</span><span class="ts">${TB ? esc(TB.short) : esc(shortTitle(t))}</span></b><div class="phase21">${strip}</div></div></div>
       ${track}
       <div class="barend21">${app.debug ? '<span class="devmark21" title="Developer console used: this game is flagged and does not count for the campaign">DEV</span>' : ''}<button class="sbtn${app.settings.log ? ' on' : ''}" data-a="chronicle" aria-label="Plays and dice, damage meter">${ICON.chart}</button>
@@ -395,7 +395,7 @@
       const R = app.replay, left = timeLeft(), t = app.engine.timerFor(app.s), ot = R && R.t >= (R.ot || 1e9);
       const timer = R || app.countdown ? `<div class="timer ctimer${ot ? ' ot' : ''}" title="Combat time, in seconds"><small>${ICON.fight}</small><b>${combatSecs()}</b></div>`
         : t && !blocking() ? `<div class="timer${left !== null && left <= 10 ? ' low' : ''}" title="Planning phase timer" style="--p:${left === null ? 1 : Math.max(0, Math.min(1, left / t)).toFixed(3)}"><small>${ICON.timer}</small><b>${left === null ? '' : left}</b></div>` : '';
-      return `<div class="clock21"><button class="sbtn${app.paused ? ' on' : ''}" data-a="pause" title="${app.paused ? 'Resume' : 'Pause'}">${app.paused ? '▶' : '❚❚'}</button>${timer}</div>`;
+      return `<div class="clock21"><button class="sbtn${app.paused ? ' on' : ''}" data-a="pause" title="${app.paused ? 'Resume' : 'Pause'}" aria-label="${app.paused ? 'Resume' : 'Pause'}">${app.paused ? ICON.play : ICON.pause}</button>${timer}</div>`;
     }
     // Stack count (v0.24): how full a card's Stack is out of its Max Stack, like 0/3.
     function stackOf(id) {

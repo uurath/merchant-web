@@ -798,6 +798,122 @@ kllllllllyyyyyk.
 .kyyyyyyyyyyyk..
 ..kkkkkkkkkkk...''')
 
+# The six small controls that were typed characters or a smooth drawing until Dec 29 2026 (Jacob: icons for "anything that needs it").
+# Same light and shadow as Sarah's 41: lit top left, one shadow side, gold for what you press, red for what closes or silences.
+# PLACEHOLDERS until she draws hers. Menu: three gold bars.
+icon('menu', '''
+................
+.kkkkkkkkkkkkkk.
+.kYYGGGGGGGGgok.
+.kGgggggggggook.
+.kkkkkkkkkkkkkk.
+................
+.kkkkkkkkkkkkkk.
+.kYYGGGGGGGGgok.
+.kGgggggggggook.
+.kkkkkkkkkkkkkk.
+................
+.kkkkkkkkkkkkkk.
+.kYYGGGGGGGGgok.
+.kGgggggggggook.
+.kkkkkkkkkkkkkk.
+................''')
+
+# Pause: two gold bars.
+icon('pause', '''
+................
+..kkkkk..kkkkk..
+..kYYgk..kYYgk..
+..kYGgk..kYGgk..
+..kGGgk..kGGgk..
+..kGGgk..kGGgk..
+..kGGgk..kGGgk..
+..kGGgk..kGGgk..
+..kGGgk..kGGgk..
+..kGGgk..kGGgk..
+..kGGgk..kGGgk..
+..kGGok..kGGok..
+..kGgok..kGgok..
+..kgook..kgook..
+..kkkkk..kkkkk..
+................''')
+
+# Play (go on after a pause): a gold triangle.
+icon('play', '''
+................
+...kk...........
+...kYkk.........
+...kYYYkk.......
+...kYGGGYkk.....
+...kGGGGGGYkk...
+...kGGGGGGGGYkk.
+...kGGGGGGGGGgk.
+...kGGGGGGGGgok.
+...kGGGGGGgokk..
+...kGGGGgokk....
+...kGGgokk......
+...kgokk........
+...kkk..........
+................
+................''')
+
+# Close: a red cross.
+icon('close', '''
+................
+..kkk......kkk..
+.kPRrk....kPRrk.
+.kRRrrk..kPRrmk.
+.krrrrrkkPRrmk..
+..krrrrrRRrmk...
+...krrrrrrmk....
+....krrrrmk.....
+....kRrrrrk.....
+...kPRrrrrrk....
+..kPRrmmrrrrk...
+.kPRrmkkmrrrrk..
+.kRrmk..kmrrmk..
+.krmk....kmmmk..
+..kkk.....kkk...
+................''')
+
+# Sound on: a gold speaker sending out two rings.
+icon('sound', '''
+................
+......kk....kk..
+.....kYk....kik.
+....kYGk.kk..kik
+.kkkYGGk.kik.kik
+.kYYGGGk..kik.ki
+.kYGGGGk..kik.ki
+.kGGGGgk..kik.ki
+.kGGGGgk..kik.ki
+.kGGGggk..kik.ki
+.kggGggk..kik.ki
+.kkkgggk.kik.kik
+....kgok.kk..kik
+.....kok....kik.
+......kk....kk..
+................''')
+
+# Sound off: the same speaker gone grey, a red cross where its rings were.
+icon('sound-off', '''
+................
+......kk........
+.....kWk........
+....kWSk........
+.kkkWSSk........
+.kWWSSSkkk...kkk
+.kWSSSSkPRk.kPRk
+.kSSSSskrRRkRRmk
+.kSSSSsk.kRrrmk.
+.kSSSssk.kRrrmk.
+.kssSsskrRrkrRmk
+.kkkssskRrk.krmk
+....ksdkkk...kkk
+.....kdk........
+......kk........
+................''')
+
 def rgba(rows):
     im = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
     for y, r in enumerate(rows):

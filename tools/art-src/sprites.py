@@ -542,7 +542,7 @@ def staff(c, hand, top, power=0, hr='skin', orb='fire', kind='orb', wrap='blue')
             t = math.radians(a); c.put(c.dots([(top[0] + 5 * cos(t), top[1] + 5 * sin(t))]), orb, 3)
 
 def sceptre(c, hand, top, power=0, hr='skin'):
-    """The Temple Priest's gold sun-sceptre with the Church of Light's red bell, from his card art."""
+    """The Temple Priest's gold sun-sceptre with the Church of Light's red sun at its heart, from his card art."""
     u, n, L = v(top, hand); hand = np.array(hand, float); top = np.array(top, float)
     foot = hand + u * 4
     if power: c.put(c.keep(c.disc(top[0], top[1], 4.5 + power) & c.empty(), .3 + .15 * power), 'holy', 2)

@@ -83,7 +83,7 @@
       return `${named && at ? chapterNo(at) + ', turn' : 'Turn'} ${g.turn}, against ${esc((app.db.leaders[g.foe] || {}).name || 'a rival')}`;
     };
     // The speaker in the top left (the sketch): a one-tap mute that mirrors the Sound setting; Settings keeps the sliders.
-    const speaker = on => `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>${on ? '<path d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' : '<path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'}</svg>`;
+    const speaker = on => ICON[on ? 'sound' : 'sound-off'];
     // A menu row: a label over a small line. The gold one (primary) is the screen's one lead.
     const row = (go, label, line, cls) => `<button class="btn mrow21${cls ? ' ' + cls : ''}" data-go="${go}">${label}${line ? `<small>${line}</small>` : ''}</button>`;
     // What waits for the player. v0.161 (Q-347 item 5): the campaign only: its saved game (the one on the table, or the stored one once a Versus game

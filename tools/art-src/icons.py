@@ -215,9 +215,12 @@ def temple_priest(ic):
     disc = circ(32, 30, 13)
     ic.shape(disc, 'gold', 'round', k=3)
     ic.shape(circ(32, 30, 9), 'holy', 'lit')
-    # Art audit (Dec 6 2026): a bell for the Church of Light (Church of the Dawnbell until v0.100), was a cross that read as the Red Cross emblem.
-    bell = poly([(32, 22), (35, 24), (36, 32), (39, 35), (25, 35), (28, 32), (29, 24)])
-    ic.paint(bell, ('gold', 1)); ic.paint(rect(31, 36, 33, 37), ('gold', 1))
+    # Art audit (Dec 29 2026): was the Dawnbell's red bell (retired in v0.100); now the Church of Light's red sun, as on its emblem.
+    A, r = np.arctan2(YY - 30, XX - 32), np.hypot(XX - 32, YY - 30)
+    d = np.abs(((A / (np.pi / 4)) + 0.5) % 1 - 0.5) * (np.pi / 4)
+    R1 = np.where(np.round(A / (np.pi / 4)).astype(int) % 2 == 0, 8.2, 6.8)
+    ic.paint((r > 4.4) & (r < R1) & (r * np.sin(d) < 1.6 * (1 - (r - 3) / (R1 - 3)) + 0.6), ('red', 2))
+    ic.paint(circ(32, 30, 3.6), ('red', 2)); ic.paint(circ(31, 29, 1), ('red', 4)); ic.paint(circ(32, 30, 3.6) & ~circ(31, 29, 3.6), ('red', 1))
     ic.shape(rect(29, 44, 35, 63), 'gold', 'round', k=2)
     ic.shape(rect(25, 44, 39, 47), 'gold', 'round', k=1)
 
@@ -6923,6 +6926,10 @@ def render(id_):
 # Cut-out badges (from Jacob, Dec 7 2026: the Heraldry and flags beside a card's name should not show their square background).
 # Every flag-, emblem- and heraldry- icon also renders to art/cut/<id>.png: the same pixels on a clear background.
 CUT_PREFIXES = ('flag-', 'emblem-', 'heraldry-')
+def touch_icon(img):
+    """The phone's home-screen copy of app-icon: iOS wants 180x180, so the middle 60x60 at a whole 3x (2 px a side go; nothing is drawn there)."""
+    return np.kron(img[2:62, 2:62], np.ones((3, 3, 1), np.uint8))
+TOUCH = os.path.join('ui', 'app-icon-180.png')
 def render_cut(id_):
     race, fn = ICONS[id_]
     ic = Icon(race, seed=zlib.crc32(SEED_IDS.get(id_, id_).encode())); fn(ic)
@@ -8364,7 +8371,394 @@ def deadheader(ic):
     black_flower(ic, 6.5, 60.5, 4.2)
 
 
+# ---------------- The fifteen of v0.152 (Q-341), drawn Dec 29 2026 ----------------
+# Eight Civilians and seven fighters that had shown a placeholder. The fighters already had a battle figure (sprites.py), so each portrait takes its
+# colours and its signature prop from the figure; the Civilians never fight and have none. Placeholders in the house style until Sarah signs off.
+def wheat_ear(ic, foot, tip, ramp='gold', w=5):
+    """One ear of wheat on its stalk: paired grains up a stem, a light one beside a dark one, so it reads as grain and not as a feather or a flame."""
+    f = np.array(foot, float); u, n, L = unit(foot, tip); P = lambda t, s_: tuple(f + u * L * t + n * s_)
+    ic.shape(line([foot, tip], 2), ramp, 'flat', k=1, tex=0)
+    ear = poly([P(.38, -.6), P(.5, -w / 2), P(.85, -w / 2), P(1.06, 0), P(.85, w / 2), P(.5, w / 2), P(.38, .6)]); ic.shape(ear, ramp, 'flat', k=1, tex=0)
+    ic.paint(ear, (ramp, 3)); a = (XX - f[0]) * u[0] + (YY - f[1]) * u[1]; b = (XX - f[0]) * n[0] + (YY - f[1]) * n[1]
+    ic.paint(ear & ((a - np.abs(b) * 1.1).round().astype(int) % 4 == 0), (ramp, 1)); ic.paint(ear & (np.abs(b) < .6), (ramp, 2))
+    return ear
+
+def war_scythe(ic, foot, neck, tip, belly, ramp='steel', haft='wood', w=3):
+    """A scythe re-hafted for war: the blade stands on from the haft's end in one curve. belly: which side it bows to (1 or -1)."""
+    ic.shape(line([foot, neck], w), haft, 'flat', k=1, tex=0)
+    a, b = np.array(neck, float), np.array(tip, float); u, n, L = unit(neck, tip); n = n * belly
+    P = lambda t, s_: tuple(a + u * L * t + n * s_)
+    blade = poly([P(-.04, -2.6), P(.3, -.4), P(.65, .6), P(1, -2.4), P(.9, 3), P(.66, 6.4), P(.36, 7), P(.1, 5.4), P(-.04, 3)])
+    ic.shape(blade, ramp, 'flat', k=1, tex=0)
+    ic.paint(line([P(.04, 0), P(.32, 1.6), P(.66, 2.4), P(.92, -.4)], 1) & blade, (ramp, 1))  # the spine
+    ic.shape(line([P(-.03, -4), P(-.03, 4)], 3), 'iron', 'flat', k=1, tex=0)  # the collar
+    return blade
+
+@icon('harrow-knight', 'Human')
+def harrow_knight(ic):
+    # Sworn to the Fields: a country knight in an open steel helm crested with ripe wheat, a green surcoat with a golden sheaf, his war scythe upright.
+    blade = war_scythe(ic, (54, 63), (54, 30), (49, 0), 1)
+    ic.paint(blade & ~at(blade, 1, 0), ('steel', 4))
+    body = bust(ic, 'steel', top=46)
+    coat = poly([(15, 46), (46, 46), (49, 63), (12, 63)])
+    ic.shape(coat, 'green', 'flat', k=1, tex=0.4); ic.paint(coat & (XX > 40), ('green', 1))
+    for (a, b) in (((26, 64), (22, 48)), ((37, 64), (41, 48)), ((31, 64), (31, 46))): wheat_ear(ic, a, b)
+    for (a, b) in (((31, 11), (5, 1)), ((31, 11), (4, 18)), ((31, 11), (1, 9))): wheat_ear(ic, a, b)  # one bound bunch laid back like a plume, never a fan
+    ic.shape(line([(21, 8), (21, 14)], 3), 'red', 'flat', k=1, tex=0)
+    hd = head(ic, 'skin', cx=31, cy=32, rx=10, ry=12, chin=46, soft=True)
+    helm = (ell(31, 24, 15, 13) & (YY < 27)) | rect(16, 24, 21, 40) | rect(41, 24, 46, 40)
+    ic.shape(helm, 'steel', 'round', k=2, tex=0)
+    ic.shape(rect(16, 24, 46, 27), 'gold', 'flat', k=1, tex=0)
+    ic.paint(rect(43, 28, 46, 40) & helm, ('steel', 1))
+    face_eyes(ic, y=31, xs=(25, 34), white=('bone', 4)); ic.paint(rect(24, 29, 28, 29) | rect(33, 29, 37, 29), ('gold', 1))
+    nose(ic, x=30, y0=31, y1=36)
+    ic.paint(poly([(25, 39), (31, 37), (37, 39), (38, 42), (31, 40), (24, 42)]), ('gold', 2)); ic.paint(rect(29, 42, 33, 42), ('red', 1))
+
+@icon('harrow-blight', 'Blightborne')
+def harrow_blight(ic):
+    # The same knight a long time dead: a skull under the rusted helm, the wheat gone to straw, and his scythe lit green along its edge.
+    blade = war_scythe(ic, (9, 63), (9, 30), (14, 0), -1, haft='darkwood')
+    ic.glow(blade, 'necro', size=5, strength=1.0); ic.paint(blade & ~at(blade, -2, 0), ('necro', 3)); ic.paint(blade & ~at(blade, -1, 0), ('necro', 4))
+    bust(ic, 'iron', top=47)
+    coat = poly([(16, 47), (48, 47), (51, 63), (47, 59), (43, 63), (38, 60), (33, 63), (27, 59), (22, 63), (18, 60), (13, 63)])
+    ic.shape(coat, 'horse', 'flat', k=1, tex=0.5); ic.paint(coat & (XX > 41), ('horse', 1))
+    for (a, b) in (((28, 63), (24, 50)), ((37, 63), (42, 52))): wheat_ear(ic, a, b, 'wood')
+    for (a, b) in (((32, 11), (57, 19)), ((32, 11), (62, 9))): wheat_ear(ic, a, b, 'wood')
+    ic.shape(line([(42, 8), (42, 14)], 3), 'red', 'dark', k=1, tex=0)
+    sk = ell(32, 33, 11, 11) | rect(25, 38, 39, 47)
+    ic.shape(sk, 'bone', 'round', k=2, tex=0)
+    for ex in (27, 37):
+        ic.paint(ell(ex, 34, 3.4, 3.6), OUTLINE); e = rect(ex - 1, 34, ex, 35); ic.paint(e, ('necro', 3)); ic.paint(rect(ex - 1, 34, ex - 1, 34), ('necro', 4))
+    ic.paint(poly([(32, 37), (30, 41), (34, 41)]), OUTLINE)
+    ic.paint(rect(26, 43, 38, 43), ('bone', 0))
+    for x in (27, 30, 33, 36): ic.paint(rect(x, 43, x, 46), ('bone', 0))
+    helm = (ell(32, 24, 15, 13) & (YY < 28)) | rect(17, 24, 21, 39) | rect(43, 24, 47, 34)
+    ic.shape(helm, 'iron', 'round', k=2, tex=0); ic.shape(rect(17, 25, 47, 28), 'wood', 'flat', k=1, tex=0)
+    ic.paint((line([(24, 14), (22, 23)], 2) | line([(39, 16), (42, 24)], 2) | rect(18, 32, 19, 38)) & helm, ('fire', 1))  # rust runs
+    ic.paint(poly([(43, 34), (47, 34), (47, 30)]) & helm, OUTLINE)  # a cheek plate broken off
+
+@icon('blight-knight', 'Blightborne')
+def blight_knight(ic):
+    # Blight Aura: the Blight Knight's warhorse, a dead grey steed with one violet horn on its steel chanfron, a violet caparison torn along a green-lit edge,
+    # and the blight for breath.
+    hd = poly([(4, 63), (8, 40), (14, 24), (20, 15), (20, 3), (27, 11), (34, 12), (42, 19), (49, 30), (56, 40), (60, 46), (59, 53), (53, 56), (46, 54), (40, 49), (34, 48), (30, 54), (29, 63)])
+    ic.shape(hd, 'stone', 'round', k=3, tex=0.4)
+    ic.paint(poly([(24, 36), (34, 40), (42, 47), (34, 49), (28, 56), (22, 48)]) & hd, ('stone', 1))  # the shadow under the cheek
+    ic.paint(line([(33, 48), (30, 40), (32, 32)], 2) & hd, ('stone', 0))
+    ic.paint(poly([(41, 45), (60, 47), (59, 51), (50, 52), (42, 50)]) & hd, OUTLINE)  # the lip gone from its teeth
+    for x in range(44, 59, 3): ic.paint(rect(x, 47, x + 1, 48) | rect(x + 1, 50, x + 2, 50), ('bone', 4))
+    plate = poly([(31, 11), (42, 18), (50, 30), (57, 40), (58, 44), (51, 44), (42, 35), (34, 25), (27, 16)])
+    ic.shape(plate, 'steel', 'flat', k=2, tex=0); ic.paint(line([(33, 16), (43, 27), (53, 41)], 2) & plate, ('violet', 2))
+    ic.paint(ell(56, 45, 1.6, 1.6), OUTLINE)
+    eye = poly([(27, 24), (35, 28), (33, 32), (27, 29)]); ic.glow(eye, 'necro', size=3); ic.paint(grow(eye), OUTLINE); ic.paint(eye, ('necro', 3)); ic.paint(rect(30, 27, 31, 28), ('necro', 4))
+    horn = poly([(34, 18), (41, 12), (61, 0), (52, 13), (42, 24)])
+    ic.shape(horn, 'violet', 'round', k=1, tex=0); ic.paint(line([(39, 17), (57, 3)], 1) & horn, ('violet', 4)); ic.paint((line([(42, 12), (46, 18)], 1) | line([(48, 9), (51, 13)], 1)) & horn, ('violet', 1))
+    cap = poly([(16, 20), (23, 20), (25, 34), (30, 44), (28, 52), (24, 49), (23, 60), (18, 55), (15, 63), (0, 63), (0, 52), (7, 34)])
+    ic.shape(cap, 'violet', 'flat', k=2, tex=0.4)
+    for a, b in (((13, 30), (4, 60)), ((18, 28), (12, 58))): ic.paint(line([a, b], 2) & shrink(cap, 1), ('violet', 1))
+    hem = (cap & ~at(cap, 2, 0) | cap & ~at(cap, 0, 2)) & (XX > 14) & (YY > 26)
+    ic.glow(hem, 'necro', size=3, strength=0.6); ic.paint(hem, ('necro', 3))
+    for (x, y, r) in ((61, 57, 2.6), (54, 61, 2.6), (46, 61, 1.8)):
+        m = circ(x, y, r); ic.glow(m, 'necro', size=4, strength=0.9); ic.paint(m, ('necro', 3)); ic.paint(circ(x - .6, y - .6, r - 1.4), ('necro', 4))
+
+@icon('blight-spectre', 'Blightborne')
+def blight_spectre(ic):
+    # It drifts through units and walls: a violet hood trailing off behind it, a jawless skull with violet fire in the sockets, and a hooked bone sickle in its fist.
+    cloak = poly([(3, 63), (8, 44), (9, 28), (12, 18), (6, 14), (0, 14), (6, 5), (20, 2), (32, 6), (41, 16), (43, 30), (44, 44), (50, 63), (44, 56), (39, 63), (33, 56), (27, 63), (21, 56), (15, 63), (9, 56)])
+    ic.glow(cloak, 'violet', size=5, strength=0.8)
+    ic.shape(cloak, 'violet', 'round', k=3, tex=0.4)
+    ic.paint(line([(12, 6), (22, 5), (31, 10)], 2) & cloak, ('violet', 3))
+    for a, b in (((15, 46), (13, 58)), ((25, 48), (25, 60)), ((35, 46), (37, 58))): ic.paint(line([a, b], 2) & cloak, ('violet', 1))
+    ic.paint(ell(28, 30, 12, 15), ('violet', 0))
+    sk = ell(29, 27, 10, 11) | rect(24, 33, 35, 40)
+    ic.shape(sk, 'bone', 'round', k=2, tex=0)
+    for ex in (25, 34):
+        ic.paint(ell(ex, 30, 3, 3.6), OUTLINE); ic.paint(rect(ex - 1, 30, ex, 31), ('violet', 4))
+    ic.paint(poly([(30, 33), (29, 36), (32, 36)]), OUTLINE)
+    for x in (26, 29, 32): ic.paint(rect(x, 38, x, 40), OUTLINE)
+    ic.paint(line([(32, 18), (30, 22), (33, 25)], 1) & sk, ('bone', 1))
+    ic.shape(line([(49, 63), (50, 40)], 4), 'darkwood', 'flat', k=1, tex=0)
+    blade = path_mask([(50, 41), (57, 36), (60, 27), (58, 17), (52, 9), (44, 5), (38, 5)], 3.6, 0.8)
+    ic.shape(blade, 'bone', 'round', k=1, tex=0); ic.paint(blade & ~at(blade, -1, -1) & (YY < 30), ('bone', 1)); ic.paint(blade & ~at(blade, 1, 1), ('bone', 4))
+    ic.shape(line([(46, 41), (54, 41)], 3), 'steel', 'flat', k=1, tex=0)
+    slv = poly([(28, 46), (38, 45), (50, 49), (50, 60), (40, 62), (30, 56)]); ic.shape(slv, 'violet', 'round', k=2, tex=0); ic.paint(line([(31, 47), (38, 46), (48, 50)], 1) & slv, ('violet', 4))
+    for y in (51, 54, 57): ic.shape(ell(52, y, 4, 1.6), 'bone', 'round', k=1, tex=0)
+
+@icon('aimless-retainer', 'Neutral')
+def aimless_retainer(ic):
+    # A Retainer whose Leader is gone: long unkempt hair, an old cut, worn mail under a grey cloak, and a shield with the arms scraped off it.
+    bust(ic, 'iron', top=47)
+    ic.shape(poly([(63, 63), (62, 52), (50, 47), (42, 47), (45, 56), (48, 63)]) | poly([(0, 63), (2, 52), (15, 47), (24, 47), (20, 63)]), 'stone', 'flat', k=2, tex=0.4)
+    back = ell(40, 23, 15, 16) | poly([(25, 22), (55, 22), (59, 40), (57, 52), (52, 48), (48, 52), (32, 52), (27, 49), (23, 53), (22, 38)])
+    ic.shape(back, 'horse', 'round', k=2, tex=0)
+    for (a, b) in (((53, 28), (55, 49)), ((50, 34), (51, 48)), ((26, 30), (25, 46))): ic.paint(line([a, b], 1) & back, ('horse', 0))
+    ic.shape(rect(35, 42, 45, 50), 'skin', 'dark', k=1, tex=0)
+    h = head(ic, 'skin', cx=40, cy=30, rx=10, ry=12, chin=45, soft=True)
+    ic.paint(h & (YY > 37) & ((XX + YY) % 2 == 0) & ~edge(h), ('skin', 1))
+    l = poly([(41, 10), (33, 12), (26, 20), (25, 34), (28, 42), (31, 32), (35, 22), (40, 16)]); r = poly([(40, 10), (48, 12), (55, 20), (56, 34), (53, 42), (50, 31), (46, 21), (40, 16)])
+    for m in (l, r): ic.shape(m, 'horse', 'round', k=1, tex=0)
+    ic.paint(line([(36, 14), (30, 22), (28, 34)], 1) & l, ('horse', 4)); ic.paint(line([(46, 15), (52, 24), (53, 34)], 1) & r, ('horse', 1))
+    face_eyes(ic, y=30, xs=(34, 43), white=('bone', 4)); ic.paint(rect(33, 28, 37, 28) | rect(42, 28, 46, 28), ('horse', 0))
+    nose(ic, x=39, y0=30, y1=35); mouth(ic, y=40, x0=37, x1=43, lip=None, line_c=('skin', 0))
+    ic.paint(line([(46, 32), (48, 38)], 1), ('red', 2))
+    sh = shield_mask(1, 27, 28, 35)
+    ic.shape(sh, 'steel', 'flat', k=2, tex=0); face = shrink(sh, 3); ic.shape(face, 'stone', 'flat', k=1, tex=0, line=False); ic.paint(face & (XX > 20), ('stone', 1))
+    scr = ell(14, 41, 8, 8) & face; ic.paint(scr & (((XX - YY) % 4) < 2), ('bone', 2)); ic.paint(scr & (((XX - YY) % 4) == 0), ('bone', 3))
+    ic.paint(line([(7, 48), (21, 35)], 1) & face, ('stone', 0)); ic.paint(line([(10, 51), (22, 41)], 1) & face, ('stone', 0))
+
+@icon('hill-troll', 'Orcs & Goblins')
+def hill_troll(ic):
+    # Boulder Slam: a hunched troll with a shock of grass-green hair, a nose like a turnip and an underbite, about to throw the rock in his fist.
+    bust(ic, 'ghoul', top=46)
+    ic.shape(poly([(4, 63), (6, 52), (20, 47), (26, 63)]), 'horse', 'flat', k=2, tex=0.6)  # a hide over one shoulder
+    hair = poly([(6, 44), (2, 34), (7, 33), (2, 23), (9, 23), (7, 12), (14, 16), (15, 6), (21, 12), (26, 4), (30, 12), (37, 7), (38, 16), (43, 18), (40, 30), (12, 46)])
+    ic.shape(hair, 'necro', 'round', k=2, tex=0); ic.paint(hair & (XX < 14) & (YY > 26), ('necro', 1))
+    hd = head(ic, 'ghoul', cx=26, cy=32, rx=14, ry=13, chin=51, jaw=1.1, tex=0)
+    fr = poly([(12, 26), (13, 17), (26, 14), (39, 18), (40, 26), (36, 21), (32, 25), (27, 20), (22, 25), (17, 21)])
+    ic.shape(fr, 'necro', 'round', k=1, tex=0)
+    ic.paint(rect(15, 28, 37, 29), ('ghoul', 0))
+    for ex in (18, 31): ic.paint(rect(ex, 30, ex + 3, 31), ('gold', 3)); ic.paint(rect(ex + 1, 30, ex + 2, 31), OUTLINE)
+    ic.paint(rect(16, 43, 37, 44) & hd, OUTLINE)
+    for tx in (19, 33): ic.shape(poly([(tx - 2, 45), (tx, 36), (tx + 3, 45)]), 'bone', 'round', k=1, tex=0)
+    ic.shape(ell(26, 37, 5.5, 5), 'ghoul', 'round', k=2, tex=0); ic.paint(rect(23, 40, 24, 40) | rect(28, 40, 29, 40), ('ghoul', 0))
+    arm = line([(56, 60), (57, 34)], 10); ic.shape(arm, 'ghoul', 'round', k=3, tex=0)
+    rock = poly([(38, 16), (40, 6), (49, 0), (60, 2), (63, 8), (63, 28), (55, 33), (44, 30)])
+    ic.shape(rock, 'stone', 'flat', k=2, tex=0.7); ic.paint(rock & (YY > 20) & (XX > 48), ('stone', 1))
+    ic.paint(line([(48, 6), (52, 14), (47, 20)], 1) | line([(52, 14), (59, 16)], 1), ('stone', 0))
+    for (x, y) in ((47, 27), (52, 29), (57, 29), (62, 27)): ic.shape(ell(x, y, 2.6, 4), 'ghoul', 'round', k=1, tex=0)
+
+@icon('pit-champion', 'Orcs & Goblins')
+def pit_champion(ic):
+    # Crowd Pleaser: the arena's favourite, a barred gold helm with a red horsehair crest, tusks below the grille, and a notched cleaver on the shoulder.
+    u, n, L = unit((44, 60), (59, 6)); h = np.array([44, 60.0]); P = lambda t, s_: tuple(h + u * t + n * s_)
+    cl = poly([P(16, -6), P(L, -7), P(L + 2, 0), P(L - 5, 6), P(30, 6), P(28, 3.4), P(25, 6), P(16, 5)])
+    ic.shape(cl, 'steel', 'flat', k=2, tex=0); ic.paint(cl & ~at(cl, 2, 1), ('steel', 1)); ic.shape(circ(*P(L - 6, -2), 2), 'steel', 'dark', k=1, tex=0)
+    ic.shape(line([P(0, 0), P(17, 0)], 4), 'darkwood', 'flat', k=1, tex=0)
+    body = bust(ic, 'green', top=46); ic.paint(body & (XX > 44) & (YY > 50), ('green', 1))
+    ch = np.zeros((N, N), bool)
+    for (x, y) in zip(np.linspace(8, 50, 11), np.linspace(50, 62, 11)): ch |= circ(x, y, 2.6) & ~circ(x, y, 0.9)
+    ic.shape(ch, 'steel', 'flat', k=1, tex=0)
+    head(ic, 'green', cx=30, cy=32, rx=13, ry=12, chin=49, jaw=1.1, tex=0)
+    crest = poly([(8, 34), (6, 20), (12, 8), (24, 1), (38, 0), (48, 6), (44, 12), (30, 8), (18, 14), (13, 24)])
+    ic.shape(crest, 'red', 'round', k=2, tex=0)
+    for (a, b) in (((14, 9), (18, 14)), ((24, 3), (26, 9)), ((36, 2), (36, 9)), ((8, 18), (14, 20)), ((8, 27), (13, 27))): ic.paint(line([a, b], 1) & crest, ('red', 1))
+    helm = (ell(30, 23, 16, 15) & (YY < 27)) | rect(14, 24, 46, 42)
+    ic.shape(helm, 'gold', 'round', k=2, tex=0)
+    grille = rect(18, 28, 42, 41); ic.paint(grille, OUTLINE)
+    for ex in (21, 35): ic.paint(rect(ex, 30, ex + 4, 32), ('fire', 3)); ic.paint(rect(ex + 1, 31, ex + 3, 31), ('fire', 4))
+    for x in (19, 27, 30, 33, 41): ic.paint(rect(x, 28, x, 41), ('gold', 2))
+    ic.paint(rect(18, 35, 42, 35), ('gold', 1))
+    brim = ell(30, 26, 20, 3.5); ic.shape(brim, 'gold', 'round', k=1, tex=0)
+    ic.paint(rect(29, 9, 31, 23), ('gold', 4))
+    jaw = ell(30, 46, 14, 6) & (YY > 41); ic.shape(jaw, 'green', 'round', k=2, tex=0); ic.paint(jaw & ~edge(jaw) & (XX < 34), ('green', 3))
+    ic.paint(rect(21, 45, 39, 45), OUTLINE)
+    for s in (-1, 1): ic.shape(poly([(30 + s * 7, 47), (30 + s * 11, 47), (30 + s * 14, 41), (30 + s * 13, 34), (30 + s * 10, 40)]), 'bone', 'flat', k=1, tex=0)
+    for (x, y) in ((46, 50), (45, 54), (44, 58)): ic.shape(ell(x, y, 5, 2.4), 'green', 'round', k=1, tex=0); ic.paint(line([(x - 3, y - 1), (x + 1, y - 1)], 1), ('green', 4))
+
+@icon('pilgrim', 'Human')
+def pilgrim(ic):
+    # A pilgrim of the Church of Light: a felt hat with its brim pinned up by a gold sun, a pale cape over a red robe, a staff and a water gourd.
+    ic.shape(line([(54, 63), (54, 4)], 4), 'wood', 'flat', k=1, tex=0); ic.shape(circ(54, 5, 3.4), 'wood', 'round', k=1, tex=0)
+    body = bust(ic, 'red', top=48); ic.paint(body & (XX > 44), ('red', 1)); ic.paint(line([(31, 56), (31, 63)], 1), ('red', 0))
+    cape = poly([(6, 58), (12, 49), (24, 45), (38, 45), (50, 49), (56, 58), (44, 56), (37, 60), (31, 55), (25, 60), (18, 56)]); ic.shape(cape, 'parch', 'flat', k=2, tex=0)
+    ic.paint(cape & (XX > 42), ('parch', 1)); ic.paint(line([(20, 48), (17, 55)], 1) & cape, ('parch', 1))
+    ic.shape(ell(31, 30, 13, 13) & (YY < 41), 'horse', 'round', k=1, tex=0)
+    ic.shape(rect(26, 42, 36, 52), 'skin', 'dark', k=1, tex=0)
+    ic.shape(circ(31, 53, 3), 'gold', 'round', k=1, tex=0)
+    head(ic, 'skin', cx=31, cy=32, rx=10, ry=12, chin=46, jaw=0.9, soft=True)
+    ic.shape(poly([(20, 32), (21, 24), (31, 22), (42, 24), (42, 32), (38, 27), (31, 25), (24, 27)]), 'horse', 'round', k=1, tex=0)
+    face_eyes(ic, y=32, xs=(24, 33), white=('bone', 4), pupil=('blue', 1), w=3); ic.paint(rect(24, 30, 27, 30) | rect(33, 30, 36, 30), ('horse', 1))
+    nose(ic, x=30, y0=33, y1=37); mouth(ic, y=41, x0=28, x1=33, lip=('red', 3)); ic.paint(rect(22, 37, 24, 38) | rect(37, 37, 39, 38), ('red', 3))
+    ic.shape(ell(31, 23, 25, 5), 'wood', 'round', k=1, tex=0); ic.paint(ell(31, 25, 24, 3) & (YY > 25), ('wood', 1))
+    crown = ell(31, 15, 14, 12) & (YY < 24); ic.shape(crown, 'wood', 'round', k=2, tex=0)
+    flap = poly([(20, 25), (19, 14), (24, 9), (31, 7), (38, 9), (43, 14), (42, 25)]); ic.shape(flap, 'wood', 'flat', k=1, tex=0); ic.paint(flap & (YY > 23), ('wood', 1))
+    sun = circ(31, 16, 4); ic.glow(sun, 'holy', size=3, strength=0.6); ic.shape(sun, 'holy', 'lit', k=1)
+    for a in range(0, 360, 45):
+        t = np.radians(a); ic.paint(line([(31 + 5 * np.cos(t), 16 + 5 * np.sin(t)), (31 + 6.6 * np.cos(t), 16 + 6.6 * np.sin(t))], 1), ('gold', 3))
+    ic.shape(ell(54, 37, 3.6, 3.4) | ell(54, 45, 6, 6), 'horse', 'round', k=2, tex=0); ic.paint(rect(50, 40, 58, 40), ('parch', 2)); ic.paint(rect(51, 42, 52, 44), ('horse', 4))
+    ic.shape(ell(53, 55, 6, 4), 'skin', 'round', k=1, tex=0); ic.paint(line([(49, 55), (56, 55)], 1), ('skin', 1))
+
+@icon('poet', 'Elf')
+def poet(ic):
+    # The Leader's own poet: copper hair under gold laurel, eyes lifted to find the line, a great white quill over an open page.
+    hair = ell(28, 25, 16, 17) | poly([(12, 26), (44, 26), (46, 50), (39, 55), (36, 46), (20, 46), (17, 55), (10, 50)])
+    ic.shape(hair, 'horse', 'round', k=2, tex=0.5)
+    bust(ic, 'blue', top=46)
+    ic.shape(poly([(16, 46), (28, 52), (40, 46), (43, 51), (35, 54), (28, 58), (21, 54), (13, 51)]), 'parch', 'flat', k=1, tex=0)
+    for s in (-1, 1): ic.shape(poly([(28 + s * 10, 27), (28 + s * 20, 19), (28 + s * 12, 35)]), 'skin', 'round', k=1, tex=0)
+    head(ic, 'skin', cx=28, cy=30, rx=10, ry=12, chin=44, jaw=0.85, soft=True)
+    ic.shape(poly([(17, 26), (18, 16), (28, 12), (38, 16), (39, 26), (34, 20), (28, 18), (22, 21)]), 'horse', 'round', k=1, tex=0)
+    for ex in (22, 31): ic.paint(rect(ex, 28, ex + 3, 30), ('bone', 4)); ic.paint(rect(ex + 1, 28, ex + 2, 29), ('green', 1)); ic.paint(rect(ex, 31, ex + 3, 31), ('skin', 1))
+    ic.paint(line([(21, 26), (25, 25)], 1) | line([(31, 25), (35, 26)], 1), ('horse', 0))
+    nose(ic, x=28, y0=30, y1=34); mouth(ic, y=38, x0=26, x1=30, lip=('red', 3), line_c=('red', 2))
+    lau = np.zeros((N, N), bool)
+    for (x, y, d) in ((14, 24, 20), (16, 17, 40), (21, 12, 62), (42, 24, -20), (40, 17, -40), (35, 12, -62)): lau |= leaf(x, y, 9, 5, d)
+    ic.shape(lau, 'gold', 'round', k=1, tex=0)
+    page = poly([(20, 58), (44, 53), (63, 56), (63, 63), (18, 63)]); ic.shape(page, 'parch', 'flat', k=1, tex=0)
+    ic.paint(line([(26, 60), (38, 58)], 1) | line([(27, 62), (42, 60)], 1), ('wood', 1))
+    sp = [(47, 57), (47, 46), (49, 36), (53, 22), (58, 9), (62, 1)]  # the quill's shaft; its bare foot shows above the hand
+    left = poly([(48, 40), (42, 35), (45, 34), (40, 27), (44, 27), (41, 18), (45, 19), (45, 10), (50, 11), (54, 3), (62, 0), (58, 9), (53, 22)])
+    right = poly([(49, 39), (55, 36), (54, 33), (60, 28), (58, 26), (63, 20), (63, 0), (58, 9), (53, 22)])
+    q = left | right; ic.shape(q, 'bone', 'flat', k=1, tex=0); ic.paint(left & ~edge(q), ('bone', 4)); ic.paint(right & ~edge(q), ('bone', 3))
+    for (a, b) in (((50, 33), (45, 29)), ((52, 25), (46, 21)), ((55, 17), (50, 13)), ((53, 28), (58, 24)), ((56, 19), (61, 14))): ic.paint(line([a, b], 1) & q, ('bone', 2))
+    ic.paint(line(sp, 2), ('wood', 2), solid=True); ic.paint(line(sp[:3], 1), ('wood', 4), solid=True)
+    ic.shape(ell(50, 51, 6, 4.4), 'skin', 'round', k=1, tex=0); ic.paint(line([(46, 50), (52, 49)], 1) | line([(46, 53), (52, 52)], 1), ('skin', 1))
+
+@icon('clerk', 'Dwarf')
+def clerk(ic):
+    # He finds the Gold you were about to lose: a dwarf clerk with a combed white beard, round gold spectacles and an abacus held up to the light.
+    bust(ic, 'green', top=46)
+    head(ic, 'skin', cx=30, cy=28, rx=13, ry=12, chin=42, tex=0)
+    for x in (16, 44): ic.shape(ell(x, 30, 2.6, 4), 'skin', 'round', k=1, tex=0)
+    beard = poly([(16, 31), (18, 44), (22, 55), (27, 61), (30, 55), (33, 61), (38, 55), (42, 44), (44, 31), (40, 36), (35, 38), (25, 38), (20, 36)])
+    ic.shape(beard, 'bone', 'round', k=2, tex=0)
+    for (a, b) in (((22, 40), (26, 56)), ((38, 40), (34, 56)), ((30, 42), (30, 54))): ic.paint(line([a, b], 1) & beard, ('bone', 1))
+    ic.paint(rect(27, 40, 33, 40), ('red', 1), solid=True)
+    ic.shape(poly([(20, 37), (30, 33), (40, 37), (39, 40), (30, 37), (21, 40)]), 'bone', 'round', k=1, tex=0)
+    cap = (ell(30, 18, 15, 9) & (YY < 21)) | rect(15, 18, 45, 21); ic.shape(cap, 'green', 'round', k=2, tex=0); ic.paint(rect(15, 20, 45, 21), ('gold', 2))
+    for ex in (23, 37):
+        ic.shape(circ(ex, 28, 5) & ~circ(ex, 28, 3), 'gold', 'flat', k=1, tex=0); ic.paint(circ(ex, 28, 3), ('blue', 4)); ic.paint(rect(ex, 28, ex + 1, 29), OUTLINE); ic.paint(rect(ex - 2, 26, ex - 1, 27), ('steel', 4))
+    ic.paint(rect(28, 28, 32, 28), ('gold', 2)); ic.shape(ell(30, 33, 3.4, 3), 'skin', 'round', k=1, tex=0)
+    fr = rect(38, 40, 63, 60); ic.shape(fr, 'wood', 'flat', k=2, tex=0); hole = rect(41, 43, 61, 57); ic.paint(hole, ('darkwood', 0))
+    for i, (y, cut) in enumerate(((45, 2), (50, 4), (55, 1))):
+        ic.paint(rect(41, y, 61, y), ('steel', 3))
+        for k in range(5):
+            x = 42 + k * 3 + (5 if k >= cut else 0); ic.paint(rect(x, y - 1, x + 1, y + 1), (('red', 3), ('gold', 3), ('blue', 3))[i]); ic.paint(rect(x + 1, y + 1, x + 1, y + 1), (('red', 1), ('gold', 1), ('blue', 1))[i])
+    ic.shape(ell(39, 54, 4, 3) | ell(38, 58, 4, 3), 'skin', 'round', k=1, tex=0)
+
+@icon('woodworker', 'Human')
+def woodworker(ic):
+    # Cheaper Structures: a bearded carpenter with sleeves rolled, his big saw up on his shoulder, a leather apron and a curl of shaving on it.
+    u, n, L = unit((47, 50), (60, -4)); h = np.array([47, 50.0]); P = lambda t, s_: tuple(h + u * t + n * s_)
+    bl = poly([P(0, -7), P(L + 6, -4), P(L + 6, 4), P(0, 7)]); ic.shape(bl, 'steel', 'flat', k=1, tex=0); ic.paint(bl & ~edge(bl), ('steel', 3)); ic.paint(bl & ~at(bl, 3, 0), ('steel', 2))
+    for t in range(3, 58, 5): ic.paint(poly([P(t, -8 + t * .055), P(t + 3, -8 + t * .055), P(t + 1.5, -4 + t * .055)]), ('steel', 0))
+    body = bust(ic, 'parch', top=46); ic.paint(body & (XX > 46), ('parch', 1))
+    ap = poly([(18, 52), (44, 52), (47, 63), (15, 63)]); ic.shape(ap, 'horse', 'flat', k=2, tex=0.4)
+    ic.shape(line([(20, 53), (22, 46)], 3) | line([(42, 53), (40, 46)], 3), 'horse', 'flat', k=1, tex=0)
+    ic.shape(ell(31, 22, 13, 13), 'darkwood', 'round', k=2, tex=0)
+    h_ = head(ic, 'skin', cx=31, cy=30, rx=11, ry=12, chin=45, soft=True)
+    ic.shape(ell(43, 31, 2.6, 3.8), 'skin', 'round', k=1, tex=0)
+    bd = h_ & (YY > 35) & ~(ell(31, 34, 7, 6)); ic.shape(bd, 'darkwood', 'round', k=1, tex=0, line=False)
+    ic.shape(poly([(19, 27), (18, 15), (24, 8), (34, 7), (43, 12), (44, 26), (40, 20), (33, 21), (27, 17), (23, 21)]), 'darkwood', 'round', k=1, tex=0)
+    ic.paint(line([(24, 12), (31, 10)], 2), ('darkwood', 4))
+    face_eyes(ic, y=29, xs=(25, 34), white=('bone', 4)); ic.paint(rect(24, 27, 28, 27) | rect(33, 27, 37, 27), ('darkwood', 0))
+    nose(ic, x=30, y0=29, y1=34); ic.paint(rect(28, 39, 34, 39), ('red', 1))
+    grip = poly([(36, 44), (62, 47), (63, 63), (38, 63)]) & ~ell(54, 56, 4.5, 4.5); ic.shape(grip, 'wood', 'flat', k=2, tex=0); ic.paint(grip & ~edge(grip) & (YY < 50), ('wood', 4))
+    for (x, y) in ((43, 51), (43, 55), (44, 59)): ic.shape(ell(x, y, 5, 2.3), 'skin', 'round', k=1, tex=0)
+    cur = (circ(27, 58, 4.4) & ~circ(28, 58, 2.2)) | line([(30, 54), (35, 54)], 2); ic.shape(cur, 'parch', 'flat', k=1, tex=0)
+
+@icon('village-reeve', 'Neutral')
+def village_reeve(ic):
+    # The landlord's man, who sets the Workers to work: a stout reeve in a blue coat with a fur collar, a chain of office, and the village keys.
+    body = bust(ic, 'blue', top=45); ic.paint(body & (XX > 46), ('blue', 1))
+    ic.shape(poly([(8, 48), (20, 44), (42, 44), (54, 48), (50, 55), (38, 52), (31, 58), (24, 52), (12, 55)]), 'bone', 'round', k=2, tex=0.6)
+    ch = np.zeros((N, N), bool)
+    for (x, y) in arc(31, 50, 15, 9, 10, 170, 9): ch |= circ(x, y, 2)
+    ic.shape(ch, 'gold', 'round', k=1, tex=0); ic.shape(circ(31, 60, 3.6), 'gold', 'round', k=1, tex=0)
+    head(ic, 'skin', cx=31, cy=31, rx=13, ry=12, chin=46, jaw=1.1, soft=True)
+    for s in (-1, 1): ic.shape(poly([(31 + s * 14, 26), (31 + s * 15, 38), (31 + s * 11, 44), (31 + s * 7, 41), (31 + s * 10, 34)]), 'stone', 'round', k=1, tex=0)
+    face_eyes(ic, y=30, xs=(24, 35), white=('bone', 4)); ic.paint(rect(23, 28, 27, 28) | rect(34, 28, 38, 28), ('stone', 1))
+    ic.shape(ell(31, 35, 3, 2.6), 'skin', 'round', k=1, tex=0); ic.paint(ell(23, 36, 2, 1.4) | ell(39, 36, 2, 1.4), ('red', 3)); ic.paint(rect(27, 41, 35, 41), ('red', 1))
+    cap = poly([(14, 22), (12, 12), (20, 5), (36, 4), (50, 10), (48, 22)]); ic.shape(cap, 'blue', 'round', k=2, tex=0)
+    ic.shape(ell(31, 22, 18, 4), 'bone', 'round', k=1, tex=0.6)
+    # the keys: an iron ring over his fist, a gold key and a steel one hanging clear of the coat
+    ic.shape(poly([(44, 34), (63, 34), (63, 63), (46, 63)]), 'cloth', 'dark', k=1, tex=0)
+    for (x, y1, r) in ((49, 58, 'gold'), (57, 62, 'steel')):
+        ic.shape(rect(x - 1, 42, x + 1, y1), r, 'flat', k=1, tex=0); ic.shape(rect(x + 1, y1 - 7, x + 5, y1 - 5) | rect(x + 1, y1 - 2, x + 5, y1), r, 'flat', k=1, tex=0)
+        ic.shape(circ(x, 43, 4) & ~circ(x, 43, 1.7), r, 'flat', k=1, tex=0); ic.paint(rect(x - 1, 47, x - 1, y1), (r, 3))
+    ic.shape(poly([(57, 21), (63, 19), (63, 40), (58, 36)]), 'blue', 'round', k=1, tex=0); ic.shape(poly([(56, 22), (60, 21), (61, 37), (57, 36)]), 'bone', 'round', k=1, tex=0.6)
+    ring = circ(52, 36, 7.4) & ~circ(52, 36, 5); ic.shape(ring, 'iron', 'flat', k=1, tex=0); ic.paint(ring, ('iron', 3)); ic.paint(ring & ~at(ring, -1, -1), ('iron', 4))
+    ic.shape(ell(52, 29, 6.4, 4.6), 'skin', 'round', k=1, tex=0); ic.paint(line([(48, 30), (48, 32)], 1) | line([(51, 30), (51, 32)], 1) | line([(54, 30), (54, 32)], 1), ('skin', 1))
+
+@icon('ore-hauler', 'Dwarf')
+def ore_hauler(ic):
+    # Up from the deep on foot: a sooty dwarf bent under a wicker basket of ore, its strap across his brow, gold showing in the rock.
+    for (x, y, r) in ((11, 13, 8), (52, 13, 8), (21, 8, 9), (42, 7, 9), (32, 10, 9)):
+        m = poly([(x + r * np.cos(a), y + r * .85 * np.sin(a)) for a in np.radians([10, 65, 110, 170, 215, 265, 320])]); ic.shape(m, 'stone', 'flat', k=1, tex=0.4)
+        g = poly([(x - 2, y - 3), (x + 2, y - 4), (x + 3, y), (x, y + 2)]); ic.paint(g, ('gold', 2)); ic.paint(g & ~at(g, -1, -1), ('gold', 3)); ic.paint(rect(x - 1, y - 3, x, y - 3), ('gold', 4))
+    bk = poly([(1, 17), (62, 17), (56, 56), (7, 56)]); ic.shape(bk, 'darkwood', 'flat', k=2, tex=0)
+    ins = shrink(bk, 1); w_ = ((XX // 4 + YY // 3) % 2 == 0); near = ell(31, 38, 21, 21); ic.paint(ins & w_, ('wood', 1)); ic.paint(ins & w_ & (YY % 3 != 0) & (XX < 40) & ~near, ('wood', 2)); ic.paint(ins & near & ~w_, ('darkwood', 0))
+    rim = rect(0, 15, 63, 19); ic.shape(rim, 'wood', 'round', k=1, tex=0); ic.paint(rim & ((XX + YY) % 6 < 2), ('wood', 1)); ic.paint(rect(0, 15, 63, 15), ('wood', 4))
+    bust(ic, 'cloth', top=50)
+    head(ic, 'skin', cx=31, cy=37, rx=13, ry=12, chin=50, tex=0)
+    for x in (17, 45): ic.shape(ell(x, 38, 2.6, 4), 'skin', 'round', k=1, tex=0)
+    ic.shape(ell(31, 28, 14, 7) & (YY < 32), 'red', 'round', k=1, tex=0)
+    ic.paint(rect(21, 33, 40, 39), ('skin', 3))
+    strap = poly([(6, 26), (16, 28), (31, 26), (46, 28), (57, 26), (57, 31), (46, 33), (31, 31), (16, 33), (6, 31)]); ic.shape(strap, 'bone', 'flat', k=1, tex=0); ic.paint(line([(16, 30), (31, 28), (46, 30)], 1), ('bone', 1))
+    beard = poly([(17, 40), (18, 51), (22, 60), (28, 63), (35, 63), (40, 60), (44, 51), (45, 40), (40, 45), (35, 46), (27, 46), (22, 45)])
+    ic.shape(beard, 'horse', 'flat', k=2, tex=0); ic.paint(beard & (XX < 24) & ~edge(beard), ('horse', 3)); ic.paint(line([(26, 50), (28, 62)], 1) | line([(35, 50), (34, 62)], 1), ('horse', 1))
+    ic.paint(rect(27, 48, 35, 50), OUTLINE); ic.paint(rect(28, 48, 34, 48), ('bone', 3))
+    face_eyes(ic, y=36, xs=(23, 36), white=('bone', 4)); ic.paint(rect(22, 34, 27, 34) | rect(35, 34, 40, 34), ('horse', 0))
+    ic.shape(ell(31, 41, 3.8, 3), 'skin', 'round', k=1, tex=0); ic.paint(rect(19, 40, 22, 41) | rect(39, 41, 43, 42), ('cloth', 1))  # soot
+
+@icon('elven-woodcrafter', 'Elf')
+def elven_woodcrafter(ic):
+    # Bows for the Archers: an elf sighting along the pale stave she is shaping, a dark braid, a leather apron, the drawknife in her other hand.
+    hair = ell(27, 24, 15, 16) | poly([(12, 25), (42, 25), (42, 44), (34, 47), (20, 47), (12, 44)]); ic.shape(hair, 'darkwood', 'round', k=2, tex=0)
+    body = bust(ic, 'parch', top=46); ic.paint(body & (XX > 44), ('parch', 1))
+    ic.shape(poly([(15, 52), (40, 52), (43, 63), (12, 63)]), 'horse', 'flat', k=2, tex=0.4); ic.shape(line([(17, 53), (19, 46)], 3) | line([(38, 53), (36, 46)], 3), 'horse', 'flat', k=1, tex=0)
+    for s in (-1, 1): ic.shape(poly([(27 + s * 9, 27), (27 + s * 19, 19), (27 + s * 11, 35)]), 'skin', 'round', k=1, tex=0)
+    head(ic, 'skin', cx=27, cy=30, rx=10, ry=12, chin=44, jaw=0.85, soft=True)
+    ic.shape(poly([(16, 27), (17, 15), (27, 11), (37, 15), (38, 27), (33, 19), (22, 23)]), 'darkwood', 'round', k=1, tex=0)
+    br = [(13, 40 + k * 5) for k in range(5)]
+    for k, (x, y) in enumerate(br): ic.shape(ell(x + (k % 2) * 1.5, y, 4, 3.4), 'darkwood', 'round', k=1, tex=0)
+    ic.paint(rect(11, 53, 17, 53), ('gold', 3))
+    face_eyes(ic, y=29, xs=(21, 30), white=('bone', 4), pupil=('green', 2), w=3); ic.paint(line([(20, 27), (24, 26)], 1) | line([(30, 26), (34, 27)], 1), ('darkwood', 0))
+    nose(ic, x=27, y0=30, y1=34); mouth(ic, y=38, x0=25, x1=30, lip=('red', 3), line_c=('red', 2))
+    bow = path_mask([(60, 0), (52, 6), (47, 16), (46, 30), (48, 44), (54, 56), (62, 63)], 2.6, 2.6); ic.shape(bow, 'wood', 'flat', k=1, tex=0); ic.paint(bow, ('wood', 4)); ic.paint(bow & ~at(bow, 1, 0), ('wood', 2)); ic.paint(bow & ~at(bow, -1, 0), ('parch', 3))
+    ic.shape(rect(43, 26, 49, 34), 'green', 'round', k=1, tex=0); ic.paint(rect(43, 28, 49, 28) | rect(43, 31, 49, 31), ('green', 3))
+    kn = poly([(24, 58), (46, 50), (48, 54), (26, 62)]); ic.shape(kn, 'steel', 'flat', k=1, tex=0); ic.paint(line([(26, 58), (45, 51)], 1), ('steel', 4))
+    for (x, y) in ((23, 60), (49, 51)): ic.shape(ell(x, y, 5, 4), 'skin', 'round', k=1, tex=0)
+
+@icon('goblin-hewer', 'Orcs & Goblins')
+def goblin_hewer(ic):
+    # Cheaper Technology: a grinning goblin woodcutter with a red crest of hair, his broad axe up, and the sawn end of the log he is on.
+    u, n, L = unit((40, 63), (52, 4)); h = np.array([40, 63.0]); P = lambda t, s_: tuple(h + u * t + n * s_)
+    ic.shape(line([P(0, 0), P(L + 2, 0)], 4), 'wood', 'flat', k=1, tex=0)
+    ax = poly([(38, 7), (46, 5), (52, 6), (62, 0), (63, 1), (61, 12), (62, 24), (63, 27), (52, 19), (45, 18), (37, 16)])
+    ic.shape(ax, 'steel', 'flat', k=2, tex=0); ic.paint(ax & (YY > 14) & (XX < 58), ('steel', 1)); ic.paint(ax & (XX > 58), ('steel', 4))
+    bust(ic, 'horse', top=47); ic.shape(poly([(18, 47), (38, 47), (34, 63), (20, 63)]), 'wood', 'flat', k=1, tex=0)
+    for s in (-1, 1): ic.shape(poly([(28 + s * 11, 24), (28 + s * 28, 12), (28 + s * 25, 21), (28 + s * 13, 36)]), 'ghoul', 'round', k=2, tex=0)
+    head(ic, 'ghoul', cx=28, cy=30, rx=12, ry=12, chin=45, jaw=0.95, tex=0)
+    ic.shape(poly([(17, 24), (16, 13), (22, 16), (24, 7), (29, 14), (35, 7), (35, 16), (41, 14), (39, 24), (28, 20)]), 'red', 'round', k=1, tex=0)
+    for ex in (20, 31): ic.paint(rect(ex, 28, ex + 4, 30), ('gold', 3)); ic.paint(rect(ex + 2, 28, ex + 3, 30), OUTLINE)
+    ic.paint(line([(19, 25), (25, 27)], 1) | line([(31, 27), (37, 25)], 1), ('ghoul', 0))
+    ic.shape(poly([(26, 29), (17, 38), (29, 37)]), 'ghoul', 'round', k=1, tex=0)
+    ic.paint(poly([(21, 39), (37, 39), (34, 43), (24, 43)]), OUTLINE)
+    for x in (23, 27, 31, 35): ic.paint(rect(x, 39, x + 1, 40), ('bone', 4))
+    log = ell(14, 56, 13, 11); ic.shape(log, 'darkwood', 'round', k=2, tex=0); ic.paint(shrink(log, 2), ('wood', 4)); 
+    for r in (8, 5, 2): ic.paint(ell(14, 56, r + 1, r * .85 + 1) & ~ell(14, 56, r, r * .85), ('wood', 2))
+
+
 # ---------------- Mode emblems ----------------
+@icon('app-icon', 'Neutral')
+def app_icon(ic):
+    # The game's own mark, for the browser tab and the phone's home screen: the Caravan you arrive in, with a great gold coin coming up
+    # behind it like the sun, on hunter green. The subject keeps clear of the corners, because a phone rounds them. PLACEHOLDER for Sarah.
+    d = np.sqrt((XX - 32) ** 2 + (YY - 27) ** 2) + (BAYER64 - 0.5) * 7
+    for r, c in ((99, BACKS['Neutral'][1]), (46, BACKS['Neutral'][2]), (33, BACKS['Neutral'][3])): ic.paint(d < r, tuple(c))
+    coin_ = circ(32, 27, 22)
+    ic.shape(coin_, 'gold', 'flat', k=2, tex=0)
+    ic.paint(circ(32, 27, 18) & ~circ(32, 27, 16.6), ('gold', 1))
+    ic.paint(circ(33, 28, 16.6) & ~circ(34, 29, 16.6), ('gold', 4))
+    bon = poly([(9, 38), (6, 27), (9, 23), (15, 20), (24, 18), (40, 18), (49, 20), (55, 23), (58, 27), (55, 38)])
+    ic.shape(bon, 'bone', 'flat', k=2, tex=0)
+    ic.paint(bon & (YY > 20) & (YY <= 33) & (XX > 9) & (XX < 40), ('bone', 4))
+    for pts in ([(21, 18), (18, 27), (20, 38)], [(32, 18), (32, 38)], [(43, 18), (46, 27), (44, 38)]):  # the hoops under the canvas
+        h = line(pts, 2) & bon
+        ic.paint(h, ('bone', 1))
+    ic.paint(bon & (YY > 35), ('bone', 1)); ic.paint(bon & (XX > 53 - (YY - 27) * .25), ('bone', 1))
+    bed = poly([(8, 38), (56, 38), (53, 48), (11, 48)])
+    ic.shape(bed, 'red', 'flat', k=1, tex=0)
+    ic.paint(bed & (YY <= 40), ('gold', 3)); ic.paint(bed & (YY == 40), ('gold', 1))
+    for x in (19, 45):
+        ic.shape(circ(x, 49, 8.5), 'wood', 'flat', k=1, tex=0)
+        hole = circ(x, 49, 5.6)
+        ic.paint(hole, ('darkwood', 0))
+        ic.paint((line([(x, 42), (x, 56)], 2) | line([(x - 7, 49), (x + 7, 49)], 2)) & hole, ('wood', 3))
+        ic.shape(circ(x, 49, 2.4), 'gold', 'round', k=1, tex=0)
+
+
 @icon('versus', 'Neutral')
 def versus(ic):
     # The Versus mode: rival merchants, one prize. Two different blades cross over one gold coin struck with a Trading Post's tower:
@@ -8445,6 +8839,9 @@ if __name__ == '__main__':
             if id_.startswith(CUT_PREFIXES):
                 fc = os.path.join(out, 'cut', id_ + '.png')
                 if not os.path.exists(fc) or not np.array_equal(np.array(Image.open(fc).convert('RGBA')), render_cut(id_)): bad.append('cut/' + id_)
+            if id_ == 'app-icon':
+                ft = os.path.join(out, TOUCH)
+                if not os.path.exists(ft) or not np.array_equal(np.array(Image.open(ft).convert('RGB')), touch_icon(img)): bad.append(TOUCH)
         print(len(ICONS), 'icons checked,', (str(len(bad)) + ' stale: ' + ' '.join(bad) + ' (run python3 tools/art-src/icons.py)') if bad else 'art/ matches icons.py')
         sys.exit(1 if bad else 0)
     ids = args or list(ICONS)
@@ -8457,6 +8854,9 @@ if __name__ == '__main__':
         if i.startswith(CUT_PREFIXES):
             os.makedirs(os.path.join(out, 'cut'), exist_ok=True)
             Image.fromarray(render_cut(i), 'RGBA').save(os.path.join(out, 'cut', i + '.png'), optimize=True)
+        if i == 'app-icon':
+            os.makedirs(os.path.join(out, 'ui'), exist_ok=True)
+            Image.fromarray(touch_icon(img)).save(os.path.join(out, TOUCH), optimize=True)
         imgs.append(img)
     if args:
         prev = prev or os.path.join(ROOT, 'docs', 'art-preview.png')

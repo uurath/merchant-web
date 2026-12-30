@@ -291,7 +291,7 @@
       const fold = `<div class="rfold"><b>${ICON.gold} ${f.gold}</b><span>${f.hand.length} in hand</span><span>${items.length} on Field</span></div>`;
       // Their hand, face down along the far edge of the table as yours is face up along the near one: one card back each (at most 10) and the count.
       const backs = `<button class="rhand" data-a="rsheet" data-p="${P}" aria-label="${f.hand.length} card${f.hand.length === 1 ? '' : 's'} in their hand">${'<i></i>'.repeat(Math.min(10, f.hand.length))}<b>${f.hand.length}</b><small>in hand</small></button>`;
-      return `<div class="rival21${items.length > 9 ? ' many' : ''}${scouting ? ' scouting' : ''}" data-a="peek">${tbl}<div class="rh"><b>${ghost ? 'Ghost of ' : ''}${esc(leaderName(P))}</b>${scouting ? `<button class="twistchip" data-a="scout" data-p="${FOE()}" aria-label="Stop scouting">Scouting ✕</button>` : T ? `<button class="twistchip" data-a="twist" aria-label="Boss rule">${ICON.skull} ${esc(T.name)}</button>` : ''}</div>
+      return `<div class="rival21${items.length > 9 ? ' many' : ''}${scouting ? ' scouting' : ''}" data-a="peek">${tbl}<div class="rh"><b>${ghost ? 'Ghost of ' : ''}${esc(leaderName(P))}</b>${scouting ? `<button class="twistchip" data-a="scout" data-p="${FOE()}" aria-label="Stop scouting">Scouting ${ICON.close}</button>` : T ? `<button class="twistchip" data-a="twist" aria-label="Boss rule">${ICON.skull} ${esc(T.name)}</button>` : ''}</div>
       ${fold}${backs}${stats}<div class="rchips${dressCls(P)}">${chips}</div></div>`;
     }
     // The rival's Field of Play sits across the board from yours, in one row that never wraps. Its slots are counted from the row's measured width

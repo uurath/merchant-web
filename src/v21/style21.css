@@ -1625,7 +1625,7 @@ p.biome.art21 > img.px { flex: none; border-radius: 4px; }
 .menu21 .hero { grid-area: hero; position: relative; padding: 36px 0 0; }
 .menu21 .title21 { position: static; }
 .menu21 .speaker21 { position: absolute; left: 0; top: 0; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 6px; border: 1px solid #d4af3755; background: #110c0e66; color: var(--gold-light); cursor: pointer; }
-.menu21 .speaker21[aria-pressed="false"] { color: var(--cream-muted); }
+.menu21 .speaker21 .ui16 { width: 32px; height: 32px; vertical-align: 0; }
 .menu21 .speaker21:focus-visible, .menucol21 .btn:focus-visible, .back21:focus-visible, .campchip21:focus-visible, .chrow21:focus-visible { outline: 3px solid var(--gold-light); outline-offset: 2px; }
 .menu21 .tagline { color: var(--parch); font-size: 17px; line-height: 1.35; margin: 12px auto 0; max-width: 34ch; text-shadow: 0 1px 0 #110c0e, 0 0 10px #110c0ecc; }
 .menu21 .byline21 { margin: 4px 0 0; font-family: 'Cinzel', serif; font-size: 13px; color: var(--gold-light); text-shadow: 0 1px 0 #110c0e; }
