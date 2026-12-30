@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   # Pull requests only, about 20 seconds: the PR adds a change note and leaves the lines every PR used to collide on (the top
-  # of docs/CHANGELOG.md, the end of docs/ART-STYLE.md, V.RULES_VERSION, the contact sheets) to the after-merge job in
+  # of docs/CHANGELOG.md, the end of docs/ART-LOG.md, V.RULES_VERSION, the contact sheets) to the after-merge job in
   # build.yml (from Jacob, Dec 13 2026; docs/changes/README.md). The checkout is the PR merged into main, so HEAD^1 is main.
   # A version number in the note has to be above main's; tools/claims.js then puts a line on every open PR that claims a number (one
   # taken twice, one that fell behind), and build.yml runs it again after each merge, because a number goes stale without a push.
@@ -113,6 +113,7 @@ jobs:
           python3 tools/art-src/sprites.py --check
           python3 tools/art-src/fop_skins.py --check
           python3 tools/art-src/company.py --check
+          python3 tools/art-src/exchange.py --check
           python3 tools/art-src/ui_icons.py --check
           python3 tools/art-src/ui_frames.py --check
           python3 tools/art-src/hand.py check

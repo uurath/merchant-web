@@ -1508,6 +1508,9 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('the Leader XP row sits under your Health in the board column, and its fill takes your race colour (from Jacob, Dec 6 2026)',
     ui.includes('${lifeBar(ME, leaderName(ME))}${xpHTML()}') && !/side21">\$\{rivalHTML\(\)\}\$\{xpHTML/.test(ui) && /\.xp21 \.xbar s \{[^}]*var\(--side-me\)/.test(fs.readFileSync(path.join(__dirname, "..", "src", "v21", "style21.css"), "utf8")));
   check('the board shows the revealed fight for 1.5 s before the countdown (from Jacob, Dec 6 2026)', /REVEAL_PAUSE = FAST \? 0 : 1500/.test(ui));
+  const wiring = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui-wiring.js'), 'utf8'), listed = [...((/const SOUND_FILES = \[([^\]]*)\]/.exec(wiring) || [])[1] || '').matchAll(/'([^']+)'/g)].map(m => m[1]).sort();
+  const files = [...new Set(fs.readdirSync(path.join(__dirname, '..', 'audio')).filter(f => /\.(ogg|mp3)$/.test(f)).map(f => f.replace(/\.\w+$/, '')))];
+  check('SOUND_FILES in ui-wiring.js lists the slots with a file in audio/, no more and no less', listed.join() === files.filter(id => ids.includes(id)).sort().join() && /const SOUND_FILES = \[/.test(wiring), { listed, files });
   check('docs/SOUNDS.md is up to date (node tools/sounds_doc.js)', fs.readFileSync(path.join(__dirname, '..', 'docs', 'SOUNDS.md'), 'utf8') === require('../tools/sounds_doc.js')());
 }
 // Leader test decks (tools/leader-sims, from Jacob, Dec 3 2026: sim the other Leaders' armies): every Leader has a legal

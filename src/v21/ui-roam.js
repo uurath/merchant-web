@@ -4,7 +4,7 @@
 // resumes; a door fades through to its map; an exit ends the walk and the scene goes on. The rules are roam.js; this file is input and drawing.
 (function (M) {
   M.ui21Roam = function (ctx) {
-    const { app, stage, scene, keyOf, run, render, renderBoardOnly, tileRect, tileMap, expand, FAST, $ } = ctx, R = M.ROAM;
+    const { app, stage, scene, keyOf, run, renderBoardOnly, tileRect, tileMap, expand, FAST, $ } = ctx, R = M.ROAM;
     const STEP_MS = () => FAST ? 20 : 190; // one tile; the figures slide in the same time (style21.css .roam21)
     const maps = () => M.TILE_MAPS || {};
     const townOf = id => ((app.level && app.level.towns) || {})[id] || null;

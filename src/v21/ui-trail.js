@@ -47,7 +47,7 @@
     const stage = () => app.stage || (app.stage = { units: {}, tint: '', trail: [], fire: null, shiver: [], sparkle: null, say: null, prompt: null, card: null });
     const scene = () => app.scenes[0] && app.scenes[0].kind === 'trail' ? app.scenes[0] : null;
     const staging = () => !!scene();
-    const roamUI = M.ui21Roam ? M.ui21Roam({ app, stage, scene, keyOf: (who, sc) => keyOf(who, sc), run: sc => run(sc), render, renderBoardOnly, tileRect, tileMap: () => tileMap(), expand: b => expand(b), FAST, $ }) : null;
+    const roamUI = M.ui21Roam ? M.ui21Roam({ app, stage, scene, keyOf: (who, sc) => keyOf(who, sc), run: sc => run(sc), renderBoardOnly, tileRect, tileMap: () => tileMap(), expand: b => expand(b), FAST, $ }) : null;
     const roaming = () => !!(roamUI && roamUI.roaming());
 
     // ---------- scenes ----------

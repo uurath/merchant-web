@@ -4,10 +4,10 @@ Writes art/ui/<name>.png and src/v21/ui-icons.js (data URIs, so the single-file 
 writes the 8x review sheet there. docs/ui-icons-sheet.png is redrawn on main after each merge (the Latest build workflow runs
 --sheet-only docs/ui-icons-sheet.png, which writes nothing else), so a PR never commits it (Dec 13 2026). Every icon is drawn pixel by pixel below; '.' is transparent.
 Light from the top left, 1 px warm-black outline, colours from the shared palette in pixelkit.py."""
-import os, sys, base64, io, json
+import os, sys, base64, json
 from PIL import Image
 sys.path.insert(0, os.path.dirname(__file__))
-from pixelkit import RAMPS, OUTLINE, palette
+from pixelkit import RAMPS, OUTLINE, palette, png_bytes, save_png
 
 K = {'k': OUTLINE}
 for ch, (r, i) in {
@@ -942,9 +942,8 @@ if __name__ == '__main__':
             f = os.path.join(out, n + '.png')
             if not os.path.exists(f) or Image.open(f).convert('RGBA').tobytes() != im.tobytes(): stale.append(n)
             continue
-        if not sheet_only: im.save(os.path.join(out, n + '.png'), optimize=True)
-        b = io.BytesIO(); im.save(b, 'PNG', optimize=True)
-        uris[n] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
+        if not sheet_only: save_png(im, os.path.join(out, n + '.png'))
+        uris[n] = 'data:image/png;base64,' + base64.b64encode(png_bytes(im)).decode()
         sheet.alpha_composite(im.resize((16 * S, 16 * S), Image.NEAREST), (G + (k % cols) * (16 * S + G), G + (k // cols) * (16 * S + G)))
     if check_only:
         for n in stale: print('FAIL art/ui/%s.png does not match ui_icons.py (or its hand-finished picture)' % n)

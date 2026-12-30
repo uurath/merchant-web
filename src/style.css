@@ -31,13 +31,11 @@ img.px { image-rendering: crisp-edges; image-rendering: pixelated; display: bloc
   background: linear-gradient(var(--hunter-deep), var(--hunter-dark)); border-bottom: 3px solid var(--gold); box-shadow: 0 2px 8px #110c0e88; }
 .topbar h2 { color: var(--gold); }
 .topbar h2 { margin: 0; font-size: 18px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.iconbtn { min-width: var(--tap); height: 40px; border-radius: 8px; border: 1px solid #110c0e66; background: #110c0e33; color: var(--parch); padding: 0 12px; }
 
 /* Menu */
 .hero { text-align: center; padding: 24px 0 8px; }
 .hero img { margin: 0 auto 8px; }
 .tagline { color: var(--parch-2); margin: 10px 0 0; }
-.menu { display: grid; gap: 12px; max-width: 420px; margin: 20px auto; }
 .btn { min-height: var(--tap); border-radius: var(--r); border: 2px solid var(--gold-dark); padding: 10px 16px; font-weight: 700;
   background: linear-gradient(var(--gold-light), var(--gold)); color: var(--ink); box-shadow: 0 3px 0 var(--gold-dark), 0 6px 12px #110c0e66; }
 .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--gold-dark); }
@@ -47,10 +45,7 @@ img.px { image-rendering: crisp-edges; image-rendering: pixelated; display: bloc
 .counts b { color: var(--gold); }
 .warn { background: #5e1b13; border: 1px solid var(--hp); border-radius: var(--r); padding: 10px 12px; margin: 12px 0; font-size: 14px; }
 
-/* Tabs */
-.tabs { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 12px; scrollbar-width: none; }
-.tabs button { flex: none; min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--parch-edge); background: #110c0e33; color: var(--parch); }
-.tabs button.on { background: var(--gold); color: var(--ink); border-color: var(--gold-dark); font-weight: 700; }/* Cards */
+/* Cards */
 
 .card { position: relative; background: linear-gradient(var(--parch), var(--parch-2)); color: var(--ink); border-radius: var(--r);
   border: 2px solid var(--parch-edge); box-shadow: 0 4px 10px #110c0e77; overflow: hidden; user-select: none; -webkit-user-select: none;
@@ -80,72 +75,44 @@ img.px { image-rendering: crisp-edges; image-rendering: pixelated; display: bloc
 .zoom .card .name { font-size: 18px; }
 .zoom .card .text { display: block; font-size: 15px; -webkit-line-clamp: unset; }
 .zoom .card .type { font-size: 13px; }
-.zoom .meta { font-size: 12px; color: var(--ink-soft); padding: 0 8px 8px; }
 .zoom .hint { position: fixed; bottom: 12px; left: 0; right: 0; text-align: center; color: var(--parch-2); font-size: 13px; }
 
-/* Lists (Backlog, Rules) */
-.list { display: grid; gap: 8px; }
-.row { background: linear-gradient(var(--parch), var(--parch-2)); color: var(--ink); border-radius: var(--r); padding: 10px 12px; border: 1px solid var(--parch-edge); }
-.row h3 { margin: 0 0 4px; font-size: 15px; } .row p { margin: 4px 0 0; font-size: 14px; } .row .src { color: var(--ink-soft); font-size: 12px; }
-.row .val { float: right; font-weight: 700; color: var(--hunter); font-size: 18px; margin-left: 8px; }/* Game */
+/* Game */
 
 .gold { display: flex; flex-direction: column; align-items: center; font-size: 11px; color: var(--parch-2); }
 .gold .coin { width: 44px; height: 44px; font-size: 18px; }
 .log { margin: 6px 0 0; padding: 0; list-style: none; color: var(--parch-2); font-size: 13px; }
-.hand { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 16px 12px; margin: 0 -16px; scrollbar-width: thin; }
-.hand .card { flex: none; width: 150px; scroll-snap-align: center; }
 .btn.ready { font-size: 20px; letter-spacing: .04em; }
 .btnrow { display: flex; gap: 10px; width: min(520px, 100%); }
 .btnrow .btn { flex: 1; width: auto; }/* Planning: Trade Routes and your forces */
 
 .board section { background: #110c0e33; border: 1px solid #fff9e814; border-radius: var(--r); padding: 8px 10px 10px; margin: 10px 0; }
 .board h3 { margin: 2px 0 8px; font-size: 15px; color: var(--gold); }
-.routes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .route { display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 8px; background: var(--leather-3); border: 1px solid #fff9e81a; min-width: 0; flex-wrap: wrap; }
 .route.mine { border-color: var(--gold); background: linear-gradient(var(--hunter-deep), var(--hunter-dark)); }
-.route.theirs { border-color: var(--leather); background: #5a3820; }
-.unit { display: flex; gap: 8px; align-items: flex-start; background: var(--leather-3); border-radius: 8px; padding: 6px 8px; border: 1px solid #fff9e814; }
-.unit.leader { border-color: var(--gold-dark); }
-.unit img.px { margin-top: 2px; outline: 1px solid #110c0e66; }
-.op { margin-top: 10px; font-size: 14px; } .op > span { color: var(--cream-muted); font-size: 12px; } .op small { display: block; color: var(--cream-muted); margin-top: 4px; }
 .timer { flex: none; min-width: 52px; text-align: center; padding: 6px 10px; border-radius: 16px; background: var(--gold); color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
 .timer.low { background: var(--gold-light); color: var(--ink); box-shadow: 0 0 0 3px var(--leather); animation: lowpulse 0.8s ease-in-out infinite alternate; }/* Low-time warning (rules 0.9). Gold and leather, never red: red is for Health only. */
 
 @keyframes lowpulse { from { filter: brightness(1); } to { filter: brightness(1.35); } }
 .calm21 .timer.low, .calm21 .lowtime { animation: none; } /* Calm motion: the player's switch in Settings (ui21.js) */
-.pile { min-height: 32px; padding: 0 10px; border-radius: 16px; border: 1px solid var(--parch-edge); background: var(--leather-3); color: var(--parch); font-size: 12px; }
-.seed { color: var(--cream-muted); font-size: 12px; opacity: .8; }
 .zoombox { width: min(360px, 100%); display: grid; gap: 10px; max-height: calc(100vh - 32px); overflow-y: auto; } /* v0.47: a zoom with long reminder text (Orc Brawler on a small phone) scrolls instead of hiding its buttons */
 .zoombox .card { width: 100%; }
 .btn.play { width: 100%; font-size: 18px; }
 .why { background: var(--leather-3); border: 1px solid var(--leather); color: var(--parch); border-radius: var(--r); padding: 10px 12px; text-align: center; }/* Economy panel */
 
-@keyframes toast { 0% { opacity: 0; transform: translate(-50%, -40%) scale(.9); } 12% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }/* Opponent's board, route details */
+@keyframes toast { 0% { opacity: 0; transform: translate(-50%, -40%) scale(.9); } 12% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
 
-.badge { display: inline-block; font-style: normal; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 8px; margin: 3px 3px 0 0; }
-.badge.ok { background: var(--hunter-light); color: #142312; }
-.badge.warn { background: var(--gold); color: var(--ink); } .badge.info { background: var(--parch-2); color: var(--ink); }/* Hex boards: formation and combat */
 
-.dmg { position: absolute; transform: translate(-50%, -100%); z-index: 3; font-weight: 800; color: #f3d469; text-shadow: 0 1px 0 #110c0e, 0 0 4px #110c0e; font-size: 15px; pointer-events: none;
-  animation: dmg .8s ease-out forwards; }
-@keyframes dmg { from { opacity: 1; margin-top: -10px; } to { opacity: 0; margin-top: -40px; } }
-.dmg.heal { color: #8ae89a; }
-.dmg.abil { color: var(--parch); font-size: 13px; white-space: nowrap; background: var(--hunter-dark); border: 1px solid var(--gold); border-radius: 6px; padding: 1px 6px; animation-duration: 1.4s; }/* Combat Phase: bird's-eye arenas */
+/* Combat Phase: bird's-eye arenas */
 
 .side { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; min-height: 96px; padding: 4px; border-radius: 8px; background: #110c0e26; }
 .side.top { background: #8b5a2b33; }
 .vs { text-align: center; font-size: 11px; color: var(--cream-muted); margin: 3px 0; letter-spacing: .1em; text-transform: uppercase; }
 
 @media (min-width: 760px) {
-  .grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
   .board { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
   .board section { margin: 0; }
-  .routes { grid-template-columns: 1fr 1fr; }
-  .hand .card { width: 170px; }
 }
 /* Fort and Siege (rules 0.17). No red: red is only for Health. */
-.fort { background: #110c0e44; border: 1px solid #fff9e814; border-radius: 8px; padding: 8px 10px; margin: -4px 0 10px; }
-.fort > b { display: block; color: var(--gold); }
-.fort small { display: block; font-size: 12px; color: var(--cream-muted); line-height: 1.3; margin-top: 2px; }
 .sell { background: #110c0e44; border: 1px solid var(--gold); border-radius: 8px; padding: 8px 10px; margin: 0 0 10px; }
 .sell small { display: block; font-size: 12px; color: var(--cream-muted); margin-top: 6px; }

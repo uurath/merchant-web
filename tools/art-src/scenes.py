@@ -10,7 +10,7 @@ import os, sys, math
 import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(__file__))
-from pixelkit import RAMPS, BACKS, OUTLINE, palette
+from pixelkit import RAMPS, BACKS, OUTLINE, palette, save_png
 
 W, H = 448, 200
 YY, XX = np.mgrid[0:H, 0:W]
@@ -94,7 +94,7 @@ class Scene:
         pal = palette()
         bad = {tuple(int(c) for c in p) for p in self.img.reshape(-1, 3)} - pal
         assert not bad, (self.id, list(bad)[:5])
-        Image.fromarray(self.img).save(os.path.join(ROOT, 'art', 'title', self.id + '.png'), optimize=True)
+        save_png(Image.fromarray(self.img), os.path.join(ROOT, 'art', 'title', self.id + '.png'))
         Image.fromarray(self.img).resize((W * 2, H * 2), Image.NEAREST).save(os.path.join(ROOT, 'docs', 'scene-' + self.id + '-preview.png'))
         print('wrote art/title/%s.png %d x %d, sky top %s' % (self.id, W, H, '#%02x%02x%02x' % tuple(int(c) for c in self.img[0, 0])))
 

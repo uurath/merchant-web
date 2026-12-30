@@ -16,11 +16,11 @@ about 2 CSS px (16px CSS borders on an 8 px slice) on buttons and boxes, 1:1 on 
 The Heraldry frame is not a nine-slice: 80 x 88 with a 64 x 64 opening (8 px band at the sides and bottom, 16 px at the top
 for the crest), drawn over the Heraldry badge. A gold double rule with a groove, corner studs, a crest shield at the top centre
 and a pennant rising from each top corner. Original art, no other game's elite frame (Jacob, Q-248)."""
-import os, sys, io, json, base64
+import os, sys, json, base64
 import numpy as np
 from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(__file__))
-from pixelkit import RAMPS, BACKS, OUTLINE, palette
+from pixelkit import RAMPS, BACKS, OUTLINE, palette, png_bytes, save_png
 
 R = RAMPS
 CLEAR = None  # transparent
@@ -272,14 +272,12 @@ if __name__ == '__main__':
     for name, (g, corner) in PIECES.items():
         im = render(name); images[name] = im
         assert all(px[:3] in pal for px in im.convert('RGBA').getdata() if px[3]), name
-        im.save(os.path.join(out, name + '.png'), optimize=True)
-        b = io.BytesIO(); im.save(b, 'PNG', optimize=True)
-        uris[name] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode(); slices[name] = corner
+        save_png(im, os.path.join(out, name + '.png'))
+        uris[name] = 'data:image/png;base64,' + base64.b64encode(png_bytes(im)).decode(); slices[name] = corner
     hf = to_image(heraldry_frame())
     assert all(px[:3] in pal for px in hf.convert('RGBA').getdata() if px[3]), 'heraldry-frame'
-    hf.save(os.path.join(out, 'heraldry-frame.png'), optimize=True)
-    b = io.BytesIO(); hf.save(b, 'PNG', optimize=True)
-    uris['heraldry-frame'] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
+    save_png(hf, os.path.join(out, 'heraldry-frame.png'))
+    uris['heraldry-frame'] = 'data:image/png;base64,' + base64.b64encode(png_bytes(hf)).decode()
     # the sheet: each piece at 3x, then the same piece stretched to 40 x 16 (buttons) or 40 x 28 (boxes and cards) at 3x
     S = 3; names = list(PIECES); cols = 2; roww = 60 * S + 10 + 24 * S + 10 + 40 * S + 10
     rowh = 28 * S + 22

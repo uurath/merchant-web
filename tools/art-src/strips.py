@@ -18,7 +18,7 @@ import os, sys
 import numpy as np
 from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from pixelkit import RAMPS, BACKS, OUTLINE, palette
+from pixelkit import RAMPS, BACKS, OUTLINE, palette, save_png
 
 W, H = 256, 36
 YY, XX = np.mgrid[0:H, 0:W]
@@ -564,7 +564,7 @@ if __name__ == '__main__':
         if check:
             if not os.path.exists(f) or not np.array_equal(np.array(Image.open(f).convert('RGB')), st.img): stale.append(id_)
             continue
-        Image.fromarray(st.img).save(f, optimize=True)
+        save_png(Image.fromarray(st.img), f)
         print('wrote art/title/%s.png %d x %d' % (id_, W, H))
     if sheet_to:
         sheet = Image.new('RGB', (W * 4 + 16, len(done) * (H * 4 + 8) + 8), OUTLINE)
