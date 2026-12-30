@@ -62,9 +62,10 @@
       Retainer: 'Your Leader\'s companion: never Stacks, no Upkeep, not a deck card.' + (rule('leaderRetainerHeal') ? ' Your Leader heals for ' + Math.round(rule('leaderRetainerHeal') * 100) + '% of the damage its Retainers deal in a fight.' : ''),
       Operation: 'Pay to use a Structure\'s effect once a turn in the Planning phase.',
     }, Object.fromEntries((V.KEYWORDS || []).map(([k, t]) => [k, (V.KEYWORD_TEXT || {})[k] || t]))); // The short player line (rules.js KEYWORD_TEXT)
+    let kwRe; // built once: the words are fixed when rules.js has loaded
     function kwText(t) {
-      const G = GLOSSARY(), keys = Object.keys(G).sort((a, b) => b.length - a.length);
-      const re = new RegExp('\\b(' + keys.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\b', 'g');
+      const re = kwRe || (kwRe = new RegExp('\\b(' + Object.keys(GLOSSARY()).sort((a, b) => b.length - a.length)
+        .map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\b', 'g'));
       return esc(t).replace(re, m => `<button class="kw" data-a="kw" data-k="${m}">${m}</button>`);
     }
     const secs = rate => rate ? Math.round(100 / rate) / 100 : '?'; // attacks per second to seconds between attacks (v0.27)

@@ -346,9 +346,13 @@
     }
     // The map's HTML names (briefing and loading screen): one the map window cuts, or the briefing's caption covers, is hidden (ui-loading.js fitMapNames).
     const fitNames = root => { if (M.LOADING && M.LOADING.fitMapNames && root) M.LOADING.fitMapNames(root); };
+    // The slots whose files are in audio/ (tests/v21.js compares the two). The public page asks for these alone, not for two files a slot that aren't
+    // there. With the developer console on, as on every local copy, each slot is looked for, so a new file is heard before it is listed.
+    const SOUND_FILES = [];
+    const soundFiles = () => { if (!app.dev) (V.SOUND_IDS || []).filter(id => !SOUND_FILES.includes(id)).forEach(id => { SND.status[id] = 'missing'; }); };
     function render() {
       const h = location.hash || '#';
-      if (!app.preloaded) { app.preloaded = true; SND.preload(); } // v0.69: every slot's file loads once, up front
+      if (!app.preloaded) { app.preloaded = true; soundFiles(); SND.preload(); } // v0.69: every slot's file loads once, up front
       const root = $('#app');
       closeZoom();
       ['.coach21', '.kwtip21'].forEach(k => { const o = $(k); if (o) o.remove(); });

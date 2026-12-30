@@ -344,7 +344,7 @@
       pose(B, c.u, 'splash', life);
       const el = document.createElement('div'); el.className = 'fx21 splash21 ' + (c.side === 0 ? 's-me' : 's-foe'); el.style.setProperty('--life', life + 'ms');
       el.innerHTML = `<i class="band"></i><img class="px pt" width="${64 * k}" height="${64 * k}" alt=""><div class="tx"><b></b><small></small></div>`;
-      const img = el.querySelector('img'); if (A.ph) img.onerror = () => { img.onerror = null; img.src = A.ph; }; img.src = A.src;
+      const img = el.querySelector('img'); img.onerror = () => { img.onerror = null; if (A.ph) img.src = A.ph; }; img.src = A.src;
       el.querySelector('b').textContent = c.name; el.querySelector('small').textContent = ctx.nameOf ? ctx.nameOf(c.u) : (a.name || '');
       B.appendChild(el); setTimeout(() => el.remove(), life + 80); return;
     }
