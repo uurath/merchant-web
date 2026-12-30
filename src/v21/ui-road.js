@@ -7,11 +7,7 @@
 // window above it shrinks (its clamp pans the pin up into the part that stays); from 1024 px it stands beside the map.
 (function (M) {
   M.ui21Road = function (K) {
-    const { V, app, art, esc, ICON, render, sfx, params, FAST } = K;
-    // v0.153 (Q-342): the forewarning, when the save has its flag (the Hermit fed a Field Ration): the chapter's rules before you set out
-    const warnHTML = lv => { const F = app.camp && V.chapterForewarn ? V.chapterForewarn(app.camp, lv) : null; if (!F) return '';
-      const who = F.who ? (app.db.monsters || {})[F.who] || { id: F.who, name: '' } : null;
-      return `<div class="brwarn21">${who ? art(who, 32) : '<i></i>'}<span><b>${esc(F.title)}</b>${F.lines.map(t => `<small>${esc(t)}</small>`).join('')}</span></div>`; };
+    const { V, app, art, esc, ICON, render, sfx, FAST, warnHTML } = K;
     const LD = () => M.LOADING;
     const cardOf = id => (app.db && app.db.cards && app.db.cards[id]) || { id, name: id };
     const state = () => app.road || (app.road = {});
