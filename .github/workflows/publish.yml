@@ -1,0 +1,95 @@
+name: Publish the game
+
+# The game's page, https://uurath.github.io/merchant-web/, shows the newest commit of main whose Tests run passed: a merge that fails its
+# checks never reaches it, and the page stays on the version before (from Jacob: audit ruling 8 C, Dec 22 2026, and "Yes, build it now",
+# Dec 30 2026). It takes about a minute after the Tests run ends. What it uploads is dist/site from build.py: index.html, src without its
+# comments, data, art and audio. tests/site-shots.js plays that folder on every pull request.
+#
+# One setting turns this on: Settings, Pages, Build and deployment, Source: GitHub Actions. Until then GitHub publishes main at each push
+# and this workflow does nothing.
+on:
+  workflow_run: # also after a failed run that was started again and passed
+    workflows: [Tests]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch: # to publish again by hand
+
+# One at a time, and none is stopped halfway. A run that waits here can be replaced by a newer one; that loses nothing, because every run
+# looks up the newest passing commit for itself (tools/publish.js), also the run that follows a failed Tests run.
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  pick:
+    name: Find the newest commit that passed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      pages: read
+    outputs:
+      sha: ${{ steps.pick.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 300
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Pick
+        id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/publish.js
+
+  publish:
+    name: Publish it
+    needs: pick
+    if: needs.pick.outputs.sha != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write # GitHub Pages checks who sends the upload
+    environment:
+      name: github-pages
+      url: ${{ steps.page.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.pick.outputs.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build the page
+        run: python3 build.py
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist/site
+      - name: Hand it to GitHub Pages
+        id: page
+        uses: actions/deploy-pages@v4
+
+  alert:
+    name: Open an issue when the page did not update
+    needs: [pick, publish]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATE: ${{ (needs.pick.result == 'failure' || needs.publish.result == 'failure') && 'red' || 'green' }}
+        run: node tools/main-alert.js "$STATE" publish "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"

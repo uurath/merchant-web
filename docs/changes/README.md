@@ -67,12 +67,12 @@ The "Latest build" workflow (.github/workflows/build.yml) runs on every push to 
    the changelog and the art log kept every old line), then tests/data.js, tests/continuity.js, tests/cards.js, tests/art.js and `tools/changes.js check`.
    If one fails, nothing is pushed, the notes stay here for the next run, and an issue labelled fold-red is opened for the
    repository's owner (tools/main-alert.js). It closes by itself when the job passes again.
-4. It commits that to main as github-actions ("After merge: fold 1 change note (#196), rules v0.116 -> v0.117"), asks GitHub
-   Pages to rebuild (a commit made by the workflow does not start a Pages build by itself), then builds the Latest build release
-   from it.
+4. It commits that to main as github-actions ("After merge: fold 1 change note (#196), rules v0.116 -> v0.117"), then builds the
+   Latest build release from it.
 5. It holds the open PRs' numbers against main's new one (above).
 
-So main's number trails the merge by about a minute. Open PRs are never touched, and they only conflict when two of them really
+So main's number trails the merge by about a minute. The game's page follows once main's Tests run has passed (publish.yml), a few
+minutes later. Open PRs are never touched, and they only conflict when two of them really
 change the same lines of code or data.
 
 ## Done by hand after a merge

@@ -17,7 +17,7 @@ Checks: `node tests/data.js`, `node tests/v21.js`. Bot sims: `node tools/sim21.j
 
 ## Play
 
-https://uurath.github.io/merchant-web/ (GitHub Pages, main branch, root). It updates by itself a minute or two after each merge.
+https://uurath.github.io/merchant-web/ (GitHub Pages). It updates by itself about 7 minutes after a merge, and only when the merge passes its checks (.github/workflows/publish.yml); until then it keeps the version before.
 
 A campaign game saves after every move, so a reload or a closed tab picks up where you were (Play, then Continue). A Versus game is played from start to finish and is not saved: a reload of its page brings it back, and leaving it asks first. In a game, Paused, Settings, Share, **Copy replay** (called Copy this game before Dec 6 2026) puts the whole game (seed plus every move) on the clipboard: paste it into a review and `node tools/replay.js <file>` replays it move for move.
 
@@ -31,7 +31,7 @@ After every merge to main, GitHub builds the whole game as one HTML file and put
 
 Every pull request builds it too: open the PR's Checks tab, click the Tests run, and download **merchant-single-file** under Artifacts (the phone and desktop screenshots from that run are beside it, one download a part: **screens-...**).
 
-To build it yourself: `python3 build.py` writes `dist/index.html` and `dist/merchant-artifact.html`. Browser check: `node tests/ui21-shots.js`.
+To build it yourself: `python3 build.py` writes `dist/index.html`, `dist/merchant-artifact.html` and `dist/site`, the folder the game's page serves. Browser check: `node tests/ui21-shots.js`.
 
 ## Update game data
 

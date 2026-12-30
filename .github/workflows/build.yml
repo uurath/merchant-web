@@ -5,7 +5,7 @@ name: Latest build
 #   merchant.html           the whole game in one file (open it in any browser)
 #   merchant-itch.zip       the same file as index.html in a zip, ready for itch.io
 #   merchant-artifact.html  the version for a claude.ai playable link
-# GitHub Pages (https://uurath.github.io/merchant-web/) doesn't need this: it runs from src/ and data/.
+# The game's page (https://uurath.github.io/merchant-web/) is not built here: publish.yml does it once main's Tests run has passed.
 #
 # First the after-merge job (from Jacob, Dec 13 2026; docs/changes/README.md): PRs no longer write the top of docs/CHANGELOG.md,
 # the end of docs/ART-LOG.md, the number in V.RULES_VERSION or the contact sheets, so open PRs stop colliding. This job folds the
@@ -21,7 +21,6 @@ on:
 
 permissions:
   contents: write
-  pages: write # a commit pushed with the workflow's token starts no Pages build, so the job asks for one
   issues: write # the alert when the after-merge job fails (tools/main-alert.js)
   pull-requests: read # tools/claims.js reads every open pull request's change notes
   statuses: write # and puts a line about its version number on each
@@ -69,7 +68,6 @@ jobs:
           node tests/art.js
           node tools/changes.js check
       - name: Commit to main
-        id: commit
         env:
           SUMMARY: ${{ steps.fold.outputs.summary }}
         run: |
@@ -79,7 +77,7 @@ jobs:
           git config user.email '41898283+github-actions[bot]@users.noreply.github.com'
           git commit -q -m "After merge: ${SUMMARY:-redraw the contact sheets}" -m "Made by the Latest build workflow (tools/changes.js fold, docs/changes/README.md)."
           for i in 1 2 3; do
-            if git push -q origin HEAD:main; then echo "pushed=1" >> "$GITHUB_OUTPUT"; git log -1 --format='%h %s'; exit 0; fi
+            if git push -q origin HEAD:main; then git log -1 --format='%h %s'; exit 0; fi
             git pull -q --rebase origin main
             # main moved under the job: the tree is now the newer merge plus this fold, so the fast suites run on it before the next try
             node tests/data.js > /dev/null
@@ -89,13 +87,6 @@ jobs:
             node tools/changes.js check
           done
           echo "::error::Could not push the after-merge commit to main"; exit 1
-      - name: Ask GitHub Pages to rebuild
-        if: steps.commit.outputs.pushed == '1'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" --silent \
-            || echo "::warning::Pages did not take the rebuild request; the play link shows the new version after the next merge"
       - name: Hold every open pull request's version number against main's new one
         # A merge can leave another pull request's number behind, and GitHub does not run that one's checks again. The fold is pushed by
         # now, so nothing that goes wrong here may turn the job red.
