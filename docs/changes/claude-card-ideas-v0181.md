@@ -28,4 +28,6 @@ The card keywords are 20 of a cap of 20 with Equip: the next keyword needs one t
 - 4 copies in place of 2 Tavern Bard and 2 Rally: Bounty Commission 37%, Drover's Boots 35%, Lantern Locket 34%, Royal Commission 34%, Toll Ring 33%. The same swap with 4 Man-at-Arms gives 32% and with 4 Whetstone 36%: that slot of his deck is worth a lot, and the new cards sit with the plain Basics. Bounty Commission is the strongest of them, which is worth watching.
 - 1 The Deadheader in place of 1 Tavern Bard: 42% with the new text, 40% with the old.
 
+Balance check (tools/balance-check.js against main e424074): eco v eco, the frozen guard decks, 300 games: King Dom wins 49%, the average game ends on turn 16.0. Eco v rush, the workbook Test Decks, 200 games: King Dom wins 41%, turn 14.9. Every game came out the same before and after.
+
 Tests: 1,353 card specs pass (was 1,336), each new effect fought out in a real battle. tests/ui21-shots.js gives an Heirloom to a Stack, moves it to the Leader and reads a Commission's count, on a phone, a small phone and a desktop.
