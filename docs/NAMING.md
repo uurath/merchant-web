@@ -40,10 +40,10 @@ A cap is a stop sign, not a target. At the cap, something merges or retires befo
 - Roles: 4.
 - Army subtypes: 16 since v0.103, cap 20 through 1.0, and at most 7 in one Role. Melee holds 6, Caster 6.
 - Subtypes of any other card type: at most 8. Magic is at 8.
-- Tags: at most 6. Four today.
+- Tags: at most 6. Five today: Mercenary, Bandit, Blessed, Corrupted, and Vampire, which no card carries yet.
 - Card keywords a player must learn (Taunt, Charge, Volatile and the like): at most 20. Fourteen since v0.103 (Deflect joined the list). Faction bonuses, tags, subtypes and concepts do not count and have their own groups (V.KEYWORD_GROUPS).
 - Magic schools: 6.
-- Races: 6 values including Neutral. Factions: 6. Guilds: 9 today, cap 12, so 2 a race.
+- Races: 6 values including Neutral. Factions: 6. Guilds: 10 today, cap 12, so 2 a race.
 - Filter chips: at most 8 plus Any in one row on a phone. The Kind row has 9 plus Any and wraps to two lines, which is the limit.
 - Name length: 22 characters for cards, Structures, Monsters, Routes and places; 26 for Heroes and Leaders, whose titles and epithets earn the room. Past that the name bar shows an ellipsis.
 - Repeated words (a guideline, not a cap; Jacob's answer to question 7): avoid a fourth live card name opening or closing with the same word unless it is a race adjective. A race adjective (Dwarven, Goblin, Elven, Orc) opens at most a third of that race's cards.
@@ -101,7 +101,7 @@ Names are Jacob's voice: plain English, concrete, medieval merchant. Title Case 
 
 **Ids**
 
-- The id is the display name in kebab-case: lower case, letters and digits, hyphens between words. Apostrophes and quotes vanish (hermits-hut, silas-two-penny-graves), "&" vanishes (orc-goblin-warclans), a leading "the" is dropped (northern-reaches, kings-guard). The exporter's slug() does this; the Cards tab has no ID column and relies on it.
+- The id is the display name in kebab-case: lower case, letters and digits, hyphens between words. Apostrophes and quotes vanish (hermits-hut, silas-two-penny-graves), "&" vanishes (orc-goblin-warclans), a leading "the" is dropped (northern-reaches, kings-guard). The Cards tab has no ID column: the exporter's slug() makes its ids, and slug() writes "&" as "and" and keeps a leading "the", so a card named with either needs a line in ALIAS (tools/export_v21.py).
 - The id is also the art file name (art/<id>.png), so it is unique across every tab that has art, not only its own: Leaders, Cards, Trade Routes, Monsters, Biomes, Resources, Roguelike Effects and Heraldry (tests/data.js checks it since v0.103). Regions, places and rivers draw under art/map/ and keep their own id space (grand-harbor is a Structure and a port, badlands a Biome and a Region). Two things with one name get a kind suffix (taleson and taleson-town).
 - Renaming a display name renames its id in the same PR, without asking (V.ID_RENAMES in save.js, SEED_IDS in icons.py, CSV cells, the Drive art file). A retired id is never reused for something else. A renamed subtype goes through V.SUBTYPE_RENAMES in rules.js so old saves and exports still load.
 - Old internal ids in code (pl.fort, the 'market' phase) may stay. New code uses the current term.
@@ -112,7 +112,7 @@ Names are Jacob's voice: plain English, concrete, medieval merchant. Title Case 
 
 ## Words to avoid
 
-- **Retired game terms** (the project instructions' list): Fort, Keep, Castle tier, Kingdom as a zone, Market Phase, Neutral round, Neutral Monster, Standing Army, Safety Threshold, Trade Route ownership, Campaign Phase, Known Road, Talents, Scouting, Free-for-all and Quick Play (now Versus), the Trade Route wheel.
+- **Retired game terms**: the "Retired, never use" line of [DESIGN-RULES.md](DESIGN-RULES.md), which is the only copy.
 - **Old names**: The Bandit Kings (now Blightborne Bandits), Church of the Dawnbell (Church of Light), Thrall (Bonebound), Peon (Drudge), Moonwell (Moonmere), Seal of Light (Oathmark), Dawnbell Chorus (Hymn of Light), Berserker and Beastmaster as subtypes, Class as the Monsters column, and Dawnbell on anything.
 - **Borrowed names**: a proper noun another franchise owns. The test: if the first page of a web search for the name is another game or book, rename before a public build. Known: Dawnguard (Skyrim), the Horde (WoW, still in Paladin's glossary), Moonwell, Thrall and Peon (Warcraft, already renamed). Folklore and myth words (Griffin, Harpy, Siren, Will-o-Wisp, Golem, Kraken) are fine.
 - **Templates past their cap**: "X-water" rivers (six of eight water names on Dec 11 2026; new river names are on the names list), "Grave X", "Royal X", "X Raiding Party". Each reads well once or twice and reads as a fill-in form past four.
@@ -133,7 +133,7 @@ Each list has one home for its data and one for its rule. The rules doc wins a c
 - **Leaders and Heroes**: the Leaders tab (with Short name) and the Cards tab (Type Hero).
 - **Monsters, Trade Routes, Biomes, Resources, Roguelike Effects**: their own tabs and CSVs. A Monster's Subtype lives on the Monsters tab (column Subtype since v0.103).
 - **Regions, places, rivers, seas**: the Regions tab = data/v21/regions.csv, drawn from data/v21/world-map.json. Names, era and canon live in the Luminara Lore Glossary (data/v21/glossary.csv = the Google Sheet, PR #166) with its Canon column: Paladin canon, Ruled by Jacob, Claude's draft. Paladin canon itself is the Paladin Design Bible v0.3.
-- **Renames and retired names**: V.ID_RENAMES in save.js, V.SUBTYPE_RENAMES in rules.js, SEED_IDS in icons.py, the rules doc Changelog, the Retired terms line of the project instructions, the Drive Merchant Art Retired folder.
+- **Renames and retired names**: V.ID_RENAMES in save.js, V.SUBTYPE_RENAMES in rules.js, SEED_IDS in icons.py, the rules doc Changelog, the Retired line of DESIGN-RULES.md, the Drive Merchant Art Retired folder.
 - **Open naming questions**: the numbered names list in the lore thread (Dec 11 2026) and Q-xx in the rules doc Open questions. Never IDEA items.
 - **These conventions**: the Claude Doc (long form, pointed to from project memory) and this file.
 
@@ -177,8 +177,4 @@ Most of the data already obeyed these rules. Fourteen findings; the ones that ne
 9. Shared ids: A. Built in v0.103 as Q-304 (the Biome's new name, Tilled Fields, was Claude's draft; Jacob kept it Dec 11 2026, 9:08 AM Vancouver, Q-304 ruled A).
 10. Race labels: B, the race Undead becomes Blightborne and the Undead Alliance becomes the Drowned Kingdoms in the names pass.
 11. Status vocabulary: A. Built in v0.103 as Q-305.
-12. Where the conventions live: A, this file plus the doc, and the paragraph below in the project instructions.
-
-## The project-instructions paragraph (approved, question 12 A)
-
-Naming conventions (from Jacob, Dec 10 2026; the full doc is Merchant naming conventions, see project memory merchant-naming). Units are found by card type, filtered by Role (Melee, Ranged, Caster, Healer; derived in rules.js from the subtype's range and caster flag, never a workbook column), read by subtype and gated by tags (Mercenary, Bandit, Blessed, Corrupted). Monsters use the unit subtypes; Caster and Ranged are Role words, never subtypes. A new unit subtype needs all of: an engine difference no per-card override covers, 3 cards across 2 races (or one Legendary with its reason in the Q), a Role, a Q number, a V.SUBTYPES entry with its source, and specs; otherwise fold it into the nearest subtype and keep the flavour in the name. Caps: 4 Roles, 20 Army subtypes and 7 a Role, 8 subtypes for any other card type, 6 tags, 20 card keywords, 8 chips plus Any in a filter row. Names are 1 to 3 words in Title Case, 22 characters at most (26 for Heroes and Leaders), with no digits, no Role words and no borrowed proper nouns; avoid a fourth card opening with the same word unless it is a race adjective (a guideline, not a cap); at most 2 rivers end in the same word; a Biome is a kind of ground, never a place; a Trade Route is a place plus a road word. Faction bonuses are bonuses, never keywords; a school is never also a tag. Ids are the display name in kebab-case, unique across every tab that shares art/, and renamed with the name in the same PR. Status is Proposed, Drafting, Final or Retired on every tab. The race Undead becomes Blightborne and the Undead Alliance becomes the Drowned Kingdoms (id drowned-kingdoms) in the names pass (ruled 10 B, Dec 10 2026); until that PR lands, Undead and Undead Alliance are the data values.
+12. Where the conventions live: A, this file plus the doc. The project instructions point here instead of repeating the rules.

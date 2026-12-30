@@ -39,14 +39,14 @@ The workbook is the source: Google Sheet "Merchant Workbook" (renamed from "Merc
 
 ## Add art
 
-Every Leader, card, Trade Route and Monster has an art slot: `art/<id>.png` at exactly 64x64 pixels (was 32x32; from Jacob, Dec 1 2026). Missing art gets a drawn placeholder (race colour, card-type icon, initials). The game shows sprites at whole-number scales with crisp pixels (tiny tokens at 32 px). The house style and the 27 starter icons for the two test decks are in `docs/ART-STYLE.md`; `python3 tools/art-src/icons.py` redraws them. See `art/README.txt`.
+Every Leader, card, Trade Route and Monster has an art slot: `art/<id>.png` at exactly 64x64 pixels (was 32x32; from Jacob, Dec 1 2026). Missing art gets a drawn placeholder (race colour, card-type icon, initials). The game shows sprites at whole-number scales with crisp pixels (tiny tokens at 32 px). The house style is in `docs/ART-STYLE.md`; `python3 tools/art-src/icons.py` redraws them. See `art/README.txt`.
 
 - `node tools/placeholder-art.js --sheet` writes all the placeholders to `art/placeholders/` so an artist can see every slot.
 - `node tools/placeholder-art.js --check` checks real art: known ID, exactly 64x64.
 
 ## Add sound
 
-Put a file named after its slot in `audio/` (for example `audio/countdown-go.ogg`, with an optional `.mp3` of the same name for browsers without Ogg) and the game plays it at that moment. Slots with no file are silent. The 46 slots, what each is for and suggested lengths are in `docs/SOUNDS.md`, and in the game on the Sound slots page (`sounds` in the developer console, or `#sounds` in the address), which plays each one and shows which files it found. Format notes are in `audio/README.md`. GitHub Pages and the itch.io zip carry the files; the one-file builds are silent. To add or rename a slot, edit the list in `src/v21/sound.js` and run `node tools/sounds_doc.js`.
+Put a file named after its slot in `audio/` (for example `audio/countdown-go.ogg`, with an optional `.mp3` of the same name for browsers without Ogg) and the game plays it at that moment. Slots with no file are silent. The slots, what each is for and suggested lengths are in `docs/SOUNDS.md`, and in the game on the Sound slots page (`sounds` in the developer console, or `#sounds` in the address), which plays each one and shows which files it found. Format notes are in `audio/README.md`. GitHub Pages and the itch.io zip carry the files; the one-file builds are silent. To add or rename a slot, edit the list in `src/v21/sound.js` and run `node tools/sounds_doc.js`.
 
 ## Develop
 
