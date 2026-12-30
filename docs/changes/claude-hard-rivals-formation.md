@@ -28,6 +28,6 @@ From Jacob, Dec 30 2026: "6. Yes", to question 6 of the Versus balance report, "
 
 **Tried and left out.** Rivals that answer each other too: no harder on you, and about twice the thinking.
 
-Balance check (tools/balance-check.js against main 5257648): eco v eco 47% and turn 16.0, eco v rush 41% and turn 14.9, every game the same before and after.
+Balance check (tools/balance-check.js against main 2214877): eco v eco 48% and turn 16.2, eco v rush 41% and turn 14.9, every game the same before and after.
 
 Tests: tests/bot.js 1c gains eight checks. The rival about to fight you answers on Hard and never on Normal, one unit a hex, the same moves from the same position; the spots it moves to fight better than the ones it left, over 60 rolls; a fight already won or lost is left alone; a rival about to fight another rival leaves its units alone; so does every rival on a Monster round; a rival asked again after your units moved answers where they stand now; and the lookahead's one fight is the whole table's fight blow for blow, against a rival, a ghost and Monsters, also when a rocket misfires and fells a merchant as the fight opens. tests/v21.js expects the 8 fights the faster read plays where it used to play 16. tests/ffa-shots.js reads the new words on the Difficulty bar.
