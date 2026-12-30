@@ -63,10 +63,13 @@ Plain HTML and JavaScript. No framework, no bundler, no install to play.
 Tests (CI runs all of them on every push and PR):
 
 - `node tests/data.js` every CSV loads, IDs unique, races and references resolve.
+- `node tests/map.js` the world map agrees with the Regions tab and the Trade Routes; `node tests/scenes.js` every campaign line lives in `scenes.csv`; `node tests/continuity.js` who travels, joins and leaves in each campaign (it keeps `docs/CAMPAIGN-LEDGER.md` up to date); `node tests/changes.js` the change notes and CI's own lists; `node tests/balance.js` the rules of the balance check.
 - `node tests/v21.js` the rules engine, card effects and the battle.
 - `node tests/bot.js` the test bot reads card roles from the data (`V.botRole`): every live card has a role, every effect key is known to the bot, and in a sample of ladder games no deck card goes unplayed (a hole in the roles, or a dead card, fails CI).
 - `node tests/cards.js` one spec per effect of every card, Leader, Monster, Trade Route, roguelike effect, boon, Resource, Guild and keyword (`tests/card-specs.js`); it keeps `docs/CARD-COVERAGE.md` up to date (`--write`) and fails on an untested or broken slot. `--only <id>` runs one entry.
+- `node tests/campaign.js` every storied chapter plays through with the bot and is won at least as often as its floor.
+- `node tests/console.js` the developer console.
 - `node tests/art.js` placeholders, the PNG writer and real art.
-- `python3 build.py && node tests/ui21-shots.js shots21 9` headless phone and desktop pass with screenshots; `node tests/ffa-shots.js shots21 9` does the same for Versus. `PARTS=phone node tests/ffa-shots.js` plays one part of a suite; `tests/shot-parts.js` lists the parts, and CI plays them side by side. Screenshots are not committed: each CI run keeps them under Artifacts (screens-...), and PRs show a few in the description.
+- `python3 build.py && node tests/ui21-shots.js shots21 9` headless phone and desktop pass with screenshots; `node tests/ffa-shots.js shots21 9` does the same for Versus and `node tests/campaign-shots.js shots21 9` for the campaign. `PARTS=phone node tests/ffa-shots.js` plays one part of a suite; `tests/shot-parts.js` lists the parts, and CI plays them side by side. Screenshots are not committed: each CI run keeps them under Artifacts (screens-...), and PRs show a few in the description.
 
 See `docs/DESIGN.md` for how it fits together.
