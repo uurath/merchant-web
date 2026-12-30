@@ -608,6 +608,8 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .pips.txt { font-size: 11px; font-weight: 700; color: var(--hunter); }
 /* v0.97: the name bar can hold up to four colour bands, so the name gets the same drop shadow the hand card's name has. */
 .card .head .name { text-shadow: 0 1px 0 #110c0e88; }
+.grid21 .card .head .name.longw21 { font-size: 12px; } /* v0.180: a word of 15 letters or more (Quartermaster's) fits a gallery card */
+@media (max-width: 379px) { .grid21 .card .head .name.longw21 { font-size: 11px; } }
 .hc.hero { border-color: var(--hero); }
 .g21 .hand21 { min-height: 0; padding: 6px 6px 8px; }
 .g21 .hand21 > .hc:first-child { margin-left: auto; }
@@ -2113,6 +2115,7 @@ button.chrow21:hover { border-color: var(--gold); background: #110c0e66; }
 .g21 .bfx21 { position: absolute; left: 4px; top: 4px; z-index: 3; display: flex; align-items: center; gap: 4px; padding: 1px 7px 1px 1px; border-radius: 6px;
   background: #110c0ed9; border: 1px solid var(--gold-dark); color: var(--parch); font: inherit; font-size: 11px; line-height: 1; cursor: pointer; }
 .g21 .bfx21 img { width: 16px; height: 16px; image-rendering: pixelated; border-radius: 3px; }
+.g21 .board.fight21 .bfx21 { z-index: 0; } /* v0.182 (Q-357): a rival on Hard may gather in its left corner, so in a fight the units there stand in front of the chip */
 @container (min-width: 584px) { .g21 .bfx21 { font-size: 12px; } .g21 .bfx21 img { width: 32px; height: 32px; } }
 p.biome.art21 small.bfx, .legs21 small.bfx { display: block; margin-top: 2px; color: var(--gold-light); font-style: normal; }
 .g21 .board.tiles21::before { content: ''; position: absolute; inset: var(--ty) var(--tx); box-shadow: 0 0 0 2px #2c1a0c, 0 0 0 3px var(--gold, #c09a30); pointer-events: none; }

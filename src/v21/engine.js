@@ -346,7 +346,7 @@
       return (d.type === 'Army' && !playsEffect(d)) || full ? c : Math.max(1, Math.floor(c * cfg.sellFraction));
     };
     const playsEffect = d => d.type === 'Army' && !!(d.effects || {})['On Play'];
-    const sellable = pl => pl.field.filter(f => f.id !== 'bank-loan' && !f.raid && (def(f.id) || {}).type !== 'Structure');
+    const sellable = pl => pl.field.filter(f => f.id !== 'bank-loan' && !f.raid && !V.isReprisal(f.id) /* v0.180: set, and it stays set */ && (def(f.id) || {}).type !== 'Structure');
     // v0.95 (Q-293 A): a card sold from the Field of Play the turn it was played sells for what was paid for it (a Levy, Captive or Corvin discount is not
     // free Gold; a copy an effect played for free sells for 0). f.paid lists this turn's plays into the Stack; the Start of Turn forgets them.
     // v0.163 (Q-347 item 15): a play that musters its Stack leaves no note (every copy is then a token or a mustered copy, which sell for nothing).
@@ -384,7 +384,8 @@
     const debtMult = pl => Object.keys(pl.resources || {}).reduce((a, id) => Math.max(a, ((V.RESOURCES[id] || {}).passive || {}).debtDamageMult || 1), 1);
     const debtDamageFor = (s, p, gold) => debtDamage(gold) * debtMult(s.players[p]);
     // v0.113 Amber, Resin Seal (Q-313): the cards a Discard Pile offers, one entry per card name (Tokens never sit there for long, but are left out).
-    const discardPicks = pl => [...new Set(pl.discard.filter(id => def(id) && !isToken(id)))];
+    const discardPicks = (pl, types) => [...new Set(pl.discard.filter(id => def(id) && !isToken(id) && (!types || types.includes(def(id).type))))]; // v0.180: types narrows a search (Ragpicker, Exhume)
+    const exhumePicks = (pl, O) => discardPicks(pl, O.types).filter(id => def(id).rarity !== 'Legendary');
 
     function draw(s, p, n, why) {
       const pl = s.players[p];
@@ -1173,6 +1174,9 @@
       // anywhere else (a pair and a ghost fight) no side is named and the fight's seed picks one (battle.js V.fightFirst), so the
       // turn order favours neither seat over many fights.
       const PLAYER_FIRST = 0;
+      // v0.182 (Q-357): a bot's lookahead clone names the one seat whose fight it reads (soloFight): no other fight at the table is played, and
+      // nothing after the fight either. Each fight has its own seed, so the one played comes out as it would among the rest.
+      const solo = s.soloFight, skip = (...ps) => solo !== undefined && !ps.includes(solo);
       if (tollEv(s) && !(s.camp && s.camp.tollPaid === s.turn)) s.players[0].toll = s.players[0].toll || 'fought'; // v0.108: the toll refused, the round is fought
       if (quietNow(s)) { endRewards(s); return; } // v0.105: a quiet turn (make camp) has no fight; a paid toll is not a quiet turn (v0.108)
       if (TRAIL) {
@@ -1187,7 +1191,7 @@
       }
       if (neutral) {
         s.players.forEach((pl, p) => {
-          if (isOut(pl)) return;
+          if (isOut(pl) || skip(p)) return;
           const enc = pl.encounter || encounter(s, p);
           const mine = evilGlow(s, p, buildSide(s, p), enc.units), weaker = tcsB(s, mine) <= enc.tcs ? 0 : 1;
           // v0.28 Caltrops: the monsters' Attack drops too (a neutral fight's enemy team).
@@ -1203,18 +1207,20 @@
         const ffa = s.players.length > 2;
         if (ffa) mendPairs(s); // v0.119 (Q-318): nobody who has fallen fights
         (s.pairs || [[0, 1]]).forEach(([pa, pb]) => {
+          if (skip(pa, pb)) return;
           const a0 = buildSide(s, pa), b0 = buildSide(s, pb), a = evilGlow(s, pa, a0, b0), b = evilGlow(s, pb, b0, a0), weaker = tcsB(s, a) === tcsB(s, b) ? null : tcsB(s, a) < tcsB(s, b) ? 0 : 1;
           const seed = (sd * 31 + s.turn * 7 + (ffa ? pa * 101 + pb * 103 : 0)) >>> 0;
           const r = V.runBattle([a, b], opts({ seed, first: CHAPTER ? PLAYER_FIRST : undefined, opening: [opening(pa), opening(pb)], weaker, twists: [pcfgOf(pa).twist || null, pcfgOf(pb).twist || null], volley: [!!ffx(s.players[pa]).volley, !!ffx(s.players[pb]).volley], avenge: [perk(s.players[pa]).avenge || 0, perk(s.players[pb]).avenge || 0], gold: [s.players[pa].gold, s.players[pb].gold] }));
           s.battles.push({ kind: 'player', ps: [pa, pb], turn: s.turn, hpScale, effect: s.effect, tcs: [tcsB(s, a), tcsB(s, b)], result: r });
         });
         // v0.52 ghost fight: the odd player out meets a copy of another standing player's board. Only the live player is affected.
-        if (s.ghost) {
+        if (s.ghost && !skip(s.ghost.p)) {
           const { p, of } = s.ghost, a0 = buildSide(s, p), b0 = buildSide(s, of, false, undefined, p) /* v0.163 (Q-347 item 17): the copy's board only, against this seat's cards */, a = evilGlow(s, p, a0, b0), b = evilGlow(s, of, b0, a0), weaker = tcsB(s, a) === tcsB(s, b) ? null : tcsB(s, a) < tcsB(s, b) ? 0 : 1;
           const r = V.runBattle([a, b], opts({ seed: (sd * 31 + s.turn * 7 + p * 107 + of * 109) >>> 0, opening: [opening(p), []], weaker, twists: [pcfgOf(p).twist || null, null], volley: [!!ffx(s.players[p]).volley, false], avenge: [perk(s.players[p]).avenge || 0, 0], gold: [s.players[p].gold, s.players[of].gold] }));
           s.battles.push({ kind: 'ghost', p, of, ps: [p, of], turn: s.turn, hpScale, effect: s.effect, tcs: [tcsB(s, a), tcsB(s, b)], result: r });
         }
       }
+      if (solo !== undefined) return;
       factionAfterFights(s);
       endRewards(s);
     }
@@ -1269,7 +1275,7 @@
       const pl = s.players[p], shots = [], fires = f => f.armed && V.isHeld(f.id) && !(isDisabler(f.id) && isNeutralTurn(s.turn)); // a Disable card waits for a player fight
       pl.sabotage = [];
       pl.field.filter(fires).forEach(f => {
-        const fx = V.CARD_FX[f.id], nm = (def(f.id) || {}).name;
+        const card = V.CARD_FX[f.id], fx = card.choices ? card.choices[f.pick] || card.choices[0] : card, nm = (def(f.id) || {}).name; // v0.180: the use chosen for the whole Stack
         if (fx.use === 'fireHit') pl.fireTome += fx.amount * f.n;
         else if (fx.use === 'armyAttack') pl.whet += fx.amount * f.n;
         else if (fx.use === 'leaderHealth') pl.rations += fx.amount * f.n;
@@ -1287,8 +1293,8 @@
           shots.push({ amount: fx.amount, target: fx.shotTarget || 'mostHealth' });
           if (fx.misfire && randInt(s, fx.misfire) === 0) { damageLife(s, p, 1, nm + ' misfire'); log(s, nm + ' misfires: 1 damage to your own ' + (pl.fort ? 'Trading Post' : 'Caravan'), p); }
         }
-        for (let i = 0; i < f.n; i++) (fx.exhaust ? pl.exhaust : pl.discard).push(f.id);
-        pl.used = (pl.used || []).concat([{ id: f.id, n: f.n, turn: s.turn }]);
+        for (let i = 0; i < f.n; i++) (card.exhaust ? pl.exhaust : pl.discard).push(f.id);
+        pl.used = (pl.used || []).concat([Object.assign({ id: f.id, n: f.n, turn: s.turn }, card.choices ? { pick: f.pick || 0 } : {})]);
         log(s, 'Used ' + nm + (f.n > 1 ? ' x' + f.n : ''), p);
       });
       pl.field = pl.field.filter(f => !fires(f));
@@ -1334,6 +1340,21 @@
       });
       W.sabotage = [];
     }
+    // v0.180 Reprisal (Q-359): the oldest Reprisal card on the Field of Play of a player who has just lost a player fight (a timeout is a loss for both)
+    // goes off and one copy goes to the Discard Pile. Returns its kind; endRewards halves the damage for halfHit. The battle keeps what went off (b.reprisal)
+    // for the result screen.
+    function reprisal(s, p, standing, b) {
+      const pl = s.players[p], f = pl.field.find(x => V.isReprisal(x.id)); if (!f) return null;
+      const fx = V.CARD_FX[f.id], d = def(f.id) || {}, say = x => { log(s, 'Reprisal, ' + d.name + ': ' + x, p); (b.reprisal = b.reprisal || []).push({ p, id: f.id, text: x }); };
+      f.n--; if (f.n <= 0) pl.field = pl.field.filter(x => x !== f);
+      pl.discard.push(f.id);
+      if (fx.reprisal === 'goldPerFoe') { const g = Math.min(fx.max, standing * fx.per); pl.gold += g; ledger(pl, 'reward', d.name + ' (Reprisal)', g); say('+' + g + ' Gold for ' + standing + ' enemy unit' + (standing === 1 ? '' : 's') + ' still standing'); }
+      else if (fx.reprisal === 'muster') { const k = rallyFrom(s, p, d, fx); say(k ? k + ' Militia join' + (k === 1 ? 's' : '') + ' from the deck' : 'no Militia left in the deck'); }
+      else if (fx.reprisal === 'halfHit') say('the ' + (pl.fort ? 'Trading Post' : 'Caravan') + ' takes half the damage');
+      return fx.reprisal;
+    }
+    // v0.180 Plunder N (Q-359): each of your Stacks still standing after a won player fight pays its N (battle.js out.plunder).
+    function plunderGold(s, p, g) { if (!g) return; const pl = s.players[p]; pl.gold += g; ledger(pl, 'reward', 'Plunder', g); log(s, 'Plunder: +' + g + ' Gold', p); }
     function endRewards(s) {
       const t = s.turn, late = t >= cfg.lateTurn ? 1 : 0, growth = Math.floor(t / cfg.fortDamageGrowth);
       s.battles.forEach(b => {
@@ -1354,12 +1375,14 @@
               const ws = cfg.winStreak.reduce((a, [n, b]) => pl.winStreak >= n ? b : a, 0);
               const g = base + ws;
               pl.gold += g; pl.lossStreak = 0; pl.record.push('W'); log(s, 'Won the fight: +' + g + ' Gold', p); ledger(pl, 'reward', 'Won the fight' + (ws ? ' (win streak +' + ws + ')' : ''), g);
+              plunderGold(s, p, (r.plunder || [0, 0])[i]);
             } else {
               pl.lossStreak++; pl.winStreak = 0;
               const streak = cfg.lossStreak.reduce((a, [n, g]) => pl.lossStreak >= n ? g : a, 0);
               const g = cfg.lossGold[late] + streak;
               pl.gold += g; pl.record.push(r.timedOut ? 'T' : 'L'); ledger(pl, 'reward', 'Lost the fight' + (streak ? ' (loss streak +' + streak + ')' : ''), g);
-              damageLife(s, p, fortHit(s, p, r.survivors[1 - i], q), r.timedOut ? 'the fight timed out' : 'lost the fight');
+              const set = reprisal(s, p, r.survivors[1 - i], b), hit = fortHit(s, p, r.survivors[1 - i], q); // v0.180 Reprisal (Q-359)
+              damageLife(s, p, set === 'halfHit' ? Math.ceil(hit / 2) : hit, (r.timedOut ? 'the fight timed out' : 'lost the fight') + (set === 'halfHit' ? ', halved' : ''));
               log(s, 'Lost the fight: +' + g + ' Gold', p);
             }
           });
@@ -1646,6 +1669,16 @@
       if (fx.playDrawWith && pl.deck.length && pl.field.reduce((a, x) => a + ((def(x.id) || {}).type === 'Army' && def(x.id).subtype === fx.playDrawWith ? x.n : 0), 0) > 1) draw(s, p, 1, d.name);
       if (fx.playScry && pl.deck.length && s.phase === 'market') pl.scry = { card: pl.deck[0], left: (pl.scry ? pl.scry.left || 1 : 0) + fx.playScry };
     }
+    // What a card's own On Play finds, for a card played from the hand and for one an effect puts into play (a Civilian the Tabby Cat finds gets its own
+    // On Play, as the Cat's card says).
+    function finds(s, p, id, d, fx) {
+      const pl = s.players[p];
+      // v0.95 Tax Collector: put the named card from the deck into your hand, then shuffle; nothing when the deck holds none.
+      if (fx.handTutorTag) { const i = pl.deck.findIndex(x => V.hasTag(def(x), fx.handTutorTag) && (def(x) || {}).type !== 'Hero' && (def(x) || {}).name !== d.name && !(fx.handTutorNot || []).includes(x)); if (i >= 0) { const id = pl.deck.splice(i, 1)[0]; pl.hand.push(id); pl.deck = shuffle(s, pl.deck); ledger(pl, 'draw', d.name, 0, { card: id }); log(s, d.name + ' finds ' + (def(id) || {}).name, p); } else log(s, d.name + ' finds no ' + fx.handTutorTag + ' card in the deck', p); } // v0.152 (Q-341) Pilgrim
+      if (fx.handTutor) { const i = pl.deck.indexOf(fx.handTutor); if (i >= 0) { pl.deck.splice(i, 1); pl.hand.push(fx.handTutor); pl.deck = shuffle(s, pl.deck); ledger(pl, 'draw', d.name, 0, { card: fx.handTutor }); log(s, d.name + ' finds ' + (def(fx.handTutor) || {}).name, p); } else log(s, d.name + ' finds no ' + (def(fx.handTutor) || { name: fx.handTutor }).name + ' in the deck', p); }
+      // v0.180 Ragpicker (Q-359): one Technology or Magic card back from the Discard Pile, or none (the same pick list as the Resin Seal).
+      if (fx.discardTutor && s.phase === 'market' && !pl.tutor) { const picks = discardPicks(pl, fx.discardTutor); if (picks.length) pl.tutor = { by: id, from: 'discard', left: 1, picks, types: fx.discardTutor }; else log(s, d.name + ' finds nothing to take in the Discard Pile', p); }
+    }
     function placeByEffect(s, p, id, why) {
       const d = def(id) || {}, fx = V.CARD_FX[id] || {}, open = effectStack(s, p, id);
       const f = addToField(s, p, id, open ? open.uid : 'new');
@@ -1656,10 +1689,11 @@
       armyOnPlay(s, p, d, fx);
       if (fx.tarotTutor) tarotFrom(s, p, d, fx.tarotTutor); // v0.91
       if (why) log(s, why, p);
+      finds(s, p, id, d, fx);
       return f;
     }
     // v0.46 Rally, shared with Emergency Muster (v0.58): play up to fx.count cards of the subtype from the deck for free, then shuffle.
-    function rallyFrom(s, p, d, fx) { const pl = s.players[p]; let k = 0; for (; k < fx.count; k++) { const m = pl.deck.find(x => (def(x) || {}).type === 'Army' && (def(x) || {}).subtype === fx.subtype); if (!m) break; pl.deck.splice(pl.deck.indexOf(m), 1); placeByEffect(s, p, m, d.name + ': ' + def(m).name + ' answers the call and joins for free'); } pl.deck = shuffle(s, pl.deck); if (!k) log(s, d.name + ' finds no ' + fx.subtype + ' in the deck', p); }
+    function rallyFrom(s, p, d, fx) { const pl = s.players[p]; let k = 0; for (; k < fx.count; k++) { const m = pl.deck.find(x => (def(x) || {}).type === 'Army' && (def(x) || {}).subtype === fx.subtype); if (!m) break; pl.deck.splice(pl.deck.indexOf(m), 1); placeByEffect(s, p, m, d.name + ': ' + def(m).name + ' answers the call and joins for free'); } pl.deck = shuffle(s, pl.deck); if (!k) log(s, d.name + ' finds no ' + fx.subtype + ' in the deck', p); return k; }
     // v0.96 Tabby Cat (Q-296): the answer to its search. pick is a Civilian card id from pl.tutor.picks, or null for none. The card leaves the deck, the
     // deck shuffles, the Civilian joins the Field of Play for free with its own On Play (a found Peasant draws, the Almanac precedent), then you draw 1.
     function resolveTutor(s, p, pick) {
@@ -1667,8 +1701,8 @@
       // v0.113 Amber, Resin Seal (Q-313): one card of your choice from the Discard Pile to your hand per answer, until the count is used or you stop.
       if (t.from === 'discard') {
         if (pick && t.picks.includes(pick) && pl.discard.includes(pick)) {
-          pl.discard.splice(pl.discard.lastIndexOf(pick), 1); pl.hand.push(pick); ledger(pl, 'draw', nm + ' (Resin Seal)', 0, { card: pick }); log(s, nm + ': ' + def(pick).name + ' comes back from the Discard Pile', p);
-          const left = t.left - 1, picks = discardPicks(pl); if (left > 0 && picks.length) pl.tutor = { by: t.by, from: 'discard', left, picks };
+          pl.discard.splice(pl.discard.lastIndexOf(pick), 1); pl.hand.push(pick); ledger(pl, 'draw', nm + (db.resources[t.by] ? ' (Resin Seal)' : ''), 0, { card: pick }); log(s, nm + ': ' + def(pick).name + ' comes back from the Discard Pile', p);
+          const left = t.left - 1, picks = discardPicks(pl, t.types); if (left > 0 && picks.length) pl.tutor = Object.assign({}, t, { left, picks });
         } else log(s, nm + ': nothing more taken from the Discard Pile', p);
         return;
       }
@@ -1698,15 +1732,13 @@
       pl.hand.splice(idx, 1);
       pl.plays = (pl.plays || 0) + 1;
       if (d.type === 'Hero') tallyOf(pl).hero++; // v0.115 (Q-315): No Heroes Needed
-      if (FIELD_TYPES.includes(d.type) || fx.use || fx.play === 'gold' && fx.turns) {
+      if (FIELD_TYPES.includes(d.type) || fx.use || fx.reprisal || fx.play === 'gold' && fx.turns) {
         if (!fx.play || fx.turns) { const f = addToField(s, p, id, into); if (f && fx.turns) f.loanTurns = fx.turns; if (f && captive) f.captive = (f.captive || 0) + 1; if (f && sworn) f.carried = (f.carried || 0) + 1; const note = paidNote(s, f, cost); if (note && sworn) note.sworn = true; /* v0.95 (Q-293 A) */ }
       }
       if (fx.play === 'draw') draw(s, p, fx.amount, d.name);
       armyOnPlay(s, p, d, fx);
       if (fx.playDraw) draw(s, p, fx.playDraw, d.name); // v0.38 Peasant, Drudge and City Elf draw 1 on play
-      // v0.95 Tax Collector: put the named card from the deck into your hand, then shuffle; nothing when the deck holds none.
-      if (fx.handTutorTag) { const i = pl.deck.findIndex(x => V.hasTag(def(x), fx.handTutorTag) && (def(x) || {}).type !== 'Hero' && (def(x) || {}).name !== d.name && !(fx.handTutorNot || []).includes(x)); if (i >= 0) { const id = pl.deck.splice(i, 1)[0]; pl.hand.push(id); pl.deck = shuffle(s, pl.deck); ledger(pl, 'draw', d.name, 0, { card: id }); log(s, d.name + ' finds ' + (def(id) || {}).name, p); } else log(s, d.name + ' finds no ' + fx.handTutorTag + ' card in the deck', p); } // v0.152 (Q-341) Pilgrim
-      if (fx.handTutor) { const i = pl.deck.indexOf(fx.handTutor); if (i >= 0) { pl.deck.splice(i, 1); pl.hand.push(fx.handTutor); pl.deck = shuffle(s, pl.deck); ledger(pl, 'draw', d.name, 0, { card: fx.handTutor }); log(s, d.name + ' finds ' + (def(fx.handTutor) || {}).name, p); } else log(s, d.name + ' finds no ' + (def(fx.handTutor) || { name: fx.handTutor }).name + ' in the deck', p); }
+      finds(s, p, id, d, fx);
       if (fx.play === 'heroTutor') { const h = pl.deck.find(x => (def(x) || {}).type === 'Hero'); if (h) { pl.deck.splice(pl.deck.indexOf(h), 1); pl.hand.push(h); pl.deck = shuffle(s, pl.deck); ledger(pl, 'draw', d.name, 0, { card: h }); log(s, d.name + ' finds ' + def(h).name, p); } }
       if (fx.play === 'tithe') { const g = fx.base + fx.per * pl.field.filter(f => ['church', 'cathedral'].includes(f.id)).reduce((a, f) => a + f.n, 0); pl.gold += g; ledger(pl, 'play', d.name, g); }
       // v0.46 Almanac: on play, find a card with Farm in its name in the deck and play it for free, then shuffle.
@@ -1724,15 +1756,11 @@
       if (fx.play === 'income') { pl.incomeBonus = (pl.incomeBonus || 0) + fx.amount; log(s, d.name + ': Base Income is ' + fx.amount + ' higher for the rest of the game', p); } // v0.64 Crown Charter (Q-214)
       // v0.51 Sellsword's Contract (Q-183): 1 Gold per Mercenary Stack in the Field of Play, max 6.
       if (fx.play === 'contract') { const g = Math.min(fx.max, mercStacks(pl) * fx.per); pl.gold += g; ledger(pl, 'reward', d.name, g); log(s, d.name + ': +' + g + ' Gold for ' + mercStacks(pl) + ' Mercenary Stack' + (mercStacks(pl) === 1 ? '' : 's'), p); }
-      // v0.58 (Q-211): Comeback cards any race can run, and Tariff. behind = less Trading Post (or Caravan) Health than this turn's rival.
-      if (fx.play === 'muster' || fx.play === 'relief') { const q = foeOf(s, p), life = x => x.fort ? x.fort.hp : x.caravan.hp, gap = q === null ? 0 : life(s.players[q]) - life(pl);
-        if (fx.play === 'muster') { if (gap > 0) rallyFrom(s, p, d, fx); else { draw(s, p, fx.elseDraw, d.name); log(s, d.name + ': not behind, so it draws ' + fx.elseDraw, p); } }
-        else { const g = gap > 0 ? Math.min(fx.max, Math.floor(gap / fx.per)) : fx.base; pl.gold += g; ledger(pl, 'reward', d.name, g); log(s, d.name + ': +' + g + ' Gold' + (gap > 0 ? ' (' + gap + ' Health behind)' : ' (not behind)'), p); } }
       if (fx.play === 'structureGold') { const k = pl.field.filter(f => (def(f.id) || {}).type === 'Structure').length, g = Math.min(fx.max, k * fx.per); pl.gold += g; ledger(pl, 'reward', d.name, g); log(s, d.name + ': +' + g + ' Gold for ' + k + ' Structure Stack' + (k === 1 ? '' : 's'), p); }
       if (fx.play === 'nightRaid') { const r = nightRaid(s, p); if (r.total[0] === r.total[1]) {
         // v0.24: a tie places Night Raid in the Field of Play; pay 5 + its cost to raid once more, then discard it.
         pl.field.push({ uid: 'u' + (s.nextUid++), id, n: 1, turn: s.turn, slot: null, bench: false, raid: true }); log(s, 'Night Raid ties: it waits in the Field of Play', p); log(s, 'Played ' + d.name, p); return; } }
-      if ((!FIELD_TYPES.includes(d.type) || fx.play) && !fx.turns && !fx.use) (fx.exhaust ? pl.exhaust : pl.discard).push(id);
+      if ((!FIELD_TYPES.includes(d.type) || fx.play) && !fx.turns && !fx.use && !fx.reprisal) (fx.exhaust ? pl.exhaust : pl.discard).push(id);
       if (!V.CARD_FX[id] && !['Army', 'Hero', 'Civilian'].includes(d.type)) notBuilt.add(id);
       log(s, 'Played ' + d.name, p);
     }
@@ -1801,6 +1829,7 @@
         const O = V.OPERATIONS[f.id], cost = opCost(f), life = lifeOf(pl);
         let ok = f.opTurn !== s.turn && pl.gold >= cost && !isOff(s, f), picks; // v0.79: a Disabled Structure's Operation can't be used
         if (O.kind === 'tutor') { picks = [...new Set(pl.deck.filter(id => { const d = def(id) || {}; return (!O.type || d.type === O.type) && (!O.subtype || d.subtype === O.subtype) && (!O.tag || V.hasTag(d, O.tag)); }))]; ok = ok && picks.length > 0; } // v0.51: by subtype too (Hiring Hall)
+        if (O.kind === 'exhume') ok = ok && exhumePicks(pl, O).length > 0; // v0.180 (Q-359)
         if (O.kind === 'heal') ok = ok && life && life.hp < life.max;
         return { uid: f.uid, id: f.id, name: O.name, text: O.text, cost, ok, picks, off: isOff(s, f) ? f.off.until : 0 };
       });
@@ -1810,6 +1839,7 @@
       pl.gold -= cost; f.opTurn = s.turn; f.opUses = (f.opUses || 0) + 1;
       if (cost) ledger(pl, 'operation', nm + ': ' + O.name, -cost);
       if (O.kind === 'tutor') { pl.deck.splice(pl.deck.indexOf(pick), 1); pl.hand.push(pick); pl.deck = shuffle(s, pl.deck); pl.knownTop = null; }
+      else if (O.kind === 'exhume') pl.tutor = { by: f.id, from: 'discard', left: 1, picks: exhumePicks(pl, O), types: O.types }; // v0.180: paid, then the pick from the Discard Pile
       else if (O.kind === 'upgrade') { f.id = O.to; }
       else if (O.kind === 'armyAttack') pl.sharpen += O.amount * f.n;
       else if (O.kind === 'heal') { const life = lifeOf(pl); life.hp = Math.min(life.max, life.hp + O.amount * f.n); }
@@ -1874,6 +1904,7 @@
           aimable(s.players[q]).forEach(t => A.push({ type: 'use', p, uid: f.uid, target: t.uid })); return;
         }
         if (techArmedElsewhere(pl, f)) return; // v0.145 (Q-337 item 1): one Stack of each Technology card a fight
+        const C = !f.armed && (V.CARD_FX[f.id] || {}).choices; if (C) { C.forEach((_, pick) => A.push({ type: 'use', p, uid: f.uid, pick })); return; } // v0.180 (Q-359): choose one as you ready it
         if (!f.raid || pl.gold >= raidCost(f)) A.push({ type: 'use', p, uid: f.uid });
       });
       pl.field.forEach(f => { if ((def(f.id) || {}).type === 'Civilian' && f.n >= 2) A.push({ type: 'split', p, uid: f.uid }); });
@@ -1993,7 +2024,8 @@
           f.armed = true; f.target = a.target;
         } else {
           if (!f.armed && techArmedElsewhere(pl, f)) throw new Error('another Stack of ' + (def(f.id) || {}).name + ' is armed this fight');
-          f.armed = !f.armed; if (!f.armed) delete f.target;
+          const C = (V.CARD_FX[f.id] || {}).choices; if (C && !f.armed && !C[a.pick]) throw new Error('choose one use of ' + (def(f.id) || {}).name);
+          f.armed = !f.armed; if (!f.armed) { delete f.target; delete f.pick; } else if (C) f.pick = a.pick;
         }
       } else if (a.type === 'split') {
         const f = pl.field.find(x => x.uid === a.uid), tok = f.token > 0; f.n--; if (tok) f.token--; // v0.163 (Q-347 item 15): a token moves first and stays a token
@@ -2044,7 +2076,7 @@
       }
       else if (a.type === 'ready') { if (pl.tutor) resolveTutor(s, a.p, null); pl.ready = true; pl.scry = null;
         if (WIN.ready && WIN.ready === s.turn && a.p === 0) chapterOver(s, 0, 'camp made'); // v0.105: a chapter won when Ready is pressed on a turn (the camp placed)
-        else if (s.players.every(x => x.ready || isOut(x))) battlePhase(s); }
+        else if (s.players.every(x => x.ready || isOut(x))) { battlePhase(s); if (s.soloFight !== undefined) return s; } } // v0.182 (Q-357): a lookahead clone stops at its one fight, also when a misfire has felled a seat
       fellCheck(s);
       chapterPrize(s);
       return s;

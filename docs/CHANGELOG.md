@@ -6,6 +6,83 @@ Since Dec 13 2026 a PR never edits this file: it adds docs/changes/<branch>.md, 
 puts that entry on top with the merge date and PR number (tools/changes.js fold; docs/changes/README.md). One entry per PR:
 what changed, the source ("from Jacob, <date>" or the Q number).
 
+## v0.182: Hard rivals move their units to answer yours (Dec 30 2026, Q-357)
+
+_Merged Dec 30 2026, PR #338._
+
+From Jacob, Dec 30 2026: "6. Yes", to question 6 of the Versus balance report, "Hard rivals move their units to answer yours?" (recommended there for Hard only). It adds to Q-338 item 4 A, Hard's 1 more Base Income. Reason: at no level did a rival rearrange its units, so a player who arranges theirs won about 6 more fights in 100.
+
+**What changes.** Versus on Hard.
+- Was: "Hard rivals earn 1 more Base Income."
+- Now: "Hard rivals earn 1 more Base Income and move their units to answer yours."
+- The difficulty row in rules.js was "Hard 1 more Base Income" and is now "Hard 1 more Base Income, and a rival about to fight you moves its units to answer yours".
+- Just before Ready, the rival about to fight you plays the coming fight ahead from where its units stand and from four other formations: gathered in the left corner, in the right corner, on the second row, and with its Leader at the back. One fight each, then a second for its own and the two best. It moves when one of them comes out better over its two fights.
+- It reads your units where they stood in the last fight, because the rivals plan before you do, and it never sees the real roll. It leaves Monster rounds alone, and fights it already reads as almost surely won or lost (a win chance over 97% or under 5%).
+
+**Narrower than the report's version.** There, Hard rivals also answered each other. Here only the rival about to fight you answers and, when an odd number is standing, a rival that fights a ghost of your board. On a turn when you fight a ghost, nobody answers you. It is as hard on you (first in 20% of games against 19%, on the same 112 seeds), nobody sees the rest, and it keeps the Planning phase short.
+
+**What a player will notice.** Hard gets a lot harder for a player who arranges units, about as hard as an even table. A rival's new spots stay hidden until combat; the screen shows where it stood in the last fight, as before. Reloading the page while you plan still shows them, as it already shows the cards a rival has just played; that is not fixed here. The Difficulty bar on the Versus card says what Hard does. (On phones of 700 px or less in height that card leaves the level's words out, as before.) A rival that gathers in its left corner would stand behind the Biome chip on a phone, so in a fight the units now stand in front of it.
+
+**What stays the same.** Easy, Normal, every campaign chapter, the Leader ladder and the balance check play the same games as before.
+
+**Normal and Hard rivals think faster.** A rival that read a fight ahead used to play every fight at the table for it. Now it plays only its own (soloFight, src/v21/engine.js), which comes out the same blow for blow. Easy rivals never read a fight ahead, so nothing changes there. The faster read changes no move: 45 Versus games at the three levels (Hard with its new answer switched off), 18 duels and 238 campaign chapter games replayed move for move. So the wait behind "Rivals planning" gets shorter, with the new reads on Hard included. Hard games to turn 15 on a phone-sized page with the processor slowed four times, four games each:
+- 8 merchants: the usual wait 1.2 s to 0.8 s, the longest 5.5 s to 2.6 s.
+- 5 merchants: the usual wait 0.6 s to 0.5 s, the longest 2.5 s to 2.3 s.
+- It has not been timed on a real phone.
+
+**Numbers** (Standard decks, five seats, Hard, 112 games each on the same seeds, about 4 points either way; an even table is 20%)
+- A bot that arranges its units against the board the screen shows is first in 19.6% of games (was 30.4%).
+- A bot that plays as the rivals do is first in 8.9% (was 10.7%), too small a step to be sure of. A second run with tools/ffa-sims.js, 200 games each, says the same: first in 10% (was 12%), average place 3.6 of 5 (was 3.4), and the game ends on turn 21.7 (was 21.5).
+
+**Tried and left out.** Rivals that answer each other too: no harder on you, and about twice the thinking.
+
+Balance check (tools/balance-check.js against main 2214877): eco v eco 48% and turn 16.2, eco v rush 41% and turn 14.9, every game the same before and after.
+
+Tests: tests/bot.js 1c gains eight checks. The rival about to fight you answers on Hard and never on Normal, one unit a hex, the same moves from the same position; the spots it moves to fight better than the ones it left, over 60 rolls; a fight already won or lost is left alone; a rival about to fight another rival leaves its units alone; so does every rival on a Monster round; a rival asked again after your units moved answers where they stand now; and the lookahead's one fight is the whole table's fight blow for blow, against a rival, a ghost and Monsters, also when a rocket misfires and fells a merchant as the fight opens. tests/v21.js expects the 8 fights the faster read plays where it used to play 16. tests/ffa-shots.js reads the new words on the Difficulty bar.
+
+## v0.180 Reprisal, Plunder, cards back from the Discard Pile, and a choice of use (Dec 30 2026, Q-359)
+
+_Merged Dec 30 2026, PR #339._
+
+From Jacob, Dec 30 2026 ("I like them all"), on the shortlist https://claude.ai/artifact/SFR3VEMnt3aLfa9EChGuaK. This is ideas 5, 6, 7 and 10 and audit fix G; ideas 1 to 4 were v0.179, 8 and 9 come next. Every number is Claude's draft.
+
+**5. Reprisal (new keyword).** New rule: "Play it and it waits Hidden in your Field of Play. When you lose a player fight it goes off by itself, then goes to your Discard Pile. One a fight, the oldest Stack first. A set card can't be sold." A fight that runs out of time is a loss for both sides. Three cards:
+- Emergency Muster (Comeback, 1 Gold). Old, On Play: "If your Trading Post has less Health than your rival's, put up to 2 Militia from your deck into play for free, then shuffle. Otherwise draw 1." New: "Hidden. Reprisal: put up to 2 Militia from your deck into play for free, then shuffle."
+- Royal Relief (Comeback, 0 Gold). Old, On Play: "Gain 1 Gold for every 3 Trading Post Health you are behind your rival (max 8). If you are not behind, gain 2 Gold." New: "Hidden. Reprisal: gain 1 Gold for each enemy unit still standing (max 6)." A Stack is one unit, and Tokens don't count, the same count the result card shows.
+- New card, Bar the Doors: Neutral Technology, Trap, Basic, 2 Gold. "Hidden. Reprisal: your Trading Post takes half the damage of this loss, rounded up." Before you found a Trading Post it halves the hit on your Caravan. The math: a loss on turn 9 to 4 survivors costs 7 Health, so it saves 3 for 2 Gold, what the Repair Operation gives.
+- Why: both Comeback cards were weak off the pace and a small gift on it (audit: in none of the 34 test decks). Now they are a bet you place before the fight, and a rival sees that a card is waiting, not which one, until it goes off.
+- The Human Kingdoms chapter 7 line about the Royal Relief you carry says what the card does now.
+
+**6. Back from the Discard Pile.**
+- New card, Ragpicker: Neutral Civilian, Artisan, Rare, 1 Gold, Stack 5. On Play: "Take a Technology or Magic card from your Discard Pile into your hand." The math: a drawn card costs 2 Gold and up; this is 1 Gold for a card you choose, and it needs one you have already used.
+- Ossuary Archive (9 Gold) gains an Operation. Old: "Start of Turn: Draw 1 card." New: the same, and "Exhume: pay 2 Gold to take an Army, Technology or Magic card that isn't Legendary from your Discard Pile into your hand." Once a turn, like every Operation.
+- Both use the pick list the Resin Seal opens, and you may take none.
+
+**7. Plunder N (his old word, cut in v0.21, back as a keyword; it picks up IDEA-09).** New rule: "After a player fight you win, gain N Gold if this unit is still standing." Each Stack pays once, whatever its size.
+- New card, Road Agent: Neutral Army, Assassin, Basic, 3 Gold, Upkeep 1, 5 Attack, 14 Health, 1 Armor, 0.75 s, Max Stack 5, Bandit and Mercenary. Plunder 2.
+- Dwarven Raiding Party and Blightborne Mercenary gain Plunder 1. Stats unchanged.
+- Audit fix G: Raider and Cutthroat were the only live Army cards whose full Stack did nothing. Max Stack, both: "Plunder 1."
+- The math: a won player fight pays 3 to 9 Gold today (base, survivors and win streak), so one Plunder 1 Stack adds a ninth to a third of that, against 1 Upkeep every turn.
+
+**10. Choose one.** New card, Quartermaster's Crate: Neutral Technology, Supply, Basic, 2 Gold. "Use before a fight and choose one: your Armies get +2 Attack; your Leader and Retainers start with 15 more Health; or enemy Armies have 2 less Attack." The choice is made when you ready it and holds for the whole Stack; unready it to choose again. Its three buttons are a few words each, so all three stay in reach on a small phone. Each use is a 1 Gold card today (Whetstone, Field Rations, Caltrops); the second Gold buys the choice.
+
+The card keywords are 19 of a cap of 20.
+
+**The bots.** They keep one Reprisal card set at a time (Emergency Muster only with a Militia left in the deck), use Exhume when the hand runs thin, and choose the Crate's use by who has more Army Stacks. The strength number (TCS) does not see Plunder, which is Gold and not strength.
+
+**The numbers.** The standard ladder (2,184 games, Heroes in, eco) is where v0.179 left it: no Leader's win count moved, average end turn 14.4 before and after. The ladder decks hold few of these cards (3 Blightborne Mercenary, 5 Cutthroat), so each card was also swapped into King Dom's deck, 780 games a run, noise about 3.5 points:
+- His own deck wins 44%.
+- 4 copies in place of 2 Tavern Bard and 2 Rally: Road Agent 31%, Quartermaster's Crate 33%, Bar the Doors 34%. For comparison, the same swap with 4 Man-at-Arms gives 32% and with 4 Whetstone 36%: that slot of his deck is worth a lot, and the new cards sit with the plain Basics.
+- 1 Royal Relief and 1 Emergency Muster in place of 2 Tavern Bard: 40% with the old text, 41% with the new. The two Comeback cards are different, not stronger.
+
+**Fixes on the way.**
+- Since v0.145 your own card, tapped large, no longer said who Disabled it and until when, nor that Civilians sell for 0 Gold: the two lines had slipped behind a code comment. Both show again.
+- A Civilian the Tabby Cat finds now gets its own On Play even when it looks for a card, as the Cat's card says: a Tax Collector finds the Tax Office and a Pilgrim a Blessed card (before, neither did), and so does the Ragpicker.
+- While a fight is on screen your Field of Play is the table as it went into the fight, and a card tapped there is read only. The game settles a fight the moment you press Ready, so the row could tell the result before the fight had played.
+- The list behind +N on a rival's row read the live game, so it showed what they had just played. It now shows the same table as the row.
+
+Tests: 1,336 card specs pass (was 1,313), every new effect fought out in a real battle. tests/ui21-shots.js chooses a Crate's use, sets a Reprisal card, takes a card back with a Ragpicker and reads a Reprisal on the result card, on a phone, a small phone and a desktop.
+
 ## Styles and code that nothing used are gone (Dec 30 2026)
 
 _Merged Dec 30 2026, PR #335._

@@ -14,14 +14,14 @@ Tithe,Human,Economy,,0,0,None,,,,Basic,,,,Gain 2 Gold. Gain 2 more Gold for each
 Bank Loan,Neutral,Economy,,0,2,Card,,,,Basic,,,Pay this Upkeep for 5 turns only.,Gain 11 Gold.,,,,,,,Final,,,,,,,,,,,bank-loan
 Night Raid,Blightborne,Comeback,,2,0,None,,,,Rare,,,Hidden.,"Roll 2d6 each with your rival, +1 to you per 5 Trading Post Health behind (up to +4). Win: steal the difference in Gold, up to 8.",,,,,,,Final,Q-27; Q-111; Q-116,,,,,,"On a tie, Night Raid stays in your Field of Play: pay 5 Gold plus its cost to use it once more, then it goes to your Discard Pile.",,,,night-raid
 Dwarven Mountain Vault,Dwarf,Structure,Seat,0,0,None,,,,Basic,1,symbrollic-the-strong,Gain 1 more Gold at the Start of Turn for every 2 Population you control.,,,,,,,,Final,IDEA-05; Q-86,,,,,,,,,,dwarven-mountain-vault
-Dwarven Raiding Party,Dwarf,Army,Cavalry,4,2,Stack,6,31,4,Basic,5,,,,,,,Charge: its first attack each fight deals double damage.,,,Final,Q-34; Q-83,0.95,,,Charge hits every adjacent enemy.,2,,,,,dwarven-raiding-party
+Dwarven Raiding Party,Dwarf,Army,Cavalry,4,2,Stack,6,31,4,Basic,5,,,,,,,Charge: its first attack each fight deals double damage. Plunder 1.,,,Final,Q-34; Q-83; Q-359,0.95,,,Charge hits every adjacent enemy.,2,,,,,dwarven-raiding-party
 Siege Trebuchet,Human; Neutral,Technology,,4,0,None,,,,Basic,5,,,,,,,"Use before a fight: when the fight starts, deal 5 damage to the enemy unit with the most Health (per card).",,,Retired,IDEA-11; Q-49; Q-130,,,,,,,,,,siege-trebuchet
 Dwarven Steam Drill,Dwarf,Technology,Gadget,6,1,Card,,,,Basic,3,,Needs a Gold Mine or Mountain Home in your Field of Play.,"If you control no Gold Mine or Mountain Home, play a Gold Mine from your deck for free.",Gain 2 Gold.,,,,,,Final,IDEA-11; Q-78; Q-337,,,,,,,,,,dwarven-steam-drill
 Goblin Rocketry,Orcs & Goblins,Technology,Gadget,3,0,None,,,,Basic,1,,Barter.,,,,,"Use before a fight: when the fight starts, deal 20 damage to the enemy Army with the most Health. Roll a d4: on a 1, deal 1 damage to your Trading Post.",,,Final,IDEA-11; Q-222; Q-337; Q-358,,,,,,,,,,goblin-rocketry
 Merchant House,Neutral,Structure,Market,4,0,None,,,,Basic,3,,Your total Upkeep is 1 less Gold (minimum 0).,,,,,,,,Final,IDEA-11; Q-29,,,,,,,,,,merchant-house
 Signal Beacons,Human; Elf,Technology,Gadget,4,0,None,,,,Basic,3,,Barter.,,See the next roguelike effect one turn early.,,,,,,Final,IDEA-11; Q-77; Q-337; Q-358,,,,,,,,,,signal-beacons
 Ancient King's Guard,Blightborne,Army,Soldier,,0,Stack,13,49,12,Retainer,1,ancient-king,Retainer. Gain Enrage if your Leader dies.,,,,,,,,Final,IDEA-06; Q-34; Q-55; Q-218,1.3,50,Oath of the Crypt: your Leader and this Guard gain 20 Armor.,,1,The Ancient King's Retainer: it never Stacks and has no Upkeep. The Ancient King starts with 1.,,,,ancient-kings-guard
-Blightborne Mercenary,Blightborne,Army,Soldier,3,1,Stack,4,19,2,Basic,5,bandit-king-theratrix,,,,,,,,,Final,IDEA-06; Q-34; Q-352,0.95,,,Heals 2 Health each time it hits.,1,,Bandit; Mercenary,,,blightborne-mercenary
+Blightborne Mercenary,Blightborne,Army,Soldier,3,1,Stack,4,19,2,Basic,5,bandit-king-theratrix,,,,,,Plunder 1.,,,Final,IDEA-06; Q-34; Q-352; Q-359,0.95,,,Heals 2 Health each time it hits.,1,,Bandit; Mercenary,,,blightborne-mercenary
 Orc Boss,Orcs & Goblins,Army,Soldier,,0,Stack,10,51,6,Retainer,1,gorblash-of-the-mountain,Retainer. Gain Enrage if your Leader dies or at half Health.,,,,,,,,Final,Q-34; Q-55,1.3,50,War Cry: allies within 2 hexes attack 25% faster for 4 s.,,3,Gorblash of the Mountain's Retainer: it never Stacks and has no Upkeep.,,,,orc-boss
 Gold Mine,Neutral,Structure,Workshop,8,0,None,,,,Basic,1,,,,Gain 2 Gold.,,,,,,Final,Q-23; Q-30; Q-158,,,,,,,,,,gold-mine
 Warband Blacksmith,Orcs & Goblins,Structure,Seat,0,0,None,,,,Basic,1,gorblash-of-the-mountain,,,Gain 2 Gold.,,,,,Black Iron Raiders,Final,Q-231; Q-234,,,,,,,,,,warband-blacksmith
@@ -62,7 +62,7 @@ Royal Observatory,Human,Structure,Library,9,0,Card,,,,Rare,1,,,,Draw 1 card.,,,,
 Moonmere Library,Elf,Structure,Library,9,0,Card,,,,Rare,1,,,,Draw 1 card.,,,,,,Final,Q-79; Q-86,,,,,,,,,,moonmere-library
 Runekeeper's Hall,Dwarf,Structure,Library,9,0,Card,,,,Rare,1,,,,Draw 1 card.,,,,,,Final,Q-79; Q-86,,,,,,,,,,runekeepers-hall
 War Shaman's Lodge,Orcs & Goblins,Structure,Library,9,0,Card,,,,Rare,1,,,,Draw 1 card.,,,,,,Final,Q-79; Q-86,,,,,,,,,,war-shamans-lodge
-Ossuary Archive,Blightborne,Structure,Library,9,0,Card,,,,Rare,1,,,,Draw 1 card.,,,,,,Final,Q-79; Q-86,,,,,,,,,,ossuary-archive
+Ossuary Archive,Blightborne,Structure,Library,9,0,Card,,,,Rare,1,,,,Draw 1 card.,,"Exhume: pay 2 Gold to take an Army, Technology or Magic card that isn't Legendary from your Discard Pile into your hand.",,,,Final,Q-79; Q-86; Q-359,,,,,,,,,,ossuary-archive
 Grand Harbor,Neutral,Structure,Market,11,1,Card,,,,Legendary,1,,Your other Structures cost 1 less Upkeep each (min 0).,,,,,,,,Final,Q-81,,,,,,,,,,grand-harbor
 Royal Raiding Party,Human,Army,Cavalry,4,2,Stack,6,31,4,Basic,5,,,Draw 1 card if you control another Cavalry card.,,,,Charge: its first attack each fight deals double damage.,,,Final,Q-34; Q-83; Q-358,0.95,,,Charge hits every adjacent enemy.,2,,,,,royal-raiding-party
 Elven Raiding Party,Elf,Army,Cavalry,4,2,Stack,6,31,3,Basic,5,,Spellguard.,,,,,Charge: its first attack each fight deals double damage.,,,Final,Q-34; Q-83; Q-358,0.95,,,Charge hits every adjacent enemy.,2,,,,,elven-raiding-party
@@ -99,8 +99,8 @@ Siege Ballista,Human; Dwarf,Technology,Siege,4,0,None,,,,Basic,3,,,,,,,"Use befo
 Siege Tower,Neutral,Technology,Siege,5,0,None,,,,Basic,1,,Hidden. Barter.,,,,,"Before a fight: your rival's Wall doesn't cut your Trading Post damage this turn, and a win deals 2 more. Exhausted after use.",,,Final,IDEA-11; Q-123; Q-130; Q-337; Q-358,,,,,,,,,,siege-tower
 Tempered Blades,Dwarf; Human,Technology,Armament,3,0,None,,,,Basic,3,,Your Soldier Armies get +1 Attack for each card in their Stack.,,,,,,,,Final,IDEA-11; Q-123,,,,,,,,,,tempered-blades
 Tower Shields,Human; Elf,Technology,Armament,3,0,None,,,,Basic,3,,Your Soldier Armies start each fight with 2 more Armor for each card in their Stack.,,,,,,,,Final,IDEA-11; Q-123,,,,,,,,,,tower-shields
-Raider,Neutral,Army,Soldier,4,1,Stack,4,21,2,Basic,5,,,,,,,,,,Final,IDEA-17; Q-125,0.95,25,Deflect: block the next ranged attack against it within 3 s.,,1,,Bandit; Mercenary,,,raider
-Cutthroat,Human; Blightborne,Army,Assassin,2,1,Stack,5,14,2,Basic,5,,,,,,,Backstab: +1 Attack for each card in its Stack against a wounded enemy.,,,Final,IDEA-17; Q-125,0.75,,,,1,,Bandit; Mercenary,,,cutthroat
+Raider,Neutral,Army,Soldier,4,1,Stack,4,21,2,Basic,5,,,,,,,,,,Final,IDEA-17; Q-125; Q-359,0.95,25,Deflect: block the next ranged attack against it within 3 s.,Plunder 1.,1,,Bandit; Mercenary,,,raider
+Cutthroat,Human; Blightborne,Army,Assassin,2,1,Stack,5,14,2,Basic,5,,,,,,,Backstab: +1 Attack for each card in its Stack against a wounded enemy.,,,Final,IDEA-17; Q-125; Q-359,0.75,,,Plunder 1.,1,,Bandit; Mercenary,,,cutthroat
 Aldruin the Sword Master,Human,Hero,Soldier,0,5,Card,26,79,8,Hero,1,,,,,,,,,,Final,IDEA-17; Q-115; Q-125,0.95,40,Bladestorm: deal 15 damage to every enemy next to him.,,6,,,Human Kingdoms,,aldruin-the-sword-master
 Peasant,Human,Civilian,Worker,0,0,None,,,,Basic,5,,Gain 1 Gold per 2 Peasants in this Stack.,Draw 1 card.,,,,,,,Final,IDEA-05; IDEA-15; Q-126,,,,Form a Town Militia.,,,,,,peasant
 Drudge,Orcs & Goblins,Civilian,Worker,0,0,None,,,,Basic,5,,Gain 1 Gold per 2 Drudges in this Stack.,Draw 1 card.,,,,,,,Final,IDEA-05; IDEA-15; Q-126,,,,Form a Goblin Rabble.,,,,,,drudge
@@ -174,8 +174,8 @@ Blood Rite,Orcs & Goblins,Magic,Umbral,2,0,None,,,,Basic,3,,Barter.,,,,,Use befo
 Grave Chill,Blightborne,Magic,Frost,2,0,None,,,,Basic,3,,Hidden. Barter.,,,,,Use before a fight: every enemy takes 10 Frost damage when the fight starts.,,,Final,Q-210; Q-358,,,,,,,,,,grave-chill
 Blasting Powder,Dwarf; Orcs & Goblins,Technology,Armament,3,0,None,,,,Basic,3,,Your Artillery get +3 Attack for each card in their Stack and become Volatile.,,,,,,,,Final,Q-210; Q-222,,,,,,,,,,blasting-powder
 Barbed Arrows,Elf; Human,Technology,Armament,3,0,None,,,,Basic,3,,Your Archer Armies get +1 Attack for each card in their Stack.,,,,,,,,Final,Q-210,,,,,,,,,,barbed-arrows
-Emergency Muster,Neutral,Comeback,,1,0,None,,,,Rare,,,,"If your Trading Post has less Health than your rival's, put up to 2 Militia from your deck into play for free, then shuffle. Otherwise draw 1.",,,,,,,Final,Q-211,,,,,,,,,,emergency-muster
-Royal Relief,Neutral,Comeback,,0,0,None,,,,Rare,,,,"Gain 1 Gold for every 3 Trading Post Health you are behind your rival (max 8). If you are not behind, gain 2 Gold.",,,,,,,Final,Q-211,,,,,,,,,,royal-relief
+Emergency Muster,Neutral,Comeback,,1,0,None,,,,Rare,,,Hidden.,,,,,"Reprisal: put up to 2 Militia from your deck into play for free, then shuffle.",,,Final,Q-211; Q-359,,,,,,,,,,emergency-muster
+Royal Relief,Neutral,Comeback,,0,0,None,,,,Rare,,,Hidden.,,,,,Reprisal: gain 1 Gold for each enemy unit still standing (max 6).,,,Final,Q-211; Q-359,,,,,,A Stack is one unit. Tokens don't count.,,,,royal-relief
 Tariff,Neutral,Economy,,1,0,None,,,,Basic,,,,Gain 1 Gold for each Structure Stack in your Field of Play (max 5).,,,,,,,Final,Q-211; Q-356,,,,,,,,,,tariff
 Royal Mint,Human; Dwarf; Elf,Structure,Market,11,0,None,,,,Legendary,1,,Your Interest cap is 2 higher.,,Gain 1 Gold.,,,,,,Final,Q-211,,,,,,,,,1,royal-mint
 Hall of Champions,Neutral,Structure,Defense,11,0,None,,,,Legendary,1,,You have 1 more Hero slot.,,,,,,,,Final,Q-211,,,,,,,,,1,hall-of-champions
@@ -254,3 +254,7 @@ Hill Troll,Orcs & Goblins,Army,Tank,5,2,Stack,7,48,4,Rare,5,,Regains 1 Health a 
 Pit Champion,Orcs & Goblins,Army,Soldier,5,1,Stack,8,34,3,Rare,5,,Gain Enrage at half Health. Crowd Pleaser: deals 2 more damage for each card in its Stack to a wounded enemy.,,,,,,,,Final,Q-341,0.95,,,Heals 3 Health each time it hits.,1,,,,,pit-champion
 Hushblade,Neutral,Army,Assassin,4,1,Stack,5,17,1,Rare,5,,,,,,,Its first attack each fight empties the target's Focus bar.,,,Final,Q-358,0.75,,,Its first attack on each enemy empties that enemy's Focus bar.,1,,,,,hushblade
 Goblin Fusebearer,Orcs & Goblins,Army,Soldier,3,1,Stack,4,16,1,Basic,5,,,,,,,,Deals 20 Fire damage to every adjacent enemy.,,Final,Q-358,0.95,,,Its On Death hits every enemy within 2 hexes.,1,,,,,goblin-fusebearer
+Bar the Doors,Neutral,Technology,Trap,2,0,None,,,,Basic,3,,Hidden.,,,,,"Reprisal: your Trading Post takes half the damage of this loss, rounded up.",,,Final,Q-359,,,,,,,,,,bar-the-doors
+Quartermaster's Crate,Neutral,Technology,Supply,2,0,None,,,,Basic,3,,,,,,,Use before a fight and choose one: your Armies get +2 Attack; your Leader and Retainers start with 15 more Health; or enemy Armies have 2 less Attack.,,,Final,Q-359,,,,,,,,,,quartermasters-crate
+Ragpicker,Neutral,Civilian,Artisan,1,0,None,,,,Rare,5,,,Take a Technology or Magic card from your Discard Pile into your hand.,,,,,,,Final,Q-359,,,,,,,,,,ragpicker
+Road Agent,Neutral,Army,Assassin,3,1,Stack,5,14,1,Basic,5,,,,,,,Plunder 2.,,,Final,Q-359,0.75,,,,1,,Bandit; Mercenary,,,road-agent
