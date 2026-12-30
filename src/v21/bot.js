@@ -186,9 +186,10 @@
     if (ease.sitOut && V.botSitsOut(s, p, ease.sitOut)) { const idle = A.find(a => a.type === 'ready'); if (idle) return idle; }
     const eco = engine.economyOf(s, p), TU = V.BOT_TUNE;
     const O = ease.blind ? null : V.botOutlook(engine, s, p);
-    // Sharp: the rush style gathers while its Caravan travels. The Leader and his Retainer win those Monster rounds alone, so it buys economy, pays no
-    // Upkeep and holds Gold like the boss style, then fields everything at once for its first rival on turn 4.
-    const gather = sharp && style === 'rush' && !pl.fort && !!O && O.neutral && O.mine >= O.foe;
+    // Sharp: every style gathers while its Caravan travels. The Leader and his Retainer win those Monster rounds alone, so the seat buys economy, pays no
+    // Upkeep and holds Gold like the boss style. From its first rival on turn 4 it plays its own style again: rush spends all it saved on units, boss
+    // and eco spend what is above the Interest tier they keep (V.botReserve).
+    const gather = sharp && !pl.fort && !!O && O.neutral && O.mine >= O.foe;
     const Rz = V.botReserve(engine, s, p, gather ? 'boss' : style, eco, O);
     const reserve = Rz.reserve, danger = Rz.danger;
     const plays = A.filter(a => a.type === 'play');
@@ -247,7 +248,7 @@
     const fresh = units.find(a => a.into === 'new' && eco.fighting < eco.unitCap);
     if (fresh) return fresh;
     if (econ.length && style === 'rush') return econ[0]; // rush: the economy only once no unit is left to field
-    // At the unit cap, every style: bench the weakest fighting Stack when a new Army card is clearly stronger, then play it. Not while the rush gathers: at
+    // At the unit cap, every style: bench the weakest fighting Stack when a new Army card is clearly stronger, then play it. Not while a seat gathers: at
     // the cap a card's Upkeep reads as none, on the open slot it does not, so the card would be refused and the Stack fielded again for ever (Q-347 F1).
     if (!gather && units.length && eco.fighting >= eco.unitCap) {
       const power = (d, n) => (d.attack || 0) * n * (d.health || 0) * n / Math.max(0.3, d.attackSec || 1);
@@ -452,7 +453,7 @@
     if (danger) return { reserve: 0, danger, tier: 0 };
     const cap = per * Math.min(max, style in TU.tiers ? TU.tiers[style] : 2, s.turn >= LC[0] ? 0 : s.turn >= LC[1] ? 1 : s.turn >= LC[2] ? 2 : max);
     const tier = Math.min(cap, Math.floor(Math.max(0, pl.gold - eco.upkeep) / per) * per);
-    // A Monster round that is safe holds the tier too; the sharp rush leans on that until its first rival on turn 4.
+    // A Monster round that is safe holds the tier too; a seat that gathers leans on that until its first rival on turn 4.
     const hold = !O || O.win >= TU.safeWin || (style === 'eco' && O.win <= TU.lostWin);
     return { reserve: hold ? tier : 0, danger, tier };
   };

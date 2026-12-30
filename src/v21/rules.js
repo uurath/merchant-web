@@ -937,8 +937,9 @@
     return out;
   };
   // v0.147 (Q-338): the styles an AI merchant can roll in Versus, one for the whole game, and the roll: a hash of the game seed and the seat, so a
-  // replay of the seed rolls the same and the game's own dice (shuffles, Trade Route rolls) are untouched. rush buys units first and never banks
-  // (from Normal up it gathers until its first rival on turn 4); eco banks for Interest while its next fight is safe; boss spends as it goes and digs for cards (src/v21/bot.js).
+  // replay of the seed rolls the same and the game's own dice (shuffles, Trade Route rolls) are untouched. rush buys units first and never banks;
+  // eco banks up to 30 Gold for Interest while its next fight is safe or lost; boss banks up to 20 while it is safe and digs for cards (src/v21/bot.js).
+  // From Normal up all three buy economy and hold back units that cost Upkeep until their first rival on turn 4.
   V.VERSUS_STYLES = ['rush', 'eco', 'boss'];
   V.versusStyle = function (s, p) {
     let h = (((s && s.seed) || 0) >>> 0) ^ Math.imul(p + 1, 0x9e3779b9);
