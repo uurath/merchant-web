@@ -13,7 +13,7 @@ From Jacob, Dec 30 2026: "6. Yes", to question 6 of the Versus balance report, "
 
 **Narrower than the report's version.** There, Hard rivals also answered each other. Here only the rival about to fight you answers and, when an odd number is standing, a rival that fights a ghost of your board. On a turn when you fight a ghost, nobody answers you. It is as hard on you (first in 20% of games against 19%, on the same 112 seeds), nobody sees the rest, and it keeps the Planning phase short.
 
-**What a player will notice.** Hard gets a lot harder for a player who arranges units, about as hard as an even table. A rival's new spots stay hidden until combat; the screen shows where it stood in the last fight, as before. Reloading the page while you plan still shows them, as it already shows the cards a rival has just played; that is not fixed here. The Difficulty bar on the Versus card says what Hard does.
+**What a player will notice.** Hard gets a lot harder for a player who arranges units, about as hard as an even table. A rival's new spots stay hidden until combat; the screen shows where it stood in the last fight, as before. Reloading the page while you plan still shows them, as it already shows the cards a rival has just played; that is not fixed here. The Difficulty bar on the Versus card says what Hard does. (On phones of 700 px or less in height that card leaves the level's words out, as before.) A rival that gathers in its left corner would stand behind the Biome chip on a phone, so in a fight the units now stand in front of it.
 
 **What stays the same.** Easy, Normal, every campaign chapter, the Leader ladder and the balance check play the same games as before.
 

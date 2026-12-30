@@ -2188,6 +2188,7 @@ button.chrow21:hover { border-color: var(--gold); background: #110c0e66; }
 .g21 .bfx21 { position: absolute; left: 4px; top: 4px; z-index: 3; display: flex; align-items: center; gap: 4px; padding: 1px 7px 1px 1px; border-radius: 6px;
   background: #110c0ed9; border: 1px solid var(--gold-dark); color: var(--parch); font: inherit; font-size: 11px; line-height: 1; cursor: pointer; }
 .g21 .bfx21 img { width: 16px; height: 16px; image-rendering: pixelated; border-radius: 3px; }
+.g21 .board.fight21 .bfx21 { z-index: 0; } /* v0.178 (Q-357): a rival on Hard may gather in its left corner, so in a fight the units there stand in front of the chip */
 @container (min-width: 584px) { .g21 .bfx21 { font-size: 12px; } .g21 .bfx21 img { width: 32px; height: 32px; } }
 p.biome.art21 small.bfx, .legs21 small.bfx { display: block; margin-top: 2px; color: var(--gold-light); font-style: normal; }
 .g21 .board.tiles21::before { content: ''; position: absolute; inset: var(--ty) var(--tx); box-shadow: 0 0 0 2px #2c1a0c, 0 0 0 3px var(--gold, #c09a30); pointer-events: none; }
