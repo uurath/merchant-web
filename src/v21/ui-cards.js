@@ -321,10 +321,11 @@
     </div>`;
     }
     function fieldGroups() {
-      const s = app.s, pl = s.players[ME], L = app.db.leaders[pl.leader] || {};
+      // While a fight is on screen this is the table as it went into the fight (myView): a set card gone, or a unit that joined, would tell the result.
+      const s = myView(), pl = s.players[ME], L = app.db.leaders[pl.leader] || {};
       const g = { lead: [], army: [], civ: [], build: [], held: [], other: [] };
       // v0.78 Heraldry (Q-248 A): left of the Leader. Its tag says when a Royal Decree waits, or how many Bones you hold.
-      const H = V.heraldryOf(app.db, pl.leader), decreeOpen = app.engine.legalActions(s, ME).some(a => a.type === 'decree');
+      const H = V.heraldryOf(app.db, pl.leader), decreeOpen = s === app.s && app.engine.legalActions(s, ME).some(a => a.type === 'decree');
       // Q-285 A: a phone's 32 px chip carries no word under it; the glow says a Decree is waiting, Bones show as a number, and a tap
       // names it all. Desktop's 64 px chip keeps the words.
       const roomy = innerWidth >= 900 || tallPhone(); // A tall phone's 64 px chips have room for the words
@@ -335,7 +336,7 @@
       (L.startingCards || []).filter(r => entry(r.id).type === 'Army').forEach(r => g.lead.push({ kind: 'ret', id: r.id }));
       pl.field.forEach(f => {
         const d = entry(f.id);
-        const opReady = s.phase === 'market' && app.engine.operations(s, ME).some(o => o.uid === f.uid && o.ok);
+        const opReady = s === app.s && s.phase === 'market' && app.engine.operations(s, ME).some(o => o.uid === f.uid && o.ok);
         const held = V.isHeld(f.id) || f.raid, set = V.isReprisal(f.id); // v0.180: a Reprisal card is set and goes off by itself; v0.24: Technology and Magic with an active effect wait here until you use them
         const off = offLeft(s, f); // v0.79 Disable: a chain overlay and the turns left
         const tag = off ? 'Off ' + off : held ? (f.raid ? 'Raid?' : f.armed ? 'Armed' : 'Use?') : set ? 'Set' : f.bench ? 'Bench' : f.loanTurns !== undefined ? f.loanTurns + ' left' : d.type === 'Structure' && f.turn === s.turn ? 'Build' : opReady ? 'Op' : '';
@@ -512,7 +513,7 @@
         { stack: f.n + '/' + (d.stackMax || 1), pin: true, pre: `<div class="why ask21"><b>Are you sure?</b> Your ${f.n} ${esc(from)} become ${f.n} ${esc(d.name)}, with ${up}. The ${esc(from)} and their effects are gone for good, and the new Stack sells for only what you paid into it.</div>` });
     }
     function fieldZoom(uid) {
-      const s = app.s, pl = s.players[ME], f = pl.field.find(x => x.uid === uid), e = app.engine, A = e.legalActions(s, ME);
+      const s = myView(), pl = s.players[ME], f = pl.field.find(x => x.uid === uid), e = app.engine, live = s === app.s, A = live ? e.legalActions(s, ME) : []; // a fight on screen: the card as it went in, to read only
       if (!f) return;
       const d = entry(f.id), b = [];
       // v0.24: Technology and Magic you choose to use (Use before the fight, or Keep it), Night Raid's second raid,
@@ -523,7 +524,7 @@
           const q = e.foeOf(s, ME); A.filter(a => a.type === 'use' && a.uid === uid && a.target).forEach(a => { const t = s.players[q].field.find(x => x.uid === a.target);
             b.push(`<button class="btn play" data-a="use" data-uid="${esc(uid)}" data-target="${esc(a.target)}">Aim at ${esc(shortName(q))}'s ${esc(entry(t.id).name)}</button>`); });
         }
-        else if (!f.armed && V.CARD_FX[f.id].choices) V.CARD_FX[f.id].choices.forEach((c, i) => { const t = V.stackUseText(f.id, f.n, i); b.push(`<button class="btn play" data-a="use" data-uid="${esc(uid)}" data-pick="${i}">${esc(t[0].toUpperCase() + t.slice(1))}</button>`); }); // v0.180 (Q-359): one button a choice
+        else if (!f.armed && V.CARD_FX[f.id].choices) V.CARD_FX[f.id].choices.forEach((c, i) => b.push(`<button class="btn play" data-a="use" data-uid="${esc(uid)}" data-pick="${i}">${esc(V.choiceText(f.id, f.n, i))}</button>`)); // v0.180 (Q-359): one button a choice
         else b.push(`<button class="btn play${f.armed ? ' alt' : ''}" data-a="use" data-uid="${esc(uid)}">${f.armed ? (f.n > 1 ? 'Keep them (don\'t use this fight)' : 'Keep it (don\'t use this fight)') : f.n > 1 ? 'Use all ' + f.n + ' before this fight' : 'Use it before this fight'}</button>`); // v0.145: a Stack is used as one
       }
       if (A.some(a => a.type === 'split' && a.uid === uid)) b.push(`<button class="btn alt play" data-a="split" data-uid="${esc(uid)}">Move 1 to a new Stack</button>`);
@@ -531,11 +532,11 @@
       if (A.some(a => a.type === 'bench' && a.uid === uid)) b.push(`<button class="btn alt play" data-a="bench" data-uid="${esc(uid)}">${f.bench ? 'Send to the battlefield' : (app.db.cards[f.id] || {}).type === 'Hero' ? 'Bench this Hero' : 'Bench this Stack'}</button>`);
       // Operations (v0.22): pay to use a Structure's effect once a turn.
       const op = e.operations(s, ME).find(o => o.uid === uid);
-      if (op && op.ok) (op.picks || [undefined]).forEach(id => b.push(`<button class="btn play" data-a="operate" data-uid="${esc(uid)}" data-id="${esc(id || '')}">Operation: ${esc(op.name)}${id ? ' (' + esc(entry(id).name) + ')' : ''} · ${op.cost ? op.cost + ' ' + ICON.gold : 'free'}</button>`));
+      if (op && op.ok && live) (op.picks || [undefined]).forEach(id => b.push(`<button class="btn play" data-a="operate" data-uid="${esc(uid)}" data-id="${esc(id || '')}">Operation: ${esc(op.name)}${id ? ' (' + esc(entry(id).name) + ')' : ''} · ${op.cost ? op.cost + ' ' + ICON.gold : 'free'}</button>`));
       const waitsFight = d.type === 'Technology' && e.cfg.techStacksPerFight && !f.armed && !A.some(a => a.type === 'use' && a.uid === uid) && pl.field.some(x => x !== f && x.id === f.id && x.armed); // v0.145 (Q-337 item 1): another Stack of this card is armed
       const why = [op && !op.ok ? 'Operation ' + op.name + ': ' + op.text + (s.phase !== 'market' ? ' Planning phase only.' : f.opTurn === s.turn ? ' Used this turn.' : '') : '', f.n > 1 ? (['Army', 'Hero', 'Token'].includes(d.type) ? 'Stack of ' + f.n + ': fights as one unit with ' + f.n + 'x the stats' + (growPct(f.id, f.n) ? ', +' + growPct(f.id, f.n) + '% Attack and Health and +' + growPct(f.id, f.n, 'armor') + '% Armor and Magic Resist for Stack growth.' : '.') : V.isHeld(f.id) ? 'Stack of ' + f.n + ', used together' + (V.stackUseText(f.id, f.n, f.pick) ? ': ' + V.stackUseText(f.id, f.n, f.pick) : '') + '. The cards in it are never used one at a time.' : 'Stack of ' + f.n + '.') : '', d.type === 'Structure' && f.turn === s.turn ? 'New this turn: no Upkeep yet; its Operation opens next turn.' : '', d.type === 'Structure' ? 'Structures can\'t be sold once built.' : '', V.isHeld(f.id) ? (f.armed ? (f.n > 1 ? 'Armed: all ' + f.n + ' are used when the fight starts, then go to your ' : 'Armed: it is used when the fight starts, then goes to your ') + ((V.CARD_FX[f.id] || {}).exhaust ? 'Exhaust Pile.' : 'Discard Pile.') : (waitsFight ? 'Waiting in your Field of Play.' : f.n > 1 ? 'Waiting in your Field of Play. Use the whole Stack before a fight, or keep it for later.' : 'Waiting in your Field of Play. Use it before a fight, or keep it for later.')) + ((V.CARD_FX[f.id] || {}).idle ? ' Idle cost: ' + V.CARD_FX[f.id].idle + ' Upkeep each End Phase it sits unused.' : '') : '',
         f.raid ? 'Night Raid tied. Pay to raid once more, or leave it.' : '',
-        V.isReprisal(f.id) ? 'Set: it goes off by itself when you next lose a player fight, then goes to your Discard Pile. One Reprisal goes off a fight, the oldest first.' : '',
+        V.isReprisal(f.id) ? 'Set: it goes off by itself when you next lose a player fight, then goes to your Discard Pile. One Reprisal goes off a fight, the oldest Stack first.' : '',
         f.armed && f.pick !== undefined && f.n === 1 ? 'Chosen: ' + V.stackUseText(f.id, 1, f.pick) + '.' : '',
         waitsFight ? 'Another Stack of ' + d.name + ' is armed for this fight. One Stack of each Technology card is used a fight, so this one waits for a later fight.' : '', // v0.145 (Q-337 item 1)
         d.type === 'Civilian' ? 'Civilians sell for 0 Gold.' : '', offWhy(s, f),

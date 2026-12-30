@@ -2,7 +2,7 @@
 
 What the engine does with every Leader, card, Monster, Trade Route, roguelike effect, boon, Resource, Guild and keyword in the workbook, and whether a test proves it. Written by `node tests/cards.js --write` from `tests/card-specs.js`; CI runs `node tests/cards.js`, which fails on a BROKEN or UNTESTED slot or a stale copy of this file.
 
-425 live entries (16 retired), 1303 effect slots: 1303 tested, 0 broken, 0 not built, 0 untested. 1335 specs.
+425 live entries (16 retired), 1303 effect slots: 1303 tested, 0 broken, 0 not built, 0 untested. 1336 specs.
 
 A slot is one thing the workbook says the entry does: its printed Stats, that it can be played (Play), its Upkeep, and each effect column (Passive, On Play, Start of Turn, End Phase, Operation, Combat, On Death), its Ability and its Max Stack bonus. "also in v21.js" means tests/v21.js names the card too.
 
@@ -460,7 +460,7 @@ A keyword is tested when a passing spec names it; the line lists which cards exe
 - **Population** (Keyword): Keyword ok (tax-office)
 - **Promote** (Keyword): Keyword ok (a promoted Stack sells for what was paid into it, its copies leave the game, Militia that mustered for free add nothing, a cost cut does not touch the Promote cost, and a benched Stack stays on the bench, man-at-arms, glade-bulwark, goblin-sneak, dwarven-shieldbearer, ghoul-stalker, Promote)
 - **Ransom** (Keyword): Keyword ok (Blightborne Bandits: kill the rival's Leader in a player fight and take 1 Gold from them (v0.86, Q-279 A: up to 2 a fight; was 2 up to 4), on both Ledgers; King Dom winning takes none)
-- **Reprisal** (Keyword): Keyword ok (one goes off a fight, oldest first, one copy of a Stack; Monsters never set it off; it can't be used, sold or aimed at; the printed cards are the ones the engine fires, royal-relief, emergency-muster, bar-the-doors, Reprisal)
+- **Reprisal** (Keyword): Keyword ok (one goes off a fight, the oldest Stack first, one copy of a Stack; Monsters never set it off; it can't be used, sold or aimed at; the printed cards are the ones the engine fires, royal-relief, emergency-muster, bar-the-doors, Reprisal)
 - **Royal Decree** (Keyword): Keyword ok (Human Kingdoms: one Decree a Planning phase. Tax pays 1 per 3 Civilians (6 Population: +2); Levy takes 1 Gold off the first Army card only; Muster gives Soldiers 5 Armor this turn; Theratrix has none)
 - **Sanctify Earth** (Keyword): Keyword ok (every Paladin burns enemies within 2 hexes for 10 Light every 10 s; a full Stack deals 20 and gives allies within 2 hexes 1 Armor a pulse)
 - **Scry** (Keyword): Keyword ok (lens-crafter, goblin-lensgrinder, ossuary-seer, the-deadheader, moonmere-sanctum, silverleaf-broker, pilgrim)

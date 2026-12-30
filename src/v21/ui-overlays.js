@@ -18,8 +18,8 @@
       const top = `<button class="fchip${!meter ? ' on' : ''}" data-a="logtab" data-k="plays">Plays &amp; Dice</button><button class="fchip${meter ? ' on' : ''}" data-a="logtab" data-k="meter">Damage meter</button>`;
       if (meter) return `<aside class="log21"><div class="lh">${top}<button class="sbtn" data-a="chronicle" aria-label="Close">${ICON.close}</button></div><div class="lines meter21">${meterHTML()}</div></aside>`;
       const who = p => p === null || p === undefined ? '' : shortName(p) + ': ';
-      const hid = (V.HIDDEN || []).filter(id => s.phase === 'market').map(id => entry(id).name);
-      const veil = l => l.p !== null && l.p !== undefined && l.p !== ME && hid.some(n => l.text.includes(n)) && s.players[l.p].field.some(f => hiddenNow(f.id)) ? 'Played a Hidden card' : l.text;
+      const hid = (V.HIDDEN || []).filter(id => s.phase === 'market' || V.isReprisal(id)).map(id => entry(id).name);
+      const veil = l => l.p !== null && l.p !== undefined && l.p !== ME && !l.text.startsWith('Reprisal, ') && hid.some(n => l.text.includes(n)) && s.players[l.p].field.some(f => hiddenNow(f.id)) ? 'Played a Hidden card' : l.text;
       // Nothing from a fight before it has played on screen, and no rival line from this Planning phase until combat (ruling 7A).
       const H = app.lifeHold, inFight = H && H.logN !== undefined && fightOnScreen(), RV = rivalView(), cut = RV !== s && !inFight ? RV : null;
       const rival = p => p !== null && p !== undefined && p !== ME;

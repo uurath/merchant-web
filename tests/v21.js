@@ -4999,6 +4999,10 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   check('what a tap on the XP strip or on your Leader\'s chip opens reads the same held table, so the card never names a level the strip does not show',
     ui.includes("else if (a === 'xpinfo') { const x = app.engine.xpInfo(myView(), ME),") && ui.includes("`Level ${myView().players[ME].lead.level}, ${myView().players[ME].lead.xp} XP. Leaders and Retainers can't be sold.`")
     && !/xpInfo\(s, ME\)/.test(ui.slice(ui.indexOf("a === 'xpinfo'"), ui.indexOf("a === 'xpinfo'") + 200)));
+  check('while a fight is on screen your Field of Play is the table as it went into the fight, and a card tapped there is read only: a set Reprisal card that is gone, or Militia that joined, would tell the result before the fight has played',
+    /function fieldGroups\(\) \{\s*\/\/[^\n]*\n\s*const s = myView\(\), pl = s\.players\[ME\]/.test(ui) && /function fieldZoom\(uid\) \{\s*const s = myView\(\)[^\n]*live = s === app\.s, A = live \? e\.legalActions\(s, ME\) : \[\];/.test(ui) && ui.includes('if (op && op.ok && live)'));
+  check('a rival\'s set Reprisal card stays face down through its fights until it goes off, in the strip, in the list behind +N (which reads the table you are shown, as the strip does) and in the plays log',
+    ui.includes("const hiddenNow = (id, S) => V.isReprisal(id) ? app.s.phase !== 'over' :") && ui.includes('rivalItems(P, rivalView()).map(') && ui.includes("filter(id => s.phase === 'market' || V.isReprisal(id))") && ui.includes("!l.text.startsWith('Reprisal, ')"));
   check('the Stacks tile, its card and its hover tip count the same held table: the cap follows the Leader\'s level, so it never names a level the strip does not show',
     ui.includes("const V = myView(), stk = V === s ? eco : e.economyOf(V, ME);") && ui.includes("<b>${stk.fighting}/${stk.unitCap}</b><small>Stacks</small>")
     && ui.includes("else if (a === 'stacksinfo') { const V = myView(), eco = app.engine.economyOf(V, ME);") && ui.includes("3 plus your Leader's level (${V.players[ME].lead.level}).")

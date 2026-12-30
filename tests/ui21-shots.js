@@ -899,6 +899,7 @@ async function playScreen(page) {
           const crate = await playFirst('quartermasters-crate');
           if (crate) {
             await openField(crate.uid); const t = await zoomed(), n = (await page.$$('.zoom [data-a=use][data-pick]')).length;
+            if (await page.evaluate(() => [...document.querySelectorAll('.zoom [data-a=use][data-pick]')].some(b => b.getBoundingClientRect().bottom > innerHeight))) problems.push(name + ': a choice of the Crate falls below the screen');
             if (n !== 3 || odd(t)) problems.push(name + ': the Crate shows ' + n + ' uses to choose from, not 3: ' + t.slice(0, 200));
             else { await fits('crate choice'); await shot('crate-choice'); await page.click('.zoom [data-a=use][data-pick="1"]'); await page.waitForTimeout(200);
               const f = await mine('quartermasters-crate'); if (!f || !f.armed || f.pick !== 1) problems.push(name + ': the Crate is not ready for its second use: ' + JSON.stringify(f)); }

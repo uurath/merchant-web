@@ -175,7 +175,7 @@ Grave Chill,Blightborne,Magic,Frost,2,0,None,,,,Basic,3,,Hidden. Barter.,,,,,Use
 Blasting Powder,Dwarf; Orcs & Goblins,Technology,Armament,3,0,None,,,,Basic,3,,Your Artillery get +3 Attack for each card in their Stack and become Volatile.,,,,,,,,Final,Q-210; Q-222,,,,,,,,,,blasting-powder
 Barbed Arrows,Elf; Human,Technology,Armament,3,0,None,,,,Basic,3,,Your Archer Armies get +1 Attack for each card in their Stack.,,,,,,,,Final,Q-210,,,,,,,,,,barbed-arrows
 Emergency Muster,Neutral,Comeback,,1,0,None,,,,Rare,,,Hidden.,,,,,"Reprisal: put up to 2 Militia from your deck into play for free, then shuffle.",,,Final,Q-211; Q-359,,,,,,,,,,emergency-muster
-Royal Relief,Neutral,Comeback,,0,0,None,,,,Rare,,,Hidden.,,,,,Reprisal: gain 1 Gold for each enemy unit still standing (max 6).,,,Final,Q-211; Q-359,,,,,,,,,,royal-relief
+Royal Relief,Neutral,Comeback,,0,0,None,,,,Rare,,,Hidden.,,,,,Reprisal: gain 1 Gold for each enemy unit still standing (max 6).,,,Final,Q-211; Q-359,,,,,,A Stack is one unit. Tokens don't count.,,,,royal-relief
 Tariff,Neutral,Economy,,1,0,None,,,,Basic,,,,Gain 1 Gold for each Structure Stack in your Field of Play (max 5). Gain 1 more Gold for each Population.,,,,,,,Final,Q-211,,,,,,,,,,tariff
 Royal Mint,Human; Dwarf; Elf,Structure,Market,11,0,None,,,,Legendary,1,,Your Interest cap is 2 higher.,,Gain 1 Gold.,,,,,,Final,Q-211,,,,,,,,,1,royal-mint
 Hall of Champions,Neutral,Structure,Defense,11,0,None,,,,Legendary,1,,You have 1 more Hero slot.,,,,,,,,Final,Q-211,,,,,,,,,1,hall-of-champions

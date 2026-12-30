@@ -1658,6 +1658,16 @@
       if (fx.playDrawWith && pl.deck.length && pl.field.reduce((a, x) => a + ((def(x.id) || {}).type === 'Army' && def(x.id).subtype === fx.playDrawWith ? x.n : 0), 0) > 1) draw(s, p, 1, d.name);
       if (fx.playScry && pl.deck.length && s.phase === 'market') pl.scry = { card: pl.deck[0], left: (pl.scry ? pl.scry.left || 1 : 0) + fx.playScry };
     }
+    // What a card's own On Play finds, for a card played from the hand and for one an effect puts into play (a Civilian the Tabby Cat finds gets its own
+    // On Play, as the Cat's card says).
+    function finds(s, p, id, d, fx) {
+      const pl = s.players[p];
+      // v0.95 Tax Collector: put the named card from the deck into your hand, then shuffle; nothing when the deck holds none.
+      if (fx.handTutorTag) { const i = pl.deck.findIndex(x => V.hasTag(def(x), fx.handTutorTag) && (def(x) || {}).type !== 'Hero' && (def(x) || {}).name !== d.name); if (i >= 0) { const id = pl.deck.splice(i, 1)[0]; pl.hand.push(id); pl.deck = shuffle(s, pl.deck); ledger(pl, 'draw', d.name, 0, { card: id }); log(s, d.name + ' finds ' + (def(id) || {}).name, p); } else log(s, d.name + ' finds no ' + fx.handTutorTag + ' card in the deck', p); } // v0.152 (Q-341) Pilgrim
+      if (fx.handTutor) { const i = pl.deck.indexOf(fx.handTutor); if (i >= 0) { pl.deck.splice(i, 1); pl.hand.push(fx.handTutor); pl.deck = shuffle(s, pl.deck); ledger(pl, 'draw', d.name, 0, { card: fx.handTutor }); log(s, d.name + ' finds ' + (def(fx.handTutor) || {}).name, p); } else log(s, d.name + ' finds no ' + (def(fx.handTutor) || { name: fx.handTutor }).name + ' in the deck', p); }
+      // v0.180 Ragpicker (Q-359): one Technology or Magic card back from the Discard Pile, or none (the same pick list as the Resin Seal).
+      if (fx.discardTutor && s.phase === 'market' && !pl.tutor) { const picks = discardPicks(pl, fx.discardTutor); if (picks.length) pl.tutor = { by: id, from: 'discard', left: 1, picks, types: fx.discardTutor }; else log(s, d.name + ' finds nothing to take in the Discard Pile', p); }
+    }
     function placeByEffect(s, p, id, why) {
       const d = def(id) || {}, fx = V.CARD_FX[id] || {}, open = effectStack(s, p, id);
       const f = addToField(s, p, id, open ? open.uid : 'new');
@@ -1668,6 +1678,7 @@
       armyOnPlay(s, p, d, fx);
       if (fx.tarotTutor) tarotFrom(s, p, d, fx.tarotTutor); // v0.91
       if (why) log(s, why, p);
+      finds(s, p, id, d, fx);
       return f;
     }
     // v0.46 Rally, shared with Emergency Muster (v0.58): play up to fx.count cards of the subtype from the deck for free, then shuffle.
@@ -1716,15 +1727,11 @@
       if (fx.play === 'draw') draw(s, p, fx.amount, d.name);
       armyOnPlay(s, p, d, fx);
       if (fx.playDraw) draw(s, p, fx.playDraw, d.name); // v0.38 Peasant, Drudge and City Elf draw 1 on play
-      // v0.95 Tax Collector: put the named card from the deck into your hand, then shuffle; nothing when the deck holds none.
-      if (fx.handTutorTag) { const i = pl.deck.findIndex(x => V.hasTag(def(x), fx.handTutorTag) && (def(x) || {}).type !== 'Hero' && (def(x) || {}).name !== d.name); if (i >= 0) { const id = pl.deck.splice(i, 1)[0]; pl.hand.push(id); pl.deck = shuffle(s, pl.deck); ledger(pl, 'draw', d.name, 0, { card: id }); log(s, d.name + ' finds ' + (def(id) || {}).name, p); } else log(s, d.name + ' finds no ' + fx.handTutorTag + ' card in the deck', p); } // v0.152 (Q-341) Pilgrim
-      if (fx.handTutor) { const i = pl.deck.indexOf(fx.handTutor); if (i >= 0) { pl.deck.splice(i, 1); pl.hand.push(fx.handTutor); pl.deck = shuffle(s, pl.deck); ledger(pl, 'draw', d.name, 0, { card: fx.handTutor }); log(s, d.name + ' finds ' + (def(fx.handTutor) || {}).name, p); } else log(s, d.name + ' finds no ' + (def(fx.handTutor) || { name: fx.handTutor }).name + ' in the deck', p); }
+      finds(s, p, id, d, fx);
       if (fx.play === 'heroTutor') { const h = pl.deck.find(x => (def(x) || {}).type === 'Hero'); if (h) { pl.deck.splice(pl.deck.indexOf(h), 1); pl.hand.push(h); pl.deck = shuffle(s, pl.deck); ledger(pl, 'draw', d.name, 0, { card: h }); log(s, d.name + ' finds ' + def(h).name, p); } }
       if (fx.play === 'tithe') { const g = fx.base + fx.per * pl.field.filter(f => ['church', 'cathedral'].includes(f.id)).reduce((a, f) => a + f.n, 0) + (fx.popPer || 0) * population(pl); /* v0.70 (Q-230): +1 per Population */ pl.gold += g; ledger(pl, 'play', d.name, g); }
       // v0.46 Almanac: on play, find a card with Farm in its name in the deck and play it for free, then shuffle.
       if (fx.farmTutor) { const fm = pl.deck.find(x => /Farm/.test((def(x) || {}).name || '')); if (fm) { pl.deck.splice(pl.deck.indexOf(fm), 1); pl.deck = shuffle(s, pl.deck); placeByEffect(s, p, fm, d.name + ': ' + def(fm).name + ' is found and joins for free'); } else log(s, d.name + ' finds no Farm in the deck', p); }
-      // v0.180 Ragpicker (Q-359): one Technology or Magic card back from the Discard Pile, or none (the same pick list as the Resin Seal).
-      if (fx.discardTutor) { const picks = discardPicks(pl, fx.discardTutor); if (picks.length) pl.tutor = { by: id, from: 'discard', left: 1, picks, types: fx.discardTutor }; else log(s, d.name + ' finds nothing to take in the Discard Pile', p); }
       // v0.96 Tabby Cat (Q-296): the search is a pick from the Civilians in the deck (one entry per card), or none; the pick resolves it (tutor action).
       // v0.168: never a card already at its Field limit (v0.95: the limit holds for effect plays too), so with a Village Reeve standing a second one is not offered.
       if (fx.civilianTutor) { const picks = []; pl.deck.forEach(x => { if ((def(x) || {}).type === 'Civilian' && !picks.includes(x) && !atFieldLimit(pl, x)) picks.push(x); });

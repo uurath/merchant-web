@@ -1032,6 +1032,13 @@ module.exports = function (T) {
       is(pl(c, 0).field.some(f => f.id === 'peasant'), false), is(pl(c, 0).hand.length, 1), is(pl(c, 0).deck.length, 4),
       is(pl(d, 0).tutor === null || pl(d, 0).tutor === undefined, true), is(pl(d, 0).hand.length, 1), is(pl(d, 0).field.some(f => f.id === 'tabby-cat'), true));
   });
+  spec('tabby-cat', 'On Play', 'the Civilian found gets its own On Play even when it looks for a card: a Ragpicker opens its pick from the Discard Pile (one card back, then done), a Tax Collector finds the Tax Office and a Pilgrim a Blessed card', () => {
+    const go = (pick, more, disc) => { let s = hand(game(), 0, ['tabby-cat']); pl(s, 0).deck = [pick, 'wall', 'wall'].concat(more); pl(s, 0).discard = disc || []; s = play(s, 0); return e.apply(s, { type: 'tutor', p: 0, pick }); };
+    const a = go('ragpicker', [], ['whetstone', 'peasant', 'fire-tome']), T = pl(a, 0).tutor || {}, b = e.apply(a, { type: 'tutor', p: 0, pick: 'whetstone' }), none = go('ragpicker', [], ['peasant']);
+    const tax = go('tax-collector', ['tax-office']), pil = go('pilgrim', ['temple-priest']);
+    return all(is([T.by, T.from, (T.picks || []).slice().sort().join()].join(), 'ragpicker,discard,fire-tome,whetstone'), is(pl(b, 0).hand.includes('whetstone'), true), is(pl(b, 0).tutor, null), is(!!pl(none, 0).tutor, false),
+      is(pl(tax, 0).hand.includes('tax-office'), true), is(pl(tax, 0).deck.includes('tax-office'), false), is(pl(pil, 0).hand.includes('temple-priest'), true, pl(pil, 0).hand.join()));
+  });
   spec('tabby-cat', 'Start of Turn', '1 Gold per Civilian Stack you control, the Cat counted, up to 4: alone 1, with 2 Peasant Stacks and a Crown Factor 4, with 5 other Civilian Stacks still 4 (split Stacks count, Q-292, hence the cap)', () => {
     const g = n => Object.fromEntries(e.economyOf(field(game(), 0, [['tabby-cat', 1]].concat(Array.from({ length: n }, (_, i) => [i % 2 ? 'crown-factor' : 'peasant', 1]))), 0).other)['Tabby Cat'];
     let s = field(game(), 0, [['tabby-cat', 1], ['peasant', 2], ['peasant', 1], ['crown-factor', 1]]); const g0 = pl(s, 0).gold; s = endTurn(s);
@@ -2328,7 +2335,7 @@ module.exports = function (T) {
     const L = duel([['bar-the-doors', 1]], WALLOP), N = duel([], WALLOP);
     return all(is(N.b.result.winner, 1), is(L.b.result.survivors.join(), N.b.result.survivors.join()), is(hurt(N.s, N.before) > 2, true), is(hurt(L.s, L.before), Math.ceil(hurt(N.s, N.before) / 2)), is(pl(L.s, 0).discard.includes('bar-the-doors'), true));
   }, { keywords: ['Reprisal'] });
-  spec('Reprisal', 'Keyword', 'one goes off a fight, oldest first, one copy of a Stack; Monsters never set it off; it can\'t be used, sold or aimed at; the printed cards are the ones the engine fires', () => {
+  spec('Reprisal', 'Keyword', 'one goes off a fight, the oldest Stack first, one copy of a Stack; Monsters never set it off; it can\'t be used, sold or aimed at; the printed cards are the ones the engine fires', () => {
     const two = duel([['bar-the-doors', 2], ['royal-relief', 1]], WALLOP), F = pl(two.s, 0).field, printed = Object.values(db.cards).filter(c => c.status !== 'Retired' && /\bReprisal:/.test((c.effects || {}).Combat || '')).map(c => c.id).sort().join();
     let m = field(game({ turn: 5, gold: 20 }), 0, [['royal-relief', 1]]); const neutral = [6, 5, 10].find(n => e.isNeutralTurn(n)); m = endTurn(field(game({ turn: neutral, gold: 20 }), 0, [['royal-relief', 1]]));
     const s = field(field(game({ turn: 5, gold: 20 }), 0, [['bar-the-doors', 1], ['sabotage', 1]]), 1, [['bar-the-doors', 1], ['royal-relief', 1]]), A = e.legalActions(s, 0);

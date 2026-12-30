@@ -8,7 +8,7 @@
       runSims, resName, ffaLeaders, screenTop, backBar, coll, trail, guide, roadUI, newGame, savedGame, resumeSaved, dropSaved, closeDropped, droppedCard, versusLive, askLeave, leaveVersus, autosave, saveCamp, flushAchievements,
       copyPlaytest, copyGame, playOut, act, opsInfo, graceDone, blocking, holdTimer, BD, previewUnits, mendHTML, campName, standingsInfo, rivalItems, rchip,
       fitFar, rivalCard, rivalSheet, rivalPile, infoStrip, rankWords, unitsShown, startCountdown, stepReplay, meterHTML, renderBoardOnly, fitTiles, shownTurn, roundKind, ROUND_PIP,
-      trackSpan, myView, gameClock, shownGold, fopChip, fopItems, fitFop, stackOf, needsTurnCard, roadNow, game, saveCoach, coachDone, placeCoach, kwTip, marketNudge,
+      trackSpan, myView, rivalView, gameClock, shownGold, fopChip, fopItems, fitFop, stackOf, needsTurnCard, roadNow, game, saveCoach, coachDone, placeCoach, kwTip, marketNudge,
       placeKey, handZoom, playAsk, promoteAsk, fieldZoom, perkText, perkLive, heraldryInfo, popInfo, resourceInfo, campResInfo, tcsInfo, exportLog, fastForward,
       togglePause } = K;
     const CARD_GRACE_MS = 400; // v0.168: a tap on a search's card this soon after the card over it opened or closed (app.cardAt, playAsk) is the second tap of a double tap, and
@@ -231,9 +231,9 @@
       else if (a === 'rcard') rivalCard(+el.dataset.p, el.dataset.id, el.dataset.uid);
       else if (a === 'rsheet') rivalSheet(+el.dataset.p);
       else if (a === 'rdiscard') rivalPile(+el.dataset.p);
-      else if (a === 'rfield') { const P = +el.dataset.p; popup(`<h2>${esc(shortName(P))}'s Field of Play</h2><div class="rchips all21">${rivalItems(P).map(it => rchip(it, P, '')).join('')}</div>`); }
+      else if (a === 'rfield') { const P = +el.dataset.p; popup(`<h2>${esc(shortName(P))}'s Field of Play</h2><div class="rchips all21">${rivalItems(P, rivalView()).map(it => rchip(it, P, '')).join('')}</div>`); }
       else if (a === 'myfield') popup(`<h2>Your Field of Play</h2><div class="gcards all21">${fopItems().map(it => fopChip(Object.assign({}, it, { brk: false }))).join('')}</div>`);
-      else if (a === 'hiddeninfo') popup(`<h2>Hidden until combat</h2><p>This card has the Hidden keyword: you see what it is once combat starts.</p><p>Whatever a rival plays in this Planning phase also stays hidden until combat.</p>`);
+      else if (a === 'hiddeninfo') popup(`<h2>Hidden until combat</h2><p>This card has the Hidden keyword: you see what it is once combat starts. A set Reprisal card stays face down until it goes off.</p><p>Whatever a rival plays in this Planning phase also stays hidden until combat.</p>`);
       else if (a === 'pickleader') { app.leaderPick = el.dataset.id; try { localStorage.setItem('merchant-leader', app.leaderPick); } catch (err) { /* private mode */ } render(); } // v0.51 (Q-184)
       else if (a === 'pickdeck') { app.deckPicks = Object.assign({}, app.deckPicks, { [el.dataset.id]: el.dataset.deck || '' }); try { localStorage.setItem('merchant-deck-picks', JSON.stringify(app.deckPicks)); } catch (err) { /* private mode */ } render(); } // v0.85 (Q-274)
       else if (a === 'pickrace') { app.corvinRace = el.dataset.id; try { localStorage.setItem('merchant-corvin-race', app.corvinRace); } catch (err) { /* private mode */ } render(); } // v0.60 (Q-202)
