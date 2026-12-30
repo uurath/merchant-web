@@ -1,6 +1,6 @@
 # Merchant: standing rules for every build thread
 
-Project memory (merchant-status) says which threads are running and what waits on whom. Main's version is `V.RULES_VERSION` in src/v21/rules.js, and the claims in flight (versions and Q numbers) are on the Rules Doc's "Next new question number" line. This file holds what does not change between threads. Jacob (uurath) designs and merges; Sarah (SPG) leads art.
+Project memory (merchant-status) says which threads are running and what waits on whom. Main's version is `V.RULES_VERSION` in src/v21/rules.js, and the claims in flight (versions and Q numbers) are on the Rules Doc's "Next new question number" line. This file holds what does not change between threads. Design rules for cards, balance, modes, screens and art, and the game's terms, are in docs/DESIGN-RULES.md: read the section you need. Jacob (uurath) designs and merges; Sarah (SPG) leads art.
 
 ## Before you start
 - Take a version or Q number only after re-reading the Rules Doc's version line and its "Next new question number" line, and say in the thread which you took. The number has to be above main's and above every claim in flight. CI refuses one that is not above main's, and puts a cross on one that another open pull request claimed first; it does not know the claims on that line, so read it.
