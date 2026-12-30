@@ -8841,6 +8841,82 @@ def goblin_fusebearer(ic):
     ic.shape(line([(24, 41), (42, 42), (51, 44), (55, 50)], 3), 'parch', 'flat', k=1, tex=0)
     fire(ic, 55, 56, 13, 19, glow=7)
 
+@icon('bar-the-doors', 'Neutral')
+def bar_the_doors(ic):
+    # Reprisal that halves a lost fight's damage: the inside of a gate at the moment it is hit, a great beam across both leaves in iron brackets, one plank
+    # split and an axe head through it with the firelight behind.
+    ic.shape(rect(3, 2, 60, 63), 'stone', 'flat', k=2, tex=0.4)
+    door = poly([(9, 63), (9, 17), (16, 9), (32, 5), (47, 9), (54, 17), (54, 63)])
+    ic.shape(door, 'wood', 'flat', k=1, tex=0.4)
+    for x in (17, 24, 40, 47): ic.paint(rect(x, 7, x, 63) & door, ('wood', 0))
+    ic.paint(rect(31, 5, 32, 63) & door, OUTLINE)
+    for y in (15, 55): ic.shape(rect(9, y, 28, y + 4) & door, 'iron', 'flat', k=1, tex=0); ic.shape(rect(35, y, 54, y + 4) & door, 'iron', 'flat', k=1, tex=0)
+    split = poly([(38, 14), (44, 11), (49, 18), (47, 28), (42, 31), (37, 25), (40, 20)]); ic.paint(split, OUTLINE); ic.paint(shrink(split, 1), ('fire', 3)); ic.paint(shrink(split, 2), ('fire', 4))
+    axe = poly([(50, 9), (39, 16), (34, 26), (39, 28), (44, 25), (52, 22)]); ic.shape(axe, 'steel', 'flat', k=2, tex=0)
+    ic.paint(line([(39, 16), (34, 26), (39, 28)], 1), ('steel', 4))
+    beam = poly([(0, 36), (63, 33), (63, 45), (0, 48)]); ic.shape(beam, 'darkwood', 'flat', k=2, tex=0.4)
+    ic.paint(line([(1, 38), (62, 35)], 1), ('horse', 3)); ic.paint(line([(4, 43), (26, 42)], 1) | line([(36, 41), (58, 39)], 1), ('darkwood', 0))
+    for x in (12, 45):
+        ic.shape(rect(x, 31, x + 6, 50), 'steel', 'flat', k=1, tex=0)
+        for y in (33, 47): ic.paint(rect(x + 2, y, x + 3, y + 1), OUTLINE)
+
+@icon('quartermasters-crate', 'Neutral')
+def quartermasters_crate(ic):
+    # One crate, three uses: a sword for the Armies, a red flask for the Leader and an iron spike star for the enemy's feet stand out of an open box of straw.
+    sword(ic, (17, 40), (11, 2), w=6, gw=6)
+    flask = circ(33, 25, 9) | rect(30, 9, 36, 20); ic.shape(flask, 'red', 'round', k=2, tex=0)
+    ic.shape(rect(29, 6, 37, 11), 'horse', 'flat', k=1, tex=0); ic.paint(rect(28, 21, 29, 25), ('parch', 4)); ic.paint(rect(31, 13, 31, 17), ('red', 4))
+    for a, b in (((51, 21), (45, 7)), ((51, 21), (61, 13)), ((51, 21), (58, 33)), ((51, 21), (42, 29))): ic.shape(line([a, b], 4), 'steel', 'flat', k=1, tex=0)
+    ic.shape(circ(51, 21, 4), 'steel', 'round', k=1, tex=0)
+    straw = poly([(3, 40), (8, 32), (13, 36), (20, 30), (26, 35), (33, 31), (40, 36), (47, 30), (53, 35), (58, 31), (61, 40)]); ic.shape(straw, 'gold', 'flat', k=1, tex=0.4)
+    for x in (9, 17, 24, 31, 38, 46, 54): ic.paint(line([(x, 39), (x + 3, 34)], 1), ('gold', 1))
+    box = rect(2, 39, 61, 63); ic.shape(box, 'wood', 'flat', k=2, tex=0.4)
+    ic.paint(rect(3, 51, 60, 51), ('wood', 0))
+    for x in (2, 53): ic.shape(rect(x, 39, x + 8, 63), 'darkwood', 'flat', k=1, tex=0); ic.paint(rect(x + 3, 43, x + 4, 44) | rect(x + 3, 58, x + 4, 59), ('steel', 4))
+    ic.shape(circ(32, 51, 9), 'parch', 'flat', k=1, tex=0)
+    ic.paint(poly([(32, 44), (38, 51), (32, 58), (26, 51)]), ('red', 2)); ic.paint(poly([(32, 48), (35, 51), (32, 54), (29, 51)]), ('parch', 3))
+
+@icon('ragpicker', 'Neutral')
+def ragpicker(ic):
+    # Civilian who finds what you threw away: a gap-toothed woman in a patched headscarf, a bulging sack on her shoulder with a scroll and a gear sticking out.
+    sack = ell(50, 36, 15, 20) | poly([(38, 24), (44, 10), (56, 10), (63, 26)])
+    ic.shape(line([(46, 20), (41, 2)], 6), 'parch', 'flat', k=1, tex=0); ic.paint(rect(38, 2, 43, 4), ('parch', 1))
+    gear(ic, 55, 10, 9, ramp='steel', k=1)
+    ic.shape(sack & (YY > 12), 'horse', 'round', k=3, tex=0.4)
+    ic.shape(poly([(47, 30), (58, 28), (59, 39), (49, 41)]), 'blue', 'flat', k=1, tex=0)
+    bust(ic, 'darkwood', top=47)
+    ic.shape(poly([(4, 52), (15, 50), (17, 62), (6, 63)]), 'red', 'flat', k=1, tex=0)
+    scarf = ell(27, 24, 17, 20) | poly([(11, 26), (43, 26), (40, 50), (30, 56), (16, 50)]); ic.shape(scarf, 'green', 'round', k=3, tex=0)
+    ic.shape(poly([(13, 13), (22, 8), (25, 16), (15, 21)]), 'gold', 'flat', k=1, tex=0)
+    hd = head(ic, 'skin', cx=28, cy=30, rx=11, ry=13, chin=48, jaw=0.9, tex=0)
+    ic.paint(poly([(18, 21), (28, 17), (38, 21), (38, 24), (28, 20), (18, 24)]), ('stone', 4))
+    face_eyes(ic, y=30, xs=(22, 31)); brows(ic, 'stone', y=27, xs=(21, 31), w=4)
+    nose(ic, x=29, y0=31, y1=36); ic.paint(rect(27, 36, 31, 37), ('skin', 4)); ic.paint(rect(20, 36, 23, 38) | rect(34, 36, 36, 38), ('red', 3))
+    ic.paint(poly([(23, 41), (35, 41), (32, 45), (25, 45)]), OUTLINE); ic.paint(rect(25, 41, 27, 42) | rect(31, 41, 32, 42), ('bone', 4))
+    ic.shape(poly([(22, 50), (28, 53), (36, 50), (38, 60), (28, 57), (18, 61)]), 'green', 'round', k=1, tex=0)
+
+@icon('road-agent', 'Neutral')
+def road_agent(ic):
+    # Assassin who robs on the highway: a bare-headed robber with wild brown hair, a black cloth tied over the eyes and a tall red collar, a curved blade by the
+    # cheek and a string of stolen gold in the other hand.
+    sab = poly([(6, 58), (3, 40), (5, 22), (12, 4), (15, 6), (13, 24), (12, 40), (14, 58)]); ic.shape(sab, 'steel', 'flat', k=1, tex=0); ic.paint(line([(4, 40), (6, 22), (12, 6)], 1), ('steel', 4))
+    ic.shape(poly([(43, 21), (54, 14), (63, 17), (55, 21), (62, 27), (50, 28)]), 'cloth', 'flat', k=1, tex=0)
+    bust(ic, 'cloth', top=50)
+    for p in ([(14, 60), (12, 36), (22, 42), (29, 60)], [(50, 60), (52, 36), (42, 42), (35, 60)]): ic.shape(poly(p), 'red', 'flat', k=2, tex=0)
+    ic.shape(poly([(18, 18), (16, 30), (19, 44), (24, 38), (22, 24)]), 'horse', 'flat', k=1, tex=0)
+    head(ic, 'skin', cx=32, cy=27, rx=12, ry=14, chin=47, jaw=0.9, tex=0, soft=True)
+    hair = poly([(18, 30), (16, 17), (22, 7), (33, 3), (43, 7), (48, 17), (46, 27), (43, 20), (39, 22), (36, 15), (30, 21), (28, 16), (23, 23), (21, 22)]); ic.shape(hair, 'horse', 'round', k=2, tex=0)
+    for a in ([(33, 5), (24, 10), (20, 20)], [(34, 6), (29, 11), (27, 17)], [(36, 6), (42, 12), (44, 20)]): ic.paint(line(a, 1), ('horse', 4))
+    for a in ([(35, 4), (34, 9), (36, 14)], [(31, 7), (25, 13), (23, 20)], [(39, 8), (45, 15), (46, 22)]): ic.paint(line(a, 1), ('horse', 0))
+    mask = poly([(18, 23), (46, 23), (45, 31), (36, 32), (32, 29), (28, 32), (19, 31)]); ic.paint(mask, OUTLINE); ic.paint(line([(19, 23), (45, 23)], 1), ('cloth', 3))
+    ic.paint(rect(24, 27, 28, 28) | rect(36, 27, 40, 28), ('bone', 4)); ic.paint(rect(26, 27, 27, 28) | rect(38, 27, 39, 28), ('green', 1))
+    nose(ic, x=32, y0=33, y1=37); ic.paint(line([(28, 42), (34, 42), (38, 39)], 1), ('red', 0))
+    pts = arc(50, 44, 9, 14, 0, 360, 12)
+    ic.shape(rect(46, 27, 57, 34), 'horse', 'round', k=1, tex=0)
+    for x, y in pts[:-1]:
+        if y > 33: coin(ic, int(x), int(y), 2)
+    ic.shape(circ(50, 59, 4), 'red', 'lit', k=1, tex=0)
+
 # ---------------- Mode emblems ----------------
 @icon('app-icon', 'Neutral')
 def app_icon(ic):

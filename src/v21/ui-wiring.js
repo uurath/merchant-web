@@ -8,7 +8,7 @@
       runSims, resName, ffaLeaders, screenTop, backBar, coll, trail, guide, roadUI, newGame, savedGame, resumeSaved, dropSaved, closeDropped, droppedCard, versusLive, askLeave, leaveVersus, autosave, saveCamp, flushAchievements,
       copyPlaytest, copyGame, playOut, act, opsInfo, graceDone, blocking, holdTimer, BD, previewUnits, mendHTML, campName, standingsInfo, rivalItems, rchip,
       fitFar, rivalCard, rivalSheet, rivalPile, infoStrip, rankWords, unitsShown, startCountdown, stepReplay, meterHTML, renderBoardOnly, fitTiles, shownTurn, roundKind, ROUND_PIP,
-      trackSpan, myView, gameClock, shownGold, fopChip, fopItems, fitFop, stackOf, needsTurnCard, roadNow, game, saveCoach, coachDone, placeCoach, kwTip, marketNudge,
+      trackSpan, myView, rivalView, gameClock, shownGold, fopChip, fopItems, fitFop, stackOf, needsTurnCard, roadNow, game, saveCoach, coachDone, placeCoach, kwTip, marketNudge,
       placeKey, handZoom, playAsk, promoteAsk, fieldZoom, perkText, perkLive, heraldryInfo, popInfo, resourceInfo, campResInfo, tcsInfo, exportLog, fastForward,
       togglePause } = K;
     const CARD_GRACE_MS = 400; // v0.168: a tap on a search's card this soon after the card over it opened or closed (app.cardAt, playAsk) is the second tap of a double tap, and
@@ -114,7 +114,7 @@
       else if (a === 'operate') act({ type: 'operate', uid: el.dataset.uid, id: el.dataset.id || undefined });
       else if (a === 'sellhand') act({ type: 'sellHand', idx: +el.dataset.idx });
       else if (a === 'bench') act({ type: 'bench', uid: el.dataset.uid });
-      else if (a === 'use') act({ type: 'use', uid: el.dataset.uid, target: el.dataset.target || undefined });
+      else if (a === 'use') act({ type: 'use', uid: el.dataset.uid, target: el.dataset.target || undefined, pick: el.dataset.pick === undefined ? undefined : +el.dataset.pick });
       else if (a === 'split') act({ type: 'split', uid: el.dataset.uid });
       else if (a === 'heraldry') heraldryInfo();
       else if (a === 'decree') { closeZoom(); act({ type: 'decree', pick: el.dataset.id }); }
@@ -231,9 +231,9 @@
       else if (a === 'rcard') rivalCard(+el.dataset.p, el.dataset.id, el.dataset.uid);
       else if (a === 'rsheet') rivalSheet(+el.dataset.p);
       else if (a === 'rdiscard') rivalPile(+el.dataset.p);
-      else if (a === 'rfield') { const P = +el.dataset.p; popup(`<h2>${esc(shortName(P))}'s Field of Play</h2><div class="rchips all21">${rivalItems(P).map(it => rchip(it, P, '')).join('')}</div>`); }
+      else if (a === 'rfield') { const P = +el.dataset.p; popup(`<h2>${esc(shortName(P))}'s Field of Play</h2><div class="rchips all21">${rivalItems(P, rivalView()).map(it => rchip(it, P, '')).join('')}</div>`); }
       else if (a === 'myfield') popup(`<h2>Your Field of Play</h2><div class="gcards all21">${fopItems().map(it => fopChip(Object.assign({}, it, { brk: false }))).join('')}</div>`);
-      else if (a === 'hiddeninfo') popup(`<h2>Hidden until combat</h2><p>This card has the Hidden keyword: you see what it is once combat starts.</p><p>Whatever a rival plays in this Planning phase also stays hidden until combat.</p>`);
+      else if (a === 'hiddeninfo') popup(`<h2>Hidden until combat</h2><p>This card has the Hidden keyword: you see what it is once combat starts. A set Reprisal card stays face down until it goes off.</p><p>Whatever a rival plays in this Planning phase also stays hidden until combat.</p>`);
       else if (a === 'pickleader') { app.leaderPick = el.dataset.id; try { localStorage.setItem('merchant-leader', app.leaderPick); } catch (err) { /* private mode */ } render(); } // v0.51 (Q-184)
       else if (a === 'pickdeck') { app.deckPicks = Object.assign({}, app.deckPicks, { [el.dataset.id]: el.dataset.deck || '' }); try { localStorage.setItem('merchant-deck-picks', JSON.stringify(app.deckPicks)); } catch (err) { /* private mode */ } render(); } // v0.85 (Q-274)
       else if (a === 'pickrace') { app.corvinRace = el.dataset.id; try { localStorage.setItem('merchant-corvin-race', app.corvinRace); } catch (err) { /* private mode */ } render(); } // v0.60 (Q-202)
@@ -423,6 +423,7 @@
         // Gold taken after a player fight (v0.77 Shakedown, v0.78 Ransom, v0.80 Marked Coin, v0.85 Backroad Smuggler) and a Captive to hand (v0.78).
         const mine = app.result.ledger[0] || [], took = mine.filter(l => l.k === 'raid' && /^(Shakedown|Ransom|Marked Coin|Backroad Smuggler)/.test(l.label || ''));
         if (took.some(l => l.gold > 0)) sfx('gold-gain'); if (took.some(l => l.gold < 0)) sfx('upkeep');
+        if (((app.result.b || {}).reprisal || []).some(x => x.p === ME)) sfx('card-play-spell'); // v0.180 Reprisal
         if (mine.some(l => l.label === 'Take Captives')) sfx('captive'); }); // card-draw stands in until captive has a file
       // v0.69: a merchant falls in the free-for-all (a standing added while the game goes on).
       { const n = (s.standings || []).length; if (K.ko === undefined) K.ko = n; else if (n > K.ko) { K.ko = n; if (s.phase !== 'over') sfx('knockout'); } }

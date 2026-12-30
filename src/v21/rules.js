@@ -327,6 +327,7 @@
     'blood-cleric': { healX: 2 },
     'royal-raiding-party': { chargeAll: true }, 'elven-raiding-party': { chargeAll: true }, 'boar-raiding-party': { chargeAll: true },
     'bone-raiding-party': { chargeAll: true }, 'dwarven-raiding-party': { chargeAll: true },
+    'raider': { plunder: 1 }, 'cutthroat': { plunder: 1 }, // v0.180 (Q-359)
     // v0.152 (Q-341): the new Rares' Max Stack bonuses.
     'blight-spectre': { speed: 0.2 }, 'blight-knight': { chargeAll: true }, 'harrow-knight': { armor: 5 }, 'aimless-retainer': { power: 2 },
     'pilgrim': { scry: 1 }, 'poet': { xpPerTurn: 1 }, 'clerk': { goldPerTurn: 1 }, 'woodworker': { structureDiscount: 1 },
@@ -377,6 +378,8 @@
     'elven-hawkmaster': { startToken: 'hawk' },   // starts each fight with a Hawk
     'turret': { immobile: true },
     'hawk': { flying: true },
+    // v0.180 Plunder N (Q-359): Gold paid after a won player fight while the Stack still stands (engine.js plunderGold).
+    'dwarven-raiding-party': { plunder: 1 }, 'blightborne-mercenary': { plunder: 1 }, 'road-agent': { plunder: 2 },
     'cutthroat': { woundedBonus: 1 },             // v0.22 draft (Q-125): +1 Attack per card against a wounded enemy
     'orc-brawler': { physCut: 2 },                // v0.40: takes 2 less damage from Physical attacks
     'mercenary-knight': { allRaces: true, sealOfWrath: 0.25 }, // v0.41: counts as every race and Guild for every bonus; v0.90: Seal of Wrath, as Aldric's (25%), without his spell heal
@@ -469,6 +472,8 @@
     'siege-foundry': { name: 'Forge', cost: 2, kind: 'tutor', subtype: 'Artillery', text: 'Pay 2 Gold: put an Artillery card from your deck into your hand, then shuffle.' },
     'royal-stables': { name: 'Remount', cost: 2, kind: 'tutor', subtype: 'Cavalry', text: 'Pay 2 Gold: put a Cavalry card from your deck into your hand, then shuffle.' },
     // v0.84 Booma's Bonfire (Skreellem de Booma's Seat; Q-273): the Engineering Bay for Magic cards.
+    // v0.180 (Q-359): a card back from the Discard Pile, never a Legendary.
+    'ossuary-archive': { name: 'Exhume', cost: 2, kind: 'exhume', types: ['Army', 'Technology', 'Magic'], text: 'Pay 2 Gold: take an Army, Technology or Magic card that isn\'t Legendary from your Discard Pile into your hand.' },
     'boomas-bonfire': { name: 'Kindle', cost: [0, 2], kind: 'tutor', type: 'Magic', text: 'Put a Magic card from your deck into your hand, then shuffle. First use free, then 2 Gold.' },
     'deep-forge': { name: 'Temper', cost: 2, kind: 'tutor', type: 'Technology', subtype: 'Armament', text: 'Pay 2 Gold: put an Armament card from your deck into your hand, then shuffle.' },
   };
@@ -487,7 +492,7 @@
   // The Ancient King's Retainers: the first time each fight one would die it heals to full and gains 10 Focus.
   V.RETAINER_SAVE = { 'ancient-king': { full: true, focus: 10 } };
   // Hidden (Q-233): the rival's screen does not show these in your Field of Play until combat.
-  V.HIDDEN = ['caltrops', 'night-raid', 'siege-tower', 'moonlit-veil', 'grave-chill'];
+  V.HIDDEN = ['caltrops', 'night-raid', 'siege-tower', 'moonlit-veil', 'grave-chill', 'emergency-muster', 'royal-relief', 'bar-the-doors'];
   // v0.179 Barter (Q-358): the cards that print it, the ones used up in one fight or worth little late. The engine offers the trade for these alone.
   V.BARTER = ['whetstone', 'field-rations', 'caltrops', 'goblin-rocketry', 'siege-tower', 'battering-ram', 'signal-beacons', 'fire-tome', 'dawn-blessing',
     'grave-chill', 'moonlit-veil', 'granite-rune', 'blood-rite', 'tarot-deck', 'sabotage', 'writ-of-seizure', 'grave-blight', 'rune-of-binding',
@@ -533,18 +538,20 @@
     ['Magic schools', 'Magic damage is Fire (orange), Frost (ice blue), Umbral (violet), Light (pale gold), Nature (leaf green) or Arcane (pink); Physical is parchment, True damage white, healing mint green. Magic Resist cuts every school the same way. Light Flame (flame gold), the Order of the Gilded Flame\'s art, is Fire and Light as one and counts as both.', 'Schools from Jacob, Dec 2 2026 (v0.24); colours Claude\'s picks from his v0.32 report question 14 (Q-174); Light Flame from Jacob, Dec 10 2026 (Q-299 4 A), v0.114'],
     ['Volatile', 'When a Volatile unit\'s splash lands, roll a d6: on a 1 the blast also hits your own units next to its target for the splash amount. The Goblin Mortar, the Goblin Pyromancer and the Ashfang War Wagon are Volatile, and so is any Artillery that Blasting Powder arms. Rocket Barrage and Goblin Rocketry keep their own d4 misfires.', 'v0.67, from Jacob, Dec 5 2026 (Q-222 B: Orcs and Goblins that risk their own units hit harder)'],
     ['Enrage', 'An Enraged unit deals 20% more damage and takes 10% more damage for the rest of the fight. Enrage does not stack. Its chip pulses red. Every Retainer gains Enrage if its Leader dies; every Orc unit (not the Goblins) gains Enrage at half Health.', 'Retainers v0.70, from Jacob, Dec 6 2026 (large patch); a keyword other cards can use since v0.71 (Q-237, wording approved by Jacob, Dec 6 2026); 10% more damage taken and the Orc units since v0.73, from Jacob, Dec 6 2026 (Q-238 ruled 1)'],
-    ['Hidden', 'Your rival cannot see this card in your Field of Play until combat starts. Caltrops, Night Raid, Siege Tower, Moonlit Veil and Grave Chill are Hidden.', 'v0.70, from Jacob, Dec 6 2026 (enemy Field of Play review, pick 3C; Q-233)'],
+    ['Hidden', 'Your rival cannot see this card in your Field of Play until combat starts; a set Reprisal card stays hidden until it goes off. Caltrops, Night Raid, Siege Tower, Moonlit Veil, Grave Chill and the Reprisal cards are Hidden.', 'v0.70, from Jacob, Dec 6 2026 (enemy Field of Play review, pick 3C; Q-233)'],
     ['Field limit', 'Field limit N: you may have at most N copies of this card on your Field of Play, in any number of Stacks. A play or an effect that would bring a copy past the limit is refused (Swamp Hag Srah stops at 3 Tarot Decks). Tarot Deck has Field limit 3; a Structure you may only have one of (Hall of Champions, Royal Mint, Moonmere Sanctum, Siege Foundry, Royal Stables, Elderwood Court, Deep Forge, Blood Pit, Almanac) has Field limit 1. Printed on the card like Max Stack.', 'v0.95, from Jacob, Dec 10 2026 (big update: "You may only play up to 3 Tarot Cards at any time"; doc question 4 ruled A: a printed keyword, also for the only-one Structures)'],
     ['Legendary', 'A Legendary card never Stacks: its Max Stack is 1, and a copy an effect makes starts a Stack of its own. One copy of each in a deck, up to 4 Legendaries.', 'v0.95, from Jacob, Dec 10 2026 (big update: "Legendary Cards may not stack"; doc question 5 ruled A: effect copies too). Deck limits v0.41 (scoping answer 3)'],
     ['Deflect', 'Deflect: the unit blocks the next ranged attack that would hit it (a shot from more than 1 hex away) for the time given, then the guard is spent. The Raider\'s Focus ability is Deflect for 3 s.', 'v0.70, from Jacob, Dec 6 2026 (large patch; the Raider\'s ability is Claude\'s Q-234 draft reading); a glossary entry since v0.103 (naming ruling 5 A from Jacob, Dec 10 2026, Q-303: text only, no rule change). The Clockwork Bodyguard\'s first-hit shrug is its own Passive, not Deflect.'],
     ['Barter', 'Once a turn in the Planning phase, pay 1 Gold and discard a card with Barter from your hand to draw 1 card. It works on the card in your hand, never on one already in your Field of Play.', 'v0.179, approved by Jacob, Dec 30 2026 ("I like them all", the ten card ideas; Q-358)'],
     ['Promote', 'Promote N from a Militia: instead of paying the card\'s Gold cost, pay N Gold and play it onto a full Stack of that Militia. The whole Stack becomes this card, at the same size and in the same place in your Army. Nothing that cuts a card\'s Gold cost cuts the Promote cost. A promoted Stack sells for what you paid into it and no more, shared evenly between its cards, and a card sold from it leaves the game, so Militia that mustered for free still sell for nothing.', 'v0.179, approved by Jacob, Dec 30 2026 ("I like them all", the ten card ideas; Q-358); keeps Q-347 item 15 (mustered copies sell for nothing)'],
     ['Spellguard', 'The first enemy ability that would hit this unit each fight does nothing to it: no damage, stun, slow, silence, Taunt or bleed. An ability is what a unit casts with a full Focus bar. Basic attacks, auras, opening shots and On Death effects are not abilities.', 'v0.179, approved by Jacob, Dec 30 2026 ("I like them all", the ten card ideas; Q-358)'],
+    ['Reprisal', 'A card with Reprisal is set: play it and it waits Hidden in your Field of Play. The next time you lose a player fight, a timed out fight included, it goes off by itself before the damage lands, then goes to your Discard Pile. One goes off per fight, the oldest Stack first. A set card can\'t be sold.', 'v0.180, approved by Jacob, Dec 30 2026 ("I like them all", the ten card ideas; Q-359)'],
+    ['Plunder', 'Plunder N: if this Stack is still standing when you win a player fight, gain N Gold. It counts once per Stack, whatever its size. Monsters pay nothing.', 'v0.180, approved by Jacob, Dec 30 2026 ("I like them all", the ten card ideas; Q-359)'],
   ];
   // v0.103 keyword groups (Q-303): the Rules screen and glossary file V.KEYWORDS under five headings so a keyword is told apart from a subtype, a tag, a
   // Faction bonus or a concept. Every V.KEYWORDS name sits in exactly one group (tests/v21.js).
   V.KEYWORD_GROUPS = [
-    ['Keywords', 'Printed on cards. Each has one rule wherever it appears.', ['Scry', 'Critical Strike', 'Taunt', 'Sanctify Earth', 'Charge', 'Oathmark', 'One per deck', 'Disable', 'Volatile', 'Enrage', 'Hidden', 'Field limit', 'Legendary', 'Deflect', 'Barter', 'Promote', 'Spellguard']],
+    ['Keywords', 'Printed on cards. Each has one rule wherever it appears.', ['Scry', 'Critical Strike', 'Taunt', 'Sanctify Earth', 'Charge', 'Oathmark', 'One per deck', 'Disable', 'Volatile', 'Enrage', 'Hidden', 'Field limit', 'Legendary', 'Deflect', 'Barter', 'Promote', 'Spellguard', 'Reprisal', 'Plunder']],
     ['Subtypes', 'Kinds of unit or Structure with a rule of their own. The other subtypes only set where a unit stands and how far it hits.', ['Tank', 'Artillery', 'Farm']],
     ['Tags', 'A word on top of a card\'s race and subtype that Factions and some cards look for.', ['Mercenary', 'Bandit', 'Blessed', 'Corrupted', 'Vampire']],
     ['Faction and Leader bonuses', 'What a banner or a Leader gives you. Bonuses are never keywords on a card.', ['Royal Decree', 'The Grave Remembers', 'Deep Vault', 'Canopy Volley', 'Take Captives', 'Ransom', 'Wild Card', 'Shakedown', 'Gilded Runes']],
@@ -600,6 +607,8 @@
       'Barter': `Once a turn, pay ${num('barterCost')} Gold and discard this from your hand to draw 1 card.`,
       'Promote': 'Pay the Promote cost and play this card onto a full Stack of the named Militia. The whole Stack becomes this card. It sells for only what you paid into it.',
       'Spellguard': 'The first enemy ability that would hit this unit each fight does nothing to it.',
+      'Reprisal': 'Play it and it waits face down in your Field of Play. When you next lose a player fight it goes off by itself, then goes to your Discard Pile. One a fight, the oldest Stack first.',
+      'Plunder': 'Plunder N: gain N Gold when you win a player fight with this Stack still standing.',
     };
   }
   // v0.91 the Major Arcana of the Tarot Deck (Q-289), equal odds. up and rev are the Upright and Reversed effects: gold (or goldDie), draw, discard
@@ -723,8 +732,19 @@
     'blasting-powder': { subtypeAttack: ['Artillery', 3], armsVolatile: ['Artillery', 6] }, // v0.67 (Q-222 B): +3 and the Artillery it arms become Volatile (d6)
     'barbed-arrows': { subtypeAttack: ['Archer', 1] },
     // Comeback cards any race can run (Q-211). behind = your Trading Post (or Caravan) has less Health than this turn's rival's.
-    'emergency-muster': { play: 'muster', count: 2, subtype: 'Militia', elseDraw: 1 }, // behind: Rally; not behind: draw 1
-    'royal-relief': { play: 'relief', per: 3, max: 8, base: 2 },                        // behind: 1 Gold per 3 Health behind (max 8); not behind: 2 Gold
+    // v0.180 Reprisal (Q-359): waits in the Field of Play and goes off by itself after you lose a player fight, then goes to your Discard Pile. One
+    // goes off a fight, the oldest Stack first (engine.js reprisal). muster: Militia from your deck into play; goldPerFoe: Gold for each enemy unit still standing;
+    // halfHit: your Trading Post takes half the damage of this loss, rounded up.
+    'emergency-muster': { reprisal: 'muster', count: 2, subtype: 'Militia' },
+    'royal-relief': { reprisal: 'goldPerFoe', per: 1, max: 6 },
+    'bar-the-doors': { reprisal: 'halfHit' },
+    // v0.180 Quartermaster's Crate (Q-359): one card, three uses; you choose one when you ready it.
+    'quartermasters-crate': { use: 'choice', choices: [
+      { use: 'armyAttack', amount: 2, text: 'Your Armies get +2 Attack' },
+      { use: 'leaderHealth', amount: 15, text: 'Your Leader and Retainers start with 15 more Health' },
+      { use: 'enemyAttack', amount: 2, text: 'Enemy Armies have 2 less Attack' }] },
+    // v0.180 Ragpicker (Q-359): On Play, one card of these types from your Discard Pile into your hand.
+    'ragpicker': { discardTutor: ['Technology', 'Magic'] },
     'tariff': { play: 'structureGold', per: 1, max: 5, popPer: 1 }, // v0.70 (Q-230 A): +1 Gold per Population, outside the cap. Economy (Q-211): 1 Gold per Structure Stack
     'royal-mint': { sot: { gold: 1 }, interestMax: 2, oneStack: true },                  // Legendary Structure (Q-211)
     'hall-of-champions': { heroSlot: 1, oneStack: true },                                 // Legendary Structure (Q-211): +1 Hero slot from the turn it is built (v0.95)
@@ -912,10 +932,14 @@
     faces: ['', 'Bad Hand: 20% less Attack this fight', 'Pocket Sand: the nearest enemy can\'t act for 2 s', 'Fast Hands: attacks 25% faster this fight',
       'Ace Up the Sleeve: a full Focus bar', 'Marked Coin: win this player fight and take 2 Gold from the rival', 'Jackpot: two more rolls'] };
   V.isHeld = id => !!(V.CARD_FX[id] || {}).use;
+  V.isReprisal = id => !!(V.CARD_FX[id] || {}).reprisal; // v0.180 (Q-359)
+  // v0.180 (Q-359): one use of a card with choices as a button's few words, the whole Stack counted, so every choice stays in reach on a small phone.
+  V.choiceText = (id, n, pick) => { const c = V.CARD_FX[id].choices[pick], a = c.amount * (n || 1);
+    return { armyAttack: '+' + a + ' Attack for your Armies', leaderHealth: '+' + a + ' Health for Leader and Retainers', enemyAttack: a + ' less Attack for enemy Armies' }[c.use] || V.stackUseText(id, n, pick); };
   // v0.145 (Q-337): what a waiting Technology or Magic Stack of n cards does when it is used, every card's bonus added, for the card zoom and the play
   // buttons. The caps and sums follow useCards and applyMods in engine.js. A Disable card is aimed, never summed, so it has no line.
-  V.stackUseText = (id, n) => {
-    const fx = V.CARD_FX[id] || {}, a = (fx.amount || 0) * (n || 1), pct = v => Math.round(v * 100) + '%', k = n || 1;
+  V.stackUseText = (id, n, pick) => { // pick: the use chosen, for a card with choices (v0.180)
+    const card = V.CARD_FX[id] || {}, fx = card.choices ? card.choices[pick] || {} : card, a = (fx.amount || 0) * (n || 1), pct = v => Math.round(v * 100) + '%', k = n || 1;
     const T = {
       leaderHealth: () => 'your Leader and Retainers start the fight with ' + a + ' more Health',
       armyAttack: () => 'your Armies get ' + a + ' more Attack this fight',
