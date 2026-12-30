@@ -1,6 +1,6 @@
 ## Exchange crests (Dec 30 2026)
 
-Asked by Jacob, Dec 29 2026; he saw all 56 on Dec 30 2026 ("all good"). Sarah's sign-off is still open. 31 crests at 64x64 and 56 at 24x24, both drawn and neither scaled (tools/art-src/exchange.py and
+Asked by Jacob, Dec 29 2026; he saw all 56 on Dec 30 2026 ("all good"), and Sarah signed off on the look the same day. 31 crests at 64x64 and 56 at 24x24, both drawn and neither scaled (tools/art-src/exchange.py and
 exchange_small.py). Sarah's palette, flat bevels, light from the top left, one shadow at the bottom right.
 
 - The outline is the first read: seal (city, hold, town), heater shield (Guild), hanging signboard (road), bale tag (private house

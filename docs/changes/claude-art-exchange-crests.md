@@ -4,7 +4,7 @@ Version: none
 
 From Jacob, Dec 29 2026 ("Also create the crests for each of the cities, companies, etc. that are going to be traded on the stock
 exchange. I imagine a little logo next to each of the names in the Exchange interface"), on the draft board he approved on Dec 30
-2026. He saw every crest on one sheet the same day ("all good"); Sarah has not signed off on the look yet. Art and its tool only: nothing in the game reads the files until the Exchange is built.
+2026. He saw every crest on one sheet the same day ("all good"), and Sarah signed off on the look the same day. Art and its tool only: nothing in the game reads the files until the Exchange is built.
 
 - 56 crests: the 46 listings that have a name, nine walks and the Exchange's own fund. Each has a 24x24 crest for the rows of the
   board. At 64x64, 31 are new; the other 25 use a picture the game already has (a Resource, a Guild's emblem, a Faction's flag).
