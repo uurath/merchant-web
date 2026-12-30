@@ -45,6 +45,10 @@ for (const id of ['home-dusk', 'human-kingdoms', 'blightborne-bandits']) {
   const marks = ['chapter-won', 'chapter-next', 'chapter-ahead'].map(k => { const f = path.join(root, 'art', 'ui', k + '.png'); return fs.existsSync(f) ? png.size(fs.readFileSync(f)) : null; });
   check('the three chapter marks are 16x16 UI icons', marks.every(z => z && z.width === 16 && z.height === 16), marks); }
 check('ui-menus.js knows the three scenes', /'human-kingdoms': '#131435'/.test(fs.readFileSync(path.join(root, 'src', 'v21', 'ui-menus.js'), 'utf8')));
+// The Company's arms (tools/art-src/company.py): two sheets, a row a symbol and a column a field colour, and the list of what each symbol offers.
+{ const dir = path.join(root, 'art', 'company'), L = JSON.parse(fs.readFileSync(path.join(dir, 'arms.json'), 'utf8')), size = f => png.size(fs.readFileSync(path.join(dir, f)));
+  check('the Company arms sheets hold every symbol by every colour, at 64 and 24 px', [64, 24].every(n => { const z = size(`arms-${n}.png`); return z.width === n * L.colours.length && z.height === n * L.symbols.length; }));
+  check('every Company symbol has a 64x64 tile and at least three colours of its own', L.symbols.every(x => size(x.id + '.png').width === 64 && x.colours.length >= 3 && x.colours.every(c => L.colours.includes(c))), L.symbols.filter(x => x.colours.length < 3).map(x => x.id)); }
 // Every control is a drawn 16x16 icon, never a typed sign or a smooth drawing: the button's words are in its label.
 { const srcOf = f => fs.readFileSync(path.join(root, 'src', 'v21', f), 'utf8'), ui = srcOf('ui21.js'), names = ['menu', 'pause', 'play', 'close', 'sound', 'sound-off'];
   const bad = names.filter(k => { const f = path.join(root, 'art', 'ui', k + '.png'), z = fs.existsSync(f) && png.size(fs.readFileSync(f)); return !z || z.width !== 16 || z.height !== 16 || !ui.includes(`ic('${k}')`); });

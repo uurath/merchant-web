@@ -1,0 +1,283 @@
+{
+ "about": "Written by tools/art-src/company.py. arms-64.png and arms-24.png: a row a symbol, a column a colour, both in this order. A symbol offers only the colours it lists, its own first; the other cells are empty.",
+ "colours": [
+  "purple",
+  "red",
+  "blue",
+  "green",
+  "black",
+  "orange",
+  "gold",
+  "silver"
+ ],
+ "symbols": [
+  {
+   "id": "lion",
+   "name": "Lion",
+   "colours": [
+    "purple",
+    "silver",
+    "orange"
+   ]
+  },
+  {
+   "id": "griffin",
+   "name": "Griffin",
+   "colours": [
+    "black",
+    "purple",
+    "red",
+    "blue",
+    "green"
+   ]
+  },
+  {
+   "id": "unicorn",
+   "name": "Unicorn",
+   "colours": [
+    "blue",
+    "purple",
+    "red",
+    "green",
+    "black"
+   ]
+  },
+  {
+   "id": "wyvern",
+   "name": "Wyvern",
+   "colours": [
+    "silver",
+    "gold",
+    "orange",
+    "blue",
+    "purple",
+    "black"
+   ]
+  },
+  {
+   "id": "stag",
+   "name": "Stag",
+   "colours": [
+    "red",
+    "purple",
+    "green",
+    "black"
+   ]
+  },
+  {
+   "id": "boar",
+   "name": "Boar",
+   "colours": [
+    "gold",
+    "silver",
+    "orange",
+    "red",
+    "blue"
+   ]
+  },
+  {
+   "id": "snail",
+   "name": "Snail",
+   "colours": [
+    "purple",
+    "blue",
+    "green",
+    "black",
+    "red"
+   ]
+  },
+  {
+   "id": "hare",
+   "name": "Hare",
+   "colours": [
+    "red",
+    "purple",
+    "blue",
+    "green",
+    "black"
+   ]
+  },
+  {
+   "id": "hedgehog",
+   "name": "Hedgehog",
+   "colours": [
+    "silver",
+    "gold",
+    "blue",
+    "purple",
+    "green"
+   ]
+  },
+  {
+   "id": "goose",
+   "name": "Goose",
+   "colours": [
+    "blue",
+    "purple",
+    "red",
+    "green",
+    "black"
+   ]
+  },
+  {
+   "id": "owl",
+   "name": "Owl",
+   "colours": [
+    "black",
+    "purple",
+    "green",
+    "red",
+    "gold",
+    "silver"
+   ]
+  },
+  {
+   "id": "fox",
+   "name": "Fox",
+   "colours": [
+    "green",
+    "purple",
+    "red",
+    "black",
+    "gold",
+    "silver"
+   ]
+  },
+  {
+   "id": "squirrel",
+   "name": "Squirrel",
+   "colours": [
+    "gold",
+    "silver",
+    "orange",
+    "blue",
+    "purple"
+   ]
+  },
+  {
+   "id": "bee",
+   "name": "Bee",
+   "colours": [
+    "green",
+    "purple",
+    "red",
+    "blue",
+    "orange"
+   ]
+  },
+  {
+   "id": "rooster",
+   "name": "Rooster",
+   "colours": [
+    "silver",
+    "blue",
+    "purple",
+    "orange"
+   ]
+  },
+  {
+   "id": "elephant",
+   "name": "Elephant",
+   "colours": [
+    "purple",
+    "black",
+    "orange",
+    "gold"
+   ]
+  },
+  {
+   "id": "cog",
+   "name": "Cog",
+   "colours": [
+    "blue",
+    "purple",
+    "green",
+    "black",
+    "silver",
+    "orange",
+    "red"
+   ]
+  },
+  {
+   "id": "key",
+   "name": "Key",
+   "colours": [
+    "black",
+    "purple",
+    "red",
+    "blue",
+    "green"
+   ]
+  },
+  {
+   "id": "windmill",
+   "name": "Windmill",
+   "colours": [
+    "blue",
+    "purple",
+    "red",
+    "black",
+    "orange",
+    "gold"
+   ]
+  },
+  {
+   "id": "merchants-mark",
+   "name": "Merchant's Mark",
+   "colours": [
+    "gold",
+    "silver",
+    "orange",
+    "purple",
+    "red",
+    "blue",
+    "green",
+    "black"
+   ]
+  },
+  {
+   "id": "horseshoe",
+   "name": "Horseshoe",
+   "colours": [
+    "orange",
+    "purple",
+    "red",
+    "green",
+    "black",
+    "blue",
+    "gold"
+   ]
+  },
+  {
+   "id": "wheatsheaf",
+   "name": "Wheatsheaf",
+   "colours": [
+    "green",
+    "purple",
+    "black",
+    "red"
+   ]
+  },
+  {
+   "id": "fleur-de-lis",
+   "name": "Fleur-de-lis",
+   "colours": [
+    "green",
+    "red",
+    "orange"
+   ]
+  },
+  {
+   "id": "green-man",
+   "name": "Green Man",
+   "colours": [
+    "gold",
+    "silver",
+    "orange",
+    "red",
+    "purple",
+    "blue"
+   ]
+  }
+ ]
+}
