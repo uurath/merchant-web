@@ -1168,6 +1168,9 @@
       // anywhere else (a pair and a ghost fight) no side is named and the fight's seed picks one (battle.js V.fightFirst), so the
       // turn order favours neither seat over many fights.
       const PLAYER_FIRST = 0;
+      // v0.182 (Q-357): a bot's lookahead clone names the one seat whose fight it reads (soloFight): no other fight at the table is played, and
+      // nothing after the fight either. Each fight has its own seed, so the one played comes out as it would among the rest.
+      const solo = s.soloFight, skip = (...ps) => solo !== undefined && !ps.includes(solo);
       if (tollEv(s) && !(s.camp && s.camp.tollPaid === s.turn)) s.players[0].toll = s.players[0].toll || 'fought'; // v0.108: the toll refused, the round is fought
       if (quietNow(s)) { endRewards(s); return; } // v0.105: a quiet turn (make camp) has no fight; a paid toll is not a quiet turn (v0.108)
       if (TRAIL) {
@@ -1182,7 +1185,7 @@
       }
       if (neutral) {
         s.players.forEach((pl, p) => {
-          if (isOut(pl)) return;
+          if (isOut(pl) || skip(p)) return;
           const enc = pl.encounter || encounter(s, p);
           const mine = evilGlow(s, p, buildSide(s, p), enc.units), weaker = tcsB(s, mine) <= enc.tcs ? 0 : 1;
           // v0.28 Caltrops: the monsters' Attack drops too (a neutral fight's enemy team).
@@ -1198,18 +1201,20 @@
         const ffa = s.players.length > 2;
         if (ffa) mendPairs(s); // v0.119 (Q-318): nobody who has fallen fights
         (s.pairs || [[0, 1]]).forEach(([pa, pb]) => {
+          if (skip(pa, pb)) return;
           const a0 = buildSide(s, pa), b0 = buildSide(s, pb), a = evilGlow(s, pa, a0, b0), b = evilGlow(s, pb, b0, a0), weaker = tcsB(s, a) === tcsB(s, b) ? null : tcsB(s, a) < tcsB(s, b) ? 0 : 1;
           const seed = (sd * 31 + s.turn * 7 + (ffa ? pa * 101 + pb * 103 : 0)) >>> 0;
           const r = V.runBattle([a, b], opts({ seed, first: CHAPTER ? PLAYER_FIRST : undefined, opening: [opening(pa), opening(pb)], weaker, twists: [pcfgOf(pa).twist || null, pcfgOf(pb).twist || null], volley: [!!ffx(s.players[pa]).volley, !!ffx(s.players[pb]).volley], avenge: [perk(s.players[pa]).avenge || 0, perk(s.players[pb]).avenge || 0], gold: [s.players[pa].gold, s.players[pb].gold] }));
           s.battles.push({ kind: 'player', ps: [pa, pb], turn: s.turn, hpScale, effect: s.effect, tcs: [tcsB(s, a), tcsB(s, b)], result: r });
         });
         // v0.52 ghost fight: the odd player out meets a copy of another standing player's board. Only the live player is affected.
-        if (s.ghost) {
+        if (s.ghost && !skip(s.ghost.p)) {
           const { p, of } = s.ghost, a0 = buildSide(s, p), b0 = buildSide(s, of, false, undefined, p) /* v0.163 (Q-347 item 17): the copy's board only, against this seat's cards */, a = evilGlow(s, p, a0, b0), b = evilGlow(s, of, b0, a0), weaker = tcsB(s, a) === tcsB(s, b) ? null : tcsB(s, a) < tcsB(s, b) ? 0 : 1;
           const r = V.runBattle([a, b], opts({ seed: (sd * 31 + s.turn * 7 + p * 107 + of * 109) >>> 0, opening: [opening(p), []], weaker, twists: [pcfgOf(p).twist || null, null], volley: [!!ffx(s.players[p]).volley, false], avenge: [perk(s.players[p]).avenge || 0, 0], gold: [s.players[p].gold, s.players[of].gold] }));
           s.battles.push({ kind: 'ghost', p, of, ps: [p, of], turn: s.turn, hpScale, effect: s.effect, tcs: [tcsB(s, a), tcsB(s, b)], result: r });
         }
       }
+      if (solo !== undefined) return;
       factionAfterFights(s);
       endRewards(s);
     }
@@ -2060,7 +2065,7 @@
       }
       else if (a.type === 'ready') { if (pl.tutor) resolveTutor(s, a.p, null); pl.ready = true; pl.scry = null;
         if (WIN.ready && WIN.ready === s.turn && a.p === 0) chapterOver(s, 0, 'camp made'); // v0.105: a chapter won when Ready is pressed on a turn (the camp placed)
-        else if (s.players.every(x => x.ready || isOut(x))) battlePhase(s); }
+        else if (s.players.every(x => x.ready || isOut(x))) { battlePhase(s); if (s.soloFight !== undefined) return s; } } // v0.182 (Q-357): a lookahead clone stops at its one fight, also when a misfire has felled a seat
       fellCheck(s);
       chapterPrize(s);
       return s;

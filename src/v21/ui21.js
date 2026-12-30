@@ -515,7 +515,7 @@
   }
   // v0.123 (Q-323): the AI merchants' brain: in Versus the difficulty's (V.DIFFICULTIES), in a campaign chapter the level's controller.
   const aiBrain = () => app.mode === 'ffa' && app.engine ? V.difficultyOf(app.engine.cfg).brain : app.level.controller;
-  // Q-347 (F1): the most rival moves one call of bossActs makes. A full table (7 rivals) plans a whole Planning phase in about 50 moves, so the
+  // Q-347 (F1): the most rival moves one call of bossActs makes. A full table (7 rivals) plans a whole Planning phase in under 100 moves, so the
   // cap only ever ends a call that is going nowhere: a rival that never presses Ready cannot hold the screen for minutes or fill the save.
   const RIVAL_MOVES = 600;
   function bossActs() {

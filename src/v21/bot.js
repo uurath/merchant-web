@@ -82,8 +82,9 @@
   // after Upkeep a play may leave, by stage (turns 1 to 3, 4 to 9, 10 on); heroNet: the lowest net after a Hero's 5 Upkeep, by style; econUntil:
   // the last turn economy cards are bought; drawSpare: Gold past a draw's price the reserve must leave; drawMax: the dearest bought draw of a turn
   // (2, 3, 4); tiers: how many Interest tiers of 10 a style holds at most (rush 0, boss 20, eco 30); foeGrow: TCS a rival still to act adds per
-  // spare Gold; lateCaps: the turns from which the top tier drops to none, one and two tiers; trainPast: Gold above the reserve before a Train.
-  V.BOT_TUNE = { safeWin: 0.8, lostWin: 0.15, sustain: [-3, -3, -3], heroNet: { rush: -3, boss: 0, eco: 0 }, econUntil: 12, drawSpare: 3, drawMax: 4, tiers: { rush: 0, boss: 2, eco: 3 }, foeGrow: 2.5, lateCaps: [18, 15, 12], trainPast: 2 };
+  // spare Gold; lateCaps: the turns from which the top tier drops to none, one and two tiers; trainPast: Gold above the reserve before a Train;
+  // answer: the win chances between which a seat looks for a better formation; answerGain: how much better (0 to 1, V.botFightSim sv) one must read.
+  V.BOT_TUNE = { safeWin: 0.8, lostWin: 0.15, sustain: [-3, -3, -3], heroNet: { rush: -3, boss: 0, eco: 0 }, econUntil: 12, drawSpare: 3, drawMax: 4, tiers: { rush: 0, boss: 2, eco: 3 }, foeGrow: 2.5, lateCaps: [18, 15, 12], trainPast: 2, answer: [0.05, 0.97], answerGain: 0.02 };
   V.botMove = function (engine, s, p, style, rnd) {
     const A = engine.legalActions(s, p);
     if (!A.length) return null;
@@ -183,7 +184,7 @@
     // salted clone when the sides are close), then keeps a Gold reserve on an Interest tier (10, 20, 30) only while that fight is safe
     // (V.botReserve), and nothing when the fight is in doubt, the Trading Post is two losses from falling or the game is late. Within
     // that reserve the ladder below plays by role; a bought draw digs when the hand holds nothing it would play and the reserve leaves
-    // room for the card it hopes to draw; Train comes last.
+    // room for the card it hopes to draw; Train comes last, and after it the formation, where the level answers yours (V.botAnswers).
     // v0.150 (Q-338 ruled, Q-340): an Easy rival plays loosely instead of earning less (V.botEase, from its level's edge): it buys nothing on
     // the Planning phases V.botSitsOut names, and never reads the fight ahead, so it banks to its style's tier whatever is coming.
     const ease = V.botEase(engine, p);
@@ -353,11 +354,17 @@
       && (pl.field.some(f => f.bench && def(f.id).type === 'Army') || plays.some(a => role(a) === 'unit' && a.into === 'new' && after(a) - T.cost >= eco.upkeep));
     if (slotSoon && style !== 'rush' && pl.gold - T.cost >= eco.upkeep) return train;
     if (train && (style !== 'rush' || (sharp && s.turn > TU.econUntil)) && pl.gold - T.cost >= eco.upkeep + reserve + TU.trainPast) return train;
+    // A seat about to fight you, at a level that answers formations (V.botAnswers), moves its units to meet yours, last thing before Ready.
+    const step = V.botAnswers(engine, p, O) ? V.botFormation(engine, s, p, O) : null;
+    if (step) return step;
     return A.find(a => a.type === 'ready');
   };
   // The sharp plan is how every seat plays in Versus from Normal up. Easy (its rivals never read the fight ahead), campaign chapters and games
   // outside Versus (the Leader ladder, the balance check) keep the plain plan, so Easy stays easy and the numbers read there stay comparable.
   V.botSharp = engine => !!engine.cfg && engine.cfg.mode === 'ffa' && !engine.chapter && !(V.difficultyOf(engine.cfg).edge || {}).blind;
+  // v0.182 (Q-357): whether this AI seat answers a formation in the fight it reads ahead (O, V.botOutlook): the level's edge says so (V.DIFFICULTIES,
+  // answer) and seat 0, yours, is the one it meets. Rivals never answer each other: nobody sees it, and the reads would lengthen every Planning phase.
+  V.botAnswers = (engine, p, O) => p > 0 && !!O && O.foeQ === 0 && V.botSharp(engine) && !!(V.difficultyOf(engine.cfg).edge || {}).answer;
   // What a Boon does for this seat now, 0 to 3, read from its own numbers. 3: more Attack or speed for every unit, Gold while economy is still bought,
   // Base Income before the late game, XP when every Stack slot is full and a level can still open one. 2: other XP or Gold, a heal the Trading Post can use in full. 1: Armor, a cheaper
   // first draw, late Base Income, a heal half used, a higher Interest cap for a seat at the cap. 0: a heal, a cap or XP it has no use for.
@@ -428,7 +435,7 @@
     return C.get(key) === null ? null : { tcs: C.get(key), prep };
   };
   // The fight ahead played from the boards as they stand, read from the engine's own battle phase on a clone (every other seat readied with
-  // its board as it is) whose fights are salted, so the bot never sees the real roll. o.samples plays it that many times on different salts
+  // its board as it is, and only this seat's fight played: soloFight) whose fight is salted, so the bot never sees the real roll. o.samples plays it that many times on different salts
   // (a scripted round, whose twist and Leaders swing it); o.prep moves the clone on first (the next scripted round); o.tag keeps those reads
   // apart. Memoized by the two boards, so a Planning phase re-runs it only when a board changes; 4 to 15 ms a run. sv: the win chance read
   // from the samples (a win counts more the more of the board stands at the end); won, mine, theirs: the samples' majority and averages.
@@ -436,8 +443,29 @@
   // fight events against 20 KB of everything else) and nothing in a Planning phase reads them, so they go before the copy. Every engine.apply
   // on the copy clones only what is left.
   V.botDryState = s => Object.assign({}, s, { log: [], battles: [] });
-  V.BOT_FIGHT_CACHE = new Map(); V.BOT_FIGHT_BUDGET = 4; // fight runs a seat may spend in one Planning phase; past it the phase's last read stands
+  V.BOT_FIGHT_CACHE = new Map(); V.BOT_FIGHT_BUDGET = 4; // fight runs a seat may spend in one Planning phase; past it the phase's last read stands (V.botFormation plays up to 8 more of its own)
   const gameTag = (engine, s) => [s.seed, s.route || '', s.players.map(x => x.leader).join('+'), engine.cfg && engine.cfg.chapter || ''].join('/'); // the cache never reads across games that share a seed
+  // How good a played fight is for the side that played it, 0 to 1: a win counts more the more of the board stands, a loss less the more of the rival's does.
+  const svOf = r => r.won ? Math.min(1, 0.65 + 0.07 * r.mine) : r.tie ? 0.5 : Math.max(0, 0.35 - 0.07 * r.theirs);
+  // Plays the fight ahead n times on salted clones, from the salt numbered from; prep changes each clone first. One row a fight that could be played.
+  const playAhead = (engine, s, p, from, n, prep) => {
+    const outs = [];
+    for (let k = from; k < from + n; k++) {
+      try {
+        let t = JSON.parse(JSON.stringify(V.botDryState(s))); t.fightSalt = (0x9e3779b9 + s.turn * 7919 + k * 104729) >>> 0;
+        if (prep) prep(t);
+        t.soloFight = p; if (t.phase === 'market') t.players.forEach((x, q) => { if (q !== p && !x.out && !x.idle) x.ready = true; }); // this seat's fight alone, the rest of the table ready
+        if (t.phase === 'market' && !t.players[p].ready) t = engine.apply(t, { type: 'ready', p });
+        const b = (t.battles || []).find(x => x.turn === t.battleTurn && (x.ps ? x.ps.includes(p) && (x.kind === 'player' || x.p === p) : x.p === p));
+        if (b && b.result) { const i = b.ps ? b.ps.indexOf(p) : 0, r = b.result; outs.push({ won: r.winner === i, tie: r.winner !== 0 && r.winner !== 1, mine: (r.survivors || [])[i] || 0, theirs: (r.survivors || [])[1 - i] || 0 }); }
+      } catch (err) { /* a clone that cannot fight reads as no sample */ }
+    }
+    return outs;
+  };
+  // A unit's own hex by its place key ('leader', 'ret:' and a Retainer's id, or a Stack's uid): null where it stands on a default one, undefined for a
+  // unit that is gone. stand puts a whole formation down at once on a clone.
+  const slotAt = (pl, k) => { const f = pl.field.find(x => x.uid === k); return k === 'leader' ? pl.lead.slot || null : k.startsWith('ret:') ? (pl.retSlots || {})[k.slice(4)] || null : f ? f.slot || null : undefined; };
+  const stand = (pl, L) => Object.keys(L).forEach(k => { const f = pl.field.find(x => x.uid === k); if (k === 'leader') pl.lead.slot = L[k]; else if (k.startsWith('ret:')) (pl.retSlots = pl.retSlots || {})[k.slice(4)] = L[k]; else if (f) f.slot = L[k]; });
   V.botFightSim = function (engine, s, p, foeQ, o) {
     o = o || {};
     const fp = q => { const x = s.players[q]; return x.lead.level + ':' + x.field.map(f => f.id + (f.n > 1 ? 'x' + f.n : '') + (f.bench ? 'b' : '') + (f.armed ? 'a' : '')).join(',') + ':' +
@@ -447,22 +475,57 @@
     const phase = ['n', g, s.turn, p].join('|'), spent = C.get(phase) || 0, samples = o.samples || 1;
     if (spent >= V.BOT_FIGHT_BUDGET) return C.get(phase + '|last' + tag) || null;
     C.set(phase, spent + samples);
-    const svOf = r => r.won ? Math.min(1, 0.65 + 0.07 * r.mine) : r.tie ? 0.5 : Math.max(0, 0.35 - 0.07 * r.theirs), outs = [];
-    for (let k = 0; k < samples; k++) {
-      try {
-        let t = JSON.parse(JSON.stringify(V.botDryState(s))); t.fightSalt = (0x9e3779b9 + s.turn * 7919 + k * 104729) >>> 0;
-        if (o.prep) o.prep(t);
-        t.players.forEach((x, q) => { if (q !== p && !x.ready && !x.out && !x.idle && t.phase === 'market') t = engine.apply(t, { type: 'ready', p: q }); });
-        if (t.phase === 'market' && !t.players[p].ready) t = engine.apply(t, { type: 'ready', p });
-        const b = (t.battles || []).find(x => x.turn === t.battleTurn && (x.ps ? x.ps.includes(p) && (x.kind === 'player' || x.p === p) : x.p === p));
-        if (b && b.result) { const i = b.ps ? b.ps.indexOf(p) : 0, r = b.result; outs.push({ won: r.winner === i, tie: r.winner !== 0 && r.winner !== 1, mine: (r.survivors || [])[i] || 0, theirs: (r.survivors || [])[1 - i] || 0 }); }
-      } catch (err) { /* a clone that cannot fight reads as no sample */ }
-    }
+    const outs = playAhead(engine, s, p, 0, samples, o.prep);
     const avg = k => outs.reduce((a, r) => a + r[k], 0) / outs.length;
     const out = outs.length ? { won: outs.filter(r => r.won).length * 2 >= outs.length, tie: outs.every(r => r.tie), mine: avg('mine'), theirs: avg('theirs'), sv: outs.reduce((a, r) => a + svOf(r), 0) / outs.length } : null;
     if (C.size > 400) C.delete(C.keys().next().value);
     C.set(key, out); if (out) C.set(phase + '|last' + tag, out);
     return out;
+  };
+  // The formations a seat tries before a rival: the hex its front line gathers round (r 0 is the front row), and back, the Leader behind it.
+  V.BOT_FORMATIONS = [{ c: 0, r: 0 }, { c: 6, r: 0 }, { c: 3, r: 1 }, { c: 3, r: 0, back: true }];
+  // Where every unit stands in a formation, by place key: units that fight hand to hand go to the front, the toughest nearest the gathering hex, and
+  // units with range to the back rows, the longest range furthest back. A unit that finds no free hex keeps the one it has.
+  V.botLayout = function (engine, s, p, F) {
+    const B = V.boardOf(engine.boardId ? engine.boardId(s) : undefined), units = engine.buildSide(s, p, true).filter(u => !u.isToken), taken = new Set(), out = {};
+    const range = u => u.range || (V.SUBTYPES[u.subtype] || {}).range || 1, tough = u => u.hp * (1 + ((u.armor || 0) + (u.ward || 0)) / 200);
+    const cols = Array.from({ length: B.cols }, (_, c) => c).sort((x, y) => Math.abs(x - F.c) - Math.abs(y - F.c) || x - y), rows = Array.from({ length: B.depth }, (_, r) => r);
+    const front = rows.slice(F.r).concat(rows.slice(0, F.r)), back = rows.slice().reverse();
+    const put = (u, order) => { for (const r of order) for (const c of cols) if (!taken.has(c + ',' + r)) { taken.add(c + ',' + r); out[u.key.replace(/^p\d+:/, '')] = { c, r }; return; } };
+    const lead = units.find(u => u.isLeader), rest = units.filter(u => u !== lead);
+    if (lead && F.back) put(lead, back);
+    rest.filter(u => range(u) <= 1).sort((a, b) => tough(b) - tough(a)).forEach(u => put(u, front));
+    if (lead && !F.back) put(lead, range(lead) > 1 ? back : front);
+    rest.filter(u => range(u) > 1).sort((a, b) => range(b) - range(a)).forEach(u => put(u, back));
+    return out;
+  };
+  // v0.182 (Q-357): the next place move of a seat that answers a formation (V.botAnswers), or null. Just before Ready it plays the coming fight from
+  // where its units stand and from each of V.BOT_FORMATIONS, on salted clones as V.botFightSim does, so never the real roll. It reads your board as
+  // it stood after the last fight: the AI seats plan before you do, and you may still change it. It moves to the best one when that reads better over
+  // its two fights (V.BOT_TUNE.answerGain). A Monster round, and a fight that already reads as almost surely won or lost (V.BOT_TUNE.answer), are left
+  // alone. The choice is made once for the two boards and the hexes your units stand on; the moves that
+  // carry it out come one at a time.
+  V.botFormation = function (engine, s, p, O) {
+    if (!O || O.neutral || O.foeQ === null || O.win < V.BOT_TUNE.answer[0] || O.win > V.BOT_TUNE.answer[1]) return null;
+    const pl = s.players[p], C = V.BOT_FIGHT_CACHE, stacks = q => s.players[q].lead.level + ':' + s.players[q].field.map(f => f.uid + ':' + f.id + ':' + f.n + (f.bench ? 'b' : '')).join(','), spots = x => JSON.stringify([x.lead.slot, x.retSlots, x.field.map(f => f.slot)]), key = ['form', gameTag(engine, s), s.turn, p, stacks(p), stacks(O.foeQ), spots(s.players[O.foeQ])].join('|');
+    if (!C.has(key)) {
+      const read = (L, from, n) => playAhead(engine, s, p, from, n, L ? t => stand(t.players[p], L) : null).map(svOf);
+      const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+      // One fight each, then a second for the board as it stands and the two best answers.
+      const tries = [null].concat(V.BOT_FORMATIONS.map(F => V.botLayout(engine, s, p, F))).map(L => ({ L, sv: read(L, 0, 1) })).filter(x => x.sv.length);
+      const now = tries.find(x => !x.L), best = tries.filter(x => x.L).sort((a, b) => b.sv[0] - a.sv[0]).slice(0, 2);
+      let pick = null;
+      if (now && best.length) {
+        [now].concat(best).forEach(x => { x.sv = x.sv.concat(read(x.L, 1, 1)); });
+        const top = best.sort((a, b) => mean(b.sv) - mean(a.sv))[0];
+        if (mean(top.sv) > mean(now.sv) + V.BOT_TUNE.answerGain) pick = top.L;
+      }
+      if (C.size > 400) C.delete(C.keys().next().value);
+      C.set(key, pick);
+    }
+    // Every unit has a hex of its own in the plan, so each move settles one unit for good and the moves end.
+    const L = C.get(key), next = L && Object.keys(L).find(k => { const h = slotAt(pl, k); return h !== undefined && (!h || h.c !== L[k].c || h.r !== L[k].r); });
+    return next ? { type: 'place', p, key: next, c: L[next].c, r: L[next].r } : null;
   };
   // The Gold to keep at Ready, after Upkeep. Interest pays 1 a turn per 10 held up to 30 and a unit on the board fights every turn, so the bot
   // keeps nothing while the next fight is in doubt and sits on a tier only when that fight is safe (TU.safeWin) or, for the eco style, hopeless
