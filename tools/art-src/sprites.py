@@ -2365,6 +2365,13 @@ unit('barracks-recruit', 'Barracks Recruit', weapon='spear', body='parch', legs=
 unit('raider', 'Raider', weapon='axe', body='horse', legs='darkwood', belt='darkwood', back='sack', hat='hair', hc='red', beard='red')
 unit('cutthroat', 'Cutthroat', weapon='dagger', off='dagger', head='zombie', skin='ghoul', eyes='bone', body='cloth', legs='cloth', hat='hood', hc='iron',
      scarf='red')
+# the Hushblade: pale hair, a blue scarf over the mouth, a long knife, and at the blow the spell orb of the card falling in two halves
+def hushorb(c):
+    if c.f != 'strike': return
+    x, y = 26.6, 13.6; o = c.disc(x, y, 4.2); d = (c.X - x) + (c.Y - y)
+    for m in (o & (d < 0) & ~shift(o & (d >= 0), -1, -1), o & (d > 1.6)): h = c.part(m, 'blue', 3); c.put(h & (np.abs(d) < 2), 'steel', 4)
+unit('hushblade', 'Hushblade', weapon='leafblade', plainhilt=True, body='cloth', arm='cloth', legs='cloth', belt='blue', build='slim', hat='hair', hc='bone', scarf='blue', eyes='blue', behind=[hushorb],
+     poses={'strike': dict(h=(20, 19), t=(29.4, 9.6))})
 # Borguth's forward party, prologue fight 2 (from Jacob, Dec 16 2026: goblins and one beefy orc in place of the desert bandits; v0.155).
 unit('goblin-rabble', 'Goblin Rabble', weapon='axe', blade='iron', head='goblin', skin='ghoul', body='wood', legs='darkwood', belt='darkwood',
      build='slim', off='round', shield=('iron', 'iron'))
@@ -3841,6 +3848,20 @@ unit('goblin-pyromancer', 'Goblin Pyromancer', weapon='og_firebomb', form='robe'
 unit('goblin-hornblower', 'Goblin Hornblower', weapon='og_warhorn', head='goblin', ears='big', skin='ghoul', build='goblin', tall=-1, stance=(10, 16), body='red', arm='ghoul', legs='darkwood', belt='gold',
      settle=True, hat='og_band', big={'head': 1.12},
      mid=[og_cheek])
+# the Fusebearer: the red rag, the burning fuse in the teeth, the banded keg on the back; it stabs away until the keg goes up
+@named(HATS, 'og_fuse')
+def _(c, hx, hy, S):
+    c.put(c.disc(hx, hy + 1, 3.6) & (c.Y < hy - .2), 'red', 3); c.part(c.poly([(hx - 3, hy - 1.4), (hx - 6.4, hy + 1.8), (hx - 3.6, hy + 2.8)]), 'red', 2)
+    c.put((np.abs(c.X - (hx + 1.8)) < .55) & (np.abs(c.Y - (hy + 1)) < .55), 'gold', 3)
+    if c.f == 'down': return
+    c.put(c.line([(hx + 2, hy + 3), (hx + 5.4, hy + 3.4), (hx + 6.6, hy + 1.6)], 1), 'parch', 3); fire(c, hx + 6.8, hy + 2, 4.4 if c.ph else 3.8, 5.6 if c.ph else 4.8, 'fire', hot='holy')
+
+def og_backkeg(c):
+    m = c.part(c.poly([(3.6 + c.l, 13.4 + c.b), (10.6 + c.l, 12.4 + c.b), (12 + c.l, 23.4 + c.b), (5 + c.l, 24.4 + c.b)]), 'wood', 2, hi=(5 + c.l, 14.4 + c.b))
+    for y in (15.4, 21.4): c.put(m & (np.abs(c.Y - (y + c.b)) < .6), 'iron', 3)
+
+unit('goblin-fusebearer', 'Goblin Fusebearer', weapon='dagger', blade='iron', head='goblin', ears='big', skin='ghoul', build='goblin', tall=-1, body='horse', arm='ghoul', legs='darkwood', belt='iron', hat='og_fuse', big={'head': 1.15},
+     behind=[og_backkeg])
 # the Hill Troll (no portrait): a grassy back, a hanging nose, a boulder
 unit('hill-troll', 'Hill Troll', plan=og_troll, size='big', fallen=dict(drop=True))
 # the Pit Champion (no portrait): a gold arena helm with a red crest, the belt, the chain, the notched cleaver

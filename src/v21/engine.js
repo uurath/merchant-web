@@ -331,14 +331,16 @@
     }
     // Selling: Army cards on the Field sell for full cost, other cards on the Field for half (min 1), cards in hand for half rounded down. Civilians and
     // Tokens sell for 0 (Tokens leave the game). v0.57 (Q-205): a Structure standing in the Field can't be sold.
+    // v0.179 (Q-358): an Army card with an On Play effect sells for half too, so its effect can't be bought back for free.
     // v0.113 Market Day (Q-313): the turn it is used, a card sold from hand or a non-Army card from the Field pays its full cost.
     const sellPrice = (id, from, pl) => {
       const d = def(id) || {}, c = d.cost || 0, full = !!(pl && pl.marketDay);
       if (from === 'hand') return full ? c : Math.floor(c * cfg.sellFraction);
       if (d.type === 'Civilian' || isToken(id)) return 0;
       if (d.type === 'Structure') return 0;
-      return d.type === 'Army' || full ? c : Math.max(1, Math.floor(c * cfg.sellFraction));
+      return (d.type === 'Army' && !playsEffect(d)) || full ? c : Math.max(1, Math.floor(c * cfg.sellFraction));
     };
+    const playsEffect = d => d.type === 'Army' && !!(d.effects || {})['On Play'];
     const sellable = pl => pl.field.filter(f => f.id !== 'bank-loan' && !f.raid && (def(f.id) || {}).type !== 'Structure');
     // v0.95 (Q-293 A): a card sold from the Field of Play the turn it was played sells for what was paid for it (a Levy, Captive or Corvin discount is not
     // free Gold; a copy an effect played for free sells for 0). f.paid lists this turn's plays into the Stack; the Start of Turn forgets them.
@@ -350,8 +352,25 @@
     // Civilians that cost no Gold (f.mustered). Both sell for no Gold on every turn and leave the game: no Discard Pile, so nothing brings them back.
     // A sale takes this turn's play first, then a Captive, then a token, then a mustered copy, then the Stack's other cards.
     const freeCopy = (s, f) => (paidIndex(s, f) >= 0 || f.captive > 0 ? '' : f.token > 0 ? 'token' : f.mustered > 0 ? 'mustered' : '');
-    const salePriceOf = (s, f, pl) => { const i = paidIndex(s, f); if (i >= 0) return f.paid[i].cost; if (freeCopy(s, f)) return 0; const g = sellPrice(f.id, 'field', pl);
+    // v0.179 Promote (Q-358): f.promo is the Gold paid into a promoted Stack, less what its sales gave back; the copies that share it carry the
+    // mustered mark (they leave the game), and the last one sold gets what rounding left over.
+    const salePriceOf = (s, f, pl) => { const i = paidIndex(s, f), free = freeCopy(s, f); if (i >= 0) return playsEffect(def(f.id) || {}) && !(pl && pl.marketDay) ? Math.floor(f.paid[i].cost * cfg.sellFraction) : f.paid[i].cost;
+      if (free) return free === 'mustered' && f.promo > 0 ? Math.floor(f.promo / f.mustered) : 0; const g = sellPrice(f.id, 'field', pl);
       return g > 0 && f.carried > 0 && !(pl && pl.marketDay) ? Math.floor(((def(f.id) || {}).cost || 0) * cfg.sellFraction) : g; }; // v0.137: a carried Civilian still sells for 0
+    // One copy leaves the Stack by a sale: what it sells for (g), and whether it was a copy that leaves the game (free) or a Captive (cap).
+    function sellOne(s, f, pl) {
+      const g = salePriceOf(s, f, pl);
+      const free = freeCopy(s, f); // v0.163 (Q-347 item 15): a token or a mustered copy is the one sold; it leaves the game
+      { const i = paidIndex(s, f); if (i >= 0) { if (f.paid[i].sworn && f.carried > 0) f.carried--; f.paid.splice(i, 1); } else if (f.carried > 0) f.carried--; } // v0.95 (Q-293 A): the copy played this turn goes first, for what was paid; v0.126: then a carried copy, for half
+      if (free === 'mustered' && f.promo) f.promo -= g; // v0.179 Promote (Q-358)
+      if (free === 'token') f.token--; else if (free === 'mustered') f.mustered--;
+      if (!f.mustered) delete f.promo;
+      // v0.87 (Q-281 A): a Captive never joins your deck. A Stack holding Captive cards sells them first, and a sold Captive goes
+      // to the Exhaust Pile.
+      const cap = f.captive > 0; if (cap) f.captive--;
+      f.n--;
+      return { g, free, cap };
+    }
     const salePrice = (s, p, uid) => { const f = s.players[p].field.find(x => x.uid === uid); return f ? salePriceOf(s, f, s.players[p]) : 0; };
     const heroCard = d => d.type === 'Hero' || d.rarity === 'Legendary' || d.rarity === 'Retainer'; // Hero and Legendary cards never sell from hand
     const handSellable = (pl) => pl.hand.map((id, idx) => ({ id, idx })).filter(({ id, idx }) => { const d = def(id) || {}; return pl.hand.indexOf(id) === idx && d.type !== 'Civilian' && !heroCard(d) && sellPrice(id, 'hand', pl) > 0; });
@@ -914,7 +933,7 @@
           // never goes (Odile passes over the Hermit's Tabby Cat)
           const gone = D.card ? pool.slice(0, 1) : D.largest ? pool.slice().sort((a, b) => b.n - a.n || a.uid.localeCompare(b.uid)).slice(0, 1) : D.smallest ? pool.slice().sort((a, b) => a.n - b.n || cost(a) - cost(b) || a.uid.localeCompare(b.uid)).slice(0, 1)
             : D.weakest ? pool.map(f => [f, power(f)]).sort((a, b) => a[1] - b[1] || a[0].n - b[0].n || cost(a[0]) - cost(b[0]) || a[0].uid.localeCompare(b[0].uid)).slice(0, 1).map(x => x[0]) : pool;
-          let n = 0; gone.forEach(f => { const k = D.largest || D.smallest || D.weakest || D.card ? f.n : Math.min(f.n, Math.max(D.min || 1, Math.floor(f.n * (D.share || 0.5)))); const tok = Math.min(k, f.token || 0); if (tok) f.token -= tok; /* v0.163 (Q-347 item 15): a token that goes leaves the game, so it skips the Exhaust Pile */ if (f.mustered > f.n - k - (f.token || 0)) f.mustered = Math.max(0, f.n - k - (f.token || 0));
+          let n = 0; gone.forEach(f => { const k = D.largest || D.smallest || D.weakest || D.card ? f.n : Math.min(f.n, Math.max(D.min || 1, Math.floor(f.n * (D.share || 0.5)))); const tok = Math.min(k, f.token || 0); if (tok) f.token -= tok; /* v0.163 (Q-347 item 15): a token that goes leaves the game, so it skips the Exhaust Pile */ if (f.mustered > f.n - k - (f.token || 0)) { const m = Math.max(0, f.n - k - (f.token || 0)); if (f.promo) f.promo = Math.floor(f.promo * m / f.mustered); f.mustered = m; }
             for (let i = 0; i < k - tok; i++) pl.exhaust.push(f.id); f.n -= k; n += k; (pl.deserted = pl.deserted || []).push({ turn: s.turn, id: f.id, n: k }); });
           pl.field = pl.field.filter(f => f.n > 0);
           if (n && D.card && ev.why) { ledger(pl, 'event', ev.why, 0); log(s, ev.why, 0); } // v0.149: a named card's row says it all
@@ -1614,6 +1633,13 @@
       const max = stackMaxOf(id);
       return s.players[p].field.filter(f => f.id === id && f.n < max).reduce((best, f) => !best || f.n > best.n || f.n === best.n && best.bench && !f.bench ? f : best, null);
     }
+    // v0.179 (Q-358): the On Play effects of the Royal Raiding Party (draw 1 with another card of its subtype on the Field of Play, a copy in its own
+    // Stack included) and the Royal Longbowman (Scry 1, added to any looks still owed).
+    function armyOnPlay(s, p, d, fx) {
+      const pl = s.players[p];
+      if (fx.playDrawWith && pl.deck.length && pl.field.reduce((a, x) => a + ((def(x.id) || {}).type === 'Army' && def(x.id).subtype === fx.playDrawWith ? x.n : 0), 0) > 1) draw(s, p, 1, d.name);
+      if (fx.playScry && pl.deck.length && s.phase === 'market') pl.scry = { card: pl.deck[0], left: (pl.scry ? pl.scry.left || 1 : 0) + fx.playScry };
+    }
     function placeByEffect(s, p, id, why) {
       const d = def(id) || {}, fx = V.CARD_FX[id] || {}, open = effectStack(s, p, id);
       const f = addToField(s, p, id, open ? open.uid : 'new');
@@ -1621,6 +1647,7 @@
       paidNote(s, f, 0); // v0.95 (Q-293 A): a free copy sold this turn sells for 0
       if (fx.playDraw) draw(s, p, fx.playDraw, d.name);
       if (fx.play === 'draw') draw(s, p, fx.amount, d.name);
+      armyOnPlay(s, p, d, fx);
       if (fx.tarotTutor) tarotFrom(s, p, d, fx.tarotTutor); // v0.91
       if (why) log(s, why, p);
       return f;
@@ -1669,6 +1696,7 @@
         if (!fx.play || fx.turns) { const f = addToField(s, p, id, into); if (f && fx.turns) f.loanTurns = fx.turns; if (f && captive) f.captive = (f.captive || 0) + 1; if (f && sworn) f.carried = (f.carried || 0) + 1; const note = paidNote(s, f, cost); if (note && sworn) note.sworn = true; /* v0.95 (Q-293 A) */ }
       }
       if (fx.play === 'draw') draw(s, p, fx.amount, d.name);
+      armyOnPlay(s, p, d, fx);
       if (fx.playDraw) draw(s, p, fx.playDraw, d.name); // v0.38 Peasant, Drudge and City Elf draw 1 on play
       // v0.95 Tax Collector: put the named card from the deck into your hand, then shuffle; nothing when the deck holds none.
       if (fx.handTutorTag) { const i = pl.deck.findIndex(x => V.hasTag(def(x), fx.handTutorTag) && (def(x) || {}).type !== 'Hero' && (def(x) || {}).name !== d.name); if (i >= 0) { const id = pl.deck.splice(i, 1)[0]; pl.hand.push(id); pl.deck = shuffle(s, pl.deck); ledger(pl, 'draw', d.name, 0, { card: id }); log(s, d.name + ' finds ' + (def(id) || {}).name, p); } else log(s, d.name + ' finds no ' + fx.handTutorTag + ' card in the deck', p); } // v0.152 (Q-341) Pilgrim
@@ -1714,6 +1742,32 @@
       const fx = V.CARD_FX[id] || {};
       if (fx.oneStack && pl.field.some(f => f.id === id) && !pl.field.some(f => f.id === id && f.n < stackMaxOf(id))) return false;
       return true;
+    }
+    // v0.179 Promote (Q-358): the full Stacks of the Militia a card in hand may be played onto for its Promote cost. No cut to a card's Gold cost
+    // touches that cost, and a Levy is not spent on it.
+    function promoteOptions(s, p, idx) {
+      const pl = s.players[p], id = pl.hand[idx], P = V.PROMOTE[id];
+      if (!P || !def(id) || def(id).status === 'Retired' || pl.gold < P.cost || atFieldLimit(pl, id)) return [];
+      return pl.field.filter(f => f.id === P.from && !f.raid && f.n >= stackMaxOf(P.from)).map(f => f.uid);
+    }
+    // The whole Stack becomes the card played, at the same size, bench or battlefield as it stood. f.promo: what the Stack would have sold for just now,
+    // plus the Promote cost, is all it sells for from here on (salePriceOf); every copy carries the mustered mark, so a sold one leaves the game.
+    function promote(s, p, idx, uid) {
+      const pl = s.players[p], id = pl.hand[idx], P = V.PROMOTE[id], f = pl.field.find(x => x.uid === uid), was = def(f.id).name, d = def(id);
+      const t = clone(f); let worth = 0; while (t.n > 0) worth += sellOne(s, t, pl).g;
+      pl.gold -= P.cost; ledger(pl, 'buy', 'Promoted ' + was + ' to ' + d.name, -P.cost);
+      if ((pl.captives || {})[id] > 0) pl.captives[id]--;
+      pl.hand.splice(idx, 1); pl.plays = (pl.plays || 0) + 1;
+      f.id = id; f.n = Math.min(f.n, stackMaxOf(id)); f.turn = s.turn; f.slot = null; f.mustered = f.n; f.promo = worth + P.cost;
+      delete f.paid; delete f.token; delete f.captive; delete f.carried;
+      log(s, 'Promoted ' + f.n + ' ' + was + ' to ' + d.name + ' for ' + P.cost + ' Gold', p);
+    }
+    // v0.179 Barter (Q-358): the cards in hand that may be bartered now, one entry per card name: once a turn, for cfg.barterCost Gold, while the deck
+    // has a card to draw.
+    function barterable(s, p) {
+      const pl = s.players[p];
+      if (pl.barterTurn === s.turn || pl.gold < cfg.barterCost || !pl.deck.length || locked(p, 'sell')) return [];
+      return pl.hand.map((id, idx) => ({ id, idx })).filter(({ id, idx }) => V.BARTER.includes(id) && pl.hand.indexOf(id) === idx);
     }
     // v0.57: the screen asks "Are you sure?" before a play that turns a played card into another (a Civilian Stack reaching Max Stack and mustering).
     // Returns the card it would become, or null.
@@ -1798,6 +1852,8 @@
       if (TRAIL) { A.push({ type: 'ready', p }); return A; } // v0.104: on the trail the Planning phase is the formation (place) and Ready, nothing to buy
       if (pl.tutor) { pl.tutor.picks.forEach(pick => A.push({ type: 'tutor', p, pick })); A.push({ type: 'tutor', p, pick: null }); return A; } // v0.96 Tabby Cat: answer the search first
       pl.hand.forEach((id, idx) => { if (canPlay(s, p, idx) && pl.hand.indexOf(id) === idx) intoOptions(s, p, id).forEach(into => A.push({ type: 'play', p, idx, into })); });
+      pl.hand.forEach((id, idx) => { if (V.PROMOTE[id] && pl.hand.indexOf(id) === idx) promoteOptions(s, p, idx).forEach(uid => A.push({ type: 'promote', p, idx, uid })); }); // v0.179 (Q-358)
+      barterable(s, p).forEach(h => A.push({ type: 'barter', p, idx: h.idx }));
       if (pl.scry) [0, 1].forEach(pick => A.push({ type: 'scry', p, pick })); // v0.28 Scry: 0 keeps the card on top, 1 puts it on the bottom
       if (pl.deck.length && drawPrice(s, p) <= pl.gold) A.push({ type: 'draw', p });
       if (canTrain(s, p)) A.push({ type: 'train', p });
@@ -1882,6 +1938,12 @@
         pl.upkeepDone = true;
         if (s.players.every(x => x.upkeepDone)) finishEnd(s);
       } else if (a.type === 'play') playCard(s, a.p, a.idx, a.into);
+      else if (a.type === 'promote') promote(s, a.p, a.idx, a.uid);
+      else if (a.type === 'barter') {
+        const id = pl.hand[a.idx], c = cfg.barterCost, nm = def(id).name;
+        pl.hand.splice(a.idx, 1); pl.discard.push(id); pl.gold -= c; pl.barterTurn = s.turn;
+        ledger(pl, 'buy', 'Bartered ' + nm, -c); log(s, 'Bartered ' + nm + ' for a card', a.p); draw(s, a.p, 1);
+      }
       else if (a.type === 'operate') operate(s, a.p, a.uid, a.id);
       else if (a.type === 'tutor') resolveTutor(s, a.p, a.pick);
       else if (a.type === 'scry') {
@@ -1893,14 +1955,8 @@
       else if (a.type === 'train') { const T = cfg.trainXp; pl.gold -= T.cost; gainXp(s, a.p, T.xp); ledger(pl, 'train', 'Trained your Leader: +' + T.xp + ' XP', -T.cost); log(s, 'Trained the Leader: ' + T.cost + ' Gold for ' + T.xp + ' XP', a.p); }
       else if (a.type === 'draw') { const c = drawPrice(s, a.p); pl.gold -= c; if (c) ledger(pl, 'buy', 'Bought a draw', -c); pl.drawsBought++; pl.haggle = 0; draw(s, a.p, 1); log(s, 'Bought a draw for ' + c + ' Gold', a.p); }
       else if (a.type === 'sell') {
-        const f = pl.field.find(x => x.uid === a.uid), g = salePriceOf(s, f, pl);
-        const free = freeCopy(s, f); // v0.163 (Q-347 item 15): a token or a mustered copy is the one sold; it leaves the game
-        { const i = paidIndex(s, f); if (i >= 0) { if (f.paid[i].sworn && f.carried > 0) f.carried--; f.paid.splice(i, 1); } else if (f.carried > 0) f.carried--; } // v0.95 (Q-293 A): the copy played this turn goes first, for what was paid; v0.126: then a carried copy, for half
-        if (free === 'token') f.token--; else if (free === 'mustered') f.mustered--;
-        // v0.87 (Q-281 A): a Captive never joins your deck. A Stack holding Captive cards sells them first, and a sold Captive goes
-        // to the Exhaust Pile.
-        const cap = f.captive > 0; if (cap) f.captive--;
-        pl.gold += g; f.n--; if (cap) pl.exhaust.push(f.id); else if (!isToken(f.id) && !free) pl.discard.push(f.id); pl.sold += g;
+        const f = pl.field.find(x => x.uid === a.uid), { g, free, cap } = sellOne(s, f, pl);
+        pl.gold += g; if (cap) pl.exhaust.push(f.id); else if (!isToken(f.id) && !free) pl.discard.push(f.id); pl.sold += g;
         if (!f.n) pl.field = pl.field.filter(x => x !== f);
         log(s, 'Sold ' + def(f.id).name + ' for ' + g + ' Gold', a.p);
         ledger(pl, 'sell', 'Sold ' + def(f.id).name, g, { at: s.phase === 'upkeep' ? 'end' : 'plan' }); // a Planning-phase sale is a Gold change too, so it is a ledger line in every phase
@@ -2062,7 +2118,7 @@
 
     return { cfg, db, def, locked, lockOf: (p, k) => (LOCKS[p] || {})[k] || null, fortHit, operations, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, mulliganPrice, sellPrice,
       tcsOf, buildSide, biomeUnits, evilGlow, encounter, disableTargets, aimable, isOff, deckFor, themesFor, starterFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, debtDamageFor, mustSell, biomeOf, effectPool, unitCap, stackGrowthOf, perk, heroCard, deckProblems, poolProblem, windfallOffer, placeByEffect,
-      heroSlots, resourceInfo, canUseResource, guildPerk: (s, p) => perk(s.players[p]), perkLabel: (s, p) => perkLabel(s.players[p]), mendRoom, raidCost, stackMaxOf, musterOnPlay, effectStack, fieldCount, tcsBreakdown, xpInfo, canTrain, leaderGrowth, bossTurn: BOSS, lastExcursion: LAST,
+      heroSlots, resourceInfo, canUseResource, guildPerk: (s, p) => perk(s.players[p]), perkLabel: (s, p) => perkLabel(s.players[p]), mendRoom, raidCost, stackMaxOf, musterOnPlay, promoteOptions, barterable, effectStack, fieldCount, tcsBreakdown, xpInfo, canTrain, leaderGrowth, bossTurn: BOSS, lastExcursion: LAST,
       fieldLimitOf, atFieldLimit, salePrice, // v0.95: Field limit keyword, same-turn sale price (Q-293)
       foeOf, alivePs, isOut, standingsOf, // v0.52 free-for-all
       peekEffect, pickedRace, isEffectTurn, // v0.60 Signal Beacons and Corvin's race pick

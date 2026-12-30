@@ -27,7 +27,7 @@
       const opening = !!(app.hold && H && !H.pre && H.turn === s.battleTurn);
       const rows = [];
       s.log.forEach((l, i) => { if (opening && l.turn >= 1) return; if (inFight && i >= H.logN) return; if (cut && i >= cut.log.length && rival(l.p)) return;
-        rows.push({ turn: l.turn, k: /Played|Sold|Bought/.test(l.text) ? 'play' : /Night Raid|roll/i.test(l.text) ? 'dice' : 'event', text: who(l.p) + veil(l) }); });
+        rows.push({ turn: l.turn, k: /Played|Promoted|Bartered|Sold|Bought/.test(l.text) ? 'play' : /Night Raid|roll/i.test(l.text) ? 'dice' : 'event', text: who(l.p) + veil(l) }); });
       s.rolls.forEach((r, i) => { if (opening && r.turn >= 1) return; if (inFight && i >= H.rollN) return; if (cut && i >= cut.rolls.length && rival(r.caster) && !(r.ps || []).includes(ME)) return; rows.push({ turn: r.turn, k: 'dice', text: rollText(r) }); });
       rows.sort((a, b) => a.turn - b.turn);
       let last = null;

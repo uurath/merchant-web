@@ -9,7 +9,7 @@
       copyPlaytest, copyGame, playOut, act, opsInfo, graceDone, blocking, holdTimer, BD, previewUnits, mendHTML, campName, standingsInfo, rivalItems, rchip,
       fitFar, rivalCard, rivalSheet, rivalPile, infoStrip, rankWords, unitsShown, startCountdown, stepReplay, meterHTML, renderBoardOnly, fitTiles, shownTurn, roundKind, ROUND_PIP,
       trackSpan, myView, gameClock, shownGold, fopChip, fopItems, fitFop, stackOf, needsTurnCard, roadNow, game, saveCoach, coachDone, placeCoach, kwTip, marketNudge,
-      placeKey, handZoom, playAsk, fieldZoom, perkText, perkLive, heraldryInfo, popInfo, resourceInfo, campResInfo, tcsInfo, exportLog, fastForward,
+      placeKey, handZoom, playAsk, promoteAsk, fieldZoom, perkText, perkLive, heraldryInfo, popInfo, resourceInfo, campResInfo, tcsInfo, exportLog, fastForward,
       togglePause } = K;
     const CARD_GRACE_MS = 400; // v0.168: a tap on a search's card this soon after the card over it opened or closed (app.cardAt, playAsk) is the second tap of a double tap, and
     // so is the gold button of a question that clears something (Start over, Replay, Set out over another chapter's game) this soon after it opened (app.askedAt),
@@ -124,6 +124,9 @@
       else if (a === 'meterrow') { app.meterOpen = app.meterOpen === el.dataset.k ? null : el.dataset.k; const l = $('.log21 .lines'); if (l) l.innerHTML = meterHTML(); }
       else if (a === 'play') act({ type: 'play', idx: +el.dataset.idx, into: el.dataset.into === '' ? undefined : el.dataset.into });
       else if (a === 'playask') playAsk(+el.dataset.idx, el.dataset.into, el.dataset.id); // v0.57: Are you sure? before a muster; v0.168: a Tabby Cat pick sends its card id
+      else if (a === 'promoteask') promoteAsk(+el.dataset.idx, el.dataset.uid); // v0.179 (Q-358)
+      else if (a === 'promote') act({ type: 'promote', idx: +el.dataset.idx, uid: el.dataset.uid });
+      else if (a === 'barter') act({ type: 'barter', idx: +el.dataset.idx });
       else if (a === 'closezoom') closeZoom();
       else if (a === 'pause') { togglePause(); render(); }
       else if (a === 'skip') { const R = app.replay; if (R) { R.t = R.b.result.duration + 1; R.speed = 99; R.hold = 0; } }

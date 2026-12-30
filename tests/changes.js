@@ -238,4 +238,15 @@ check('alert: when GitHub refuses, it warns and leaves the run\'s result alone',
 a = alert('amber', 'tests');
 check('alert: a wrong word prints the usage as a warning and writes nothing', a.code === 0 && /::warning::main-alert: Usage/.test(a.out) && a.calls.length === 0, a);
 
+// ---------- the Tests workflow plays every part of the screen suites once, side by side ----------
+const yml = fs.readFileSync(path.join(root, '.github', 'workflows', 'tests.yml'), 'utf8'), SUITES = require('./shot-parts.js').SUITES;
+const plays = [...yml.matchAll(/^ +plays: (.+)$/gm)].flatMap(m => m[1].trim().split(/\s+/)).flatMap(x => { const [s, ps = ''] = x.split(':'); return ps.split(',').map(p => s + ':' + p); }).sort();
+const parts = Object.entries(SUITES).flatMap(([s, ps]) => ps.map(p => s + ':' + p)).sort();
+check('screens: the job\'s list plays every part of every suite in tests/shot-parts.js exactly once', plays.join() === parts.join(),
+  { missing: parts.filter(p => !plays.includes(p)), unknown: plays.filter(p => !parts.includes(p)), twice: plays.filter((p, i) => plays.indexOf(p) !== i) });
+const suites = fs.readdirSync(path.join(root, 'tests')).filter(f => /-shots\.js$/.test(f)).map(f => f.slice(0, -3)).sort();
+check('screens: every screen suite in tests/ has its parts listed', suites.join() === Object.keys(SUITES).sort().join(), suites);
+const jobs = [...yml.slice(yml.indexOf('\njobs:')).matchAll(/^  ([\w-]+):$/gm)].map(m => m[1]).filter(j => j !== 'merge-friendly' && j !== 'alert');
+check('main\'s alert waits for every job that runs on main, and any red one turns it on', jobs.length > 1 && jobs.every(j => ((/needs: \[([^\]]*)\]/.exec(yml) || [])[1] || '').split(', ').includes(j) && yml.includes(`needs.${j}.result == 'success'`)), jobs);
+
 done();
