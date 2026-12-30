@@ -620,7 +620,7 @@
     else if (a.type === 'bench') sfx('bench'); else if (a.type === 'mulligan') sfx('mulligan'); else if (a.type === 'resource') sfx('resource-use');
     if (a.type === 'draw' || a.type === 'barter') sfx('card-draw'); // v0.179 (Q-358)
     else if (a.type === 'promote') sfx('stack-max');
-    else if (a.type === 'equip') sfx('card-play-spell'); // v0.181 (Q-360)
+    else if (a.type === 'equip') sfx('card-play-spell'); // v0.184 (Q-360)
     else if (a.type === 'operate') sfx('operation');
     // A Royal Decree (v0.78) and arming a Sabotage card (v0.79 Disable) were silent; a Night Raid used again rolls dice.
     else if (a.type === 'decree') sfx('decree'); // card-play-spell stands in until decree has a file

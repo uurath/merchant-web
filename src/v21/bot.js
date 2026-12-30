@@ -18,7 +18,7 @@
       'harbor', 'titheEvery', 'mineTutor', 'handTutor', 'civilianTutor', 'scry', 'otherGold', 'civGold', 'playDraw', 'interestBonusPer', 'drawCutPer',
       'fightWinGold', 'fightDeathGold', 'fightKillGold', 'killGold', 'winStealPer', 'openingFree', 'keepGold',
       'upkeepPerTwo', 'sotXp', 'structureCutPer', 'workerToken', 'handTutorTag', 'techCutPer', // v0.152 (Q-341)
-      'commission'], // v0.181 (Q-360): Gold or XP once its task is done
+      'commission'], // v0.184 (Q-360): Gold or XP once its task is done
     // support: a field passive or token for the army already fielded; bought after units, and a subtype or race buff waits for a Stack it serves
     support: ['fortGuard', 'armyAttack', 'armyArmor', 'subtypeAttack', 'subtypeArmor', 'otherSubtypeAttack', 'otherFocus', 'raceAttack', 'token', 'endHeal',
       'heroSlot', 'fortDmg', 'peekEffect', 'armsVolatile', 'armyUpkeepCut', 'witchShadow', 'craftAttack'],
@@ -76,7 +76,7 @@
     if (fx.armyAttack || fx.armyArmor || fx.armyUpkeepCut) return armies.length > 0;
     return true;
   };
-  // v0.181 (Q-360): the bearer that gains most from an Heirloom, out of the keys given ('leader' or a uid): the most strength added (V.unitScore) for Attack
+  // v0.184 (Q-360): the bearer that gains most from an Heirloom, out of the keys given ('leader' or a uid): the most strength added (V.unitScore) for Attack
   // and Attack Speed, the biggest ability for Focus, the most Health for Plunder. Units on the bench come last.
   V.botBearer = function (engine, s, p, id, keys) {
     const E = V.equipOf(id) || {}, units = engine.buildSide(s, p), of = k => units.find(u => u.key === 'p' + p + ':' + k);
@@ -297,7 +297,7 @@
     //     subtype or race buff only once a Stack it serves stands.
     const other = plays.find(a => role(a) === 'support' && V.botSupportUseful(kind(a), pl, def) && ok(a));
     if (other) return other;
-    // v0.181 Heirlooms (Q-360): played onto the bearer that gains most; one whose bearer left play is moved to a new one.
+    // v0.184 Heirlooms (Q-360): played onto the bearer that gains most; one whose bearer left play is moved to a new one.
     const gear = plays.find(a => role(a) === 'gear' && ok(a)), loose = A.find(a => a.type === 'equip' && !engine.bearerOf(pl, pl.field.find(f => f.uid === a.uid)) && pl.gold - engine.cfg.equipMove >= eco.upkeep + reserve);
     for (const g of [gear, loose]) if (g) { const same = A.filter(a => a.type === g.type && a.idx === g.idx && a.uid === g.uid), id = g.type === 'play' ? pl.hand[g.idx] : pl.field.find(f => f.uid === g.uid).id;
       return same.find(a => a.into === V.botBearer(engine, s, p, id, same.map(x => x.into))) || g; }
@@ -523,7 +523,7 @@
   // carry it out come one at a time.
   V.botFormation = function (engine, s, p, O) {
     if (!O || O.neutral || O.foeQ === null || O.win < V.BOT_TUNE.answer[0] || O.win > V.BOT_TUNE.answer[1]) return null;
-    const pl = s.players[p], C = V.BOT_FIGHT_CACHE, stacks = q => s.players[q].lead.level + ':' + s.players[q].field.map(f => f.uid + ':' + f.id + ':' + f.n + (f.bench ? 'b' : '')).join(','), spots = x => JSON.stringify([x.lead.slot, x.retSlots, x.field.map(f => f.slot)]), key = ['form', gameTag(engine, s), s.turn, p, stacks(p), stacks(O.foeQ), spots(s.players[O.foeQ])].join('|');
+    const pl = s.players[p], C = V.BOT_FIGHT_CACHE, stacks = q => s.players[q].lead.level + ':' + s.players[q].field.map(f => f.uid + ':' + f.id + ':' + f.n + (f.bench ? 'b' : '') + (f.on ? '@' + f.on : '')).join(','), spots = x => JSON.stringify([x.lead.slot, x.retSlots, x.field.map(f => f.slot)]), key = ['form', gameTag(engine, s), s.turn, p, stacks(p), stacks(O.foeQ), spots(s.players[O.foeQ])].join('|');
     if (!C.has(key)) {
       const read = (L, from, n) => playAhead(engine, s, p, from, n, L ? t => stand(t.players[p], L) : null).map(svOf);
       const mean = a => a.reduce((x, y) => x + y, 0) / a.length;

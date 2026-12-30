@@ -340,7 +340,7 @@
         const opReady = s === app.s && s.phase === 'market' && app.engine.operations(s, ME).some(o => o.uid === f.uid && o.ok);
         const held = V.isHeld(f.id) || f.raid, set = V.isReprisal(f.id); // v0.180: a Reprisal card is set and goes off by itself; v0.24: Technology and Magic with an active effect wait here until you use them
         const off = offLeft(s, f); // v0.79 Disable: a chain overlay and the turns left
-        const tag = off ? 'Off ' + off : held ? (f.raid ? 'Raid?' : f.armed ? 'Armed' : 'Use?') : set ? 'Set' : f.bench ? 'Bench' : f.loanTurns !== undefined ? f.loanTurns + ' left' : d.type === 'Structure' && f.turn === s.turn ? 'Build' : opReady ? 'Op' : V.equipOf(f.id) && !app.engine.bearerOf(pl, f) ? 'Loose' : V.commissionOf(f.id) ? Math.min(V.commissionOf(f.id).need, app.engine.commissionDone(pl, f)) + '/' + V.commissionOf(f.id).need : ''; // v0.181 (Q-360): an Heirloom nobody carries, and how far a Commission is
+        const tag = off ? 'Off ' + off : held ? (f.raid ? 'Raid?' : f.armed ? 'Armed' : 'Use?') : set ? 'Set' : f.bench ? 'Bench' : f.loanTurns !== undefined ? f.loanTurns + ' left' : d.type === 'Structure' && f.turn === s.turn ? 'Build' : opReady ? 'Op' : V.equipOf(f.id) && !app.engine.bearerOf(pl, f) ? 'Loose' : V.commissionOf(f.id) ? Math.min(V.commissionOf(f.id).need, app.engine.commissionDone(pl, f)) + '/' + V.commissionOf(f.id).need : ''; // v0.184 (Q-360): an Heirloom nobody carries, and how far a Commission is
         const item = { kind: 'f', uid: f.uid, id: f.id, n: f.n, tag: d.type === 'Hero' ? (f.bench ? 'Bench' : 'Hero') : tag, bench: f.bench, hero: d.type === 'Hero', armed: f.armed, held, off, gear: app.engine.heirloomOn(pl, f.uid) };
         (d.type === 'Hero' ? g.lead : held || set ? g.held : d.type === 'Army' ? g.army : d.type === 'Civilian' ? g.civ : d.type === 'Structure' || d.type === 'Technology' ? g.build : g.other).push(item);
       });
@@ -484,7 +484,7 @@
       const barter = A.find(a => a.type === 'barter' && a.idx === idx), promos = A.filter(a => a.type === 'promote' && a.idx === idx), PM = V.PROMOTE[id];
       if (s.phase === 'market' && V.BARTER.includes(id) && !barter && !pl.ready) why += (why ? ' ' : '') + (pl.barterTurn === s.turn ? 'You have bartered this turn.' : pl.deck.length ? '' : 'Barter needs a card in your deck.');
       if (s.phase === 'market' && PM && !promos.length && !pl.ready) why += (why ? ' ' : '') + `Promote needs a full Stack of ${entry(PM.from).name} and ${PM.cost} Gold.`;
-      if (s.phase === 'market' && !plays.length && e.costOf(s, ME, id) <= pl.gold) { // v0.181 (Q-360): why an Heirloom or a Commission waits in hand
+      if (s.phase === 'market' && !plays.length && e.costOf(s, ME, id) <= pl.gold) { // v0.184 (Q-360): why an Heirloom or a Commission waits in hand
         if (V.equipOf(id)) why = 'Your Leader, Heroes and Army Stacks all carry an Heirloom already.';
         else if (V.commissionOf(id)) why = 'You hold a Commission already: one at a time.';
       }
@@ -495,7 +495,7 @@
       const many = V.equipOf(id) && plays.length > GEAR_ROW ? `<button class="btn play" data-a="gearpick" data-idx="${idx}">Choose who carries it · ${e.costOf(s, ME, id)} ${ICON.gold}</button>` : '';
       zoom(d, (many || plays.map(btn).join('')) + extra + (sell ? `<button class="btn alt play" data-a="sellhand" data-idx="${idx}">Sell for ${e.sellPrice(id, 'hand', app.s.players[ME])} ${ICON.gold}</button>` : ''), why, { stack: stackOf(id) });
     }
-    // ---------- v0.181 Heirlooms and Commissions (Q-360) ----------
+    // ---------- v0.184 Heirlooms and Commissions (Q-360) ----------
     // A bearer is 'leader' or a Stack's uid. bearerName: its name as the buttons say it.
     const GEAR_ROW = 3; // up to this many bearers get a button each on the card; more open the picker, so the card never runs past a phone's screen
     const bearerName = (s, p, key) => { const f = s.players[p].field.find(x => x.uid === key); return key === 'leader' ? shortName(p) : f ? entry(f.id).name + (f.n > 1 ? ' x' + f.n : '') : ''; };
@@ -553,7 +553,7 @@
         else if (!f.armed && V.CARD_FX[f.id].choices) V.CARD_FX[f.id].choices.forEach((c, i) => b.push(`<button class="btn play" data-a="use" data-uid="${esc(uid)}" data-pick="${i}">${esc(V.choiceText(f.id, f.n, i))}</button>`)); // v0.180 (Q-359): one button a choice
         else b.push(`<button class="btn play${f.armed ? ' alt' : ''}" data-a="use" data-uid="${esc(uid)}">${f.armed ? (f.n > 1 ? 'Keep them (don\'t use this fight)' : 'Keep it (don\'t use this fight)') : f.n > 1 ? 'Use all ' + f.n + ' before this fight' : 'Use it before this fight'}</button>`); // v0.145: a Stack is used as one
       }
-      const moves = A.filter(a => a.type === 'equip' && a.uid === uid); // v0.181 (Q-360): an Heirloom to another bearer
+      const moves = A.filter(a => a.type === 'equip' && a.uid === uid); // v0.184 (Q-360): an Heirloom to another bearer
       if (moves.length > GEAR_ROW) b.push(`<button class="btn play" data-a="gearpick" data-uid="${esc(uid)}">Give it to another bearer · ${e.cfg.equipMove} ${ICON.gold}</button>`);
       else moves.forEach(a => b.push(`<button class="btn play" data-a="equip" data-uid="${esc(uid)}" data-into="${esc(a.into)}">Give it to ${esc(bearerName(s, ME, a.into))} · ${e.cfg.equipMove} ${ICON.gold}</button>`));
       if (A.some(a => a.type === 'split' && a.uid === uid)) b.push(`<button class="btn alt play" data-a="split" data-uid="${esc(uid)}">Move 1 to a new Stack</button>`);

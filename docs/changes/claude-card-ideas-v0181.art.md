@@ -1,4 +1,4 @@
-## Drover's Boots, Lantern Locket, Toll Ring, Bounty Commission and Royal Commission (Dec 30 2026, v0.181, Q-360)
+## Drover's Boots, Lantern Locket, Toll Ring, Bounty Commission and Royal Commission (Dec 30 2026, v0.184, Q-360)
 
 Five new cards, drawn by Claude in code; no pick yet, looks are Sarah's call.
 - `drovers-boots`: a pair of tall tan boots with red cuffs turned down, a brass buckle and a gold spur, road dust behind the heel.

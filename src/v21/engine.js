@@ -163,7 +163,7 @@
     const techArmedElsewhere = (pl, f) => !!cfg.techStacksPerFight && (def(f.id) || {}).type === 'Technology' && pl.field.filter(x => x !== f && x.id === f.id && x.armed).length >= cfg.techStacksPerFight;
     const isToken = id => (def(id) || {}).rarity === 'Token';
     const FIELD_TYPES = ['Army', 'Hero', 'Civilian', 'Structure', 'Technology'];
-    // v0.181 Heirlooms (Q-360): f.on names the bearer, 'leader' or the uid of an Army Stack or a Hero. bearerOf: the bearer while it is still in play, else
+    // v0.184 Heirlooms (Q-360): f.on names the bearer, 'leader' or the uid of an Army Stack or a Hero. bearerOf: the bearer while it is still in play, else
     // null; freeBearers: who can carry one more.
     const canBear = f => ['Army', 'Hero'].includes((def(f.id) || {}).type);
     const bearerOf = (pl, f) => f.on === 'leader' || pl.field.some(x => x.uid === f.on && canBear(x)) ? f.on : null;
@@ -495,7 +495,7 @@
             if (army && !u.isHero && fx.raceAttack && raceIs(u, fx.raceAttack[0])) u.atk += fx.raceAttack[1] * n * f.n;
             if (fx.witchShadow && u.subtype === 'Witch') u.shadowHit = (u.shadowHit || 0) + fx.witchShadow;
           }); // v0.91 Swamp Hag Srah (Q-289): Witches' attacks deal more Umbral damage, Srah's own too
-          // v0.181 Heirlooms (Q-360): what each gives its bearer, once for the whole unit.
+          // v0.184 Heirlooms (Q-360): what each gives its bearer, once for the whole unit.
           built.forEach(f => { const E = V.equipOf(f.id); if (!E || u.key !== 'p' + pl.index + ':' + f.on) return;
             if (E.attack) u.atk += E.attack;
             if (E.speed) u.spd *= 1 + E.speed;
@@ -542,7 +542,7 @@
       return units;
     }
     function fighting(pl) { return armyStacks(pl).filter(f => !f.bench).slice(0, unitCap(pl)); }
-    // v0.120 The Deadheader (Q-319), v0.181 on any bearer (Q-360): in a fight against any Blightborne unit (by race only; an every-race bonus doesn't
+    // v0.120 The Deadheader (Q-319), v0.184 on any bearer (Q-360): in a fight against any Blightborne unit (by race only; an every-race bonus doesn't
     // wake it), its bearer gets the card's evilAttack more and glows (u.glow, for the replay).
     function evilGlow(s, p, mine, foes) {
       const pl = s.players[p]; if (!pl || !foes || !foes.some(u => V.hasRace(u, 'Blightborne'))) return mine;
@@ -1454,7 +1454,7 @@
           if (b.kind === 'caravan' && t === cfg.caravanTurns && cfg.caravanBoon) { const wins = pl.record.filter(x => x === 'w').length; if (wins > 0) pl.boonOffer = boonOffer(s, cfg.boonChoices).slice(0, Math.min(cfg.boonChoices, wins)); }
         }
       });
-      settleCommissions(s); // v0.181 (Q-360)
+      settleCommissions(s); // v0.184 (Q-360)
       // v0.35: a Trading Post at 0 ends the game here, before boons and Upkeep, so a fallen player never reaches the sell screen.
       if (checkOver(s)) return;
       if (s.players.some(pl => pl.boonOffer)) { s.phase = 'boon'; return; }
@@ -1728,7 +1728,7 @@
       pl.deck = shuffle(s, pl.deck);
       log(s, d.name + (k ? ': ' + k + ' ' + (def(fx.id) || {}).name + (k > 1 ? 's' : '') + ' laid out for free' : ' finds no ' + (def(fx.id) || {}).name + ' in the deck'), p);
     }
-    // v0.181 Commissions (Q-360): a won player fight counts towards every Commission of the wins kind; settleCommissions pays the ones whose task is done,
+    // v0.184 Commissions (Q-360): a won player fight counts towards every Commission of the wins kind; settleCommissions pays the ones whose task is done,
     // once the turn's fights have paid.
     function commissionWin(pl) { pl.field.forEach(f => { if ((V.commissionOf(f.id) || {}).task === 'wins') f.done = (f.done || 0) + 1; }); }
     const commissionDone = (pl, f) => { const C = V.commissionOf(f.id); return !C ? 0 : C.task === 'fullStacks' ? armyStacks(pl).filter(x => stackMaxOf(x.id) > 1 && x.n >= stackMaxOf(x.id)).length : f.done || 0; };
@@ -1755,7 +1755,7 @@
       pl.plays = (pl.plays || 0) + 1;
       if (d.type === 'Hero') tallyOf(pl).hero++; // v0.115 (Q-315): No Heroes Needed
       if (FIELD_TYPES.includes(d.type) || fx.use || fx.reprisal || fx.commission || fx.play === 'gold' && fx.turns) {
-        if (!fx.play || fx.turns) { const on = fx.equip ? (freeBearers(pl).includes(into) ? into : freeBearers(pl)[0]) : null, f = addToField(s, p, id, into); if (f && on) f.on = on; /* v0.181 (Q-360) */ if (f && fx.turns) f.loanTurns = fx.turns; if (f && captive) f.captive = (f.captive || 0) + 1; if (f && sworn) f.carried = (f.carried || 0) + 1; const note = paidNote(s, f, cost); if (note && sworn) note.sworn = true; /* v0.95 (Q-293 A) */ }
+        if (!fx.play || fx.turns) { const on = fx.equip ? (freeBearers(pl).includes(into) ? into : freeBearers(pl)[0]) : null, f = addToField(s, p, id, into); if (f && on) f.on = on; /* v0.184 (Q-360) */ if (f && fx.turns) f.loanTurns = fx.turns; if (f && captive) f.captive = (f.captive || 0) + 1; if (f && sworn) f.carried = (f.carried || 0) + 1; const note = paidNote(s, f, cost); if (note && sworn) note.sworn = true; /* v0.95 (Q-293 A) */ }
       }
       if (fx.play === 'draw') draw(s, p, fx.amount, d.name);
       armyOnPlay(s, p, d, fx);
@@ -1796,7 +1796,7 @@
       if ((V.CARD_FX[id] || {}).play === 'rally' && !pl.deck.some(x => (def(x) || {}).type === 'Army' && (def(x) || {}).subtype === (V.CARD_FX[id] || {}).subtype)) return false; // v0.46: Rally needs a Militia in the deck
       if (d.type === 'Structure' && !pl.fort) return false; // Structures only once the Trading Post is built
       const fx = V.CARD_FX[id] || {};
-      if (fx.equip && !freeBearers(pl).length) return false; // v0.181 (Q-360): one Heirloom a bearer
+      if (fx.equip && !freeBearers(pl).length) return false; // v0.184 (Q-360): one Heirloom a bearer
       if (fx.commission && pl.field.some(f => V.commissionOf(f.id))) return false; // one Commission at a time
       if (fx.oneStack && pl.field.some(f => f.id === id) && !pl.field.some(f => f.id === id && f.n < stackMaxOf(id))) return false;
       return true;
@@ -1838,7 +1838,7 @@
     function intoOptions(s, p, id) {
       const pl = s.players[p], fx = V.CARD_FX[id] || {}, d = def(id);
       const open = pl.field.filter(f => f.id === id && f.n < stackMaxOf(id)).map(f => f.uid);
-      if (fx.equip) return freeBearers(pl); // v0.181 (Q-360): one play a bearer
+      if (fx.equip) return freeBearers(pl); // v0.184 (Q-360): one play a bearer
       if (!FIELD_TYPES.includes(d.type) && !fx.use || fx.play) return [undefined];
       if (fx.oneStack && pl.field.some(f => f.id === id)) return open;
       return open.concat(['new']);
@@ -1933,7 +1933,7 @@
         if (!f.raid || pl.gold >= raidCost(f)) A.push({ type: 'use', p, uid: f.uid });
       });
       pl.field.forEach(f => { if ((def(f.id) || {}).type === 'Civilian' && f.n >= 2) A.push({ type: 'split', p, uid: f.uid }); });
-      if (pl.gold >= cfg.equipMove) pl.field.filter(f => V.equipOf(f.id)).forEach(f => freeBearers(pl).forEach(into => A.push({ type: 'equip', p, uid: f.uid, into }))); // v0.181 (Q-360)
+      if (pl.gold >= cfg.equipMove) pl.field.filter(f => V.equipOf(f.id)).forEach(f => freeBearers(pl).forEach(into => A.push({ type: 'equip', p, uid: f.uid, into }))); // v0.184 (Q-360)
       if (ffx(pl).decree && !locked(p, 'decree') && !(pl.decree && pl.decree.turn === s.turn)) V.DECREES.forEach(([pick]) => A.push({ type: 'decree', p, pick })); // v0.78 Royal Decree
       Object.keys(pl.resources || {}).forEach(id => { if (canUseResource(s, p, id)) A.push({ type: 'resource', p, id }); });
       { const T = tollEv(s); if (T && p === 0 && !pl.toll && pl.gold >= T.toll.gold) A.push({ type: 'payToll', p }); } // v0.108 the toll post (chapter 5)
@@ -2186,7 +2186,7 @@
     return { cfg, db, def, locked, lockOf: (p, k) => (LOCKS[p] || {})[k] || null, fortHit, operations, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, mulliganPrice, sellPrice,
       tcsOf, buildSide, biomeUnits, evilGlow, encounter, disableTargets, aimable, isOff, deckFor, themesFor, starterFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, debtDamageFor, mustSell, biomeOf, effectPool, unitCap, stackGrowthOf, perk, heroCard, deckProblems, poolProblem, windfallOffer, placeByEffect,
       heroSlots, resourceInfo, canUseResource, guildPerk: (s, p) => perk(s.players[p]), perkLabel: (s, p) => perkLabel(s.players[p]), mendRoom, raidCost, stackMaxOf, musterOnPlay, promoteOptions, barterable, effectStack, fieldCount, tcsBreakdown, xpInfo, canTrain, leaderGrowth, bossTurn: BOSS, lastExcursion: LAST,
-      bearerOf, heirloomOn, freeBearers, commissionDone, // v0.181 Heirlooms and Commissions (Q-360)
+      bearerOf, heirloomOn, freeBearers, commissionDone, // v0.184 Heirlooms and Commissions (Q-360)
       fieldLimitOf, atFieldLimit, salePrice, // v0.95: Field limit keyword, same-turn sale price (Q-293)
       foeOf, alivePs, isOut, standingsOf, // v0.52 free-for-all
       peekEffect, pickedRace, isEffectTurn, // v0.60 Signal Beacons and Corvin's race pick

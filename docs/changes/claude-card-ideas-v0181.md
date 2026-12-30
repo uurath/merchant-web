@@ -1,6 +1,6 @@
-Version: 0.181
+Version: 0.184
 
-## v0.181 Heirlooms and Commissions (Dec 30 2026, Q-360)
+## v0.184 Heirlooms and Commissions (Dec 30 2026, Q-360)
 
 From Jacob, Dec 30 2026 ("I like them all"), on the shortlist https://claude.ai/artifact/SFR3VEMnt3aLfa9EChGuaK. This is ideas 8 and 9, the last two: ideas 1 to 4 were v0.179, 5, 6, 7 and 10 v0.180. Every number is Claude's draft.
 
@@ -23,7 +23,7 @@ The card keywords are 20 of a cap of 20 with Equip: the next keyword needs one t
 
 **Old games.** A Versus game or a copied replay from before this version in which The Deadheader was played still replays: the card goes to the Leader, where it always went.
 
-**The numbers.** The standard ladder (2,184 games, Heroes in, eco) is where v0.180 left it: no Leader's win count moved, average end turn 14.4 before and after. (v0.180's own note says the same against v0.179; its last fixes turned one of the 2,184 games, Gorblash over Thibault.) The new cards are in no ladder deck, so each was also swapped into King Dom's deck, 780 games a run, noise about 3.5 points:
+**The numbers.** The standard ladder (2,184 games, Heroes in, eco) is where v0.180 left it: no Leader's win count moved, average end turn 14.4 before and after. v0.182 changes Hard Versus rivals only, which the ladder does not use. (v0.180's own note says the same against v0.179; its last fixes turned one of the 2,184 games, Gorblash over Thibault.) The new cards are in no ladder deck, so each was also swapped into King Dom's deck, 780 games a run, noise about 3.5 points:
 - His own deck wins 44%.
 - 4 copies in place of 2 Tavern Bard and 2 Rally: Bounty Commission 37%, Drover's Boots 35%, Lantern Locket 34%, Royal Commission 34%, Toll Ring 33%. The same swap with 4 Man-at-Arms gives 32% and with 4 Whetstone 36%: that slot of his deck is worth a lot, and the new cards sit with the plain Basics. Bounty Commission is the strongest of them, which is worth watching.
 - 1 The Deadheader in place of 1 Tavern Bard: 42% with the new text, 40% with the old.

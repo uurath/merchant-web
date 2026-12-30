@@ -77,7 +77,7 @@
     return x;
   };
 
-  // v0.181 (Q-360): before The Deadheader was an Heirloom it always went to the Leader, so a play recorded then names no bearer.
+  // v0.184 (Q-360): before The Deadheader was an Heirloom it always went to the Leader, so a play recorded then names no bearer.
   const oldGear = (s, a) => a.type === 'play' && (a.into === undefined || a.into === 'new') && V.equipOf(((s.players[a.p] || {}).hand || [])[a.idx]) ? Object.assign({}, a, { into: 'leader' }) : a;
   // Replays a record. onStep(state, action, index) runs after each action. Throws on an action the rules refuse.
   V.replayRecord = function (engine, rec, onStep) {

@@ -1045,7 +1045,7 @@ module.exports = function (T) {
     return all(is(g(0), 1), is(g(3), 4), is(g(5), 4), is(ledger(s, 0, /^Tabby Cat/).reduce((a, l) => a + l.gold, 0), 4));
   });
   // v0.120 The Deadheader (Q-319, Claude's draft numbers on Jacob's ask of Dec 13 2026: "5 yes, a legendary card").
-  spec('the-deadheader', 'Passive', 'its bearer gets 4 more Attack (other units none); in a fight against any Blightborne unit, a Monster too, 4 more again and the bearer glows; no glow against other races, nor from a Mercenary Knight\'s every-race bonus, nor without the card; a Stack may carry it (v0.181)', () => {
+  spec('the-deadheader', 'Passive', 'its bearer gets 4 more Attack (other units none); in a fight against any Blightborne unit, a Monster too, 4 more again and the bearer glows; no glow against other races, nor from a Mercenary Knight\'s every-race bonus, nor without the card; a Stack may carry it (v0.184)', () => {
     const L = s => e.buildSide(s, 0).find(u => u.isLeader), at = on => field(game({ leaders: ['priestess-kari', 'king-dom'] }), 0, [['the-deadheader', 1, { on }], ['man-at-arms', 1]]), withD = () => at('leader'), bare = () => field(game({ leaders: ['priestess-kari', 'king-dom'] }), 0, [['wall', 1], ['man-at-arms', 1]]);
     const glow = (s, foes, id) => e.evilGlow(s, 0, e.buildSide(s, 0), foes).find(u => id ? u.id === id : u.isLeader), W = [D('wight', { race: 'Blightborne' })];
     const knight = unit(field(game(), 1, [['mercenary-knight', 1]]), 1, 'mercenary-knight');
@@ -2377,7 +2377,7 @@ module.exports = function (T) {
       is(a.atk - b.atk, 2), is(Math.abs(b.hp - a.hp - 15 * a.S) <= 1, true, [a.hp, b.hp, a.S]), is(b.foe - c.foe, 2), is(two.atk - b.atk, 4), is(pl(two.t, 0).discard.filter(x => x === 'quartermasters-crate').length, 2));
   });
 
-  // ---------- v0.181 (Q-360): Heirlooms and Commissions ----------
+  // ---------- v0.184 (Q-360): Heirlooms and Commissions ----------
   const HEIRLOOMS = Object.keys(V.CARD_FX).filter(V.equipOf);
   const worn = (id, on, more) => field(game({ leaders: ['priestess-kari', 'king-dom'] }), 0, [[id, 1, { on }], ['man-at-arms', 5], ['battle-mage', 2]].concat(more || []));
   const LK = s => e.buildSide(s, 0).find(u => u.isLeader);

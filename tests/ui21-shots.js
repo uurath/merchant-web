@@ -921,7 +921,7 @@ async function playScreen(page) {
           await page.evaluate(() => { const z = document.querySelector('.zoom'); if (z) z.remove(); });
           continue;
         }
-        // v0.181 (Q-360): an Heirloom asks who carries it, its bearer is marked, it moves for 1 Gold, and a Commission counts its task. Staged on turn 4 with
+        // v0.184 (Q-360): an Heirloom asks who carries it, its bearer is marked, it moves for 1 Gold, and a Commission counts its task. Staged on turn 4 with
         // four Army Stacks, one of them on the bench. The game is put back afterwards.
         if (st.turn === 4 && !gearShown) {
           gearShown = true;

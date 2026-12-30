@@ -410,7 +410,7 @@
         if (u.enr) buffs.push({ name: 'Enraged (' + ENR_WHY[u.enr] + ')', text: '+' + enrPct() + '% damage dealt' + (enrTaken() ? ', +' + enrTaken() + '% taken' : '') }); // v0.71 Enrage keyword (Q-237); v0.73 damage taken (Q-238)
         const fz = fireMap(R)[u.key]; if (fz) { const M = R.meter[u.key], side = Object.entries(R.meter).filter(([k]) => (R.units[k] || {}).side === u.side).reduce((a, [, mm]) => a + mm.dealt, 0); buffs.push({ name: 'Blazing', text: Math.round(100 * M.dealt / side) + '% of its side\'s damage' }); }
       }
-      const gk = /^p(\d+):(.+)$/.exec(u.key || ''), GP = gk && !u.token && (+gk[1] === ME ? myView() : rivalView()).players[+gk[1]], gear = GP && app.engine.heirloomOn(GP, gk[2]); // v0.181 (Q-360): the Heirloom it carries
+      const gk = /^p(\d+):(.+)$/.exec(u.key || ''), GP = gk && !u.token && (+gk[1] === ME ? myView() : rivalView()).players[+gk[1]], gear = GP && app.engine.heirloomOn(GP, gk[2]); // v0.184 (Q-360): the Heirloom it carries
       if (gear) buffs.push({ name: entry(gear.id).name, text: 'Heirloom' });
       const buffHTML = buffs.length ? `<ul class="buffs21">${buffs.map(b => `<li class="${b.neg ? 'neg' : ''}"><span>${esc(b.name)}</span><b>${esc(b.text)}</b></li>`).join('')}</ul>` : '';
       return `<div class="strip21${mine ? ' mine' : ''}"><div class="uhead">${art(x, 64)}<div class="nm">${esc(x.name)}${u.n > 1 ? ' x' + u.n : ''}${rank ? `<small class="rank21">${esc(rank)}</small>` : ''}<small>${esc(sub)}${schoolTag}</small></div></div>

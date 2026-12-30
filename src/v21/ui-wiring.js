@@ -126,7 +126,7 @@
       else if (a === 'playask') playAsk(+el.dataset.idx, el.dataset.into, el.dataset.id); // v0.57: Are you sure? before a muster; v0.168: a Tabby Cat pick sends its card id
       else if (a === 'promoteask') promoteAsk(+el.dataset.idx, el.dataset.uid); // v0.179 (Q-358)
       else if (a === 'promote') act({ type: 'promote', idx: +el.dataset.idx, uid: el.dataset.uid });
-      else if (a === 'gearpick') gearPick(el.dataset.idx === undefined ? undefined : +el.dataset.idx, el.dataset.uid); // v0.181 (Q-360)
+      else if (a === 'gearpick') gearPick(el.dataset.idx === undefined ? undefined : +el.dataset.idx, el.dataset.uid); // v0.184 (Q-360)
       else if (a === 'equip') act({ type: 'equip', uid: el.dataset.uid, into: el.dataset.into });
       else if (a === 'barter') act({ type: 'barter', idx: +el.dataset.idx });
       else if (a === 'closezoom') closeZoom();
