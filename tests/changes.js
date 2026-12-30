@@ -246,6 +246,7 @@ check('screens: the job\'s list plays every part of every suite in tests/shot-pa
   { missing: parts.filter(p => !plays.includes(p)), unknown: plays.filter(p => !parts.includes(p)), twice: plays.filter((p, i) => plays.indexOf(p) !== i) });
 const suites = fs.readdirSync(path.join(root, 'tests')).filter(f => /-shots\.js$/.test(f)).map(f => f.slice(0, -3)).sort();
 check('screens: every screen suite in tests/ has its parts listed', suites.join() === Object.keys(SUITES).sort().join(), suites);
-check('screens: a red screens job turns main\'s alert on', /needs: \[[^\]]*\bscreens\b/.test(yml) && /needs\.screens\.result == 'success'/.test(yml));
+const jobs = [...yml.slice(yml.indexOf('\njobs:')).matchAll(/^  ([\w-]+):$/gm)].map(m => m[1]).filter(j => j !== 'merge-friendly' && j !== 'alert');
+check('main\'s alert waits for every job that runs on main, and any red one turns it on', jobs.length > 1 && jobs.every(j => ((/needs: \[([^\]]*)\]/.exec(yml) || [])[1] || '').split(', ').includes(j) && yml.includes(`needs.${j}.result == 'success'`)), jobs);
 
 done();
