@@ -2,8 +2,8 @@
 
 From Jacob, Dec 29 2026: "Also create the crests for each of the cities, companies, etc. that are going to be traded on the
 stock exchange. I imagine a little logo next to each of the names in the Exchange interface". The listings are the draft board
-he approved on Dec 30 2026; its six lines with working labels have no name yet, so they have no crest here (UNNAMED). LOOK
-CHECK: Sarah signs off on the look; nothing in the game reads these files yet.
+he approved on Dec 30 2026; its six lines with working labels have no name yet, so they have no crest here (UNNAMED).
+He passed the set on Dec 30 2026; Sarah has the last word on the look. Nothing in the game reads these files yet.
 
 Run from the repo root (needs numpy and Pillow):
   python3 tools/art-src/exchange.py                write art/exchange: crests-64.png (the listings that had no picture), crests-24.png
@@ -548,6 +548,12 @@ def _clean(im, name, size):
     assert not off, (name, 'colours outside merchant-palette.hex', ['#%02x%02x%02x' % c for c in off])
     assert set(np.unique(a[..., 3])) <= {0, 255} and im.size == (size, size), (name, im.size, 'soft edges or a wrong size'); return im
 
+def indexed(im):
+    """The same pixels with the colours listed once, the clear one first: a file under half the size."""
+    a = np.array(im); clear = a[..., 3] == 0; at = a[..., :3].astype(int) @ (65536, 256, 1); cols = np.unique(at[~clear])
+    p = Image.fromarray(np.where(clear, 0, np.searchsorted(cols, at) + 1).astype(np.uint8), 'P')
+    p.putpalette([0, 0, 0] + [int(c) >> k & 255 for c in cols for k in (16, 8, 0)]); return p
+
 def outputs():
     """Every file in art/exchange, drawn: the two sheets the game cuts its crests from, and their list."""
     ids = list(BOARD) + list(WALKS); big = [i for i in ids if i in CRESTS]; out = {}
@@ -589,7 +595,7 @@ def main():
     for n, w in out.items():
         f = os.path.join(OUT, n)
         if isinstance(w, str): open(f, 'w', encoding='utf-8').write(w)
-        else: w.save(f, optimize=True)
+        else: indexed(w).save(f, optimize=True, transparency=0)
     print('wrote', len(ids), 'crests to', OUT)
 
 if __name__ == '__main__': main()
