@@ -12,10 +12,12 @@ on:
   pull_request:
   workflow_dispatch:
 
-# A new push to a pull request stops the run of the commit before it. Each commit on main keeps its own run.
+# A new push to a pull request stops the run of the commit before it. On main a run always plays to its end, and of the commits that merge
+# meanwhile only the newest gets a run: it holds the others, each passed on its own pull request, and the game's page waits for it.
+# (Five merges in five minutes used to queue five runs of twelve jobs each.)
 concurrency:
-  group: tests-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: true
+  group: tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Pull requests only, about 20 seconds: the PR adds a change note and leaves the lines every PR used to collide on (the top
