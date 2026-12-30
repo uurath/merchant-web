@@ -828,6 +828,10 @@
     renderBoardOnly, fitTiles, myView, rivalView, shownTurn, roundKind, ROUND_PIP, trackSpan, gameClock, shownGold, fopChip, fopItems, fitFop, stackOf, needsTurnCard, roadNow, game,
     saveCoach, coachDone, placeCoach, kwTip, marketNudge, placeKey, handZoom, playAsk, promoteAsk, fieldZoom, perkText, perkLive, heraldryInfo, popInfo,
     resourceInfo, campResInfo, tcsInfo, exportLog, fastForward, togglePause }));
+  // The fight figures (unit-sprites.js) are the largest file and no menu shows one, so index.html names the file in a script the browser leaves alone and
+  // it loads here, once the menu is up. Without it (it failed) a unit stands as its Chip. The single-file build has it inside already.
+  const loadFigures = () => new Promise(done => { const later = $('script[type="text/later"]'); if (!later) { done(); return; }
+    const s = document.createElement('script'); s.onload = s.onerror = () => done(); s.src = later.getAttribute('src'); later.replaceWith(s); });
   M.startUI21 = async function () {
     try {
       if (FAST) document.body.classList.add('fast21');
@@ -879,7 +883,10 @@
         if (location.hash !== '#play') { app.sel = null; app.inspect = null; if (app.replay) app.replay.running = false; if (app.countdown) { const b = app.countdown.b; app.countdown = null; if (app.replay === null && b) app.pendingReplay = b; } }
         render();
       });
+      const inGame = location.hash === '#play' && app.s;
+      if (inGame) await loadFigures(); // a game brought back by a reload opens with its figures standing
       render();
+      if (!inGame) loadFigures().then(() => { if (location.hash === '#play' && app.s) render(); }); // a game set out before they came
     } catch (err) {
       $('#app').innerHTML = `<div class="wrap"><div class="warn"><b>Could not start</b><br>${esc(err.message)}</div></div>`;
       throw err;

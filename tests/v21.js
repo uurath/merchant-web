@@ -3222,14 +3222,14 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     && /app\.scenes = lead\.concat\(/.test(tr) && /if \(paid \|\| S\.card\) sc\.full = true;/.test(tr) && /M\.LOADING\.html\(S\.card, app\.db/.test(tr));
   // Dec 14 2026 (from Jacob: "the faux loading screen we made for the campaign is instant, the bar should load over about 3 to 4 seconds. you could
   // also put a little guy or something down there"): 3.5 s whatever Calm motion says, a grace for the tap that opened it, the Leader walking the bar.
-  require('../src/v21/unit-sprites.js');
+  require('../src/v21/menu-sprites.js'); require('../src/v21/unit-sprites.js');
   const WK = (M.UNIT_SPRITES || {})['walk-prince-thibault'], wkPng = fs.readFileSync(path.join(__dirname, '..', 'art', 'sprites', 'walk-prince-thibault.png'));
   const g1 = LD.goOf(V.chapterOfLevel('hk-1'), { card: 'Chapter 1: The Town at the Desert\'s Edge' }), g6 = LD.goOf(V.chapterOfLevel('hk-6'), atBeats[0]);
   check('loading walker: the bar fills in 3.5 s; Calm motion and reduced motion keep that pace (fast tests 15 ms); a tap in its first 0.8 s never skips it, after that a tap fills it',
     LD.LOAD_MS === 3500 && LD.GRACE_MS === 800 && /dur: FAST \? 15 : M\.LOADING \? M\.LOADING\.LOAD_MS : 0 \}/.test(tr) && !/dur: ms\(M\.LOADING/.test(tr)
     && /S\.card\.go && !FAST && Date\.now\(\) - S\.card\.t0 < M\.LOADING\.GRACE_MS\) return;/.test(tr)
     && tr.indexOf('M.LOADING.GRACE_MS) return;') < tr.indexOf('S.card.done = true; render(); return;') && /dpr: devicePixelRatio \|\| 1, calm: calm\(\) \}/.test(tr));
-  check('loading walker: sprites.py draws the campaign Leader\'s walk strip (four walk frames, then his stance) at his board size, its PNG the same as unit-sprites.js',
+  check('loading walker: sprites.py draws the campaign Leader\'s walk strip (four walk frames, then his stance) at his board size, its PNG the same as menu-sprites.js',
     WK && WK.n === 5 && WK.w === 40 && WK.h === 40 && !WK.g && wkPng.readUInt32BE(16) === 200 && wkPng.readUInt32BE(20) === 40 && Buffer.from(WK.src.split(',')[1], 'base64').equals(wkPng)
     && C.leader === 'prince-thibault' && g1.who === 'prince-thibault' && g6 && g6.who === 'prince-thibault');
   const wOut = LD.html(Object.assign({}, card, { dur: 3500 }), db, { w: 390, h: 844, dpr: 3 }), wDesk = LD.walker(WK, { w: 1280, h: 800, dpr: 1 }, 3500), wPh = LD.walker(WK, { w: 390, h: 844, dpr: 3 }, 3500);
@@ -3851,13 +3851,17 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
       && arrow && !/ spr/.test(arrow.className) && /<svg/.test(arrow.innerHTML || '') && css.includes('.g21 .bolt21.spr { filter: none; }'), [plain && plain.className, orb && orb.className]);
   }
   // Unit sprites pilot (Jacob's sprites study ruling 1 C, Dec 13 2026): tools/art-src/sprites.py draws five units, six frames each, shown only behind ?sprites=1.
-  require('../src/v21/unit-sprites.js');
+  require('../src/v21/menu-sprites.js'); require('../src/v21/unit-sprites.js');
   const US = M.UNIT_SPRITES || {}, pilot = ['man-at-arms', 'royal-longbowman', 'battle-mage', 'temple-priest', 'bandit-warrior'];
   const usPng = n => fs.readFileSync(path.join(__dirname, '..', 'art', 'sprites', n + '.png'));
   check('unit sprites: the five pilot units have six 32x32 frames (idle, idle, wind-up, strike, hit, down), every id is a card or Monster, the bases and shadow are there, each strip is its art/sprites PNG',
     pilot.every(id => US[id] && US[id].n === 6 && US[id].w === 32 && US[id].h === 32 && (db.cards[id] || (db.monsters || {})[id])) && ['base-mine', 'base-foe', 'base-wild', 'shadow'].every(k => US[k] && US[k].n === 1)
     && Object.entries(US).every(([n, sp]) => { const b = usPng(n); return b.readUInt32BE(16) === sp.n * sp.w && b.readUInt32BE(20) === sp.h && Buffer.from(sp.src.split(',')[1], 'base64').equals(b); })
-    && html.indexOf('src/v21/unit-sprites.js') > 0 && html.indexOf('src/v21/unit-sprites.js') < html.indexOf('src/v21/ui21.js'), pilot.filter(id => !US[id]));
+    && html.indexOf('<script src="src/v21/menu-sprites.js">') > 0 && html.indexOf('src/v21/menu-sprites.js') < html.indexOf('src/v21/ui21.js'), pilot.filter(id => !US[id]));
+  const inFile = f => Object.keys(JSON.parse(src(f).match(/= (\{\n[\s\S]*\n\})/)[1])), few = inFile('menu-sprites.js'), many = inFile('unit-sprites.js');
+  check('unit sprites: the figures load after the menu (index.html names the file in a script the browser leaves alone, ui21.js loadFigures loads it, build.py puts it inside the single file); the small strips load with the page',
+    html.includes('<script type="text/later" src="src/v21/unit-sprites.js"></script>') && /later\.replaceWith\(s\)/.test(src('ui21.js')) && fs.readFileSync(path.join(__dirname, '..', 'build.py'), 'utf8').includes('(?:type="text/later" )?src=')
+    && many.every(id => US[id].n >= 6) && few.every(id => US[id].n < 6) && few.length + many.length === Object.keys(US).length && src('menu-sprites.js').length < 20000, [few.length, many.length]);
   // Sprites the default (Jacob, Dec 16 2026: "Yes, make them the default. If a sprite is available it should be used"): figures unless ?sprites=0, under a new
   // storage key so the pilot's remembered off setting is dropped.
   check('unit sprites: on by default, ?sprites=0 turns them off on this device (merchant-sprites) and ?sprites=1 back on, the pilot\'s sprites21 key is dropped unread (v0.144: a town on a tile map always shows figures); a unit with a strip stands as a figure on its side\'s base facing its target, every other unit keeps its portrait',
@@ -4247,10 +4251,10 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
 {
   const fs = require('fs'), path = require('path'), rd = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   const html = rd('index.html'), amb = rd('src/v21/ui-ambience.js'), menus = rd('src/v21/ui-menus.js'), css = rd('src/v21/style21.css');
-  require('../src/v21/unit-sprites.js'); require('../src/v21/ui-ambience.js');
+  require('../src/v21/menu-sprites.js'); require('../src/v21/unit-sprites.js'); require('../src/v21/ui-ambience.js');
   const A = M.AMBIENCE, US = M.UNIT_SPRITES || {};
-  check('menu ambience: index.html loads ui-ambience.js and unit-sprites.js (read when the menu draws) before the menus; the menu puts its layer right after the dusk scene',
-    html.indexOf('src/v21/ui-ambience.js') > 0 && html.indexOf('src/v21/ui-ambience.js') < html.indexOf('src/v21/ui-menus.js') && html.indexOf('src/v21/unit-sprites.js') > 0
+  check('menu ambience: index.html loads ui-ambience.js and menu-sprites.js (read when the menu draws) before the menus; the menu puts its layer right after the dusk scene',
+    html.indexOf('src/v21/ui-ambience.js') > 0 && html.indexOf('src/v21/ui-ambience.js') < html.indexOf('src/v21/ui-menus.js') && html.indexOf('src/v21/menu-sprites.js') > 0
     && /\$\{duskLayer\(\)\}\$\{ambience\(\)\}<div class="wrap menu21">/.test(menus) && /M\.AMBIENCE\.resize\(duskGeom\(\)\)/.test(menus));
   // The crest table is backdrop.py's near hill: 448 columns, the gate column at the palisade's foot, the hill's top in the middle of the picture.
   check('menu ambience: the travellers walk the home backdrop\'s near-hill crest (448 columns; y 124 at the Trading Post gate, x 292)',
@@ -4470,7 +4474,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
 {
   const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), css = src('style21.css'), ui = src('ui21.js'), tr = src('ui-trail.js'), menus = src('ui-menus.js'), sv = src('save.js'), sims = fs.readFileSync(path.join(__dirname, '..', 'tools', 'campaign-sims.js'), 'utf8');
-  require('../src/v21/map-labels.js'); require('../src/v21/ui-loading.js'); require('../src/v21/unit-sprites.js'); require('../src/v21/ui-road.js');
+  require('../src/v21/map-labels.js'); require('../src/v21/ui-loading.js'); require('../src/v21/menu-sprites.js'); require('../src/v21/unit-sprites.js'); require('../src/v21/ui-road.js');
   const lv = id => V.campaignLevel(id), cfg0 = V.defaultConfig(), LD = M.LOADING;
   check('v0.144, v0.159 (Q-336 2, Q-346 3 A): Road and Road Stop follow Purse Ledger; each road offers what its stop has nearby: from Wellsend all three, the Hermit\'s hut Rest, the Oasis Pit (in and out) Rest and Trade, no stop into chapters 1, 6, 7 and 8',
     V.CHAPTER_COLUMNS.chapters[V.CHAPTER_COLUMNS.chapters.indexOf('Purse Ledger') + 1] === 'Road' && V.CHAPTER_COLUMNS.chapters[V.CHAPTER_COLUMNS.chapters.indexOf('Road') + 1] === 'Road Stop'
@@ -4667,7 +4671,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
       && /\.g21 \.fieldwrap > \.boardzone > \.boardcol\.town21 \{ width: 100%; height: 100%; min-height: 0; \}/.test(css2) && /\.g21 \.fieldwrap > \.boardzone > \.boardcol\.town21 > \.boardrow \{ flex: 1 1 0; min-height: 0; \}/.test(css2)
       && /\.g21 \.fieldwrap > \.boardzone > \.boardcol\.town21 \.board\.tiles21 \{ aspect-ratio: auto; height: 100%; \}/.test(css2)
       && /@media \(max-width: 899px\) and \(min-height: 781px\) \{[^\n]*\n  \.g21 \.fieldwrap:has\(> \.boardzone \.board\.tiles21\) > \.side21 \{ flex: 1 1 0; max-height: 96px; \}/.test(css2));
-    const US = src('unit-sprites.js'), sp = JSON.parse(US.split('M.UNIT_SPRITES = ')[1].split('; })')[0]);
+    const sp = M.UNIT_SPRITES;
     check('walled Wellsend: every person of the town has a 6-frame figure (the level\'s npcs name them) and the arms and the Strange Priest have their 64 px art',
       Object.keys(T.people).every(k => L.npcs[k] && sp[L.npcs[k].id] && sp[L.npcs[k].id].n >= 6) && ['emblem-cult-of-mending', 'strange-priest'].every(id => fs.existsSync(path.join(__dirname, '..', 'art', id + '.png'))));
   }

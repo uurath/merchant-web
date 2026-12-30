@@ -42,7 +42,7 @@ def art_embed():
 
 def build(page, folder, tables, prefix):
     src = (root / page).read_text()
-    out = re.sub(r'<script src="(src/[^"]+)"></script>', inline_script, src)
+    out = re.sub(r'<script (?:type="text/later" )?src="(src/[^"]+)"></script>', inline_script, src)
     out = re.sub(r'<link rel="stylesheet" href="(src/[^"]+)">', inline_css, out)
     out = re.sub(r'(<link rel="(?:apple-touch-)?icon"[^>]*href=")(art/[^"]+)(">)', inline_icon, out)
     embed = ''
