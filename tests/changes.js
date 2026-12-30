@@ -27,9 +27,9 @@ const tool = (file, args, env = {}) => {
 ['changes.js', 'comments.js', 'main-alert.js', 'claims.js', 'pr-status.js'].forEach(f => put('tools/' + f, fs.readFileSync(path.join(root, 'tools', f), 'utf8')));
 const INTRO = '# Changelog\n\nThe opening paragraph.\n\n', OLD = '## v0.99 An old entry\n\nOld text.\n\n## v0.98 An older entry\n\nOlder text.\n';
 const RULES = "// rules\n(function () {\n  const V = {};\n  V.RULES_VERSION = '0.99'; // set on main after each merge\n  V.STEP = 0.8;\n})();\n";
-const ART = '# Art style\n\nThe guide.\n\n## An old art entry\n\nOld art text.\n';
+const ART = '# Art log\n\nThe guide.\n\n## An old art entry\n\nOld art text.\n';
 put('docs/CHANGELOG.md', INTRO + OLD);
-put('docs/ART-STYLE.md', ART);
+put('docs/ART-LOG.md', ART);
 put('docs/changes/README.md', '# Change notes\n');
 put('src/v21/rules.js', RULES);
 git(['init', '-q', '-b', 'main']);
@@ -54,7 +54,7 @@ check('fold: the changelog keeps its opening paragraph and every old entry', log
 check('fold: the newest merge sits on top, each entry with its merge date and pull request',
   log.startsWith(INTRO + '## The second change (no version)\n\n_Merged Dec 2 2026, PR #8._\n\nSecond text.\n\n## v0.100 The first change\n\n_Merged Dec 1 2026, PR #7._\n\nFirst text.\n\n## v0.99 An old entry'), log.slice(0, 400));
 check('fold: no "Version:" line reaches the changelog', !/^Version:/m.test(log));
-check('fold: the art entry is appended to the art log', get('docs/ART-STYLE.md') === ART.trimEnd() + '\n\n## A new art entry\n\n_Merged Dec 2 2026, PR #8._\n\nNew art text.\n');
+check('fold: the art entry is appended to the art log', get('docs/ART-LOG.md') === ART.trimEnd() + '\n\n## A new art entry\n\n_Merged Dec 2 2026, PR #8._\n\nNew art text.\n');
 check('fold: every note is deleted and the guide stays', fs.readdirSync(path.join(tmp, 'docs', 'changes')).join() === 'README.md');
 
 // ---------- the guard on the folded tree ----------
@@ -78,9 +78,9 @@ tryBad('the folded text opens with something other than a heading', 'docs/CHANGE
 tryBad('a Version line was folded in', 'docs/CHANGELOG.md', t => t.replace('\n\n## v0.100 The first change', '\n\nVersion: 0.100\n\n## v0.100 The first change'), /"Version:" line/);
 { const keep = get('docs/CHANGELOG.md'); put('docs/CHANGELOG.md', keep.replace('Second text.', 'Second text.\n\nVersion: none is what a pull request with no bump writes.'));
   check('folded: an entry that only talks about a Version line still passes', folded('0.100').code === 0, folded('0.100')); put('docs/CHANGELOG.md', keep); }
-tryBad('the art log lost old text', 'docs/ART-STYLE.md', t => t.replace('The guide.', ''), /ART-STYLE\.md lost or changed/);
+tryBad('the art log lost old text', 'docs/ART-LOG.md', t => t.replace('The guide.', ''), /ART-LOG\.md lost or changed/);
 tryBad('a note\'s entry never reached the changelog', 'docs/CHANGELOG.md', t => t.replace('## v0.100 The first change\n\n_Merged Dec 1 2026, PR #7._\n\nFirst text.\n\n', ''), /the entry of claude-a\.md did not arrive/);
-tryBad('an art note\'s entry never reached the art log', 'docs/ART-STYLE.md', () => ART, /ART-STYLE\.md: the entry of claude-b\.art\.md did not arrive/);
+tryBad('an art note\'s entry never reached the art log', 'docs/ART-LOG.md', () => ART, /ART-LOG\.md: the entry of claude-b\.art\.md did not arrive/);
 { const keep = get('src/v21/rules.js');
   put('src/v21/rules.js', RULES); let r = folded('0.99');
   check('folded: fails when the version was not raised though a note claimed it, even when the fold says the same', r.code === 1 && /main held 0\.99 and the folded notes claim up to 0\.100/.test(r.out), r);
@@ -115,12 +115,12 @@ check('pr: a note and a rules change, with the version left alone, passes', pr()
 git(['reset', '-q', '--hard', 'HEAD^1']);
 put('src/v21/rules.js', get('src/v21/rules.js').replace("'0.100'", "'0.101'"));
 put('docs/CHANGELOG.md', get('docs/CHANGELOG.md').replace('## v0.99', '## v0.101 Written by hand\n\nText.\n\n## v0.99'));
-put('docs/ART-STYLE.md', get('docs/ART-STYLE.md') + '\n## Appended by hand\n\nText.\n');
+put('docs/ART-LOG.md', get('docs/ART-LOG.md') + '\n## Appended by hand\n\nText.\n');
 put('docs/art-sheet.png', 'a contact sheet');
 commit('A pull request that writes the shared lines', '2026-12-03T12:00:00Z');
 const bad = pr();
 check('pr: no note, a changelog entry, the version, an appended art entry and a contact sheet each fail with the fix', bad.code === 1 && /No change note/.test(bad.out) && /CHANGELOG\.md gains a new/.test(bad.out)
-  && /V\.RULES_VERSION changes from 0\.100 to 0\.101/.test(bad.out) && /ART-STYLE\.md gains lines at its end/.test(bad.out) && /art-sheet\.png is redrawn on main/.test(bad.out) && /5 problem\(s\)/.test(bad.out), bad);
+  && /V\.RULES_VERSION changes from 0\.100 to 0\.101/.test(bad.out) && /ART-LOG\.md gains a new/.test(bad.out) && /art-sheet\.png is redrawn on main/.test(bad.out) && /5 problem\(s\)/.test(bad.out), bad);
 git(['reset', '-q', '--hard', 'HEAD^1']);
 put('docs/changes/claude-d.md', 'Version: 0.101\n\n## A heading that does not name the version\n\nText.\n');
 commit('A pull request whose note is malformed', '2026-12-03T12:00:00Z');

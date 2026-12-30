@@ -1338,7 +1338,7 @@ async function playScreen(page) {
           if (st === 'planning') return true; if (st === 'none' || st === 'over') return false;
           if (st === 'replay') { await page.click('[data-a=skip]').catch(() => {}); await page.waitForTimeout(80); continue; }
           let hit = false;
-          for (const q of ['[data-a=trailskip]', '[data-a=sceneok]', '[data-a=trailok]', '[data-a=closeResult]', '[data-a=turnok]', '[data-a=windfall]', '[data-a=keep]', '[data-a=routeres]', '[data-a=boon]', '[data-a=rewardpick]', '[data-a=respick]', '.trailcard21', '.load21', '.tapcatch21', '[data-a=owe]', '[data-a=sell]']) { const el = st !== 'wait' && await page.$(q + ':not([disabled])'); if (el) { await el.click().catch(() => {}); hit = true; break; } }
+          for (const q of ['[data-a=trailskip]', '[data-a=sceneok]', '[data-a=trailok]', '[data-a=closeResult]', '[data-a=turnok]', '[data-a=windfall]', '[data-a=keep]', '[data-a=routeres]', '[data-a=boon]', '[data-a=rewardpick]', '[data-a=respick]', '.ov21 [data-a=tutor]:not([data-id])', '.ov21 [data-a=scry]', '.trailcard21', '.load21', '.tapcatch21', '[data-a=owe]', '[data-a=sell]']) { const el = st !== 'wait' && await page.$(q + ':not([disabled])'); if (el) { await el.click().catch(() => {}); hit = true; break; } }
           await page.waitForTimeout(hit ? 50 : 90); }
         return false; };
       const toMenu = async () => { await page.evaluate(() => { location.hash = '#'; }); await page.waitForSelector('.menucol21'); };

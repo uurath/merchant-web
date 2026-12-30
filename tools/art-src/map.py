@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """The world map of Luminara, drawn from data/v21/world-map.json in the house pixel style (ink on parchment).
 
-    python3 tools/art-src/map.py            writes art/map/luminara.png (1x, 1024 by 640), luminara-2x.png,
+    python3 tools/art-src/map.py            writes art/map/luminara.png (1x, 1024 by 640),
                                             luminara-campaign.png (chapter pins), luminara-base.png (no labels, for
-                                            the game), src/v21/map-labels.js (the label layout) and docs/world-map.png (2x)
+                                            the game) and src/v21/map-labels.js (the label layout)
+    python3 tools/art-src/map.py --sheet FILE  the map with its chapter pins at 2x, a poster to show (outside the repo)
     python3 tools/art-src/map.py --check    re-renders and compares with art/map/ (CI)
     python3 tools/art-src/map.py --region lightwood out.png   crops one region at 1x (for a chapter briefing)
 
@@ -20,7 +21,7 @@ import sys, os, json, math, zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from PIL import Image, ImageDraw
-from pixelkit import RAMPS, OUTLINE, palette
+from pixelkit import RAMPS, OUTLINE, palette, save_png
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DATA = os.path.join(ROOT, 'data', 'v21', 'world-map.json')
@@ -1200,6 +1201,8 @@ def main(argv):
     data = json.load(open(DATA))
     if argv[:1] == ['--region']:
         box = region_crop(data, argv[1]); im = Map(data).render(); im.crop(box).save(argv[2]); print('wrote', argv[2], box); return 0
+    if argv[:1] == ['--sheet']:
+        im = Map(data).render(pins=True); im.resize((im.width * 2, im.height * 2), Image.NEAREST).save(argv[1]); print('wrote', argv[1]); return 0
     m = Map(data); plain = m.render(); pins = Map(data).render(pins=True); base = Map(data).render(base=True); js = m.labels_js()
     used = set(map(tuple, np.array(plain).reshape(-1, 3))); off = used - palette()
     assert not off, f'off-palette colours: {sorted(off)[:5]}'
@@ -1214,17 +1217,14 @@ def main(argv):
     assert not hidden, f'labels laid over a drawn mark (pixels under each): {hidden}'
     LJS = os.path.join(ROOT, 'src', 'v21', 'map-labels.js')
     if argv[:1] == ['--check']:
-        x2 = lambda im: im.resize((im.width * 2, im.height * 2), Image.NEAREST)   # the 2x copies are checked too (Dec 14 2026)
-        for name, im in (('luminara.png', plain), ('luminara-campaign.png', pins), ('luminara-base.png', base), ('luminara-2x.png', x2(plain)), ('../../docs/world-map.png', x2(pins))):
+        for name, im in (('luminara.png', plain), ('luminara-campaign.png', pins), ('luminara-base.png', base)):
             p = os.path.normpath(os.path.join(OUT, name))
             if not os.path.exists(p) or np.any(np.array(Image.open(p).convert('RGB')) != np.array(im)): print('STALE', name, '(run tools/art-src/map.py)'); return 1
         if not os.path.exists(LJS) or open(LJS).read() != js: print('STALE src/v21/map-labels.js (run tools/art-src/map.py)'); return 1
         print('art/map and map-labels.js match map.py'); return 0
     os.makedirs(OUT, exist_ok=True)
-    plain.save(os.path.join(OUT, 'luminara.png')); pins.save(os.path.join(OUT, 'luminara-campaign.png')); base.save(os.path.join(OUT, 'luminara-base.png'))
+    for im, name in ((plain, 'luminara'), (pins, 'luminara-campaign'), (base, 'luminara-base')): save_png(im, os.path.join(OUT, name + '.png'))
     open(LJS, 'w').write(js)
-    plain.resize((plain.width * 2, plain.height * 2), Image.NEAREST).save(os.path.join(OUT, 'luminara-2x.png'))
-    pins.resize((pins.width * 2, pins.height * 2), Image.NEAREST).save(os.path.join(ROOT, 'docs', 'world-map.png'))
     print('wrote art/map/luminara.png', plain.size, 'colours', len(used))
     return 0
 

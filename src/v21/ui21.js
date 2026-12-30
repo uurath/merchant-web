@@ -111,23 +111,26 @@
   // ---------- data and art ----------
   async function loadTexts() {
     const texts = {};
-    for (const [key, t] of Object.entries(V.TABLES)) {
+    await Promise.all(Object.entries(V.TABLES).map(async ([key, t]) => { // side by side: one after the other, each file waits a round trip
       const inline = document.getElementById('csv21-' + key);
-      if (inline) { texts[key] = inline.textContent; continue; }
+      if (inline) { texts[key] = inline.textContent; return; }
       const res = await fetch('data/v21/' + t.file);
       if (!res.ok) throw new Error('Could not load data/v21/' + t.file);
       texts[key] = await res.text();
-    }
+    }));
     return texts;
   }
   function artMap() { const el = document.getElementById('art-map'); try { return el ? JSON.parse(el.textContent) : null; } catch (e) { return null; } }
   const heraldryById = id => /^heraldry-/.test(id) ? Object.keys(app.db.leaders).map(l => V.heraldryOf(app.db, l)).find(h => h && h.id === id) // v0.78
     : /^emblem-/.test(id) ? (G => G ? { kind: 'heraldry', type: 'Heraldry', id, name: G.name, races: ['Neutral'], race: 'Neutral', guild: G } : null)(Object.values(app.db.guilds || {}).find(g => 'emblem-' + g.id === id)) : null; // v0.106: the Guild alone while the banner is furled
   const entry = id => id === V.WILD_ROADS.id ? V.WILD_ROADS : app.db.cards[id] || app.db.leaders[id] || app.db.monsters[id] || app.db.routes[id] || app.db.effects[id] || app.db.biomes[id] || app.db.resources[id] || heraldryById(id) || { id, name: id, kind: 'card', races: ['Neutral'], type: 'Token' }; // v0.99: Wild Roads and Resources (boon cards) too
+  // A placeholder is drawn only for a picture that is missing: drawing one for every icon took half the time the Collection needs to open.
+  const asked = {};
+  M.artMissing = (img, id) => { img.onerror = null; img.src = M.placeholderURL(asked[id] || entry(id)); };
   function art(x, px) {
-    const ph = M.placeholderURL(x);
-    if (app.art) return `<img class="px" width="${px}" height="${px}" alt="" src="${app.art[x.id] || ph}">`;
-    return `<img class="px" width="${px}" height="${px}" alt="" src="art/${esc(x.id)}.png" onerror="this.onerror=null;this.src='${ph}'">`;
+    if (app.art) return `<img class="px" width="${px}" height="${px}" alt="" src="${app.art[x.id] || M.placeholderURL(x)}">`;
+    asked[x.id] = x;
+    return `<img class="px" width="${px}" height="${px}" alt="" src="art/${esc(x.id)}.png" onerror="Merchant.artMissing(this,'${esc(x.id)}')">`;
   }
   // v0.97: the name bar is cut into one diagonal band per race of the card, in the workbook's order, the first widest, and a last band in a tag Faction's
   // colour (factions.csv Colour) behind a parchment seam (Q-246 A). A card wears the Faction band when it names the Faction (Heroes) or carries one of its

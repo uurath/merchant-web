@@ -7,7 +7,7 @@ import os, sys, math
 import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(__file__))
-from pixelkit import RAMPS, BACKS, OUTLINE, palette
+from pixelkit import RAMPS, BACKS, OUTLINE, palette, save_png
 
 W, H = 448, 200
 YY, XX = np.mgrid[0:H, 0:W]
@@ -198,6 +198,6 @@ pal = palette()
 bad = {tuple(int(c) for c in p) for p in img.reshape(-1, 3)} - pal
 assert not bad, list(bad)[:5]
 root = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
-Image.fromarray(img).save(os.path.join(root, 'art', 'title', 'home-dusk.png'), optimize=True)
+save_png(Image.fromarray(img), os.path.join(root, 'art', 'title', 'home-dusk.png'))
 Image.fromarray(img).resize((W * 2, H * 2), Image.NEAREST).save(os.path.join(root, 'docs', 'home-dusk-preview.png'))
 print('wrote art/title/home-dusk.png', W, 'x', H)

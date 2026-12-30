@@ -602,7 +602,7 @@
       const C = R.cues; if (!C || R.ci >= C.length) return;
       const calm = calmNow(), board = $('.g21 .board');
       const ctx = calm || !board ? null : { board, units: R.units, pos, speed: R.speed, cols: BD().cols, now: R.t, splashMs: splashMs(R), nameOf,
-        art: id => ({ src: (app.art && app.art[id]) || 'art/' + id + '.png', ph: M.placeholderURL(entry(id)) }) };
+        art: id => ({ src: (app.art && app.art[id]) || 'art/' + id + '.png', get ph() { return M.placeholderURL(entry(id)); } }) };
       while (R.ci < C.length && C[R.ci].at <= R.t) { const c = C[R.ci++]; if (ctx) try { M.FX21.play(c, ctx); } catch (err) { app.fxErrors = (app.fxErrors || []).concat(c.fx + ': ' + err.message).slice(-5); } } // an effect never stops the fight (the shot tests read app.fxErrors)
     }
     // Q-234: a Deflect shows its word rising slowly from the unit, the way the death skull does.

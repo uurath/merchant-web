@@ -18,7 +18,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
-from pixelkit import RAMPS as R, OUTLINE, palette
+from pixelkit import RAMPS as R, OUTLINE, palette, save_png
 from biomes import Skin, noise, W, H, XX, YY, BAY, EDGE
 
 G, St, P_, F, B, Gh, Bo, Ne, V, Ir, Cl, Wd, Dw, Ho, Hy, Re, Sk, Stl = (R[k] for k in ['green', 'stone', 'parch', 'fire', 'blue', 'ghoul', 'bone', 'necro', 'violet', 'iron', 'cloth', 'wood', 'darkwood', 'horse', 'holy', 'red', 'skin', 'steel'])
@@ -338,7 +338,7 @@ def main(argv):
     imgs = []
     for p in ids:
         a = render(p)
-        if p in pick: a.save(os.path.join(out, p + '.png'))
+        if p in pick: save_png(a, os.path.join(out, p + '.png'))
         imgs.append((p, a))
     sheet(imgs).save(os.path.join(ROOT, 'docs', 'place-skins-preview.png'))
     print('wrote', len(pick), 'place skins and docs/place-skins-preview.png')
