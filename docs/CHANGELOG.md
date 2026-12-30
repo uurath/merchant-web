@@ -6,6 +6,12 @@ Since Dec 13 2026 a PR never edits this file: it adds docs/changes/<branch>.md, 
 puts that entry on top with the merge date and PR number (tools/changes.js fold; docs/changes/README.md). One entry per PR:
 what changed, the source ("from Jacob, <date>" or the Q number).
 
+## The saved-games walkthrough answers a pick card (Dec 30 2026)
+
+_Merged Dec 30 2026, PR #337._
+
+From Jacob, Dec 30 2026 ("audit this project. I want improved efficiency and reduced redundancies"): the browser check no longer fails at random. Its saved-games part plays the first card it can afford in a Versus game dealt from the clock. When that card was a Tabby Cat, the card asked for a Civilian, the check had no answer for it, and a pull request showed red for no fault of its own (#332, seed 704735), then main (seed 674924). About one deal in twenty does this. It now takes none and plays on, and it answers a Scry card too. The game is unchanged.
+
 ## v0.179 Barter, Promote, Spellguard and units that act; card audit fixes (Dec 30 2026, Q-358)
 
 _Merged Dec 30 2026, PR #333._
