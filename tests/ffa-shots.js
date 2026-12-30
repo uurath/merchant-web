@@ -162,7 +162,7 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     { const d = await page.$$eval('.vsconfirm21 .seg21 [data-a=vsdiff]', bs => bs.map(b => b.dataset.id + (b.classList.contains('on') ? '*' : '')).join());
       if (d !== 'easy,normal*,hard') problems.push(name + ': the Difficulty bar is off: ' + d); }
     await page.click('.vsconfirm21 .seg21 [data-id=hard]');
-    if (!await page.$('.vsconfirm21 .seg21 [data-id=hard].on[aria-checked=true]') || !/1 more Base Income/.test(await page.textContent('.vsconfirm21 .vsrivals21 .vsnote21'))) problems.push(name + ': a tap on Hard did not pick it');
+    if (!await page.$('.vsconfirm21 .seg21 [data-id=hard].on[aria-checked=true]') || !/1 more Base Income and move their units to answer yours/.test(await page.textContent('.vsconfirm21 .vsrivals21 .vsnote21'))) problems.push(name + ': a tap on Hard did not pick it');
     { const over = await page.evaluate(() => { const c = document.querySelector('.vsconfirm21'), r = c.getBoundingClientRect(); return Math.max(0, Math.round(r.bottom - innerHeight), Math.round(c.scrollHeight - c.clientHeight)); });
       if (over > 12) problems.push(name + ': the Versus confirm card runs ' + over + ' px past the window with the Difficulty bar'); } // 10 px is the sticky foot's own overhang, on every confirm card before v0.123 too
     await shot('confirm-difficulty');
