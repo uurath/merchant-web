@@ -570,7 +570,7 @@ async function playScreen(page) {
         a.inspect = was; a.rerender(); return { bad: bad.slice(0, 3).join('; '), kind: a.replay ? 'replay' : 'countdown', raised: a.s.players[0].lead.level !== me.lv }; });
       if (!r) return; tapped[r.kind]++; if (r.raised) tapped.raised++;
       if (r.bad) problems.push(`${name}, a tap in the ${r.kind}: ${r.bad}`); };
-    let placed3 = false, trained = false, extras = false, framed = 0, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false, askedMuster = false, catShown = false, shotLedger = false, raided = false, usedShown = false, disableShown = false, stackShown = false;
+    let placed3 = false, trained = false, extras = false, framed = 0, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false, askedMuster = false, catShown = false, promoShown = false, shotLedger = false, raided = false, usedShown = false, disableShown = false, stackShown = false;
     const seen = new Set();
     for (let step = 0; step < 400; step++) {
       const st = await S();
@@ -863,6 +863,33 @@ async function playScreen(page) {
             if (await page.$('.zoom')) problems.push(name + ': zoom stayed open after the muster');
           }
           await page.evaluate(() => { const a = Merchant._app21; a.s = a._keep.s; a.actions = a._keep.actions; delete a._keep; a.rerender(); });
+          continue;
+        }
+        // v0.179 (Q-358): a card in hand offers Promote onto a full Stack of its Militia (it asks first), and Barter once a turn. Staged on turn 4: a full
+        // Town Militia Stack, a Man-at-Arms and two Whetstones in hand. The game is put back afterwards.
+        if (st.turn === 4 && !promoShown) {
+          promoShown = true;
+          await page.evaluate(() => { const a = Merchant._app21, pl = a.s.players[0]; a._keep = { s: JSON.parse(JSON.stringify(a.s)), actions: a.actions.slice() };
+            pl.field = pl.field.filter(f => f.id !== 'town-militia' && f.id !== 'man-at-arms'); pl.field.push({ uid: 'mil5', id: 'town-militia', n: 5, turn: a.s.turn - 1, slot: null, bench: false }); pl.hand = ['man-at-arms', 'whetstone', 'whetstone']; pl.gold = 20; a.rerender(); });
+          const zoomed = () => page.evaluate(() => { const z = document.querySelector('.zoom'); return z ? z.innerText : ''; });
+          await page.click('.hand21 .hc[data-h="0"]'); await page.waitForSelector('.zoom [data-a=promoteask]', { timeout: 3000 }).catch(() => {});
+          const pb = await page.$('.zoom [data-a=promoteask][data-uid="mil5"]');
+          if (!pb) problems.push(name + ': no Promote button for a Man-at-Arms beside a full Town Militia Stack');
+          else {
+            await fits('promote card'); await shot('promote'); await pb.click(); await page.waitForSelector('.zoom .ask21');
+            const t = await zoomed(); if (!/Are you sure/.test(t) || /undefined|\[object|\$\{/.test(t)) problems.push(name + ': the Promote question reads wrong: ' + t.slice(0, 200));
+            await fits('promote ask'); await shot('promote-ask'); await page.click('.zoom [data-a=promote]');
+            const got = await page.evaluate(() => { const P = Merchant._app21.s.players[0], f = P.field.find(x => x.uid === 'mil5'); return [f && f.id, f && f.n, P.gold, P.hand.length].join(); });
+            if (got !== 'man-at-arms,5,14,2') problems.push(name + ': after Promote: ' + got + ', not man-at-arms,5,14,2');
+            await page.click('.hand21 .hc[data-h="0"]'); await page.waitForSelector('.zoom [data-a=barter]', { timeout: 3000 }).catch(() => {});
+            const bb = await page.$('.zoom [data-a=barter]');
+            if (!bb) problems.push(name + ': no Barter button on a Whetstone in hand');
+            else { await fits('barter card'); await shot('barter'); await bb.click();
+              const g = await page.evaluate(() => { const P = Merchant._app21.s.players[0]; return [P.gold, P.hand.length, P.discard[P.discard.length - 1]].join(); }); if (g !== '13,2,whetstone') problems.push(name + ': after Barter: ' + g + ', not 13,2,whetstone');
+              await page.click('.hand21 .hc[data-h="0"]'); await page.waitForSelector('.zoom'); if (!/bartered this turn/.test(await zoomed())) problems.push(name + ': a second Barter card does not say you have bartered this turn'); }
+          }
+          await page.evaluate(() => { const a = Merchant._app21; a.s = a._keep.s; a.actions = a._keep.actions; delete a._keep; a.rerender(); });
+          await page.evaluate(() => { const z = document.querySelector('.zoom'); if (z) z.remove(); });
           continue;
         }
         // v0.168 (Q-350 B): a Civilian the Tabby Cat finds joins your fullest Stack of it with room, so the pick card says where each one lands

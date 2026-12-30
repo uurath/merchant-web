@@ -478,8 +478,14 @@
         : e.costOf(s, ME, id) > pl.gold ? `Costs ${e.costOf(s, ME, id)} Gold; you have ${pl.gold}.` : 'Can\'t be played now.';
       if (!sell && s.phase === 'market' && e.heroCard(d)) why += (why ? ' ' : '') + 'Hero and Legendary cards can\'t be sold from hand.';
       if (!plays.length && d.type === 'Hero' && s.phase === 'market') { const eco = e.economyOf(s, ME); if (eco.heroes >= eco.heroSlots) why += (why ? ' ' : '') + `Hero slots ${eco.heroes}/${eco.heroSlots}: a new slot opens after each Excursion (up to ${e.cfg.heroSlotsMax}).`; }
+      // v0.179 (Q-358): Barter trades the card for a draw, and Promote plays it onto a full Stack of its Militia (one button per such Stack).
+      const barter = A.find(a => a.type === 'barter' && a.idx === idx), promos = A.filter(a => a.type === 'promote' && a.idx === idx), PM = V.PROMOTE[id];
+      if (s.phase === 'market' && V.BARTER.includes(id) && !barter && !pl.ready) why += (why ? ' ' : '') + (pl.barterTurn === s.turn ? 'You have bartered this turn.' : pl.deck.length ? '' : 'Barter needs a card in your deck.');
+      if (s.phase === 'market' && PM && !promos.length && !pl.ready) why += (why ? ' ' : '') + `Promote needs a full Stack of ${entry(PM.from).name} and ${PM.cost} Gold.`;
       if (V.isHeld(id)) why += (why ? ' ' : '') + 'It waits in your Field of Play until you choose to use it before a fight.' + heldStackWhy(id, plays);
-      zoom(d, plays.map(btn).join('') + (sell ? `<button class="btn alt play" data-a="sellhand" data-idx="${idx}">Sell for ${e.sellPrice(id, 'hand', app.s.players[ME])} ${ICON.gold}</button>` : ''), why, { stack: stackOf(id) });
+      const extra = promos.map(a => `<button class="btn play" data-a="promoteask" data-idx="${idx}" data-uid="${esc(a.uid)}">Promote ${esc(entry(PM.from).name)}${promos.length > 1 && pl.field.find(f => f.uid === a.uid).bench ? ' (bench)' : ''} · ${PM.cost} ${ICON.gold}</button>`).join('')
+        + (barter ? `<button class="btn alt play" data-a="barter" data-idx="${idx}">Barter: draw a card · ${e.cfg.barterCost} ${ICON.gold}</button>` : '');
+      zoom(d, plays.map(btn).join('') + extra + (sell ? `<button class="btn alt play" data-a="sellhand" data-idx="${idx}">Sell for ${e.sellPrice(id, 'hand', app.s.players[ME])} ${ICON.gold}</button>` : ''), why, { stack: stackOf(id) });
     }
     // v0.57: "Are you sure?" before a play that changes a card already played (a Peasant Stack of 4 mustering into Town Militia). The play is unchanged.
     // v0.168 (Q-350 B): a Civilian an effect finds joins a Stack too, so a pick that would fill a mustering Stack asks the same question first
@@ -495,6 +501,14 @@
         : `<button class="btn play" data-a="play" data-idx="${idx}" data-into="${esc(into)}">Yes, muster into ${esc(mu.name)} · ${e.costOf(s, ME, id)} ${ICON.gold}</button><button class="btn alt play" data-a="closezoom">No, keep the Stack as it is</button>`;
       zoom(d, yes, '',
         { stack: stackOf(id), pin: true, pre: `<div class="why ask21"><b>Are you sure?</b> Adding this ${esc(d.name)} makes a Stack of ${n}, and a full Stack musters into ${n} ${esc(mu.name)}: an Army Stack that fights, with ${up}. The ${esc(d.name.replace(/Elf$/, 'Elve'))}s and their effects are gone for good.</div>` });
+    }
+    // v0.179 Promote (Q-358): the same question before a full Militia Stack becomes the card in hand.
+    function promoteAsk(idx, uid) {
+      const s = app.s, pl = s.players[ME], id = pl.hand[idx], d = entry(id), PM = V.PROMOTE[id], f = pl.field.find(x => x.uid === uid);
+      if (!PM || !f) return;
+      const from = entry(PM.from).name, up = d.upkeep ? d.upkeep + ' Upkeep a turn' : 'no Upkeep';
+      zoom(d, `<button class="btn play" data-a="promote" data-idx="${idx}" data-uid="${esc(uid)}">Yes, promote them · ${PM.cost} ${ICON.gold}</button><button class="btn alt play" data-a="closezoom">No, keep the ${esc(from)}</button>`, '',
+        { stack: f.n + '/' + (d.stackMax || 1), pin: true, pre: `<div class="why ask21"><b>Are you sure?</b> Your ${f.n} ${esc(from)} become ${f.n} ${esc(d.name)}, with ${up}. The ${esc(from)} and their effects are gone for good, and the new Stack sells for only what you paid into it.</div>` });
     }
     function fieldZoom(uid) {
       const s = app.s, pl = s.players[ME], f = pl.field.find(x => x.uid === uid), e = app.engine, A = e.legalActions(s, ME);
@@ -681,7 +695,7 @@
     }
     return { routeFx, lines, GLOSSARY, secs, costMark, cardHTML, zoom, closeZoom, leaderLevelRows, popup, roundName, shownTurn, SHORT_PHASE,
       roundKind, ROUND_PIP, trackSpan, gameClock, bar, shownGold, rail, fopChip, syncFopFx, fopItems, fieldHTML, fitFop, combatSecs, stackOf, pipsHTML,
-      handHTML, placeKey, handZoom, playAsk, fieldZoom, offLeft, offWhy, perkText, perkLive, heraldryInfo, popInfo, resEntry, resourceInfo,
+      handHTML, placeKey, handZoom, playAsk, promoteAsk, fieldZoom, offLeft, offWhy, perkText, perkLive, heraldryInfo, popInfo, resEntry, resourceInfo,
       campResInfo, unlockHTML, keptHTML, tcsInfo, exportLog, fastForward, togglePause };
   };
 })(globalThis.Merchant = globalThis.Merchant || {});
