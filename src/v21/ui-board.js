@@ -130,7 +130,7 @@
     // v0.137 (Q-333): the chapter's camp names the player's Trading Post on the board (the life bar, its popup); the boss's stays a Trading Post.
     const campName = () => app.mode !== 'ffa' && app.level && app.level.camp && app.level.camp.name ? app.level.camp.name : '';
     function lifeBar(p, label, ghost) {
-      const s = app.s, pl = s.players[p], L = shownLife(p), w = Math.max(0, 100 * L.hp / L.max);
+      const s = app.s, L = shownLife(p), w = Math.max(0, 100 * L.hp / L.max);
       const shake = !ghost && app.lifeSeen[p] !== null && app.lifeSeen[p] !== undefined && L.hp < app.lifeSeen[p];
       if (ghost) return `<div class="life21 top ghost21" data-a="lifeinfo" data-p="${p}"><span class="who">${esc(label)}</span><i><s style="width:${w}%"></s></i><b>A ghost: its owner takes no damage</b></div>`;
       // v0.109 Church of Light (Q-311): while Gold can heal your Trading Post this turn, the bar carries a small Heal mark that opens the same popup.

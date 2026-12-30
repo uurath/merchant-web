@@ -145,9 +145,6 @@
     let at = 0;
     return 'linear-gradient(135deg, ' + all.map((c, i) => { const a = at; at = i === all.length - 1 ? 100 : a + sh[i]; return i >= rc.length ? `#e2d8bc ${a}% calc(${a}% + 2px), ${c} calc(${a}% + 2px) ${at}%` : `${c} ${a}% ${at}%`; }).join(', ') + ')';
   };
-  // a road's Biomes as 32 px art with their names
-  const biomeStrip = names => `<div class="bio21">${(names || []).map(nm => { const B = Object.values(app.db.biomes || {}).find(b => b.name === nm || b.id === nm);
-    return `<span>${B ? art(B, 32) : ''}<small>${esc(nm)}</small></span>`; }).join('')}</div>`;
   const isLeg = x => /Legendary/.test(x.rarity || '');
   const uniq = a => a.filter((v, i) => v && a.indexOf(v) === i);
   const leaderName = p => (app.db.leaders[app.s.players[p].leader] || {}).name || 'Player ' + (p + 1);
@@ -193,7 +190,7 @@
   }
 
   // Menu screens live in src/v21/ui-menus.js; filled in just before startUI21 below.
-  let vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, modes, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, ffaLeaders, anyRaceLeaders, deckPickOf, starterMark, duskLayer, screenTop, backBar, droppedCard, chapterPlay;
+  let vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, campaigns, menu, modes, versus, startFFA, gallery, rules, lab, runSims, lineChart, resName, ffaLeaders, deckPickOf, starterMark, screenTop, backBar, droppedCard, chapterPlay;
   let coll = null; // v0.101: the Collection's deck screens (src/v21/ui-collection.js), filled in with the menus below
   let trail = null; // v0.104: the scripted trail chapters' scene player (src/v21/ui-trail.js), built with them
   let guide = null; // v0.139: How Versus works (src/v21/ui-guide.js), built with them
@@ -207,7 +204,7 @@
     standingsInfo, gaugeHTML, hiddenNow, rivalItems, rchip, rivalHTML, fitFar, growPct, rivalCard, rivalSheet, rivalPile, xpHTML, infoStrip, rankWords, unitsShown,
     startCountdown, stepReplay, meterHTML, LOGICON, fmtT, renderBoardOnly, fitTiles;
   // the overlays, the Ledger, results, scenes, settings and the first-game tips (src/v21/ui-overlays.js), built after the menus below
-  let needsTurnCard, miniCard, cfgNow, roadNow, legDotsHTML, encounterScene, settingsHTML, game, saveCoach, coachDone, placeCoach, goldOut, kwTip,
+  let needsTurnCard, miniCard, roadNow, legDotsHTML, encounterScene, settingsHTML, game, saveCoach, coachDone, placeCoach, goldOut, kwTip,
     onKey, marketNudge;
   // clicks, hovers, render and the sound cues (src/v21/ui-wiring.js), built after the menus below
   let devContext, onClick, goBack, onHover, fitNames, render;
@@ -793,11 +790,11 @@
   }, 250);
   // The parts are built after the menus and the other screens ui21.js builds, so those reach the parts' functions through
   // wrappers, (...a) => fn(...a), which look the function up when it is called; a part built before another reaches it the same way.
-  ({ vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, modes, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, ffaLeaders, anyRaceLeaders, deckPickOf, starterMark, duskLayer, screenTop, backBar, droppedCard, chapterPlay } = M.ui21Menus({ $, FOE, ICON, ME, V, app, art, cardHTML: (...a) => cardHTML(...a), cfgNow: (...a) => cfgNow(...a), esc, game: (...a) => game(...a), isFFA, leaderName, newGame, render: (...a) => render(...a), resEntry: (...a) => resEntry(...a), settingsHTML: (...a) => settingsHTML(...a), savedGame, get coll() { return coll; } })); // the getter: coll is built on the next line
+  ({ vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, campaigns, menu, modes, versus, startFFA, gallery, rules, lab, runSims, lineChart, resName, ffaLeaders, deckPickOf, starterMark, screenTop, backBar, droppedCard, chapterPlay } = M.ui21Menus({ $, ICON, V, app, art, cardHTML: (...a) => cardHTML(...a), esc, newGame, render: (...a) => render(...a), resEntry: (...a) => resEntry(...a), settingsHTML: (...a) => settingsHTML(...a), savedGame, warnHTML: (...a) => roadUI.warnHTML(...a), get coll() { return coll; } })); // the getter: coll is built on the next line
   coll = M.ui21Collection({ $, V, app, art, esc, render: (...a) => render(...a), zoom: (...a) => zoom(...a), closeZoom: (...a) => closeZoom(...a), popup: (...a) => popup(...a), toast, sfx, screenTop, backBar, ffaLeaders, starterMark, raceBg }); // v0.101
   trail = M.ui21Trail({ $, V, app, esc, act, render: (...a) => render(...a), renderBoardOnly: (...a) => renderBoardOnly(...a), entry, pos: (...a) => pos(...a), previewUnits: (...a) => previewUnits(...a), FAST, params, ICON, saveCoach: (...a) => saveCoach(...a), goldOut: (...a) => goldOut(...a), tileRect: (...a) => tileRect(...a), redeal: (...a) => redeal(...a), bankFlags: (...a) => bankFlags(...a), sfx }); // goldOut: the purse count; tileRect: the tile maps // v0.104 scripted trail chapters
   guide = M.ui21Guide({ V, app, esc, ICON, art, render: (...a) => render(...a) }); // v0.139
-  roadUI = M.ui21Road({ V, app, art, esc, ICON, render: (...a) => render(...a), sfx, params, FAST, calm: calmNow, chapterPlay }); // v0.144 (Q-336): the Road screen between chapters
+  roadUI = M.ui21Road({ V, app, art, esc, ICON, render: (...a) => render(...a), sfx, FAST, calm: calmNow, chapterPlay }); // v0.144 (Q-336): the Road screen between chapters
   // card faces, the bar, the rail, the Field and the hand (src/v21/ui-cards.js)
   ({ routeFx, lines, GLOSSARY, secs, costMark, cardHTML, zoom, closeZoom, leaderLevelRows, popup, roundName, shownTurn, SHORT_PHASE, roundKind,
     ROUND_PIP, trackSpan, gameClock, bar, shownGold, rail, fopChip, syncFopFx, fopItems, fieldHTML, fitFop, combatSecs, stackOf, pipsHTML, handHTML, placeKey,
@@ -815,7 +812,7 @@
     trail, arcanaRow, blocking, playerHeld, syncFopFx, combatSecs, miniCard: (...a) => miniCard(...a), encounterScene: (...a) => encounterScene(...a), offLeft,
     offWhy, render: (...a) => render(...a) }));
   // the overlays, results and scenes (src/v21/ui-overlays.js)
-  ({ needsTurnCard, miniCard, cfgNow, roadNow, legDotsHTML, encounterScene, settingsHTML, game, saveCoach, coachDone, placeCoach, goldOut, kwTip,
+  ({ needsTurnCard, miniCard, roadNow, legDotsHTML, encounterScene, settingsHTML, game, saveCoach, coachDone, placeCoach, goldOut, kwTip,
     onKey, marketNudge } = M.ui21Overlays({ V, app, $, esc, ME, FOE, isFFA, params, FAST, ICON, calmNow, sfx, vol, entry, art, raceBg, isLeg,
     leaderName, shortName, myColour, isDark, recordWords, routeFx, GLOSSARY, costMark, cardHTML, closeZoom, toast, vsAct, lineChart, trail, guide,
     achHTML, act, rollText, raidsOnMe, raidHead, usedOnMe, usedByMe, blocking, playerHeld, syncTimer, boardVars, fightOnScreen, rivalView, shownLife, lifeBar,

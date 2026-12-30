@@ -38,7 +38,6 @@
     '9': '### #.# ### ..# ##.',
   };
   Object.keys(FONT).forEach(k => { FONT[k] = FONT[k].replace(/ /g, ''); });
-  M._FONT = FONT;
 
   const SKIP = new Set(['the', 'of', 'a', 'an', 'and', '&']);
   M.initials = function (entry) {
