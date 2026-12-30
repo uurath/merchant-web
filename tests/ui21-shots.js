@@ -15,6 +15,14 @@ const MAIN_VERSUS_SAVE = JSON.stringify(require('./records/main-versus-save.json
 // card they stand in for.
 const { V, db } = require('./lib21.js'), OLD_DECK = V.newDeck(db, V.createEngine(db), 'corvin-blackpurse', 'Old Corvin', 'standard');
 const OLD_SWAP = Object.keys(OLD_DECK.cards).find(id => OLD_DECK.cards[id] >= 3 && db.cards[id].type === 'Army'); OLD_DECK.cards[OLD_SWAP] -= 2; OLD_DECK.cards['blightborne-mercenary'] = 2;
+// A tap on your card in the Field of Play. Where the row is full (a short phone keeps the last cards behind +N) the whole Field is opened first, as a
+// player would. Gives back what the chip reads, or null when the card has no chip.
+async function tapField(page, uid) {
+  await page.waitForTimeout(450); let sel = `.fop [data-f="${uid}"]`;
+  if (!await page.$(sel) && await page.$('.fop [data-a=myfield]')) { await page.click('.fop [data-a=myfield]'); sel = `.zoom .all21 [data-f="${uid}"]`; await page.waitForSelector(sel, { timeout: 3000 }).catch(() => {}); await page.waitForTimeout(450); }
+  const chip = await page.$(sel); if (!chip) return null;
+  const reads = await chip.textContent(); await chip.click(); await page.waitForTimeout(200); return reads;
+}
 // The Play screen (Jacob's picks 1A and 2B, Dec 23 2026), opened by the main menu's Play and read off the page: its rows in order (* the gold one), the
 // two cards' names and lines, the chapter marks' states, and what is wrong with the way it stands on the screen (bad).
 async function playScreen(page) {
@@ -887,7 +895,7 @@ async function playScreen(page) {
           const playFirst = async (id, pic) => { await page.click('.hand21 .hc[data-h="0"]'); await page.waitForSelector('.zoom [data-a=play]', { timeout: 3000 }).catch(() => {});
             const t = await zoomed(), btn = await page.$('.zoom [data-a=play]'); if (!btn || odd(t)) { problems.push(name + ': the card ' + id + ' cannot be played, or reads wrong: ' + t.slice(0, 200)); return null; }
             if (pic) { await fits(pic); await shot(pic); } await page.waitForTimeout(450); await btn.click(); await page.waitForTimeout(200); return mine(id); };
-          const openField = async uid => { await page.waitForTimeout(450); await page.click(`.fop [data-f="${uid}"]`).catch(() => problems.push(name + ': no chip in the Field of Play for ' + uid)); await page.waitForSelector('.zoom', { timeout: 3000 }).catch(() => {}); };
+          const openField = async uid => { const t = await tapField(page, uid); if (t === null) problems.push(name + ': no chip in the Field of Play for ' + uid); return t || ''; };
           const crate = await playFirst('quartermasters-crate');
           if (crate) {
             await openField(crate.uid); const t = await zoomed(), n = (await page.$$('.zoom [data-a=use][data-pick]')).length;
@@ -898,9 +906,9 @@ async function playScreen(page) {
           await page.evaluate(() => { const z = document.querySelector('.zoom'); if (z) z.remove(); });
           const trap = await playFirst('bar-the-doors', 'reprisal-card');
           if (trap) {
-            await openField(trap.uid); const t = await zoomed();
+            const tag = await openField(trap.uid), t = await zoomed();
             if (!/goes off by itself/.test(t) || odd(t) || await page.$('.zoom [data-a=sell], .zoom [data-a=use]')) problems.push(name + ': a set Reprisal card reads wrong, or offers a sale or a use: ' + t.slice(0, 200));
-            const tag = await page.$eval(`.fop [data-f="${trap.uid}"]`, e => e.textContent).catch(() => ''); if (!/Set/.test(tag)) problems.push(name + ': a set Reprisal card has no Set tag: ' + tag);
+            if (!/Set/.test(tag)) problems.push(name + ': a set Reprisal card has no Set tag: ' + tag);
             await fits('reprisal set'); await page.evaluate(() => { const z = document.querySelector('.zoom'); if (z) z.remove(); }); await shot('reprisal-set');
           }
           await playFirst('ragpicker');
