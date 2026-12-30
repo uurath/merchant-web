@@ -11,4 +11,5 @@ exchange_small.py). Sarah's palette, flat bevels, light from the top left, one s
   body is a mushroom or a cupcake, never a sack; a pale shaft with a rounded gold cap needs a crown or a gable; water in broken
   lines reads as bricks unless the line steps up and down.
 - Do not go back to: a spoked wheel on gold (a Thai Buddhist flag), a white ring round a hall on red (a shop's logo), a statue with
-  thin straight arms or three equal leaves on a stave (the life rune), a shield with a dot in it (a map pin).
+  thin straight arms or three equal leaves on a stave (the life rune), a shield with a dot in it (a map pin), a large white moon with a small blue one
+  (another game's sky: Thalassar is the large sea-blue moon, Veyl the small silver one).

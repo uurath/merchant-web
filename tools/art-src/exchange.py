@@ -98,6 +98,10 @@ def battle(a, x0, y0, x1, y1, ramp, base, step=4, **kw):
     """A wall with merlons along the top."""
     m = box(x0, y0 + 3, x1, y1) | (box(x0, y0, x1, y0 + 3) & ((X - x0) % step < (step + 1) // 2)); a.part(m, ramp, base, **kw); return m
 def arch(x, y0, y1, w): return box(int(x - w / 2 + .5), int(y0 + w / 2), int(x + w / 2 - .5), y1) | ell(x, y0 + w / 2, w / 2)
+def moons(a, tide, watcher):
+    """Luminara's two moons, each (x, y, r): Thalassar the Tideshaper, sea blue with a tide across it, and Veyl, cold silver."""
+    x, y, r = tide; a.part(ell(x, y, r), 'blue', 3, shade=2); a.within((np.abs(Y - y - .8 * sin((X - x) / 1.6)) < .7) & (np.abs(X - x) < r - 1.5), 'blue', 4)
+    a.part(ell(*watcher), 'steel', 4)
 def rose(a, x, y, r):
     """The black flower of Florandum: five petals apart, a green barb between each two, a red heart."""
     at = lambda deg, d: (round(x + r * d * cos(np.radians(deg)), 2), round(y + r * d * sin(np.radians(deg)), 2))
@@ -206,10 +210,10 @@ def _lanternfall(a):
     for x, y in ((13, 29), (48, 27), (16, 44), (46, 42), (12, 54), (49, 53)):  # the lights that fall from the cliffs, each with its tail
         a.on_field(box(x, y - 6, x + 1, y), 'violet', 3); a.put(box(x, y, x + 1, y + 2), 'holy', 4)
 
-@crest('rock-of-dimia', 'The Rock of Dimia', 'Purpure, a lone mountain Argent, a robed statue on it lifting its arms to two moons', 'seal')
+@crest('rock-of-dimia', 'The Rock of Dimia', 'Purpure, a lone mountain Argent, a robed statue on it lifting its arms to the two moons', 'seal')
 def _rock(a):
     a.field('violet', base=1)
-    a.part(ell(13.5, 24, 6), 'bone', 4, shade=2); a.within(ell(11.5, 22.5, 1.3) | ell(15, 26.5, 1), 'bone', 2); a.part(ell(50, 20.5, 3.6), 'blue', 4)
+    moons(a, (13.5, 24, 6), (50, 20.5, 3.8))
     rock = poly((22, 42), (41, 42), (46, 47), (52, 50), (62, 62), (1, 62), (10, 51), (17, 47)); a.part(rock, 'stone', 3, shade=2)
     a.within(poly((38, 42), (41, 42), (46, 47), (52, 50), (62, 62), (42, 62), (44, 54), (39, 48)) & rock, 'stone', 2)
     a.within((poly((23, 45), (25, 52), (21, 62), (15, 62), (19, 53)) | poly((32, 47), (34, 53), (30, 62), (27, 62), (30, 54))) & rock, 'stone', 2)
@@ -419,7 +423,7 @@ def _walk_taleson(a):
 @banner('dimia-walk', 'The Dimia walk', 'Azure, two moons over a terraced city Argent', 'round', (('bone', 3), ('violet', 2)))
 def _walk_dimia(a):
     a.field('blue', base=1)
-    a.part(ell(24.5, 21, 6.6), 'bone', 4, shade=2); a.within(ell(22.5, 19.5, 1.3) | ell(26, 23.5, 1), 'bone', 2); a.part(ell(41, 18, 3.4), 'blue', 4)
+    moons(a, (24, 20.5, 6.4), (41, 18, 3.6))
     for x0, x1, y0, y1 in ((27, 36, 31, 38), (21, 42, 37, 46), (13, 50, 45, 62)): a.part(box(x0, y0, x1, y1), 'bone', 3, shade=2); a.within(box(x0, y0 + 2, x1, y0 + 2), 'bone', 2)
     a.ink(box(31, 34, 32, 36))
     for x in (25, 37): a.ink(box(x, 41, x + 1, 44))
