@@ -43,7 +43,7 @@ A cap is a stop sign, not a target. At the cap, something merges or retires befo
 - Tags: at most 6. Five today: Mercenary, Bandit, Blessed, Corrupted, and Vampire, which no card carries yet.
 - Card keywords a player must learn (Taunt, Charge, Volatile and the like): at most 20. Fourteen since v0.103 (Deflect joined the list). Faction bonuses, tags, subtypes and concepts do not count and have their own groups (V.KEYWORD_GROUPS).
 - Magic schools: 6.
-- Races: 6 values including Neutral. Factions: 6. Guilds: 9 today, cap 12, so 2 a race.
+- Races: 6 values including Neutral. Factions: 6. Guilds: 10 today, cap 12, so 2 a race.
 - Filter chips: at most 8 plus Any in one row on a phone. The Kind row has 9 plus Any and wraps to two lines, which is the limit.
 - Name length: 22 characters for cards, Structures, Monsters, Routes and places; 26 for Heroes and Leaders, whose titles and epithets earn the room. Past that the name bar shows an ellipsis.
 - Repeated words (a guideline, not a cap; Jacob's answer to question 7): avoid a fourth live card name opening or closing with the same word unless it is a race adjective. A race adjective (Dwarven, Goblin, Elven, Orc) opens at most a third of that race's cards.
@@ -101,7 +101,7 @@ Names are Jacob's voice: plain English, concrete, medieval merchant. Title Case 
 
 **Ids**
 
-- The id is the display name in kebab-case: lower case, letters and digits, hyphens between words. Apostrophes and quotes vanish (hermits-hut, silas-two-penny-graves), "&" vanishes (orc-goblin-warclans), a leading "the" is dropped (northern-reaches, kings-guard). The exporter's slug() does this; the Cards tab has no ID column and relies on it.
+- The id is the display name in kebab-case: lower case, letters and digits, hyphens between words. Apostrophes and quotes vanish (hermits-hut, silas-two-penny-graves), "&" vanishes (orc-goblin-warclans), a leading "the" is dropped (northern-reaches, kings-guard). The Cards tab has no ID column: the exporter's slug() makes its ids, and slug() writes "&" as "and" and keeps a leading "the", so a card named with either needs a line in ALIAS (tools/export_v21.py).
 - The id is also the art file name (art/<id>.png), so it is unique across every tab that has art, not only its own: Leaders, Cards, Trade Routes, Monsters, Biomes, Resources, Roguelike Effects and Heraldry (tests/data.js checks it since v0.103). Regions, places and rivers draw under art/map/ and keep their own id space (grand-harbor is a Structure and a port, badlands a Biome and a Region). Two things with one name get a kind suffix (taleson and taleson-town).
 - Renaming a display name renames its id in the same PR, without asking (V.ID_RENAMES in save.js, SEED_IDS in icons.py, CSV cells, the Drive art file). A retired id is never reused for something else. A renamed subtype goes through V.SUBTYPE_RENAMES in rules.js so old saves and exports still load.
 - Old internal ids in code (pl.fort, the 'market' phase) may stay. New code uses the current term.
