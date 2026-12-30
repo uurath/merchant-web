@@ -3,9 +3,9 @@
 // tapping like a person (keep the opening hand, play what it can afford, move a unit on the board,
 // Ready, watch or skip each replay, answer every overlay) and fails on page errors, sideways
 // scrolling, or a game screen that is taller or wider than the window. Saves screenshots.
-// Run: node tests/ui21-shots.js [screenshot dir] [turns]
+// Run: node tests/ui21-shots.js [screenshot dir] [turns]  (PARTS=phone plays one part of it: tests/shot-parts.js)
 const { chromium } = require('playwright');
-const path = require('path'), fs = require('fs'), marks = require('./board-marks.js');
+const path = require('path'), fs = require('fs'), marks = require('./board-marks.js'), on = require('./shot-parts.js')('ui21-shots');
 // how long a clearing question's gold button waits before it answers (CARD_GRACE_MS in ui-wiring.js), and a little more
 const ASKED = 520;
 // v0.161 (Q-347 item 5): a Versus game as main's build saved it under merchant-save (rules v0.164, turn 2 of a five-seat table), kept as that build
@@ -58,6 +58,7 @@ async function playScreen(page) {
   for (const [name, opts] of [['phone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }],
     ['small-phone', { viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }],
     ['desktop', { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 }]]) {
+    if (!on(name)) continue;
     const page = await browser.newPage(opts);
     page.on('pageerror', e => problems.push(name + ': ' + e.message));
     page.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/fonts|ERR_/.test(m.text())) problems.push(name + ' console: ' + m.text()); });
@@ -1719,6 +1720,7 @@ async function playScreen(page) {
   }
   // Review pick 5: a tall phone (412 x 915) has height to spare, so the TCS gauge sits under the board as a level bar and the board
   // grows into the width the gauge gave up; the 390 x 844 phone above keeps the gauge on the board's edge (Q-283 A keeps its room).
+  if (on('extras')) {
   for (const [name, w, h] of [['tall-phone', 412, 915], ['phone', 390, 844]]) {
     const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
     page.on('pageerror', e => problems.push(name + ' gauge pass: ' + e.message));
@@ -1752,6 +1754,7 @@ async function playScreen(page) {
     if (!(b.calm && /^On/.test(b.label) && b.set)) problems.push('reduce-motion: the Calm motion switch does not turn it on (' + JSON.stringify(b) + ')');
     if (!(!c.calm && c.label === 'Off' && !c.set)) problems.push('reduce-motion: the Calm motion switch does not turn it off again (' + JSON.stringify(c) + ')');
     await ctx.close();
+  }
   }
   await browser.close();
   if (problems.length) { console.log('PROBLEMS:\n' + problems.join('\n')); process.exit(1); }

@@ -5,8 +5,9 @@
 // v0.110: chapter 7's opening with remembered choices (the Decree, the Elves, the Royal Relief, Corvin on the toll) and chapter 8 to the end (the
 // Siege board, Odile and Blood Money, Vorrakh, the campaign's last cards and the Campaign complete card).
 // Fails on page errors, a scene that never plays, a screen that does not fit, or raw ${} on screen. Run: node tests/campaign-shots.js [dir]
+// (PARTS=phone plays one part of it: tests/shot-parts.js)
 const { chromium } = require('playwright');
-const path = require('path'), fs = require('fs'), marks = require('./board-marks.js');
+const path = require('path'), fs = require('fs'), marks = require('./board-marks.js'), on = require('./shot-parts.js')('campaign-shots');
 (async () => {
   const out = process.argv[2] || path.join(__dirname, '..', 'shots21');
   fs.mkdirSync(out, { recursive: true });
@@ -14,6 +15,7 @@ const path = require('path'), fs = require('fs'), marks = require('./board-marks
   const problems = [];
   const url = 'file://' + path.join(__dirname, '..', 'dist', 'index.html');
   for (const [name, opts] of [['phone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }], ['desktop', { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 }]]) {
+    if (!on(name)) continue;
     const page = await browser.newPage(opts);
     page.on('pageerror', e => problems.push(name + ': ' + e.message));
     page.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/fonts|ERR_/.test(m.text())) problems.push(name + ' console: ' + m.text()); });
