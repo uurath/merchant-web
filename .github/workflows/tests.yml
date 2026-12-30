@@ -4,7 +4,7 @@ name: Tests
 # engine checks (income math, seeded replays), the art, and beside them the bot games and a headless
 # browser pass on a phone and a desktop, in parts. It builds the single-file game and keeps it
 # as a download on the run's page ("merchant-single-file" under Artifacts); the screenshots are
-# beside it, one download a part ("screens-...").
+# beside it, one download a part ("screens-..."). When a run on main passes, publish.yml puts that commit on the game's page.
 # Pull requests, plus pushes to main (a PR branch used to run twice: once for the push, once for the PR).
 on:
   push:
@@ -12,10 +12,12 @@ on:
   pull_request:
   workflow_dispatch:
 
-# A new push to a pull request stops the run of the commit before it. Each commit on main keeps its own run.
+# A new push to a pull request stops the run of the commit before it. On main a run always plays to its end, and of the commits that merge
+# meanwhile only the newest gets a run: it holds the others, each passed on its own pull request, and the game's page waits for it.
+# (Five merges in five minutes used to queue five runs of twelve jobs each.)
 concurrency:
-  group: tests-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: true
+  group: tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Pull requests only, about 20 seconds: the PR adds a change note and leaves the lines every PR used to collide on (the top
@@ -173,7 +175,7 @@ jobs:
           - name: versus-phone
             plays: ffa-shots:phone,table
           - name: versus-small-phone
-            plays: ffa-shots:small-phone,cards-phone
+            plays: site-shots:phone ffa-shots:small-phone,cards-phone
           - name: versus-desktop
             plays: ffa-shots:desktop,cards-desktop
     steps:
@@ -206,7 +208,7 @@ jobs:
           path: shots21/
           retention-days: 90
 
-  # Pushes to main only (audit F10, Q-347 item 8 B). The play link updates minutes before this workflow ends, and a red main
+  # Pushes to main only (audit F10, Q-347 item 8 B). The game's page stays on the last commit that passed, and a red main
   # used to show only on the Actions tab. When the test, bots, screens or balance job does not pass (it failed or was cut off) this opens an issue assigned
   # to the repository's owner, or adds a comment to the one already open; the next pass on main closes it (tools/main-alert.js).
   alert:

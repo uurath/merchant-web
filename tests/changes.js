@@ -233,6 +233,8 @@ a = alert('green', 'tests');
 check('alert: a green run with nothing open only looks', a.code === 0 && /nothing open/.test(a.out) && a.calls.length === 1, a);
 a = alert('red', 'fold');
 check('alert: the after-merge job keeps its own issue under its own label', a.code === 0 && a.calls[0][1].includes('labels=fold-red') && a.calls[2].includes('labels[]=fold-red') && a.calls[2].includes('title=Main is red: the after-merge job failed'), a);
+a = alert('red', 'publish');
+check('alert: a page that did not update has an issue of its own, which does not call main red', a.code === 0 && a.calls[2].includes('labels[]=publish-red') && a.calls[2].includes('title=The game\'s page did not update') && !/Main is red/.test(flat(a)), a);
 a = alert('green', 'tests', { STUB_FAIL: '1' });
 check('alert: when GitHub refuses, it warns and leaves the run\'s result alone', a.code === 0 && /^::warning::main-alert: /m.test(a.out), a);
 a = alert('amber', 'tests');
@@ -248,5 +250,14 @@ const suites = fs.readdirSync(path.join(root, 'tests')).filter(f => /-shots\.js$
 check('screens: every screen suite in tests/ has its parts listed', suites.join() === Object.keys(SUITES).sort().join(), suites);
 const jobs = [...yml.slice(yml.indexOf('\njobs:')).matchAll(/^  ([\w-]+):$/gm)].map(m => m[1]).filter(j => j !== 'merge-friendly' && j !== 'alert');
 check('main\'s alert waits for every job that runs on main, and any red one turns it on', jobs.length > 1 && jobs.every(j => ((/needs: \[([^\]]*)\]/.exec(yml) || [])[1] || '').split(', ').includes(j) && yml.includes(`needs.${j}.result == 'success'`)), jobs);
+
+// ---------- the game's page: the newest commit of main that passed, with the after-merge commit that follows it ----------
+const { pick } = require('../tools/publish.js'), BOT = 'github-actions[bot]', FOLD = 'After merge: fold 1 change note (#9), rules stay v0.100';
+const line = (...l) => l.map(([sha, by, subject = 'Merge pull request #9 from someone/x']) => ({ sha, by, subject })), main1 = line(['f3', BOT, FOLD], ['m3', 'someone'], ['m2', 'someone'], ['f1', BOT, FOLD], ['m1', 'someone']);
+check('page: the newest commit that passed goes up with the fold that follows it; a merge that failed, and its fold, stay out', pick(main1, ['m1', 'm3']) === 'f3' && pick(main1, ['m1']) === 'f1' && pick(main1, ['m2', 'm1']) === 'm2');
+check('page: nothing goes up when nothing passed; a person\'s commit after a pass waits for a pass of its own, whatever its subject says', pick(main1, ['x']) === null && pick(line(['p', 'someone', FOLD], ['m', 'someone']), ['m']) === 'm');
+const pub = fs.readFileSync(path.join(root, '.github', 'workflows', 'publish.yml'), 'utf8'), latest = fs.readFileSync(path.join(root, '.github', 'workflows', 'build.yml'), 'utf8');
+check('page: publish.yml follows the Tests workflow on main, uploads the folder build.py makes and the site suite plays, and nothing else publishes', /^name: Tests$/m.test(yml) && /workflows: \[Tests\]\n +types: \[completed\]\n +branches: \[main\]/.test(pub)
+  && /path: dist\/site\n/.test(pub) && fs.readFileSync(path.join(root, 'build.py'), 'utf8').includes("site(root / 'dist' / 'site')") && !/pages: write|pages\/builds/.test(yml + latest));
 
 done();
