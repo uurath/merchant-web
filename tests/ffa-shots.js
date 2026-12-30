@@ -2,9 +2,9 @@
 // pick, the story card, the wheel, then a few turns at a 5-seat table (keep, play what it can, Ready, skip the fights, answer
 // every card), the table strip and the standings popup, a knockout or the end of the table (the bot plays you out), and the
 // standings screen. Fails on page errors, sideways scrolling, or a game screen that is taller or wider than the window.
-// Run: node tests/ffa-shots.js [screenshot dir] [turns]
+// Run: node tests/ffa-shots.js [screenshot dir] [turns]  (PARTS=phone plays one part of it: tests/shot-parts.js)
 const { chromium } = require('playwright');
-const path = require('path'), fs = require('fs'), marks = require('./board-marks.js');
+const path = require('path'), fs = require('fs'), marks = require('./board-marks.js'), on = require('./shot-parts.js')('ffa-shots');
 const engineDeck = (() => { let e = null; return id => { if (!e) { const L = require('./lib21.js'); e = L.V.createEngine(L.db); } return e.deckFor(id); }; })(); // v0.101: the deck a builder save would hold
 (async () => {
   const out = process.argv[2] || path.join(__dirname, '..', 'shots21');
@@ -16,6 +16,7 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
   for (const [name, opts] of [['phone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }],
     ['small-phone', { viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }],
     ['desktop', { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 }]]) {
+    if (!on(name)) continue;
     const page = await browser.newPage(opts);
     page.on('pageerror', e => problems.push(name + ': ' + e.message));
     page.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/fonts|ERR_/.test(m.text())) problems.push(name + ' console: ' + m.text()); });
@@ -589,6 +590,7 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
   // a tap outside, Escape, a repaint, a move, a card on a card, another screen, the browser's Back, a scene, the Plays & Dice buttons and a wider
   // window, Ready, the developer console, the end of the game, the thinking beat, the 3, 2, 1 and a reload.
   for (const [name, opts] of [['phone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }], ['desktop', { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 }]]) {
+    if (!on('cards-' + name)) continue;
     const tag = name + ' cards over the board', quick = { timeout: 3000 }, phone = name !== 'desktop';
     let page = await browser.newPage(opts);
     page.on('pageerror', e => problems.push(tag + ': ' + e.message));
@@ -1029,6 +1031,7 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     });
     await page.close();
   }
+  if (on('table')) {
   // Engine and code audit (Dec 7 2026), Jacob's FFA report from his large patch notes: "fighting enemy players on FFA that show fort
   // health at zero and eliminated on the side board". Batch 3 (PR #98) holds every seat's Health and its fall until the fight on screen
   // ends; this checks it on its own. Each battle turn your rival this turn is set to 1 Health with no Army until a fight fells them;
@@ -1151,6 +1154,7 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     if (!end.bubble || end.walking || end.arrive || !end.home) problems.push(tag + ': the board after the walk-on is off ' + JSON.stringify(end));
     if (!calm) await page.screenshot({ path: `${out}/phone-ffa-walk-on-end.jpg`, quality: 80 });
     await page.close();
+  }
   }
   await browser.close();
   if (problems.length) { console.log('PROBLEMS:\n' + problems.join('\n')); process.exit(1); }
