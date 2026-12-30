@@ -1058,12 +1058,11 @@ details.tiny { text-align: left; }
 .ledger21 .fxcard { background: #3a5fa822; border-color: #3a5fa8; color: #2c1a0c; } .ledger21 .fxcard b { color: #2c4888; }
 .ledger21 .btn { --gold: #d4af37; --gold-light: #f3d469; --parch: #fff9e8; --parch-2: #e2d8bc; }
 
-/* ===================== Dec 5 2026 (from Jacob): "our own battlefield chips = blue / enemy battlefield chips = red" =====================
-   Side colour on the battlefield is fixed: every Chip of yours wears a blue frame, every enemy Chip (the rival's and wild
-   Monsters) a red one, in every mode. Blue and red are Jacob's exception to the hunter green, gold and leather tritone.
-   The v0.29 shapes stay (yours rounded, the rival cut corners, wild a hexagon). Leader, Hero, Retainer and Legendary
-   Chips keep a glow in the role colour, but the frame itself stays the side colour. The badges and the gold pennant show
-   while you plan (ui-board.js unitHTML). */
+/* ===================== side colours on the battlefield =====================
+   Every Chip of yours wears your Faction's colour (ui21.js myColour sets --side-me on .g21; the blue here is only the
+   fallback), every enemy Chip (the rival's and wild Monsters) a red one, in every mode. Yours are rounded, the rival's cut
+   corners, wild a hexagon. Leader, Hero, Retainer and Legendary Chips keep a glow in the role colour, but the frame itself
+   stays the side colour. The badges and the gold pennant show while you plan (ui-board.js unitHTML). */
 :root { --side-me: #6aacd0; --side-foe: #d45250; } /* 6.2:1 and 4.8:1 on the dark board */
 .g21 .u .fr, .g21 .u.leader .fr, .g21 .u.hero .fr, .g21 .u.ret .fr, .g21 .u.legendary .fr, .g21 .u.sel .fr { background: var(--side-me); }
 .g21 .u:is(.foe, .wild) .fr { background: var(--side-foe); }
