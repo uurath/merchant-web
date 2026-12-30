@@ -644,7 +644,7 @@
   }
   // v0.69: every held card a rival uses against you in this turn's fight (Caltrops, Siege Tower, Moonlit Veil, Grave Chill) toasts through the countdown
   // and shows again on the result card (usedOnMe), from the rival's used list.
-  const USED_ON_YOU = { enemyAttack: a => 'your Armies fight with ' + a + ' less Attack', siegeTower: a => 'your Walls do not count and a loss costs ' + a + ' more Health',
+  const USED_ON_YOU = { enemyAttack: a => 'your Armies fight with ' + a + ' less Attack', siegeTower: a => 'your Wall does not count and a loss costs ' + a + ' more Health',
     enemySpeed: a => 'your units attack ' + Math.round(a * 100) + '% slower', chill: a => 'every unit of yours takes ' + a + ' Frost damage as the fight starts' };
   const usedOnMe = (turn, foe) => {
     const q = foe === undefined || foe === null ? null : app.s.players[foe];

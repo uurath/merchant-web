@@ -88,7 +88,8 @@
     }
     // The grid: the Leader's pool (or every card behind the Every card switch), through the filters and the search, in the chosen order.
     function gridHTML(d) {
-      const S = st(), E = eng(), pool = V.deckPool(app.db, E, d.leader, S.every), sorter = V.deckSorter(S.sort);
+      // v0.177 (Q-356): In the deck lists what the deck holds, a card it may no longer hold included, so it can be found and taken out.
+      const S = st(), E = eng(), pool = S.f.indeck === 'in' ? Object.keys(d.cards).map(id => app.db.cards[id]).filter(Boolean) : V.deckPool(app.db, E, d.leader, S.every), sorter = V.deckSorter(S.sort);
       const list = pool.filter(c => V.cardMatches(c, S.f, S.q, inDeck(d, c.id) > 0)).sort(sorter);
       if (!list.length) return `<p class="dkempty21">No card matches. Clear a filter or shorten the search.</p>`;
       return list.map(c => tileHTML(d, c)).join('');
@@ -167,7 +168,7 @@
     function sheetControls(d, id) {
       const c = app.db.cards[id], n = inDeck(d, id), lim = V.deckLimitOf(app.db, eng().cfg, id), why = V.deckAddProblem(eng(), app.db, d, id, app.camp);
       const sm = c.stackMax || 1, fillTo = Math.min(lim, sm > 1 ? sm : lim), canFill = !why && n < fillTo;
-      return `<div class="dkctl21"><div class="dkstep21"><button class="btn alt stepbtn21" data-a="dk" data-k="minus" data-id="${esc(id)}" aria-label="One fewer"${n ? '' : ' disabled'}>&minus;</button><span class="n"><b>${n}</b> of ${lim}${sm > 1 && n >= sm ? ', a full Stack' : ''}</span><button class="btn stepbtn21" data-a="dk" data-k="plus" data-id="${esc(id)}" aria-label="One more"${why ? ' disabled' : ''}>+</button></div>
+      return `<div class="dkctl21"><div class="dkstep21"><button class="btn alt stepbtn21" data-a="dk" data-k="minus" data-id="${esc(id)}" aria-label="One fewer"${n ? '' : ' disabled'}>&minus;</button><span class="n"><b>${n}</b>${lim ? ' of ' + lim : ''}${sm > 1 && n >= sm ? ', a full Stack' : ''}</span><button class="btn stepbtn21" data-a="dk" data-k="plus" data-id="${esc(id)}" aria-label="One more"${why ? ' disabled' : ''}>+</button></div>
         <div class="btnrow">${sm > 1 ? `<button class="btn alt small" data-a="dk" data-k="fill" data-id="${esc(id)}"${canFill ? '' : ' disabled'}>Fill the Stack (${sm})</button>` : ''}${n ? `<button class="btn alt small" data-a="dk" data-k="none" data-id="${esc(id)}">Take all out</button>` : ''}</div>
         ${why ? `<p class="why bad">${esc(whyText(why, n, lim))}</p>` : `<p class="why">${n ? 'Tap plus or minus; hold to repeat.' : 'Add a copy with plus, or fill the Stack.'}</p>`}</div>`;
     }

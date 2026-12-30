@@ -28,7 +28,7 @@
     // play: an On Play effect; its kind picks the role (V.BOT_PLAY_ROLES)
     play: ['play'],
     // detail: a number or switch that qualifies another key, no role of its own
-    detail: ['amount', 'per', 'max', 'base', 'popPer', 'turns', 'exhaust', 'opening', 'count', 'subtype', 'elseDraw', 'reuse', 'reversed', 'shotTarget', 'misfire',
+    detail: ['amount', 'per', 'max', 'base', 'handTutorNot', 'turns', 'exhaust', 'opening', 'count', 'subtype', 'elseDraw', 'reuse', 'reversed', 'shotTarget', 'misfire',
       'oneStack', 'perCivilianStackMax', 'scryPerStack', 'tokenEvery', 'muster'],
   };
   // free: an Economy card whose On Play pays now (played once it nets Gold, or at once when it raises Base Income); loan: Gold now against Upkeep later
@@ -122,7 +122,7 @@
       if (c.type === 'Comeback') return life(p) < foeLife(p);
       if ((c.cost || 0) > pl.gold + 8) return false;
       if (c.type === 'Hero') return pl.field.filter(f => def(f.id).type === 'Hero').length < engine.heroSlots(s, pl);
-      if (c.type === 'Civilian' && c.rarity !== 'Legendary') return s.turn <= 10 || pl.field.some(f => f.id === id && f.n < engine.stackMaxOf(id));
+      if (c.type === 'Civilian' && (c.rarity !== 'Legendary' || (V.CARD_FX[id] || {}).workerToken)) return s.turn <= 10 || pl.field.some(f => f.id === id && f.n < engine.stackMaxOf(id));
       if (c.type === 'Structure') return s.turn <= 9 && !pl.field.some(f => f.id === id && f.n >= engine.stackMaxOf(id));
       if (c.type === 'Economy') return s.turn <= 9;
       return true;
@@ -201,7 +201,8 @@
     // v0.25: never take on Upkeep the turn's income can't carry, a free card included. Fights pay about 3 Gold a turn, so Income after Upkeep may go to -3
     // (TU.sustain, by stage of the game).
     const stage = s.turn <= 3 ? 0 : s.turn < (engine.cfg.lateTurn || 10) ? 1 : 2, floor = TU.sustain[stage];
-    const sustainable = a => eco.net - extraUpkeep(a) >= floor;
+    // v0.177 (Q-356): what a unit benched this turn still pays (eco.leaving) ends with the turn, so the income tests leave it out; the Gold tests count it.
+    const lasting = eco.net + eco.leaving, sustainable = a => lasting - extraUpkeep(a) >= floor;
     const ok = a => (after(a) - extraUpkeep(a) >= eco.upkeep + reserve && sustainable(a)) || ((def(pl.hand[a.idx]).cost || 0) === 0 && (!extraUpkeep(a) || (pl.gold - extraUpkeep(a) >= eco.upkeep && sustainable(a))));
     const kind = a => def(pl.hand[a.idx]), role = a => V.botRole(kind(a)), fxOf = a => V.CARD_FX[kind(a).id] || {};
     // 1. free Gold first: an Economy card whose On Play nets Gold now (the engine's own dry run says what it pays), or raises Base Income (the Crown
@@ -231,7 +232,7 @@
     if (raid) return raid;
     // A Hero's 5 Upkeep waits for an economy that carries it (TU.heroNet: boss and eco net 0 or better after him; rush plays him at once), unless
     // the next fight is in doubt and the Hero is what tips it (a turn 2 Hero on 3 Base Income starves the economy for the whole game).
-    const hero = plays.find(a => kind(a).type === 'Hero' && ok(a) && (eco.net - extraUpkeep(a) >= TU.heroNet[style] || (O && O.win < TU.safeWin)));
+    const hero = plays.find(a => kind(a).type === 'Hero' && ok(a) && (lasting - extraUpkeep(a) >= TU.heroNet[style] || (O && O.win < TU.safeWin)));
     if (hero && !gather) return hero;
     // v0.24 Hero tutors and cheap draws (role dig: the Summons, Market Rumors, the Tome, Rally since v0.46); v0.91: Swamp Hag Srah while a Tarot Deck is in
     // the deck (she lays them out even from the bench); v0.96: the Tabby Cat while a Civilian is in the deck.
@@ -243,6 +244,10 @@
     // alike, so it only picks which unit, never whether to buy one.
     const bfx = (V.BIOME_FX || {})[engine.biomeOf ? engine.biomeOf(s) : ''], lean = d => bfx && bfx[0] !== 'all' && bfx[2] > 0 && V.biomeFxWho(d, bfx[0]) ? 1 : 0;
     if (bfx) units.sort((x, y) => lean(kind(y)) - lean(kind(x)));
+    // The strength the swap below goes by: Attack a second times Health, a whole Stack of n.
+    const power = (d, n) => (d.attack || 0) * n * (d.health || 0) * n / Math.max(0.3, d.attackSec || 1);
+    // v0.177 (Q-356): a slot opened by a swap goes to the strongest card, the one the Stack was benched for: a second swap would owe a third Upkeep.
+    if (pl.field.some(f => f.bench && f.benchedOn === s.turn)) units.sort((x, y) => power(kind(y), 1) - power(kind(x), 1));
     const grow = units.find(a => a.into !== 'new');
     if (grow) return grow;
     const fresh = units.find(a => a.into === 'new' && eco.fighting < eco.unitCap);
@@ -251,19 +256,19 @@
     // At the unit cap, every style: bench the weakest fighting Stack when a new Army card is clearly stronger, then play it. Not while a seat gathers: at
     // the cap a card's Upkeep reads as none, on the open slot it does not, so the card would be refused and the Stack fielded again for ever (Q-347 F1).
     if (!gather && units.length && eco.fighting >= eco.unitCap) {
-      const power = (d, n) => (d.attack || 0) * n * (d.health || 0) * n / Math.max(0.3, d.attackSec || 1);
       const weak = pl.field.filter(f => !f.bench && def(f.id).type === 'Army').map(f => ({ f, v: power(def(f.id), f.n) })).sort((x, y) => x.v - y.v)[0];
       const bench = weak && A.find(a => a.type === 'bench' && a.uid === weak.f.uid);
       // The new card must still be affordable once it fights; at the cap a new Stack goes to the bench, so never bench a Stack for a card that can't be fielded.
       // Q-347 (F1): affordable is the play rule's own Gold test (ok above), asked of the board as it will stand once the Stack is benched. The
-      // bench takes the Stack's Upkeep off, which can lift the Interest tier, and the fight ahead is read without the Stack, which can turn a
-      // fight in doubt into one the eco style banks: either way the reserve grows. A card that only fits the reserve held now would be refused
-      // on the benched board, the next rule would field the Stack again, and the seat would swap for ever and never press Ready.
+      // fight ahead is read without the Stack, which can turn a fight in doubt into one the eco style banks, and with cfg.benchPays off the bench
+      // takes the Stack's Upkeep away, which can lift the Interest tier: either way the reserve grows. A card that only fits the reserve held now
+      // would be refused on the benched board, the next rule would field the Stack again, and the seat would swap for ever and never press Ready.
+      // v0.177 (Q-356): the benched Stack still owes this turn, so the Gold test counts it and the income test does not, as the play rule will.
       let benched = null; // the benched board, read once: its state, its economy and (only for a card that fits with no reserve at all) its reserve
       const fits = a => { try {
         const b = benched = benched || (s2 => ({ s: s2, eco: engine.economyOf(s2, p), reserve: null }))(engine.apply(s, bench)), me = b.s.players[p];
         const up = Math.max(0, engine.upkeepOf(engine.apply(b.s, a), p) - b.eco.upkeep), left = me.gold - engine.costOf(b.s, p, me.hand[a.idx]) - up - b.eco.upkeep;
-        if (left < 0 || b.eco.net - up < floor) return false;
+        if (left < 0 || b.eco.net + b.eco.leaving - up < floor) return false;
         if (b.reserve === null) b.reserve = V.botReserve(engine, b.s, p, style, b.eco, ease.blind ? null : V.botOutlook(engine, b.s, p)).reserve;
         return left >= b.reserve; } catch (err) { return false; } };
       if (bench && units.some(a => a.into === 'new' && power(kind(a), 1) > weak.v * 1.25 && fits(a))) return bench;
@@ -306,10 +311,10 @@
     // A benched Army Stack goes back in when a fight slot is open (a new Leader level, a Stack sold or let go) and its Upkeep fits, the strongest
     // first; before, it stayed on the bench all game (about 1 Planning phase in 40 for the boss).
     if (eco.fighting < eco.unitCap) {
-      const upOf = a => { try { return Math.max(0, engine.upkeepOf(engine.apply(s, a), p) - eco.upkeep); } catch (err) { return Infinity; } };
+      const upOf = (a, last) => { try { return Math.max(0, engine.upkeepLines(engine.apply(s, a), p, last).total - eco.upkeep + (last ? eco.leaving : 0)); } catch (err) { return Infinity; } };
       const back = pl.field.filter(f => f.bench && def(f.id).type === 'Army').map(f => ({ f, a: A.find(x => x.type === 'bench' && x.uid === f.uid) })).filter(x => x.a)
-        .map(x => ({ a: x.a, up: upOf(x.a), v: (def(x.f.id).attack || 0) * (def(x.f.id).health || 0) * x.f.n * x.f.n }))
-        .filter(x => eco.net - x.up >= -3 && pl.gold >= eco.upkeep + x.up).sort((x, y) => y.v - x.v)[0];
+        .map(x => ({ a: x.a, up: upOf(x.a), last: upOf(x.a, true), v: (def(x.f.id).attack || 0) * (def(x.f.id).health || 0) * x.f.n * x.f.n }))
+        .filter(x => lasting - x.last >= -3 && pl.gold >= eco.upkeep + x.up).sort((x, y) => y.v - x.v)[0];
       if (back) return back.a;
     }
     // 4. a bought draw (Q-92: 2 Gold, then 3, 4): a free one always (v0.68, Q-223); else when the hand holds nothing the ladder above would play

@@ -206,7 +206,7 @@ Nothing.
 - **Pavise Guard** (Army / Tank, Neutral, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Paymaster Hesk** (Army / Priest, Human, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Peasant** (Civilian / Worker, Human, Basic): Play ok, Upkeep ok, Passive ok, On Play ok, Max Stack ok; also in v21.js
-- **Pilgrim** (Civilian / Worker, Human, Rare): Play ok, Upkeep ok, On Play ok, Max Stack ok
+- **Pilgrim** (Civilian / Worker, Human, Rare): Play ok, Upkeep ok, On Play ok, Max Stack ok; also in v21.js
 - **Pit Champion** (Army / Soldier, Orcs & Goblins, Rare): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok
 - **Poet** (Civilian / Artisan, Elf, Rare): Play ok, Upkeep ok, Start of Turn ok, Max Stack ok
 - **Raider** (Army / Soldier, Neutral, Basic): Stats ok, Play ok, Upkeep ok, Ability ok; also in v21.js
@@ -262,7 +262,7 @@ Nothing.
 - **Trebuchet** (Army / Artillery, Human / Neutral, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Turret** (Token / Archer, Orcs & Goblins, Token): Stats ok, Passive ok; also in v21.js
 - **Varethin Lionsbane** (Hero / Archer, Elf, Hero): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok
-- **Village Reeve** (Civilian / Worker, Neutral, Rare): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
+- **Village Reeve** (Civilian / Worker, Neutral, Legendary): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
 - **Wall** (Structure / Defense, Neutral, Basic): Play ok, Upkeep ok, Passive ok, Operation ok; also in v21.js
 - **War Shaman's Lodge** (Structure / Library, Orcs & Goblins, Rare): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
 - **Warband Blacksmith** (Structure / Seat, Orcs & Goblins, Basic): Play ok, Start of Turn ok; also in v21.js
@@ -438,7 +438,7 @@ A keyword is tested when a passing spec names it; the line lists which cards exe
 - **Enrage** (Keyword): Keyword ok (v0.71 keyword (Q-237): an Enraged unit deals 20% more damage for the rest of the fight, once (it does not stack); every Retainer card says "Gain Enrage if your Leader dies" and the engine gives it that trigger; an Army unit without a trigger never Enrages; the half Health and ally-dies triggers work for any card that carries them, cave-bear, street-tough, decrepit-shambler, silverleaf-stag, orc-boss, orc-brawler, boar-raiding-party, blood-cleric, orc-berserker, orc-warrior, ogre-bruiser, hargra-ashtusk, orc-javelineer, orc-warlord, warboar-vanguard, krugg-and-mawl, pit-champion, steppe-man-eater, aimless-retainer)
 - **Faction** (Keyword): Keyword ok (v0.77: every Leader has one of the six Factions; every Leader deck fits its pool; core race, Neutral, own race and opening tags are in, anything else is out; v0.172 (Q-352): another Leader's card is out whatever its race and tags)
 - **Farm** (Keyword): Keyword ok (farmland, glade-farm, terrace-farm, boar-farm, blight-farm, almanac)
-- **Field limit** (Keyword): Keyword ok (v0.95 (doc question 4 A): with 3 Tarot Decks on the Field (a Stack of 2 and a Stack of 1) a fourth cannot be played, with 2 it can; a second Siege Foundry, Moonmere Sanctum or Royal Stables cannot be played; the card reads its printed limit (Tarot 3, Hall of Champions 1), hall-of-champions)
+- **Field limit** (Keyword): Keyword ok (v0.95 (doc question 4 A): with 3 Tarot Decks on the Field (a Stack of 2 and a Stack of 1) a fourth cannot be played, with 2 it can; a second Siege Foundry, Moonmere Sanctum or Royal Stables cannot be played; the card reads its printed limit (Tarot 3, Hall of Champions 1), wall, hall-of-champions)
 - **Gilded Runes** (Keyword): Keyword ok (v0.117 (Q-317 A, from Jacob, Dec 12 2026): Goldraham's side has 1 more Ward per 10 Armor as the hit lands: a 100 Armor dummy beside him takes 18 of a Wizard's 20; beside King Dom it takes 20; Physical hits are unchanged)
 - **Heraldry** (Keyword): Keyword ok (v0.78: every live Leader has a Heraldry (Faction flag and Guild shield) with real art; King Dom's is Human Kingdoms and Order of the Crown)
 - **Hidden** (Keyword): Keyword ok (caltrops, night-raid, siege-tower, moonlit-veil, grave-chill)

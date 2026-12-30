@@ -819,14 +819,15 @@ module.exports = function (T) {
     let s = field(game({ turn: 5 }), 0, [['barracks', 2, { turn: 3 }]]), t = field(game({ turn: 5 }), 0, [['barracks', 2, { turn: 2 }]]); s = endTurn(s); t = endTurn(t); // built turn 3: turns 6, 9, 12; built turn 2: turns 5, 8, 11
     return all(is(s.turn, 6), is((pl(s, 0).field.find(f => f.id === 'barracks-recruit') || {}).n, 2), is(pl(t, 0).field.some(f => f.id === 'barracks-recruit'), false));
   });
-  spec('wall', 'Passive', 'a lost fight costs the Trading Post 1 less per Wall, never below 1', () => {
-    const s = game({ turn: 6 }); field(s, 1, []); const base = e.fortHit(s, 0, 3); field(s, 0, [['wall', 2]]);
-    return all(is(e.fortHit(s, 0, 3), base - 2), is(e.fortHit(field(game({ turn: 6 }), 0, [['wall', 3]]), 0, 0), 1));
-  });
-  spec('wall', 'Operation', 'Repair: 2 Gold heals the Trading Post 3 per Wall, once a turn, not at full Health', () => {
-    let s = field(game(), 0, [['wall', 2]]); const hp = pl(s, 0).fort.hp; s = e.apply(s, { type: 'operate', p: 0, uid: 'f00' });
+  spec('wall', 'Passive', 'a lost fight costs the Trading Post 1 less, never below 1; one Wall stands and never Stacks (v0.177, Q-356: Field limit 1), so a second one in hand can be sold but not played', () => {
+    const s = game({ turn: 6 }); field(s, 1, []); const base = e.fortHit(s, 0, 3); field(s, 0, [['wall', 1]]); const two = hand(field(game(), 0, [['wall', 1]]), 0, ['wall', 'wall']);
+    return all(is(e.fortHit(s, 0, 3), base - 1), is(e.fortHit(field(game({ turn: 2 }), 0, [['wall', 1]]), 0, 1), 1), is(db.cards.wall.fieldLimit, 1), is(e.stackMaxOf('wall'), 1),
+      is(canPlay(two, 0), false), is(e.legalActions(two, 0).some(a => a.type === 'sellHand'), true), is(canPlay(hand(game(), 0, ['wall']), 0), true));
+  }, { keywords: ['Field limit'] });
+  spec('wall', 'Operation', 'Repair: 2 Gold heals the Trading Post 3, once a turn, not at full Health', () => {
+    let s = field(game(), 0, [['wall', 1]]); const hp = pl(s, 0).fort.hp; s = e.apply(s, { type: 'operate', p: 0, uid: 'f00' });
     const full = field(game(), 0, [['wall', 1]]); full.players[0].fort.hp = 40;
-    return all(is(pl(s, 0).fort.hp, hp + 6), is(pl(s, 0).gold, 58), is(e.legalActions(s, 0).some(a => a.type === 'operate'), false), is(e.operations(full, 0)[0].ok, false));
+    return all(is(pl(s, 0).fort.hp, hp + 3), is(pl(s, 0).gold, 58), is(e.legalActions(s, 0).some(a => a.type === 'operate'), false), is(e.operations(full, 0)[0].ok, false));
   }, { keywords: ['Operation'] });
   spec('church', 'Start of Turn', 'a Tithe card every 3 turns after it is built (built turn 3: turn 6 yes, turn 7 no)', () => {
     let a = field(game({ turn: 5 }), 0, [['church', 1, { turn: 3 }]]), b = field(game({ turn: 6 }), 0, [['church', 1, { turn: 3 }]]); a = endTurn(a); b = endTurn(b);
@@ -845,9 +846,9 @@ module.exports = function (T) {
     const r = s.battles[0].result, fire = r.events.filter(x => x.k === 'hit' && x.sc === 'Fire' && x.u === 'p0:f01');
     return all(is(fire.length > 0, true), is(fire.every(x => x.dmg === 10), true, fire.slice(0, 2)), is(pl(s, 0).discard.filter(id => id === 'fire-tome').length, 2), is(pl(s, 0).field.some(f => f.id === 'fire-tome'), false));
   }, { keywords: ['Magic schools'] });
-  spec('tithe', 'On Play', '2 Gold, plus 2 per Church or Cathedral (a Church and a Cathedral: 6), plus 1 per Population (v0.70, Q-230: 3 Peasants add 3)', () => {
+  spec('tithe', 'On Play', '2 Gold, plus 2 per Church or Cathedral (a Church and a Cathedral: 6); Population adds nothing (v0.177, Q-356: 3 Peasants, still 2)', () => {
     let a = hand(game({ gold: 0 }), 0, ['tithe']), b = hand(field(game({ gold: 0 }), 0, [['church', 1], ['cathedral', 1]]), 0, ['tithe']), c = hand(field(game({ gold: 0 }), 0, [['peasant', 3]]), 0, ['tithe']);
-    return all(is(play(a, 0).players[0].gold, 2), is(play(b, 0).players[0].gold, 6), is(play(c, 0).players[0].gold, 5));
+    return all(is(play(a, 0).players[0].gold, 2), is(play(b, 0).players[0].gold, 6), is(play(c, 0).players[0].gold, 2));
   });
   spec('bank-loan', 'On Play', 'v0.88 (from Jacob, Dec 7 2026): 11 Gold now (was 10)', () => { const s = play(hand(game({ gold: 0 }), 0, ['bank-loan']), 0); return all(is(pl(s, 0).gold, 11), is(pl(s, 0).field.some(f => f.id === 'bank-loan'), true)); });
   spec('bank-loan', 'Passive', 'Upkeep 2 for 5 turns, then it leaves the Field of Play', () => {
@@ -907,7 +908,7 @@ module.exports = function (T) {
     return all(is(a1, a0 + 5), is(pl(s, 0).gold, 60 - 3 - e.upkeepOf(s, 0) + e.incomeOf(s, 0).total + (pl(s, 0).ledger.find(l => l.k === 'reward') || { gold: 0 }).gold), is(unit(s, 0, 'man-at-arms').atk, a0));
   }, { keywords: ['Operation'] });
   spec('infirmary', 'End Phase', 'heals the Trading Post 1 per Infirmary each End Phase, never above its max', () => {
-    let s = field(game(), 0, [['infirmary', 1]]); field(s, 1, []); pl(s, 0).field.push({ uid: 'w', id: 'wall', n: 3, turn: 1, slot: null, bench: false }); const hp = pl(s, 0).fort.hp; s = endTurn(s);
+    let s = field(game(), 0, [['infirmary', 1]]); field(s, 1, []); pl(s, 0).field.push({ uid: 'w', id: 'wall', n: 1, turn: 1, slot: null, bench: false }); const hp = pl(s, 0).fort.hp; s = endTurn(s);
     const won = s.battles[0].result.winner === 0, dmg = pl(s, 0).ledger.filter(l => l.k === 'life').reduce((a, l) => a + l.dmg, 0);
     let f = field(game(), 0, [['infirmary', 1]]); f.players[0].fort.hp = 40; f.players[1].field = [{ uid: 'q', id: 'man-at-arms', n: 1, turn: 1, slot: null, bench: false }]; f = endTurn(f);
     return all(is(pl(s, 0).fort.hp, hp - dmg + 1), is(pl(f, 0).fort.hp <= 40, true));
@@ -915,8 +916,8 @@ module.exports = function (T) {
   ['royal-observatory', 'moonmere-library', 'runekeepers-hall', 'war-shamans-lodge', 'ossuary-archive'].forEach(id => spec(id, 'Start of Turn', 'draws 1 extra card at Start of Turn (2 with the normal draw)', () => {
     let s = field(game(), 0, [[id, 1]]); const h = pl(s, 0).hand.length; s = endTurn(s); return all(is(pl(s, 0).hand.length, h + 2), is(ledger(s, 0, new RegExp('^' + db.cards[id].name + '$')).length, 1));
   }));
-  spec('grand-harbor', 'Passive', 'every other Structure card pays 1 less Upkeep (2 Walls and a Market: 3 saved), no cap', () => {
-    const s = field(game(), 0, [['grand-harbor', 1], ['wall', 2], ['market', 1]]), L = e.upkeepLines(s, 0);
+  spec('grand-harbor', 'Passive', 'every other Structure card pays 1 less Upkeep (a Wall, a Market and a Blacksmith: 3 saved), no cap', () => {
+    const s = field(game(), 0, [['grand-harbor', 1], ['wall', 1], ['market', 1], ['blacksmith', 1]]), L = e.upkeepLines(s, 0);
     return all(is(L.lines.find(l => /Grand Harbor saves/.test(l[0]))[1], -3), is(L.total, 1));
   });
   spec('counting-house', 'Passive', 'max Interest 1 higher per Counting House (5 becomes 6 at 60 Gold); only one Stack', () => {
@@ -929,8 +930,8 @@ module.exports = function (T) {
     const s = game({ turn: 6 }); field(s, 0, []); field(s, 1, [['battering-ram', 2]]); const base = e.fortHit(game({ turn: 6 }), 0, 3);
     return is(e.fortHit(s, 0, 3), base + 2);
   });
-  spec('siege-tower', 'Combat', 'used: the rival\'s Walls do not count and the Trading Post takes 2 more on a win; Exhausted after', () => {
-    let s = game({ turn: 7 }); field(s, 0, [['wall', 2]]); field(s, 1, [['siege-tower', 1, { armed: true }], ['man-at-arms', 5]]); const base = e.fortHit(game({ turn: 7 }), 0, 0); // turn 7: a player fight (turn 6 is an Excursion)
+  spec('siege-tower', 'Combat', 'used: the rival\'s Wall does not count and the Trading Post takes 2 more on a win; Exhausted after', () => {
+    let s = game({ turn: 7 }); field(s, 0, [['wall', 1]]); field(s, 1, [['siege-tower', 1, { armed: true }], ['man-at-arms', 5]]); const base = e.fortHit(game({ turn: 7 }), 0, 0); // turn 7: a player fight (turn 6 is an Excursion)
     s = endTurn(s); const r = s.battles[0].result;
     return all(is(r.winner, 1), is(pl(s, 0).ledger.find(l => l.k === 'life').dmg, base + r.survivors[1] + 2), is(pl(s, 1).exhaust.includes('siege-tower'), true));
   });
@@ -1028,7 +1029,7 @@ module.exports = function (T) {
     const c = e.apply(a, { type: 'tutor', p: 0, pick: null });
     let d = hand(game(), 0, ['tabby-cat']); pl(d, 0).deck = ['man-at-arms', 'town-militia']; d = play(d, 0);
     return all(is(ga - pl(a, 0).gold, 5), is(picks.join(), 'peasant,crown-factor,'), is(onlyTutor, true), is(pl(a, 0).hand.length, 0),
-      is(pl(b, 0).field.some(f => f.id === 'peasant'), true), is(pl(b, 0).deck.filter(x => x === 'peasant').length, 1), is(pl(b, 0).hand.length, 2, 'the Peasant draws 1, then the Cat draws 1'), is(pl(b, 0).deck.length, 2), is(pl(b, 0).tutor, null),
+      is(pl(b, 0).field.some(f => f.id === 'peasant'), true), is(pl(b, 0).deck.concat(pl(b, 0).hand).filter(x => x === 'peasant').length, 1, 'the other Peasant is in the deck, or drawn'), is(pl(b, 0).hand.length, 2, 'the Peasant draws 1, then the Cat draws 1'), is(pl(b, 0).deck.length, 2), is(pl(b, 0).tutor, null),
       is(pl(c, 0).field.some(f => f.id === 'peasant'), false), is(pl(c, 0).hand.length, 1), is(pl(c, 0).deck.length, 4),
       is(pl(d, 0).tutor === null || pl(d, 0).tutor === undefined, true), is(pl(d, 0).hand.length, 1), is(pl(d, 0).field.some(f => f.id === 'tabby-cat'), true));
   });
@@ -1096,9 +1097,9 @@ module.exports = function (T) {
     const picks = e.operations(s, 0)[0].picks.sort().join(); s = e.apply(s, { type: 'operate', p: 0, uid: 'f00', id: 'raider' }); const g = pl(s, 0).gold; s.turn++; pl(s, 0).field[0].opTurn = 0;
     return all(is(picks, 'cutthroat,raider'), is(pl(s, 0).hand.includes('raider'), true), is(g, 60), is(e.operations(s, 0)[0].cost, 2));
   }, { keywords: ['Operation', 'Mercenary'] });
-  spec('sellswords-contract', 'On Play', '1 Gold per Mercenary Stack (max 6), plus 1 per Population outside the cap (v0.70, Q-230)', () => {
+  spec('sellswords-contract', 'On Play', '1 Gold per Mercenary Stack (max 6); Population adds nothing (v0.177, Q-356)', () => {
     const run = (n, civ) => { const s = play(hand(field(game({ gold: 2 }), 0, Array(n).fill(['raider', 1]).concat(civ ? [['peasant', civ]] : [])), 0, ['sellswords-contract']), 0); return pl(s, 0).gold; };
-    return all(is(run(3), 3), is(run(8), 6), is(run(8, 2), 8));
+    return all(is(run(3), 3), is(run(8), 6), is(run(8, 2), 6), is(run(1, 5), 1));
   }, { keywords: ['Mercenary'] });
 
   // ========== v0.58: the card pool audit (from Jacob, Dec 4 2026: "I want some new cards in the game!"; every card is Claude's draft, Q-209 to Q-211) ==========
@@ -1202,9 +1203,9 @@ module.exports = function (T) {
     const run = by => { let s = hand(game({ gold: 0 }), 0, ['royal-relief']); if (by) behind(s, by); s = play(s, 0); return pl(s, 0).gold + ':' + ledger(s, 0, /^Royal Relief$/).length; };
     return all(is(run(9), '3:1'), is(run(30), '8:1'), is(run(0), '2:1'));
   });
-  spec('tariff', 'On Play', '1 Gold per Structure Stack (3 Stacks: +3; 7 Stacks: +5, the cap), plus 1 per Population (v0.70, Q-230); an Army Stack does not count', () => {
+  spec('tariff', 'On Play', '1 Gold per Structure Stack (3 Stacks: +3; 7 Stacks: +5, the cap); an Army Stack does not count, nor does Population (v0.177, Q-356)', () => {
     const run = (n, civ) => { const s = play(hand(field(game({ gold: 1 }), 0, Array(n).fill(['wall', 1]).concat([['man-at-arms', 1]]).concat(civ ? [['peasant', civ]] : [])), 0, ['tariff']), 0); return pl(s, 0).gold; };
-    return all(is(run(3), 3), is(run(7), 5), is(run(7, 4), 9));
+    return all(is(run(3), 3), is(run(7), 5), is(run(7, 4), 5), is(run(1, 4), 1));
   });
   // The two new Legendary Structures (one Stack each).
   spec('royal-mint', 'Passive', 'max Interest 2 higher (5 becomes 7 at 70 Gold); only one Mint', () => {
@@ -2114,10 +2115,10 @@ module.exports = function (T) {
     const u = real('harrow-blight', 1, Object.assign({ atk: 20 }, front)), r = fight([u], [D('x', front)], Object.assign({ fightCap: 3 }, WOUND(20))), h = ev(r, 'heal', x => x.u === u.key && x.to === u.key);
     return all(is(u3.atk - u0.atk, 3), is(u6.atk - u0.atk, 4), is(u6.armor, u0.armor), is(five[1].atk - five[0].atk, 4), is(five[1].armor, five[0].armor), is(h.length > 0, true), is(h.every(x => x.amt === 5), true, h.slice(0, 2)));
   });
-  spec('pilgrim', 'On Play', 'puts a Blessed card from the deck into the hand (not a Pilgrim, not a Hero) and shuffles; with none it finds nothing and still lands', () => {
-    let a = hand(game(), 0, ['pilgrim']); pl(a, 0).deck = ['man-at-arms', 'pilgrim', 'aldric-the-lightsworn', 'temple-priest', 'wall']; a = play(a, 0);
-    let b = hand(game(), 0, ['pilgrim']); pl(b, 0).deck = ['man-at-arms', 'pilgrim', 'wall']; b = play(b, 0);
-    return all(is(pl(a, 0).hand.join(), 'temple-priest'), is(pl(a, 0).deck.length, 4), is(pl(a, 0).deck.includes('aldric-the-lightsworn'), true), is(pl(b, 0).hand.length, 0),
+  spec('pilgrim', 'On Play', 'puts a Blessed card from the deck into the hand (not a Pilgrim, not a Tithe since v0.177 (Q-356), not a Hero) and shuffles; with none it finds nothing and still lands', () => {
+    let a = hand(game(), 0, ['pilgrim']); pl(a, 0).deck = ['man-at-arms', 'pilgrim', 'tithe', 'aldric-the-lightsworn', 'temple-priest', 'wall']; a = play(a, 0);
+    let b = hand(game(), 0, ['pilgrim']); pl(b, 0).deck = ['man-at-arms', 'pilgrim', 'tithe', 'wall']; b = play(b, 0);
+    return all(is(pl(a, 0).hand.join(), 'temple-priest'), is(pl(a, 0).deck.length, 5), is(pl(a, 0).deck.includes('tithe'), true), is(pl(b, 0).deck.includes('tithe'), true), is(pl(a, 0).deck.includes('aldric-the-lightsworn'), true), is(pl(b, 0).hand.length, 0),
       is(pl(b, 0).field.some(f => f.id === 'pilgrim'), true), is(db.cards.pilgrim.cost, 0), is(db.cards.pilgrim.tags.includes('Blessed'), true));
   });
   spec('pilgrim', 'Max Stack', 'a full Stack of 5 gives Scry 1 at the Start of Turn (4: none)', () => {
