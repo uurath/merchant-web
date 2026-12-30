@@ -130,7 +130,7 @@
     // v0.137 (Q-333): the chapter's camp names the player's Trading Post on the board (the life bar, its popup); the boss's stays a Trading Post.
     const campName = () => app.mode !== 'ffa' && app.level && app.level.camp && app.level.camp.name ? app.level.camp.name : '';
     function lifeBar(p, label, ghost) {
-      const s = app.s, pl = s.players[p], L = shownLife(p), w = Math.max(0, 100 * L.hp / L.max);
+      const s = app.s, L = shownLife(p), w = Math.max(0, 100 * L.hp / L.max);
       const shake = !ghost && app.lifeSeen[p] !== null && app.lifeSeen[p] !== undefined && L.hp < app.lifeSeen[p];
       if (ghost) return `<div class="life21 top ghost21" data-a="lifeinfo" data-p="${p}"><span class="who">${esc(label)}</span><i><s style="width:${w}%"></s></i><b>A ghost: its owner takes no damage</b></div>`;
       // v0.109 Church of Light (Q-311): while Gold can heal your Trading Post this turn, the bar carries a small Heal mark that opens the same popup.
@@ -238,8 +238,9 @@
     // Stacks as n/Max, at most 16 chips (the last a +N that opens the rest). A Hidden card (Q-233) is face down until combat.
     const KIND_ORDER = ['lead', 'army', 'civ', 'build', 'held', 'other'];
     const KIND_NAME = { lead: 'Leader and Heroes', army: 'Army', civ: 'Civilians', build: 'Structures', held: 'Magic and Tech', other: 'Other' };
-    const kindOf = (d, f) => d.type === 'Hero' ? 'lead' : V.isHeld(d.id) || (f && f.raid) ? 'held' : d.type === 'Army' ? 'army' : d.type === 'Civilian' ? 'civ' : d.type === 'Structure' || d.type === 'Technology' ? 'build' : 'other';
-    const hiddenNow = (id, S) => (S || app.s) === app.s && app.s.phase === 'market' && (V.HIDDEN || []).includes(id); // a card in the view has been through a fight
+    const kindOf = (d, f) => d.type === 'Hero' ? 'lead' : V.isHeld(d.id) || V.isReprisal(d.id) || (f && f.raid) ? 'held' : d.type === 'Army' ? 'army' : d.type === 'Civilian' ? 'civ' : d.type === 'Structure' || d.type === 'Technology' ? 'build' : 'other';
+    // A card in the view has been through a fight, so a Hidden one is turned; a set Reprisal card waits through many and stays face down until it goes off.
+    const hiddenNow = (id, S) => V.isReprisal(id) ? app.s.phase !== 'over' : (S || app.s) === app.s && app.s.phase === 'market' && (V.HIDDEN || []).includes(id);
     function rivalItems(P, S) {
       const s = S || app.s, f = s.players[P], L = app.db.leaders[f.leader] || {};
       const items = [{ k: 'lead', id: f.leader, lv: f.lead.level, leader: true }].concat((L.startingCards || []).filter(r => entry(r.id).type === 'Army').map(r => ({ k: 'lead', id: r.id, ret: true })));

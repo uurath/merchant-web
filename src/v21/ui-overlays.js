@@ -18,8 +18,8 @@
       const top = `<button class="fchip${!meter ? ' on' : ''}" data-a="logtab" data-k="plays">Plays &amp; Dice</button><button class="fchip${meter ? ' on' : ''}" data-a="logtab" data-k="meter">Damage meter</button>`;
       if (meter) return `<aside class="log21"><div class="lh">${top}<button class="sbtn" data-a="chronicle" aria-label="Close">${ICON.close}</button></div><div class="lines meter21">${meterHTML()}</div></aside>`;
       const who = p => p === null || p === undefined ? '' : shortName(p) + ': ';
-      const hid = (V.HIDDEN || []).filter(id => s.phase === 'market').map(id => entry(id).name);
-      const veil = l => l.p !== null && l.p !== undefined && l.p !== ME && hid.some(n => l.text.includes(n)) && s.players[l.p].field.some(f => hiddenNow(f.id)) ? 'Played a Hidden card' : l.text;
+      const hid = (V.HIDDEN || []).filter(id => s.phase === 'market' || V.isReprisal(id)).map(id => entry(id).name);
+      const veil = l => l.p !== null && l.p !== undefined && l.p !== ME && !l.text.startsWith('Reprisal, ') && hid.some(n => l.text.includes(n)) && s.players[l.p].field.some(f => hiddenNow(f.id)) ? 'Played a Hidden card' : l.text;
       // Nothing from a fight before it has played on screen, and no rival line from this Planning phase until combat (ruling 7A).
       const H = app.lifeHold, inFight = H && H.logN !== undefined && fightOnScreen(), RV = rivalView(), cut = RV !== s && !inFight ? RV : null;
       const rival = p => p !== null && p !== undefined && p !== ME;
@@ -86,9 +86,10 @@
       // v0.113 Amber's Resin Seal (Q-313): the same pick list over the Discard Pile, one card at a time.
       if (s.phase === 'market' && pl.tutor && pl.tutor.from === 'discard' && !pl.ready) {
         const by = entry(pl.tutor.by), T = pl.tutor;
-        return `<div class="ov21"><div class="box"><h2>${art(by, 32)} ${esc(by.name)}: Resin Seal</h2><p>Take a card from your Discard Pile into your hand (${T.left} left to take).</p>
+        const kinds = T.types ? T.types.slice(0, -1).join(', ') + ' or ' + T.types[T.types.length - 1] : ''; // v0.180: the types a search may take
+        return `<div class="ov21"><div class="box"><h2>${art(by, 32)} ${esc(by.name)}${app.db.resources[T.by] ? ': Resin Seal' : ''}</h2><p>Take ${kinds ? (/^[AEIOU]/.test(kinds) ? 'an ' : 'a ') + esc(kinds) : 'a'} card from your Discard Pile into your hand${app.db.resources[T.by] ? ` (${T.left} left to take)` : ''}.</p>
         <div class="opts">${T.picks.map(id => { const x = entry(id); return `<button class="btn alt opt" data-a="tutor" data-id="${esc(id)}"><span class="bname">${art(x, 32)} ${esc(x.name)}</span><small>${esc(x.typeLabel + (x.subtype ? ' · ' + x.subtype : ''))} · ${x.cost || 0} Gold</small></button>`; }).join('')}</div>
-        <div class="btnrow foot21"><button class="btn alt" data-a="tutor">Done</button></div></div></div>`;
+        <div class="btnrow foot21"><button class="btn alt" data-a="tutor">${app.db.resources[T.by] ? 'Done' : 'Take none'}</button></div></div></div>`;
       }
       if (s.phase === 'market' && pl.tutor && !pl.ready) {
         const by = entry(pl.tutor.by), civ = id => { const x = entry(id); return (x.effects && x.effects['On Play'] ? 'On Play: ' + x.effects['On Play'] + ' ' : '') + (x.effects && x.effects['Start of Turn'] ? 'Start of Turn: ' + x.effects['Start of Turn'] : ''); };
@@ -207,6 +208,7 @@
       ${turning}
       ${lines}
       ${dmg.length ? `<p class="hurt">${dmg.map(l => esc(l.label)).join('<br>')}</p>` : `<p>Your ${s.players[ME].fort ? 'Trading Post' : 'Caravan'} took no damage.</p>`}
+      ${(b.reprisal || []).map(x => `<p class="raid21">${ICON.effect || ''}${x.p === ME ? 'Your' : esc(shortName(x.p)) + '\'s'} Reprisal, ${esc(entry(x.id).name)}: ${esc(x.text)}.</p>`).join('')}
       ${raidsOnMe(r.turn).map(x => `<p class="raid21">${ICON.dice || ''}${esc(raidHead(x))}. ${esc(rollText(x))}</p>`).join('')}
       ${usedByMe(r.turn).concat(b.kind === 'player' ? usedOnMe(r.turn, r.foe) : []).map(u => `<p class="raid21">${ICON.effect || ''}${esc(u.text)}</p>`).join('')}
       ${rewards.length ? `<h3>Earnings <small>paid at the Start of Turn</small></h3>${ledgerList(rewards, () => true)}` : ''}
@@ -559,7 +561,7 @@
       if (gold - eco.upkeep < 0) { app.warnedTurn = s.turn; toast(`Your Upkeep (${eco.upkeep}) is more than you can pay. Sell a unit: tap a card on your Field or in your hand, then Sell.`, 'warn'); }
       else if (eco.net < 0) { app.warnedTurn = s.turn; toast(`Your Upkeep (${eco.upkeep}) is more than your income: you lose ${-eco.net} Gold a turn. You can pay it this turn.`, 'warn'); }
     }
-    return { needsTurnCard, miniCard, cfgNow, roadNow, legDotsHTML, encounterScene, settingsHTML, game, saveCoach, coachDone, placeCoach, goldOut,
+    return { needsTurnCard, miniCard, roadNow, legDotsHTML, encounterScene, settingsHTML, game, saveCoach, coachDone, placeCoach, goldOut,
       kwTip, onKey, marketNudge };
   };
 })(globalThis.Merchant = globalThis.Merchant || {});

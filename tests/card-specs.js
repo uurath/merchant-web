@@ -77,15 +77,15 @@ module.exports = function (T) {
   // Play: from a hand in the Planning phase with Gold and a Trading Post, the card is legal and lands where its type says.
   const ONE_SHOT = c => !['Army', 'Hero', 'Civilian', 'Structure', 'Technology'].includes(c.type) || (V.CARD_FX[c.id] || {}).play;
   cards.filter(c => c.type !== 'Token' && c.rarity !== 'Retainer').forEach(c => {
-    const held = V.isHeld(c.id), fx = V.CARD_FX[c.id] || {};
-    spec(c.id, 'Play', 'legal from hand for ' + (c.cost || 0) + ' Gold; ' + (held ? 'waits in the Field of Play to be used' : fx.turns ? 'sits in the Field of Play for ' + fx.turns + ' turns' : ONE_SHOT(c) ? 'then goes to the ' + (fx.exhaust ? 'Exhaust' : 'Discard') + ' Pile' : 'then stands in the Field of Play'), () => {
+    const held = V.isHeld(c.id) || V.isReprisal(c.id), fx = V.CARD_FX[c.id] || {};
+    spec(c.id, 'Play', 'legal from hand for ' + (c.cost || 0) + ' Gold; ' + (V.isReprisal(c.id) ? 'waits in the Field of Play until a fight is lost' : held ? 'waits in the Field of Play to be used' : fx.turns ? 'sits in the Field of Play for ' + fx.turns + ' turns' : ONE_SHOT(c) ? 'then goes to the ' + (fx.exhaust ? 'Exhaust' : 'Discard') + ' Pile' : 'then stands in the Field of Play'), () => {
       let s = game(); if (fx.play === 'heroTutor') pl(s, 0).deck = ['aldric-the-lightsworn'].concat(pl(s, 0).deck); if (fx.play === 'rally') pl(s, 0).deck = ['town-militia'].concat(pl(s, 0).deck);
       s = hand(s, 0, [c.id]);
       const g = pl(s, 0).gold, can = canPlay(s, 0);
       if (!can) return ['not legal', e.legalActions(s, 0).filter(a => a.type === 'play')];
       s = play(s, 0);
       const P = pl(s, 0), onField = P.field.some(f => f.id === c.id), gone = P.discard.includes(c.id) || P.exhaust.includes(c.id);
-      const gains = ['gold', 'tithe', 'contract', 'nightRaid', 'relief', 'structureGold'].includes(fx.play); // v0.58: Royal Relief and Tariff too // Gold changes on play are their On Play specs' business
+      const gains = ['gold', 'tithe', 'contract', 'nightRaid', 'structureGold'].includes(fx.play); // v0.58: Tariff too // Gold changes on play are their On Play specs' business
       if (fx.play === 'nightRaid') return all(is(P.hand.includes(c.id), false), is(onField || gone, true)); // a tie leaves it in the Field of Play
       return all(gains ? true : is(g - P.gold, e.costOf(s, 0, c.id)), is(P.hand.includes(c.id), false), is(onField, !ONE_SHOT(c) || !!held || !!fx.turns), is(gone, !!ONE_SHOT(c) && !held && !fx.turns));
     });
@@ -1032,6 +1032,13 @@ module.exports = function (T) {
       is(pl(c, 0).field.some(f => f.id === 'peasant'), false), is(pl(c, 0).hand.length, 1), is(pl(c, 0).deck.length, 4),
       is(pl(d, 0).tutor === null || pl(d, 0).tutor === undefined, true), is(pl(d, 0).hand.length, 1), is(pl(d, 0).field.some(f => f.id === 'tabby-cat'), true));
   });
+  spec('tabby-cat', 'On Play', 'the Civilian found gets its own On Play even when it looks for a card: a Ragpicker opens its pick from the Discard Pile (one card back, then done), a Tax Collector finds the Tax Office and a Pilgrim a Blessed card', () => {
+    const go = (pick, more, disc) => { let s = hand(game(), 0, ['tabby-cat']); pl(s, 0).deck = [pick, 'wall', 'wall'].concat(more); pl(s, 0).discard = disc || []; s = play(s, 0); return e.apply(s, { type: 'tutor', p: 0, pick }); };
+    const a = go('ragpicker', [], ['whetstone', 'peasant', 'fire-tome']), T = pl(a, 0).tutor || {}, b = e.apply(a, { type: 'tutor', p: 0, pick: 'whetstone' }), none = go('ragpicker', [], ['peasant']);
+    const tax = go('tax-collector', ['tax-office']), pil = go('pilgrim', ['temple-priest']);
+    return all(is([T.by, T.from, (T.picks || []).slice().sort().join()].join(), 'ragpicker,discard,fire-tome,whetstone'), is(pl(b, 0).hand.includes('whetstone'), true), is(pl(b, 0).tutor, null), is(!!pl(none, 0).tutor, false),
+      is(pl(tax, 0).hand.includes('tax-office'), true), is(pl(tax, 0).deck.includes('tax-office'), false), is(pl(pil, 0).hand.includes('temple-priest'), true, pl(pil, 0).hand.join()));
+  });
   spec('tabby-cat', 'Start of Turn', '1 Gold per Civilian Stack you control, the Cat counted, up to 4: alone 1, with 2 Peasant Stacks and a Crown Factor 4, with 5 other Civilian Stacks still 4 (split Stacks count, Q-292, hence the cap)', () => {
     const g = n => Object.fromEntries(e.economyOf(field(game(), 0, [['tabby-cat', 1]].concat(Array.from({ length: n }, (_, i) => [i % 2 ? 'crown-factor' : 'peasant', 1]))), 0).other)['Tabby Cat'];
     let s = field(game(), 0, [['tabby-cat', 1], ['peasant', 2], ['peasant', 1], ['crown-factor', 1]]); const g0 = pl(s, 0).gold; s = endTurn(s);
@@ -1071,10 +1078,6 @@ module.exports = function (T) {
     return all(is(stacksOf(go([]), 'town-militia'), '2'), is(stacksOf(go([['town-militia', 1], ['town-militia', 3]]), 'town-militia'), '1,5'), is(stacksOf(go([['town-militia', 4]]), 'town-militia'), '5,1'),
       is(stacksOf(go([['town-militia', 2, { bench: true }], ['town-militia', 2]]), 'town-militia'), '2b,4'), is(stacksOf(go([['town-militia', 2], ['town-militia', 2]]), 'town-militia'), '4,2', 'the older Stack on a tie'),
       is(stacksOf(go([['town-militia', 5]], ['town-militia', 'goblin-rabble']), 'town-militia'), '5,1'), is(stacksOf(go([['town-militia', 5]], ['town-militia', 'goblin-rabble']), 'goblin-rabble'), '1'));
-  });
-  spec('emergency-muster', 'On Play', 'behind, the Militia found join your fullest Stack of that card with room (Q-350 B): beside a Town Militia Stack of 1 the two make one Stack of 3', () => {
-    let a = behind(hand(field(game(), 0, [['town-militia', 1]]), 0, ['emergency-muster']), 9); pl(a, 0).deck = ['town-militia', 'man-at-arms', 'town-militia', 'goblin-rabble']; a = play(a, 0);
-    return all(is(stacksOf(a, 'town-militia'), '3'), is(pl(a, 0).field.length, 1));
   });
   spec('tabby-cat', 'On Play', 'the Civilian picked joins your fullest Stack of that card with room (Q-350 B): a Peasant beside a Stack of 2 makes 3 and still draws; beside a Stack of 4 it fills the Stack, which musters into 5 Town Militia; a card with no Stack that has room starts a new one', () => {
     const go = (stacks, pick) => { let s = hand(field(game(), 0, stacks), 0, ['tabby-cat']); pl(s, 0).deck = ['man-at-arms', 'peasant', 'crown-factor', 'town-militia']; s = play(s, 0); return e.apply(s, { type: 'tutor', p: 0, pick }); };
@@ -1189,18 +1192,6 @@ module.exports = function (T) {
   spec('elven-hawkmaster', 'Passive', 'v0.103 (Q-302): an Archer now, so Barbed Arrows reach it (+1 Attack per card per Arrows); the Hawk still rises', () => {
     const s = field(game(), 0, [['barbed-arrows', 1], ['elven-hawkmaster', 3]]);
     return all(is(db.cards['elven-hawkmaster'].subtype, 'Archer'), is(db.cards.hawk.subtype, 'Archer'), is(unit(s, 0, 'elven-hawkmaster').atk, db.cards['elven-hawkmaster'].attack * 3 + 3), is(V.UNIT_FX['elven-hawkmaster'].startToken, 'hawk'));
-  });
-  // Comeback cards any race can run: behind means your Trading Post has less Health than your rival's.
-  const behind = (s, by) => { pl(s, 0).fort.hp = 30 - by; return s; };
-  spec('emergency-muster', 'On Play', 'behind: up to 2 Militia from the deck join for free, then the deck shuffles; not behind: draws 1 instead', () => {
-    let a = behind(hand(game(), 0, ['emergency-muster']), 9); pl(a, 0).deck = ['town-militia', 'man-at-arms', 'town-militia', 'goblin-rabble']; const g = pl(a, 0).gold; a = play(a, 0);
-    let b = hand(game(), 0, ['emergency-muster']); const d = pl(b, 0).deck.length; b = play(b, 0);
-    return all(is(pl(a, 0).field.filter(f => db.cards[f.id].subtype === 'Militia').reduce((n, f) => n + f.n, 0), 2), is(pl(a, 0).deck.filter(id => id === 'town-militia').length, 0), is(g - pl(a, 0).gold, 1),
-      is(pl(b, 0).field.length, 0), is(pl(b, 0).hand.length, 1), is(pl(b, 0).deck.length, d - 1));
-  });
-  spec('royal-relief', 'On Play', '1 Gold per 3 Trading Post Health behind (9 behind: 3; 30 behind: 8, the cap); not behind: 2', () => {
-    const run = by => { let s = hand(game({ gold: 0 }), 0, ['royal-relief']); if (by) behind(s, by); s = play(s, 0); return pl(s, 0).gold + ':' + ledger(s, 0, /^Royal Relief$/).length; };
-    return all(is(run(9), '3:1'), is(run(30), '8:1'), is(run(0), '2:1'));
   });
   spec('tariff', 'On Play', '1 Gold per Structure Stack (3 Stacks: +3; 7 Stacks: +5, the cap), plus 1 per Population (v0.70, Q-230); an Army Stack does not count', () => {
     const run = (n, civ) => { const s = play(hand(field(game({ gold: 1 }), 0, Array(n).fill(['wall', 1]).concat([['man-at-arms', 1]]).concat(civ ? [['peasant', civ]] : [])), 0, ['tariff']), 0); return pl(s, 0).gold; };
@@ -1767,13 +1758,13 @@ module.exports = function (T) {
   });
   // v0.76 (from Jacob, Dec 6 2026, Q-244 and Q-260 rows T1, T7): tags sit on top of race and subtype.
   spec('Bandit', 'Keyword', 'v0.76 (Q-244): a tag on the race; the tagged cards carry it (Sabotage since v0.79, the two Bandit Heroes since v0.80), race checks still see the race, and the card reads race, tags, subtype', () => {
-    const ids = ['blackpurse-knife', 'cutthroat', 'raider', 'blightborne-mercenary', 'sabotage', 'betty-the-toll-tolliver', 'silas-two-penny-graves' /* v0.80 */, 'backroad-smuggler' /* v0.85 */];
+    const ids = ['blackpurse-knife', 'cutthroat', 'raider', 'blightborne-mercenary', 'sabotage', 'betty-the-toll-tolliver', 'silas-two-penny-graves' /* v0.80 */, 'backroad-smuggler' /* v0.85 */, 'road-agent' /* v0.180 */];
     const tagged = Object.values(db.cards).filter(d => V.hasTag(d, 'Bandit')).map(d => d.id).sort();
     return all(is(tagged.join(), ids.slice().sort().join()), is(db.cards.cutthroat.races.includes('Human'), true), is(db.cards['blightborne-mercenary'].subtype, 'Soldier'), is(V.KEYWORDS.some(k => k[0] === 'Bandit'), true));
   });
-  spec('Mercenary', 'Keyword', 'v0.76 (Q-260 T1): Mercenary is a tag on 15 cards with a role subtype each (v0.104: the Sellsword; v0.110: Paymaster Hesk); nothing is subtype Mercenary any more', () => {
+  spec('Mercenary', 'Keyword', 'v0.76 (Q-260 T1): Mercenary is a tag on 17 cards with a role subtype each (v0.104: the Sellsword; v0.110: Paymaster Hesk); nothing is subtype Mercenary any more', () => {
     const m = Object.values(db.cards).filter(d => V.hasTag(d, 'Mercenary'));
-    return all(is(m.length, 16 /* v0.110: Paymaster Hesk (Q-312); v0.152: Aimless Retainer (Q-341) */), is(Object.values(db.cards).some(d => d.subtype === 'Mercenary'), false), is(db.cards['sellsword-crossbowman'].subtype, 'Archer'), is(db.cards['pavise-guard'].subtype, 'Tank'), is(db.cards['camp-surgeon'].subtype, 'Cleric'));
+    return all(is(m.length, 17 /* v0.110: Paymaster Hesk (Q-312); v0.152: Aimless Retainer (Q-341); v0.180: Road Agent (Q-359) */), is(Object.values(db.cards).some(d => d.subtype === 'Mercenary'), false), is(db.cards['sellsword-crossbowman'].subtype, 'Archer'), is(db.cards['pavise-guard'].subtype, 'Tank'), is(db.cards['camp-surgeon'].subtype, 'Cleric'));
   });
   // v0.77 (from Jacob, Dec 6 2026, doc 5c Q-241 to Q-247, Q-255, Q-266, Q-267): Factions, the deck pool, Light and Corrupted, Shakedown.
   spec('Faction', 'Keyword', 'v0.77: every Leader has one of the six Factions; every Leader deck fits its pool; core race, Neutral, own race and opening tags are in, anything else is out; v0.172 (Q-352): another Leader\'s card is out whatever its race and tags', () => {
@@ -2318,4 +2309,70 @@ module.exports = function (T) {
     const { r, u, h } = hushed(5, [wiz('a', Object.assign({ hp: 60 }, front)), wiz('b', front2)], 12);
     return all(is(h.map(x => x.to).sort().join(), 'a,b', h), is(hitsBy(r, u.key).length > 2, true));
   }, { keywords: ['Max Stack'] });
+
+  // ---------- v0.180 (Q-359): Reprisal, a card back from the Discard Pile, Plunder and a card with a choice ----------
+  // One player fight at turn 6: side 0 with the Stacks in mine, side 1 with the Stacks in theirs. The state after the turn, and the battle.
+  const WALLOP = [['man-at-arms', 5], ['man-at-arms', 5], ['glade-bulwark', 5]];
+  const duel = (mine, theirs, prep, o) => { let s = field(field(game(Object.assign({ turn: 5, gold: 20 }, o)), 0, mine), 1, theirs); if (prep) s = prep(s) || s; s.ledgerMark = 1; const before = clone(s); s = endTurn(s); const b = s.battles.concat(s.lastBattles || []).find(x => x.kind === 'player'); return { s, b, before }; };
+  const standing = b => b.result.survivors[1];
+  const hurt = (s, before) => pl(before, 0).fort.hp - pl(s, 0).fort.hp;
+  const lossGold = s => ledger(s, 0, /^Lost the fight/).reduce((a, x) => a + x.gold, 0);
+  const REPRISALS = Object.keys(V.CARD_FX).filter(V.isReprisal);
+  REPRISALS.forEach(id => spec(id, 'Passive', 'Hidden: the rival can\'t see it before combat', () => all(is(/\bHidden\./.test(db.cards[id].effects.Passive || ''), true), is(V.HIDDEN.includes(id), true)), { keywords: ['Hidden'] }));
+  spec('royal-relief', 'Combat', 'Reprisal: a lost player fight pays 1 Gold for each enemy unit still standing (max 6), and the card goes to the Discard Pile; a won fight leaves it set', () => {
+    const L = duel([['royal-relief', 1]], WALLOP), g = ledger(L.s, 0, /^Royal Relief \(Reprisal\)$/), W = duel([['royal-relief', 1]].concat(WALLOP), []);
+    const many = duel([['royal-relief', 1]], Array(9).fill(['man-at-arms', 5]), s => { pl(s, 1).level = 9; pl(s, 1).lvl = 9; });
+    return all(is(L.b.result.winner, 1), is(g.length, 1), is(g[0] && g[0].gold, Math.min(6, standing(L.b))), is(standing(L.b) > 1, true), is(pl(L.s, 0).discard.includes('royal-relief'), true), is(pl(L.s, 0).field.some(f => f.id === 'royal-relief'), false),
+      is(W.b.result.winner, 0), is(pl(W.s, 0).field.some(f => f.id === 'royal-relief'), true), is(ledger(W.s, 0, /Reprisal/).length, 0), is(ledger(many.s, 0, /Reprisal/)[0].gold, Math.min(6, standing(many.b))), is(V.CARD_FX['royal-relief'].max, 6));
+  }, { keywords: ['Reprisal'] });
+  spec('emergency-muster', 'Combat', 'Reprisal: a lost player fight puts up to 2 Militia from the deck into play for free, into your fullest Stack of that card with room, then shuffles', () => {
+    const deck = ['town-militia', 'man-at-arms', 'town-militia', 'goblin-rabble', 'wall', 'wall', 'wall', 'wall'], L = duel([['emergency-muster', 1], ['town-militia', 1, { bench: true }]], WALLOP, s => { pl(s, 0).deck = deck.slice(); });
+    const none = duel([['emergency-muster', 1]], WALLOP, s => { pl(s, 0).deck = ['wall', 'wall', 'wall', 'wall', 'wall']; });
+    const mil = x => pl(x.s, 0).field.filter(f => (db.cards[f.id] || {}).subtype === 'Militia');
+    return all(is(L.b.result.winner, 1), is(mil(L).map(f => f.id + f.n).join(), 'town-militia3'), is(pl(L.s, 0).discard.includes('emergency-muster'), true), is(ledger(L.s, 0, /^Bought/).length, 0), is(mil(none).length, 0), is(pl(none.s, 0).discard.includes('emergency-muster'), true));
+  }, { keywords: ['Reprisal'] });
+  spec('bar-the-doors', 'Combat', 'Reprisal: the Trading Post takes half the damage of the loss, rounded up', () => {
+    const L = duel([['bar-the-doors', 1]], WALLOP), N = duel([], WALLOP);
+    return all(is(N.b.result.winner, 1), is(L.b.result.survivors.join(), N.b.result.survivors.join()), is(hurt(N.s, N.before) > 2, true), is(hurt(L.s, L.before), Math.ceil(hurt(N.s, N.before) / 2)), is(pl(L.s, 0).discard.includes('bar-the-doors'), true));
+  }, { keywords: ['Reprisal'] });
+  spec('Reprisal', 'Keyword', 'one goes off a fight, the oldest Stack first, one copy of a Stack; Monsters never set it off; it can\'t be used, sold or aimed at; the printed cards are the ones the engine fires', () => {
+    const two = duel([['bar-the-doors', 2], ['royal-relief', 1]], WALLOP), F = pl(two.s, 0).field, printed = Object.values(db.cards).filter(c => c.status !== 'Retired' && /\bReprisal:/.test((c.effects || {}).Combat || '')).map(c => c.id).sort().join();
+    let m = field(game({ turn: 5, gold: 20 }), 0, [['royal-relief', 1]]); const neutral = [6, 5, 10].find(n => e.isNeutralTurn(n)); m = endTurn(field(game({ turn: neutral, gold: 20 }), 0, [['royal-relief', 1]]));
+    const s = field(field(game({ turn: 5, gold: 20 }), 0, [['bar-the-doors', 1], ['sabotage', 1]]), 1, [['bar-the-doors', 1], ['royal-relief', 1]]), A = e.legalActions(s, 0);
+    return all(is(F.find(f => f.id === 'bar-the-doors').n, 1), is(F.some(f => f.id === 'royal-relief'), true), is(ledger(two.s, 0, /Reprisal/).length, 0), is(pl(m, 0).field.some(f => f.id === 'royal-relief'), true),
+      is(A.some(a => ['use', 'sell'].includes(a.type) && a.uid === 'f00'), false), is(A.some(a => a.type === 'use' && a.target), false), is(printed, REPRISALS.slice().sort().join()));
+  }, { keywords: ['Reprisal'] });
+  // A card back from the Discard Pile.
+  const dig = (s, pick) => e.apply(s, e.legalActions(s, 0).find(a => a.type === 'tutor' && a.pick === pick));
+  spec('ragpicker', 'On Play', 'offers each Technology and Magic card in your Discard Pile once, one goes to your hand; nothing else is offered, and an empty Discard Pile asks nothing', () => {
+    const at = d => { const s = hand(game(), 0, ['ragpicker']); pl(s, 0).discard = d; return play(s, 0); };
+    const s = at(['whetstone', 'town-militia', 'torch-the-works', 'whetstone', 'tithe']), A = e.legalActions(s, 0), t = dig(s, 'whetstone'), no = dig(s, null), none = at(['town-militia']);
+    return all(is(A.every(a => a.type === 'tutor'), true), is(A.map(a => a.pick || 'none').sort().join(), 'none,torch-the-works,whetstone'), is(pl(t, 0).hand.join(), 'whetstone'), is(pl(t, 0).discard.join(), 'whetstone,town-militia,torch-the-works,tithe'),
+      is(pl(t, 0).tutor, null), is(pl(no, 0).hand.length, 0), is(pl(no, 0).discard.length, 5), is(!!pl(none, 0).tutor, false), is(pl(s, 0).field[0].id, 'ragpicker'));
+  });
+  spec('ossuary-archive', 'Operation', 'Exhume: 2 Gold takes an Army, Technology or Magic card that isn\'t Legendary from the Discard Pile into the hand, once a turn; none to take, none to use', () => {
+    const at = d => { const s = field(game({ gold: 9 }), 0, [['ossuary-archive', 1]]); pl(s, 0).discard = d; return s; }, ops = s => e.legalActions(s, 0).filter(a => a.type === 'operate');
+    const s = at(['town-militia', 'whetstone', 'tithe', 'swamp-hag-srah', 'wall', 'torch-the-works']), A = ops(s), u = e.apply(s, A[0]), P = e.legalActions(u, 0), t = dig(u, 'town-militia');
+    return all(is(db.cards['swamp-hag-srah'].rarity, 'Legendary'), is(A.length, 1), is(P.map(a => a.type + ':' + (a.pick || 'none')).sort().join(), 'tutor:none,tutor:torch-the-works,tutor:town-militia,tutor:whetstone'), is(pl(t, 0).hand.join(), 'town-militia'), is(pl(t, 0).gold, 7), is(pl(t, 0).discard.includes('town-militia'), false), is(ops(t).length, 0), is(ops(at(['wall'])).length, 0));
+  });
+  // Plunder: the Gold after a won fight, by the Stacks still standing.
+  const spoils = (mine, theirs) => { const d = duel(mine, theirs || []); return { d, w: d.b.result.winner, g: ledger(d.s, 0, /^Plunder$/).reduce((a, x) => a + x.gold, 0) }; };
+  [['road-agent', 5, 2, 'Combat'], ['dwarven-raiding-party', 5, 1, 'Combat'], ['blightborne-mercenary', 5, 1, 'Combat'], ['raider', 5, 1, 'Max Stack'], ['cutthroat', 5, 1, 'Max Stack']].forEach(([id, n, g, slot]) =>
+    spec(id, slot, 'Plunder ' + g + ': pays ' + g + ' Gold after a won player fight' + (slot === 'Max Stack' ? ' at Max Stack, nothing below it' : ', once a Stack whatever its size') + ', nothing after a loss', () => {
+      const HELP = [['man-at-arms', 5], ['man-at-arms', 5]], full = spoils([[id, n]].concat(HELP)), less = spoils([[id, 4]].concat(HELP)), lost = spoils([[id, n]], WALLOP), d = db.cards[id];
+      return all(is(full.w, 0), is(full.g, g), is(less.w, 0), is(less.g, slot === 'Max Stack' ? 0 : g), is(lost.w, 1), is(lost.g, 0), is((slot === 'Combat' ? d.effects.Combat : d.maxStackBonus || '').includes('Plunder ' + g + '.'), true));
+    }, { keywords: ['Plunder'] }));
+  spec('Plunder', 'Keyword', 'every standing Stack pays its own N; a Stack that fell pays nothing; Monsters pay nothing', () => {
+    const both = spoils([['road-agent', 4], ['road-agent', 5], ['blightborne-mercenary', 5], ['man-at-arms', 5], ['man-at-arms', 5]]), r = fight([Object.assign(real('road-agent', 1), front, { hp: 1 }), D('big', Object.assign({ atk: 900 }, back, { range: 9 }))], [D('x', Object.assign({ atk: 50, hp: 60, spd: 5 }, front))]);
+    const neutral = [6, 5, 10].find(n => e.isNeutralTurn(n)), m = endTurn(field(game({ turn: neutral, gold: 20 }), 0, [['road-agent', 5], ['man-at-arms', 5], ['man-at-arms', 5]]));
+    return all(is(both.w, 0), is(both.g, 5), is(r.winner, 0), is(r.plunder.join(), '0,0'), is(ledger(m, 0, /^Plunder$/).length, 0));
+  }, { keywords: ['Plunder'] });
+  spec('quartermasters-crate', 'Combat', 'choose one use as you ready it, the whole Stack takes it: Armies +2 Attack, the Leader and Retainers +15 Health, or enemy Armies -2 Attack; Keep it clears the choice', () => {
+    const at = n => field(field(game({ turn: 5, leaders: ["priestess-kari", "king-dom"] }), 0, [['quartermasters-crate', n], ['man-at-arms', 1]]), 1, [['man-at-arms', 1]]), uses = s => e.legalActions(s, 0).filter(a => a.type === 'use' && a.uid === 'f00');
+    const s = at(1), U = uses(s), ready = e.apply(s, U[1]), kept = e.apply(ready, uses(ready)[0]);
+    const go = (n, pick) => { const t = endTurn(e.apply(at(n), { type: 'use', p: 0, uid: 'f00', pick })), st = t.battles[0].result.start, w = (side, id) => st.find(u => u.side === side && u.id === id); return { t, atk: w(0, 'man-at-arms').atk, foe: w(1, 'man-at-arms').atk, hp: st.find(u => u.side === 0 && u.leader).max, S: t.battles[0].hpScale }; };
+    const a = go(1, 0), b = go(1, 1), c = go(1, 2), two = go(2, 0); let bad = false; try { e.apply(s, { type: 'use', p: 0, uid: 'f00' }); } catch (err) { bad = true; }
+    return all(is(U.map(x => x.pick).join(), '0,1,2'), is(uses(ready).length, 1), is(pl(ready, 0).field[0].pick, 1), is(pl(kept, 0).field[0].pick, undefined), is(uses(kept).length, 3), is(bad, true),
+      is(a.atk - b.atk, 2), is(Math.abs(b.hp - a.hp - 15 * a.S) <= 1, true, [a.hp, b.hp, a.S]), is(b.foe - c.foe, 2), is(two.atk - b.atk, 4), is(pl(two.t, 0).discard.filter(x => x === 'quartermasters-crate').length, 2));
+  });
 };

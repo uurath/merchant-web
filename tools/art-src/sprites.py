@@ -2373,6 +2373,13 @@ def hushorb(c):
     for m in (o & (d < 0) & ~shift(o & (d >= 0), -1, -1), o & (d > 1.6)): h = c.part(m, 'blue', 3); c.put(h & (np.abs(d) < 2), 'steel', 4)
 unit('hushblade', 'Hushblade', weapon='leafblade', plainhilt=True, body='cloth', arm='cloth', legs='cloth', belt='blue', build='slim', hat='hair', hc='bone', scarf='blue', eyes='blue', behind=[hushorb],
      poses={'strike': dict(h=(20, 19), t=(29.4, 9.6))})
+# the Road Agent: brown hair, a black cloth tied over the eyes with its ends flying, a red coat, a curved blade
+def eyecloth(c):
+    x, y = c.hx, c.hy
+    c.part(c.poly([(x - 4, y + 3.4), (x - 4.6, y - 2), (x - 5.4, y - 4.6), (x - 3, y - 4), (x - 2, y - 6.4), (x + .2, y - 4.6), (x + 2.2, y - 6.6), (x + 2.6, y - 4), (x + 5, y - 4), (x + 4, y - .4), (x + 1.6, y - 1.4), (x - .4, y - .2), (x - 1.4, y + 2.6)]), 'horse', 2, hi=(x - 1, y - 4))
+    c.put((np.abs(c.Y - (y + .9)) < .9) & (c.X > x - 4.4) & (c.X < x + 4.4), 'cloth', 0); c.put(c.dots([(x + 2.4, y + .9)]), 'bone', 4)
+    c.put(c.line([(x - 4.4, y + .6), (x - 7, y - .6)], 1) | c.line([(x - 4.4, y + 1), (x - 7, y + 2.6)], 1), 'cloth', 1)
+unit('road-agent', 'Road Agent', weapon='leafblade', plainhilt=True, body='cloth', arm='red', legs='darkwood', belt='gold', build='slim', cloak='red', collar='red', hat='hair', hc='horse', eyes='bone', over=[eyecloth])
 # Borguth's forward party, prologue fight 2 (from Jacob, Dec 16 2026: goblins and one beefy orc in place of the desert bandits; v0.155).
 unit('goblin-rabble', 'Goblin Rabble', weapon='axe', blade='iron', head='goblin', skin='ghoul', body='wood', legs='darkwood', belt='darkwood',
      build='slim', off='round', shield=('iron', 'iron'))
