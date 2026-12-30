@@ -3,9 +3,9 @@
 // tapping like a person (keep the opening hand, play what it can afford, move a unit on the board,
 // Ready, watch or skip each replay, answer every overlay) and fails on page errors, sideways
 // scrolling, or a game screen that is taller or wider than the window. Saves screenshots.
-// Run: node tests/ui21-shots.js [screenshot dir] [turns]
+// Run: node tests/ui21-shots.js [screenshot dir] [turns]  (PARTS=phone plays one part of it: tests/shot-parts.js)
 const { chromium } = require('playwright');
-const path = require('path'), fs = require('fs'), marks = require('./board-marks.js');
+const path = require('path'), fs = require('fs'), marks = require('./board-marks.js'), on = require('./shot-parts.js')('ui21-shots');
 // how long a clearing question's gold button waits before it answers (CARD_GRACE_MS in ui-wiring.js), and a little more
 const ASKED = 520;
 // v0.161 (Q-347 item 5): a Versus game as main's build saved it under merchant-save (rules v0.164, turn 2 of a five-seat table), kept as that build
@@ -58,6 +58,7 @@ async function playScreen(page) {
   for (const [name, opts] of [['phone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }],
     ['small-phone', { viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }],
     ['desktop', { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 }]]) {
+    if (!on(name)) continue;
     const page = await browser.newPage(opts);
     page.on('pageerror', e => problems.push(name + ': ' + e.message));
     page.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/fonts|ERR_/.test(m.text())) problems.push(name + ' console: ' + m.text()); });
@@ -570,7 +571,7 @@ async function playScreen(page) {
         a.inspect = was; a.rerender(); return { bad: bad.slice(0, 3).join('; '), kind: a.replay ? 'replay' : 'countdown', raised: a.s.players[0].lead.level !== me.lv }; });
       if (!r) return; tapped[r.kind]++; if (r.raised) tapped.raised++;
       if (r.bad) problems.push(`${name}, a tap in the ${r.kind}: ${r.bad}`); };
-    let placed3 = false, trained = false, extras = false, framed = 0, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false, askedMuster = false, catShown = false, shotLedger = false, raided = false, usedShown = false, disableShown = false, stackShown = false;
+    let placed3 = false, trained = false, extras = false, framed = 0, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false, askedMuster = false, catShown = false, promoShown = false, shotLedger = false, raided = false, usedShown = false, disableShown = false, stackShown = false;
     const seen = new Set();
     for (let step = 0; step < 400; step++) {
       const st = await S();
@@ -863,6 +864,33 @@ async function playScreen(page) {
             if (await page.$('.zoom')) problems.push(name + ': zoom stayed open after the muster');
           }
           await page.evaluate(() => { const a = Merchant._app21; a.s = a._keep.s; a.actions = a._keep.actions; delete a._keep; a.rerender(); });
+          continue;
+        }
+        // v0.179 (Q-358): a card in hand offers Promote onto a full Stack of its Militia (it asks first), and Barter once a turn. Staged on turn 4: a full
+        // Town Militia Stack, a Man-at-Arms and two Whetstones in hand. The game is put back afterwards.
+        if (st.turn === 4 && !promoShown) {
+          promoShown = true;
+          await page.evaluate(() => { const a = Merchant._app21, pl = a.s.players[0]; a._keep = { s: JSON.parse(JSON.stringify(a.s)), actions: a.actions.slice() };
+            pl.field = pl.field.filter(f => f.id !== 'town-militia' && f.id !== 'man-at-arms'); pl.field.push({ uid: 'mil5', id: 'town-militia', n: 5, turn: a.s.turn - 1, slot: null, bench: false }); pl.hand = ['man-at-arms', 'whetstone', 'whetstone']; pl.gold = 20; a.rerender(); });
+          const zoomed = () => page.evaluate(() => { const z = document.querySelector('.zoom'); return z ? z.innerText : ''; });
+          await page.click('.hand21 .hc[data-h="0"]'); await page.waitForSelector('.zoom [data-a=promoteask]', { timeout: 3000 }).catch(() => {});
+          const pb = await page.$('.zoom [data-a=promoteask][data-uid="mil5"]');
+          if (!pb) problems.push(name + ': no Promote button for a Man-at-Arms beside a full Town Militia Stack');
+          else {
+            await fits('promote card'); await shot('promote'); await pb.click(); await page.waitForSelector('.zoom .ask21');
+            const t = await zoomed(); if (!/Are you sure/.test(t) || /undefined|\[object|\$\{/.test(t)) problems.push(name + ': the Promote question reads wrong: ' + t.slice(0, 200));
+            await fits('promote ask'); await shot('promote-ask'); await page.click('.zoom [data-a=promote]');
+            const got = await page.evaluate(() => { const P = Merchant._app21.s.players[0], f = P.field.find(x => x.uid === 'mil5'); return [f && f.id, f && f.n, P.gold, P.hand.length].join(); });
+            if (got !== 'man-at-arms,5,14,2') problems.push(name + ': after Promote: ' + got + ', not man-at-arms,5,14,2');
+            await page.click('.hand21 .hc[data-h="0"]'); await page.waitForSelector('.zoom [data-a=barter]', { timeout: 3000 }).catch(() => {});
+            const bb = await page.$('.zoom [data-a=barter]');
+            if (!bb) problems.push(name + ': no Barter button on a Whetstone in hand');
+            else { await fits('barter card'); await shot('barter'); await bb.click();
+              const g = await page.evaluate(() => { const P = Merchant._app21.s.players[0]; return [P.gold, P.hand.length, P.discard[P.discard.length - 1]].join(); }); if (g !== '13,2,whetstone') problems.push(name + ': after Barter: ' + g + ', not 13,2,whetstone');
+              await page.click('.hand21 .hc[data-h="0"]'); await page.waitForSelector('.zoom'); if (!/bartered this turn/.test(await zoomed())) problems.push(name + ': a second Barter card does not say you have bartered this turn'); }
+          }
+          await page.evaluate(() => { const a = Merchant._app21; a.s = a._keep.s; a.actions = a._keep.actions; delete a._keep; a.rerender(); });
+          await page.evaluate(() => { const z = document.querySelector('.zoom'); if (z) z.remove(); });
           continue;
         }
         // v0.168 (Q-350 B): a Civilian the Tabby Cat finds joins your fullest Stack of it with room, so the pick card says where each one lands
@@ -1310,7 +1338,7 @@ async function playScreen(page) {
           if (st === 'planning') return true; if (st === 'none' || st === 'over') return false;
           if (st === 'replay') { await page.click('[data-a=skip]').catch(() => {}); await page.waitForTimeout(80); continue; }
           let hit = false;
-          for (const q of ['[data-a=trailskip]', '[data-a=sceneok]', '[data-a=trailok]', '[data-a=closeResult]', '[data-a=turnok]', '[data-a=windfall]', '[data-a=keep]', '[data-a=routeres]', '[data-a=boon]', '[data-a=rewardpick]', '[data-a=respick]', '.trailcard21', '.load21', '.tapcatch21', '[data-a=owe]', '[data-a=sell]']) { const el = st !== 'wait' && await page.$(q + ':not([disabled])'); if (el) { await el.click().catch(() => {}); hit = true; break; } }
+          for (const q of ['[data-a=trailskip]', '[data-a=sceneok]', '[data-a=trailok]', '[data-a=closeResult]', '[data-a=turnok]', '[data-a=windfall]', '[data-a=keep]', '[data-a=routeres]', '[data-a=boon]', '[data-a=rewardpick]', '[data-a=respick]', '.ov21 [data-a=tutor]:not([data-id])', '.ov21 [data-a=scry]', '.trailcard21', '.load21', '.tapcatch21', '[data-a=owe]', '[data-a=sell]']) { const el = st !== 'wait' && await page.$(q + ':not([disabled])'); if (el) { await el.click().catch(() => {}); hit = true; break; } }
           await page.waitForTimeout(hit ? 50 : 90); }
         return false; };
       const toMenu = async () => { await page.evaluate(() => { location.hash = '#'; }); await page.waitForSelector('.menucol21'); };
@@ -1719,6 +1747,7 @@ async function playScreen(page) {
   }
   // Review pick 5: a tall phone (412 x 915) has height to spare, so the TCS gauge sits under the board as a level bar and the board
   // grows into the width the gauge gave up; the 390 x 844 phone above keeps the gauge on the board's edge (Q-283 A keeps its room).
+  if (on('extras')) {
   for (const [name, w, h] of [['tall-phone', 412, 915], ['phone', 390, 844]]) {
     const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
     page.on('pageerror', e => problems.push(name + ' gauge pass: ' + e.message));
@@ -1752,6 +1781,7 @@ async function playScreen(page) {
     if (!(b.calm && /^On/.test(b.label) && b.set)) problems.push('reduce-motion: the Calm motion switch does not turn it on (' + JSON.stringify(b) + ')');
     if (!(!c.calm && c.label === 'Off' && !c.set)) problems.push('reduce-motion: the Calm motion switch does not turn it off again (' + JSON.stringify(c) + ')');
     await ctx.close();
+  }
   }
   await browser.close();
   if (problems.length) { console.log('PROBLEMS:\n' + problems.join('\n')); process.exit(1); }

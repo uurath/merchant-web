@@ -29,7 +29,7 @@
     play: ['play'],
     // detail: a number or switch that qualifies another key, no role of its own
     detail: ['amount', 'per', 'max', 'base', 'handTutorNot', 'turns', 'exhaust', 'opening', 'count', 'subtype', 'elseDraw', 'reuse', 'reversed', 'shotTarget', 'misfire',
-      'oneStack', 'perCivilianStackMax', 'scryPerStack', 'tokenEvery', 'muster'],
+      'oneStack', 'perCivilianStackMax', 'scryPerStack', 'tokenEvery', 'muster', 'playScry', 'playDrawWith'],
   };
   // free: an Economy card whose On Play pays now (played once it nets Gold, or at once when it raises Base Income); loan: Gold now against Upkeep later
   // (play 'gold' with turns); dig: draws and searches; comeback: only while behind on Trading Post Health (the Comeback type says so too).
@@ -201,7 +201,7 @@
     // v0.25: never take on Upkeep the turn's income can't carry, a free card included. Fights pay about 3 Gold a turn, so Income after Upkeep may go to -3
     // (TU.sustain, by stage of the game).
     const stage = s.turn <= 3 ? 0 : s.turn < (engine.cfg.lateTurn || 10) ? 1 : 2, floor = TU.sustain[stage];
-    // v0.177 (Q-356): what a unit benched this turn still pays (eco.leaving) ends with the turn, so the income tests leave it out; the Gold tests count it.
+    // v0.183 (Q-356): what a unit benched this turn still pays (eco.leaving) ends with the turn, so the income tests leave it out; the Gold tests count it.
     const lasting = eco.net + eco.leaving, sustainable = a => lasting - extraUpkeep(a) >= floor;
     const ok = a => (after(a) - extraUpkeep(a) >= eco.upkeep + reserve && sustainable(a)) || ((def(pl.hand[a.idx]).cost || 0) === 0 && (!extraUpkeep(a) || (pl.gold - extraUpkeep(a) >= eco.upkeep && sustainable(a))));
     const kind = a => def(pl.hand[a.idx]), role = a => V.botRole(kind(a)), fxOf = a => V.CARD_FX[kind(a).id] || {};
@@ -246,11 +246,19 @@
     if (bfx) units.sort((x, y) => lean(kind(y)) - lean(kind(x)));
     // The strength the swap below goes by: Attack a second times Health, a whole Stack of n.
     const power = (d, n) => (d.attack || 0) * n * (d.health || 0) * n / Math.max(0.3, d.attackSec || 1);
-    // v0.177 (Q-356): a slot opened by a swap goes to the strongest card, the one the Stack was benched for: a second swap would owe a third Upkeep.
+    // v0.183 (Q-356): a slot opened by a swap goes to the strongest card, the one the Stack was benched for: a second swap would owe a third Upkeep.
     if (pl.field.some(f => f.bench && f.benchedOn === s.turn)) units.sort((x, y) => power(kind(y), 1) - power(kind(x), 1));
     const grow = units.find(a => a.into !== 'new');
     if (grow) return grow;
     const fresh = units.find(a => a.into === 'new' && eco.fighting < eco.unitCap);
+    // v0.179 Promote (Q-358): a full Militia Stack that fights becomes the better card when the Gold rule above allows it. While a slot is open it
+    // competes with the new Stack that Gold would start: whichever adds more Total Combat Strength a Gold goes first.
+    const promos = gather ? [] : A.filter(a => a.type === 'promote' && !(pl.field.find(f => f.uid === a.uid) || {}).bench);
+    if (promos.length) {
+      const gain = a => { try { return engine.tcsOf(engine.apply(dry, a), p) - engine.tcsOf(s, p); } catch (err) { return 0; } }, price = a => V.PROMOTE[pl.hand[a.idx]].cost;
+      const up = promos.filter(a => pl.gold - price(a) - extraUpkeep(a) >= eco.upkeep + reserve && sustainable(a)).map(a => ({ a, v: gain(a) / price(a) })).filter(x => x.v > 0).sort((x, y) => y.v - x.v)[0];
+      if (up && (!fresh || up.v >= gain(fresh) / Math.max(1, engine.costOf(s, p, pl.hand[fresh.idx])))) return up.a;
+    }
     if (fresh) return fresh;
     if (econ.length && style === 'rush') return econ[0]; // rush: the economy only once no unit is left to field
     // At the unit cap, every style: bench the weakest fighting Stack when a new Army card is clearly stronger, then play it. Not while a seat gathers: at
@@ -263,7 +271,7 @@
       // fight ahead is read without the Stack, which can turn a fight in doubt into one the eco style banks, and with cfg.benchPays off the bench
       // takes the Stack's Upkeep away, which can lift the Interest tier: either way the reserve grows. A card that only fits the reserve held now
       // would be refused on the benched board, the next rule would field the Stack again, and the seat would swap for ever and never press Ready.
-      // v0.177 (Q-356): the benched Stack still owes this turn, so the Gold test counts it and the income test does not, as the play rule will.
+      // v0.183 (Q-356): the benched Stack still owes this turn, so the Gold test counts it and the income test does not, as the play rule will.
       let benched = null; // the benched board, read once: its state, its economy and (only for a card that fits with no reserve at all) its reserve
       const fits = a => { try {
         const b = benched = benched || (s2 => ({ s: s2, eco: engine.economyOf(s2, p), reserve: null }))(engine.apply(s, bench)), me = b.s.players[p];
@@ -294,6 +302,11 @@
     // fight (V.BOT_TECH_AHEAD times the rival's TCS), the bot spreads: a new copy starts its own Stack and the smallest Stack is used, the rest kept for
     // a later fight. Otherwise it stacks the copy and uses the biggest Stack.
     const ahead = hasFoe && !engine.isNeutralTurn(s.turn) && engine.tcsOf(s, p) >= (V.BOT_TECH_AHEAD || 1.25) * engine.tcsOf(s, foeQ);
+    // v0.179 Barter (Q-358): before a fight that needs no help (a Monster round this side leads) a one-fight card is worth more as a new card; so is one the
+    // rule below would not play this turn, once nothing above is left to buy.
+    const barter = A.filter(a => a.type === 'barter' && pl.gold - (engine.cfg.barterCost || 1) >= eco.upkeep + reserve);
+    const calm = O && O.neutral && O.win >= TU.safeWin, trade = barter.find(a => calm || !plays.some(b => b.idx === a.idx && ok(b)));
+    if (trade) return trade;
     const holdCard = plays.find(a => V.isHeld(kind(a).id) && ok(a) && (style === 'rush' || pl.hand.length > 1));
     if (holdCard) {
       const ways = plays.filter(a => a.idx === holdCard.idx), stackOn = a => (pl.field.find(f => f.uid === a.into) || {}).n || 0;

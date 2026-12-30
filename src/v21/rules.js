@@ -3,7 +3,7 @@
 // the tables below (ABILITIES, STACK_BONUS...) for the battle.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.176'; // set on main after each merge from the PR's docs/changes note (tools/changes.js fold); a PR never edits it. History: docs/CHANGELOG.md
+  V.RULES_VERSION = '0.179'; // set on main after each merge from the PR's docs/changes note (tools/changes.js fold); a PR never edits it. History: docs/CHANGELOG.md
   // v0.100: the Era column of the Luminara Lore Glossary (data/v21/glossary.csv = the Sheet); age names from the Chronicle of the Ages.
   V.ERAS = ['Fractured Age', 'Equilibrium', 'Curse', 'Age of the Order', 'Sundering', 'Long Quiet', 'Age of Coin', 'All ages'];
   const J = 'From Jacob, Dec 1 2026';
@@ -63,13 +63,14 @@
     ['winStreak', [[2, 1], [4, 2], [5, 3]], 'Win streak: [player-combat wins in a row, +Gold], the streak ladder', 'v0.38 (from Jacob, Dec 4 2026, scoping answer 4B: 2 or 3 wins +1, 4 wins +2, 5 or more +3). Was no win streak (' + J + ', Q-72)'],
     ['fortDamageGrowth', 3, 'Trading Post damage = enemy survivors + floor(turn / this)', J],
     ['unitCapBase', 3, 'Army Stacks on the battlefield: this plus the Leader\'s level, counted up to leaderStackLevel (v0.131)', J],
-    ['sellFraction', 0.5, 'Selling a card from your hand, or a Structure or Technology from the Field of Play: floor(cost x this). Army cards on the Field sell for their full cost; Civilians never sell; Hero and Legendary cards never sell from hand', J2 + '; Hero cards are their own unit type (' + JA + ')'],
+    ['sellFraction', 0.5, 'Selling a card from your hand, or a Structure or Technology from the Field of Play: floor(cost x this). Army cards on the Field sell for their full cost, or for this share when they have an On Play effect (v0.179, Q-358); Civilians never sell; Hero and Legendary cards never sell from hand', J2 + '; Hero cards are their own unit type (' + JA + ')'],
     ['stackGrowth', 0.05, 'Stack growth: an Army or Token Stack gets this share more Attack and Health for each card past the first (a Stack of 3 gets +10%, 5 gets +20%), on its printed stats, before Max Stack bonuses and other buffs; rounded', 'v0.74 (from Jacob, Dec 6 2026: "We should provide a small bonus to stacks as they grow to incentivize stacking"; Q-261 ruled A, +5% a card). v0.75 (from Jacob, Dec 6 2026, on Claude\'s Q-261 readings: "heroes do not stack. Tokens would scale, armor and magic resist scale but very small"): Tokens scale too (was Army only)'],
     ['stackGrowthArmor', 0.02, 'Stack growth for Armor and Magic Resist: this share more for each card past the first (a Stack of 5 gets +8%), on the printed numbers, rounded', 'v0.75 (from Jacob, Dec 6 2026: "armor and magic resist scale but very small"); the 2% ruled yes by Jacob, Dec 6 2026 (Q-264)'],
     ['techStackMax', 3, 'Technology Max Stack: the most copies one Technology Stack holds (a Legendary one never Stacks). A Stack\'s bonuses add together and the whole Stack is used at once', 'v0.145 (from Jacob, Dec 16 2026: "You may stack Technology cards up to 3 times and add the bonuses together ... If you place 2 or more cards in a tech stack those cards may no longer be activated individually"). Before, each Technology card printed its own Max Stack (1, 3 or 5). Q-337 ruled by Jacob, Dec 16 2026 ("1a 2b 3a (risk of stacking) 4a" to items 2 to 5): 2 A the cap covers the Technology that is not used up (Dwarven Steam Drill and Signal Beacons 5 to 3); 3 B Goblin Rocketry and Siege Tower keep Max Stack 1; 4 A a Disable turns off the whole Stack; 5 A waiting Magic keeps its printed Max Stack. The card prints its own Max Stack, never above this'],
+    ['barterCost', 1, 'Barter: once a turn in the Planning phase, pay this much Gold and discard a card with Barter from your hand to draw 1 card', 'v0.179, approved by Jacob, Dec 30 2026 ("I like them all", the ten card ideas; Q-358); the number is Claude\'s draft'],
     ['techStacksPerFight', 1, 'Stacks of one Technology card you may use in a fight: stacking is how more copies are spent at once, and a second Stack of the same card waits for a later fight; Stacks of different Technology cards are all used', 'v0.145 (from Jacob, Dec 16 2026, Q-337 item 1 ruled A on the decision card: "One Stack of each per fight"; his clarification the same day: "you couldn\'t play two of the same tech with one stacked to 3 and the other stacked to 1 and activate them both in the same turn, however, you could activate another different tech or tech stack in addition to other activated effects"). Before, every armed Stack was used'],
     ['maxStackUpkeep', 1, 'An Army Stack at its Max Stack pays this much more Upkeep (unless the card says otherwise)', J2 + ' (was a full Stack of 5)'],
-    ['benchPays', 1, 'A Stack or Hero you bench still pays its Upkeep this turn (1; 0: it pays none from the moment it is benched). From the next turn it pays none, and one that starts and ends the Planning phase on the bench pays none', 'v0.177 (from Jacob, Dec 30 2026, Q-356 item 5: "Yes" to "A unit you bench still pays its Upkeep that turn?"). Was no Upkeep from the moment it was benched (Army Stacks v0.23, Heroes v0.134, Q-331 A)'],
+    ['benchPays', 1, 'A Stack or Hero you bench still pays its Upkeep this turn (1; 0: it pays none from the moment it is benched). From the next turn it pays none, and one that starts and ends the Planning phase on the bench pays none', 'v0.183 (from Jacob, Dec 30 2026, Q-356 item 5: "Yes" to "A unit you bench still pays its Upkeep that turn?"). Was no Upkeep from the moment it was benched (Army Stacks v0.23, Heroes v0.134, Q-331 A)'],
     ['debtDamageBase', 3, 'Debt damage: this much each End Phase you are in Debt, plus 1 per 10 Gold owed', J6 + ' (settles Q-144\'s debt option): +2, the more punishing of the +1 or +2 he offered (was 1, Q-91)'],
     ['debtDamagePer', 10, 'Debt damage: 1 more per this much Gold owed, each End Phase', 'Approved by Jacob, Dec 1 2026 (Q-91)'],
     ['focusPerAttack', { leader: 15, hero: 15, retainer: 12, army: 10, token: 5 }, 'Focus per attack by unit type (Army covers monsters)', 'v0.40 (from Jacob, Dec 4 2026, v0.32 report: Heroes and Leaders get the most); the numbers are Claude\'s A table from scoping question 16 until Jacob gives his. Was 10 for every unit (approved by Jacob, Dec 1 2026, Q-97)'],
@@ -358,6 +359,7 @@
     // many hexes smaller; omen: every enemy takes that much Umbral damage when a fight starts.
     'goblin-lensgrinder': { artilleryReach: 1 }, 'ossuary-seer': { omen: 10 },
     'crown-factor': { goldPerTurn: 1 }, 'silverleaf-broker': { scry: 1 }, 'ironvault-assayer': { structureDiscount: 1 }, 'goblin-fence': { lossGold: 2 }, 'charnel-broker': { fightGold: 1 },
+    'hushblade': { hushAll: true }, 'goblin-fusebearer': { blastRadius: 2 }, // v0.179 (Q-358)
     'backroad-smuggler': { goldPerTurn: 1 }, // v0.85 Blightborne Bandits' Merchant (Q-275)
   };
   // Unit passives in the battle.
@@ -388,7 +390,7 @@
     'ilsabeth-greymourn': { witherHeal: { radius: 1, cut: 0.5 } },
     // v0.49 Oathmark (Seal of Light until; v0.81, Q-170): a passive aura on every Paladin. The Paladin and allied Human, Elf and Dwarf units within 2 hexes
     // receive 5 more from every heal (the bonus does not stack across Paladins; Withering Hymn cuts the heal first).
-    'gilded-flame-paladin': { oathmark: SEAL }, 'hammer-paladin': { oathmark: SEAL }, 'fallen-paladin': { oathmark: SEAL },
+    'gilded-flame-paladin': { oathmark: SEAL }, 'hammer-paladin': { oathmark: SEAL, spellguard: true }, 'fallen-paladin': { oathmark: SEAL },
     'hired-lancer': { charge: true },             // v0.51 (Q-183): a Mercenary with the Cavalry's Charge
     'dwarven-ironhewer': { berserk: 0.1 },        // v0.58 (Q-209): the Orc Berserker's rage, +10% Attack Speed per 25% Health lost
     // v0.64 (Q-214): the Bulwark cuts Physical hits by 3; the War Wagon is Artillery with the Mortar's dead zone and splash; the Dawn Marshal carries
@@ -409,6 +411,11 @@
     // `per` Monsters your side kills while he is in the Field (this game), up to max.
     'orla-kindlevow': { oathmark: SEAL, goldZeal: { per: 10, max: 3 } }, 'hodric-palebane': { ignoreArmor: true, stake: true }, 'dwarven-crossbowman': { ignoreArmor: true },
     'krugg-and-mawl': { reviveHp: 25 }, 'gretchka-boltwhistle': { artilleryReach: 1 },
+    // v0.179 (Q-358). spellguard: the keyword. hush: its first attack each fight empties the target's Focus bar (its Max Stack: the first on every enemy).
+    // On Death: deathShot hits the unit that killed it, deathSummon raises a Token where it fell, deathBlast hits every enemy within its radius.
+    'glade-bulwark': { spellguard: true }, 'elven-raiding-party': { spellguard: true }, 'hushblade': { hush: true },
+    'grave-archer': { deathShot: 15 }, 'bone-raiding-party': { deathSummon: { token: 'bonebound', count: 1 } },
+    'goblin-fusebearer': { deathBlast: { amount: 20, school: 'Fire', radius: 1 } },
     'saelith-twinfire': { weave: ['Fire', 'Light'] }, 'varethin-lionsbane': { trophies: { per: 1, max: 8 } },
   };
   // v0.73 (Q-238): every Orc unit, not the Goblins, gains Enrage at half Health or less.
@@ -454,7 +461,7 @@
     'engineering-bay': { name: 'Requisition', cost: [0, 2], kind: 'tutor', type: 'Technology', text: 'Put a Technology card from your deck into your hand, then shuffle. First use free, then 2 Gold.' },
     'church': { name: 'Raise Cathedral', cost: 30, kind: 'upgrade', to: 'cathedral', text: 'Pay 30 Gold: the Church becomes a Cathedral.' }, // v0.45
     'blacksmith': { name: 'Sharpen', cost: 3, kind: 'armyAttack', amount: 1, text: 'Pay 3 Gold: your Armies get +1 Attack per card in their Stack this turn (per Blacksmith).' },
-    'wall': { name: 'Repair', cost: 2, kind: 'heal', amount: 3, text: 'Pay 2 Gold: heal your Trading Post (or Caravan) for 3 Health.' }, // v0.177 (Q-356): only one Wall stands (Stack Max and Field Limit 1 on the Cards tab)
+    'wall': { name: 'Repair', cost: 2, kind: 'heal', amount: 3, text: 'Pay 2 Gold: heal your Trading Post (or Caravan) for 3 Health.' }, // v0.183 (Q-356): only one Wall stands (Stack Max and Field Limit 1 on the Cards tab)
     'market': { name: 'Haggle', cost: 1, kind: 'drawCut', amount: 2, text: 'Pay 1 Gold: your next bought draw this turn costs 2 less.' },
     // v0.51 Hiring Hall (Prince Thibault's starting Structure; Q-183): a Mercenary tutor priced like the Engineering Bay.
     'hiring-hall': { name: 'Hire', cost: [0, 2], kind: 'tutor', tag: 'Mercenary' /* v0.76 (Q-260 T1): a tag */, text: 'Put a Mercenary card from your deck into your hand, then shuffle. First use free, then 2 Gold.' },
@@ -466,7 +473,7 @@
     'boomas-bonfire': { name: 'Kindle', cost: [0, 2], kind: 'tutor', type: 'Magic', text: 'Put a Magic card from your deck into your hand, then shuffle. First use free, then 2 Gold.' },
     'deep-forge': { name: 'Temper', cost: 2, kind: 'tutor', type: 'Technology', subtype: 'Armament', text: 'Pay 2 Gold: put an Armament card from your deck into your hand, then shuffle.' },
   };
-  // v0.177 (Q-356): the card an upgrade Operation is paid from (the Church, for the Cathedral), or null. A raised card is never a deck card.
+  // v0.183 (Q-356): the card an upgrade Operation is paid from (the Church, for the Cathedral), or null. A raised card is never a deck card.
   V.raisedFrom = id => Object.keys(V.OPERATIONS).find(k => V.OPERATIONS[k].kind === 'upgrade' && V.OPERATIONS[k].to === id) || null;
   // Leader passives that add Base Income. v0.22: Prince Thibault's once-a-game re-spin of the Trade Route wheel
   // becomes a flat economy passive; +1 Base Income (Q-124).
@@ -484,6 +491,14 @@
   V.RETAINER_SAVE = { 'ancient-king': { full: true, focus: 10 } };
   // Hidden (Q-233): the rival's screen does not show these in your Field of Play until combat.
   V.HIDDEN = ['caltrops', 'night-raid', 'siege-tower', 'moonlit-veil', 'grave-chill'];
+  // v0.179 Barter (Q-358): the cards that print it, the ones used up in one fight or worth little late. The engine offers the trade for these alone.
+  V.BARTER = ['whetstone', 'field-rations', 'caltrops', 'goblin-rocketry', 'siege-tower', 'battering-ram', 'signal-beacons', 'fire-tome', 'dawn-blessing',
+    'grave-chill', 'moonlit-veil', 'granite-rune', 'blood-rite', 'tarot-deck', 'sabotage', 'writ-of-seizure', 'grave-blight', 'rune-of-binding',
+    'strangling-vines', 'torch-the-works'];
+  // v0.179 Promote (Q-358): the Militia whose full Stack the card may be played onto, and the Gold that costs: the price between the two full Stacks
+  // and 1 more.
+  V.PROMOTE = { 'man-at-arms': { from: 'town-militia', cost: 6 }, 'glade-bulwark': { from: 'elven-warden', cost: 6 }, 'goblin-sneak': { from: 'goblin-rabble', cost: 6 },
+    'dwarven-shieldbearer': { from: 'dwarven-miner', cost: 11 }, 'ghoul-stalker': { from: 'skeleton-levy', cost: 11 } };
   V.KEYWORDS = [
     ['Population', 'The Civilians you control, one per card. Every 2 pay 1 Gold at the Start of Turn (rounded down), on top of what the cards themselves do.', 'From Jacob, Dec 1 2026 (Population) and Dec 5 2026 (1 Gold per 2, v0.62; rounding Q-213)'],
     ['Scry', 'Look at the top card of your deck. Keep it on top or put it on the bottom. A Scry 1 at Start of Turn happens after your Start of Turn draw.', 'From Jacob, Dec 2 2026 (Q-129)'],
@@ -502,7 +517,7 @@
     ['Oathmark', 'A passive aura on every Paladin: the Paladin and allied Human, Elf and Dwarf units within 2 hexes receive 5 more from every heal. It does not stack across Paladins.', 'v0.49, from Jacob, Dec 4 2026 (Q-170); named Seal of Light until v0.81 (renamed from Jacob, Dec 6 2026)'],
     ['One per deck', 'A deck may hold only one copy of this card, whatever its rarity would allow.', 'v0.50, from Jacob, Dec 4 2026 (Q-181)'],
     ['Mercenary', 'A hired blade: a tag on top of the card\'s role (a Free Company Pikeman is a Mercenary Soldier). Most Mercenaries are Neutral cards any Leader can run. Prince Thibault\'s Hiring Hall pays 1 Gold a turn per 2 Mercenary Stacks and hires one from the deck; Corvin Blackpurse\'s Mercenaries cost 1 less; Bandit King Theratrix\'s Blightborne Mercenaries get +1 Attack.', 'v0.51, Claude\'s draft (Q-183) from Jacob\'s v0.32 report wishlist; a tag since v0.76 (from Jacob, Dec 6 2026, Q-260, doc 5a row T1; was an Army subtype)'],
-    ['Faction', 'The banner a Leader marches under: Human Kingdoms, Drowned Kingdoms, Dwarven Mountain Guilds, Elven Forest Kingdoms, Orc & Goblin Warclans or Blightborne Bandits. It sets which cards the deck may run: Neutral cards, its core race and the Leader\'s own race, plus cards with the Faction\'s tags (Bandit and Mercenary for the Blightborne Bandits, Bandit for the Warclans, Corrupted for the Drowned Kingdoms). A card marked for one Leader, such as the Blightborne Mercenary, goes only in that Leader\'s decks. Your battlefield chips take your Faction\'s colour.', 'v0.77, from Jacob, Dec 6 2026 (doc 5c, Q-241 to Q-247, Q-266, Q-267); v0.172: Leader-only cards (Q-352, from Jacob, Dec 24 2026); v0.177: the Cathedral is no deck card (Q-356)'],
+    ['Faction', 'The banner a Leader marches under: Human Kingdoms, Drowned Kingdoms, Dwarven Mountain Guilds, Elven Forest Kingdoms, Orc & Goblin Warclans or Blightborne Bandits. It sets which cards the deck may run: Neutral cards, its core race and the Leader\'s own race, plus cards with the Faction\'s tags (Bandit and Mercenary for the Blightborne Bandits, Bandit for the Warclans, Corrupted for the Drowned Kingdoms). A card marked for one Leader, such as the Blightborne Mercenary, goes only in that Leader\'s decks. Your battlefield chips take your Faction\'s colour.', 'v0.77, from Jacob, Dec 6 2026 (doc 5c, Q-241 to Q-247, Q-266, Q-267); v0.172: Leader-only cards (Q-352, from Jacob, Dec 24 2026); v0.183: the Cathedral is no deck card (Q-356)'],
     ['Blessed', 'A tag for cards of the Light faith: the Church of Light\'s Church and Cathedral, Tithe, Dawn Blessing, Templars, the Light Paladins and Human Priests. The Blightborne Bandits can\'t run Blessed cards.', 'v0.77, from Jacob, Dec 6 2026 (his note on Q-266: the faithful wouldn\'t follow a Bandit King); v0.104: the tag was Holy; when the Holy school became Light the tag took its own word (naming ruling 6 A from Jacob, Dec 10 2026: a school is never also a tag; the word Blessed is Claude\'s draft, Q-306)'],
     ['Vampire', 'A tag for the vampires of Luminara and the cards that hunt them. No card is a Vampire yet and nothing reads the tag; it waits for the vampires.', 'v0.114, from Jacob, Dec 10 2026 (Q-299 10 B: add a Vampire tag now; big update wishlist item 9, vampires as a race and Faction, held for after 1.0)'],
     ['Corrupted', 'The counterpart of Light: fallen faith and dark casters (Fallen Paladin, Grave Priest, the liches, cultists and bone callers). The Light Factions (Human Kingdoms, Elven Forest Kingdoms, Dwarven Mountain Guilds) can\'t run Corrupted cards; the Drowned Kingdoms runs them of any race.', 'v0.77, from Jacob, Dec 6 2026 (asked for a counterpart tag to Light); the Faction rules are Claude\'s draft, Q-267'],
@@ -525,11 +540,14 @@
     ['Field limit', 'Field limit N: you may have at most N copies of this card on your Field of Play, in any number of Stacks. A play or an effect that would bring a copy past the limit is refused (Swamp Hag Srah stops at 3 Tarot Decks). Tarot Deck has Field limit 3; a Structure you may only have one of (Hall of Champions, Royal Mint, Moonmere Sanctum, Siege Foundry, Royal Stables, Elderwood Court, Deep Forge, Blood Pit, Almanac, Wall) has Field limit 1. Printed on the card like Max Stack.', 'v0.95, from Jacob, Dec 10 2026 (big update: "You may only play up to 3 Tarot Cards at any time"; doc question 4 ruled A: a printed keyword, also for the only-one Structures)'],
     ['Legendary', 'A Legendary card never Stacks: its Max Stack is 1, and a copy an effect makes starts a Stack of its own. One copy of each in a deck, up to 4 Legendaries.', 'v0.95, from Jacob, Dec 10 2026 (big update: "Legendary Cards may not stack"; doc question 5 ruled A: effect copies too). Deck limits v0.41 (scoping answer 3)'],
     ['Deflect', 'Deflect: the unit blocks the next ranged attack that would hit it (a shot from more than 1 hex away) for the time given, then the guard is spent. The Raider\'s Focus ability is Deflect for 3 s.', 'v0.70, from Jacob, Dec 6 2026 (large patch; the Raider\'s ability is Claude\'s Q-234 draft reading); a glossary entry since v0.103 (naming ruling 5 A from Jacob, Dec 10 2026, Q-303: text only, no rule change). The Clockwork Bodyguard\'s first-hit shrug is its own Passive, not Deflect.'],
+    ['Barter', 'Once a turn in the Planning phase, pay 1 Gold and discard a card with Barter from your hand to draw 1 card. It works on the card in your hand, never on one already in your Field of Play.', 'v0.179, approved by Jacob, Dec 30 2026 ("I like them all", the ten card ideas; Q-358)'],
+    ['Promote', 'Promote N from a Militia: instead of paying the card\'s Gold cost, pay N Gold and play it onto a full Stack of that Militia. The whole Stack becomes this card, at the same size and in the same place in your Army. Nothing that cuts a card\'s Gold cost cuts the Promote cost. A promoted Stack sells for what you paid into it and no more, shared evenly between its cards, and a card sold from it leaves the game, so Militia that mustered for free still sell for nothing.', 'v0.179, approved by Jacob, Dec 30 2026 ("I like them all", the ten card ideas; Q-358); keeps Q-347 item 15 (mustered copies sell for nothing)'],
+    ['Spellguard', 'The first enemy ability that would hit this unit each fight does nothing to it: no damage, stun, slow, silence, Taunt or bleed. An ability is what a unit casts with a full Focus bar. Basic attacks, auras, opening shots and On Death effects are not abilities.', 'v0.179, approved by Jacob, Dec 30 2026 ("I like them all", the ten card ideas; Q-358)'],
   ];
   // v0.103 keyword groups (Q-303): the Rules screen and glossary file V.KEYWORDS under five headings so a keyword is told apart from a subtype, a tag, a
   // Faction bonus or a concept. Every V.KEYWORDS name sits in exactly one group (tests/v21.js).
   V.KEYWORD_GROUPS = [
-    ['Keywords', 'Printed on cards. Each has one rule wherever it appears.', ['Scry', 'Critical Strike', 'Taunt', 'Sanctify Earth', 'Charge', 'Oathmark', 'One per deck', 'Disable', 'Volatile', 'Enrage', 'Hidden', 'Field limit', 'Legendary', 'Deflect']],
+    ['Keywords', 'Printed on cards. Each has one rule wherever it appears.', ['Scry', 'Critical Strike', 'Taunt', 'Sanctify Earth', 'Charge', 'Oathmark', 'One per deck', 'Disable', 'Volatile', 'Enrage', 'Hidden', 'Field limit', 'Legendary', 'Deflect', 'Barter', 'Promote', 'Spellguard']],
     ['Subtypes', 'Kinds of unit or Structure with a rule of their own. The other subtypes only set where a unit stands and how far it hits.', ['Tank', 'Artillery', 'Farm']],
     ['Tags', 'A word on top of a card\'s race and subtype that Factions and some cards look for.', ['Mercenary', 'Bandit', 'Blessed', 'Corrupted', 'Vampire']],
     ['Faction and Leader bonuses', 'What a banner or a Leader gives you. Bonuses are never keywords on a card.', ['Royal Decree', 'The Grave Remembers', 'Deep Vault', 'Canopy Volley', 'Take Captives', 'Ransom', 'Wild Card', 'Shakedown', 'Gilded Runes']],
@@ -582,6 +600,9 @@
       'Field limit': 'The most copies of this card you may have on your Field of Play, counting every Stack.',
       'Legendary': 'Never Stacks (Max Stack 1). One copy in a deck, up to 4 Legendaries.',
       'Deflect': 'Blocks the next ranged attack against this unit for the time given, then the guard is spent.',
+      'Barter': `Once a turn, pay ${num('barterCost')} Gold and discard this from your hand to draw 1 card.`,
+      'Promote': 'Pay the Promote cost and play this card onto a full Stack of the named Militia. The whole Stack becomes this card. It sells for only what you paid into it.',
+      'Spellguard': 'The first enemy ability that would hit this unit each fight does nothing to it.',
     };
   }
   // v0.91 the Major Arcana of the Tarot Deck (Q-289), equal odds. up and rev are the Upright and Reversed effects: gold (or goldDie), draw, discard
@@ -609,6 +630,9 @@
     // 5 more Umbral damage.
     'tarot-deck': { use: 'tarot', reversed: 1 / 3 },
     'swamp-hag-srah': { tarotTutor: { id: 'tarot-deck', count: 3 }, witchShadow: 5 },
+    // v0.179 (Q-358): On Play effects on Army cards. playScry: look at that many cards on top of the deck; playDrawWith: draw 1 card when another Army
+    // card of that subtype is on your Field of Play.
+    'royal-longbowman': { playScry: 1 }, 'royal-raiding-party': { playDrawWith: 'Cavalry' },
     // v0.24: Technology and Magic cards with an active effect wait in the Field of Play until you use them. use: what
     // happens in the next fight when you choose to use the Stack (or Exhaust). idle: Upkeep per card for every turn it
     // waits (v0.28, Q-130).
@@ -618,7 +642,7 @@
     'caltrops': { use: 'enemyAttack', amount: 2 },                   // v0.28 (Q-135 4th card): the enemy team's Armies -2 Attack
     'market-rumors': { play: 'draw', amount: 1 },                     // v0.28 (Q-135)
     'royal-summons': { play: 'heroTutor' }, 'elders-call': { play: 'heroTutor' }, 'oathstone-horn': { play: 'heroTutor' }, 'warchiefs-drum': { play: 'heroTutor' }, 'grave-summons': { play: 'heroTutor' },
-    'tithe': { play: 'tithe', base: 2, per: 2 }, // v0.177 (Q-356): Population pays nothing here, nor on Tariff and Sellsword's Contract
+    'tithe': { play: 'tithe', base: 2, per: 2 }, // v0.183 (Q-356): Population pays nothing here, nor on Tariff and Sellsword's Contract
     'bank-loan': { play: 'gold', amount: 11, turns: 5 }, // v0.88: 11 Gold; the repayment stays 2 Upkeep for 5 turns
     'windfall': { play: 'gold', amount: 20, exhaust: true, opening: 'caravanSearch' }, // v0.41: in the opening hand, find Caravan Master and play it free (Windfall to the bottom of the deck) or shuffle it back and draw 2; 20 Gold when played later
     'market': { sot: { gold: 3 } },
@@ -634,7 +658,7 @@
     'royal-observatory': { sot: { draw: 1 } }, 'moonmere-library': { sot: { draw: 1 } }, 'runekeepers-hall': { sot: { draw: 1 } },
     'war-shamans-lodge': { sot: { draw: 1 } }, 'ossuary-archive': { sot: { draw: 1 } },
     'merchant-house': { upkeepCut: 1 },
-    'counting-house': { interestMax: 1, fullUpkeepCut: 1, oneStack: true },
+    'counting-house': { interestMax: 1, fullUpkeepCut: 1 },
     'grand-harbor': { harbor: 1 },                                   // v0.38: was Elven Dockyard, 1 less Upkeep per other Structure, max 3 saved; now Neutral and no cap
     'wall': { fortGuard: 1 },
     'infirmary': { endHeal: 1 },
@@ -682,7 +706,7 @@
     'ossuary-seer': { scry: 1, scryPerStack: true, otherFocus: 0.1 },
     'tax-office': { perTwoCivilians: 1 }, // v0.95: Legendary, 7 Gold
     'tax-collector': { handTutor: 'tax-office' }, // v0.95: On Play, a Tax Office from the deck to hand, then shuffle (the Siege Foundry's Forge model)
-    // v0.152 (Q-341): Pilgrim fetches a Blessed card (v0.177, Q-356: never a Tithe), Poet gives Leader XP, Clerk cuts Upkeep, the Woodworker cuts Structure costs and its race
+    // v0.152 (Q-341): Pilgrim fetches a Blessed card (v0.183, Q-356: never a Tithe), Poet gives Leader XP, Clerk cuts Upkeep, the Woodworker cuts Structure costs and its race
     // kin buff Archers (Elven Woodcrafter) or cut Technology costs (Goblin Hewer), the Village Reeve brings a Worker token of the Leader's race each
     // turn, and the Ore Hauler is the Dwarf Worker, mustering into Dwarven Miners.
     'pilgrim': { handTutorTag: 'Blessed', handTutorNot: ['tithe'] }, 'poet': { sotXp: { per: 1, xp: 1 } }, 'clerk': { upkeepPerTwo: 1 }, 'woodworker': { structureCutPer: 2 },

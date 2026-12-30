@@ -130,7 +130,7 @@
     // v0.137 (Q-333): the chapter's camp names the player's Trading Post on the board (the life bar, its popup); the boss's stays a Trading Post.
     const campName = () => app.mode !== 'ffa' && app.level && app.level.camp && app.level.camp.name ? app.level.camp.name : '';
     function lifeBar(p, label, ghost) {
-      const s = app.s, pl = s.players[p], L = shownLife(p), w = Math.max(0, 100 * L.hp / L.max);
+      const s = app.s, L = shownLife(p), w = Math.max(0, 100 * L.hp / L.max);
       const shake = !ghost && app.lifeSeen[p] !== null && app.lifeSeen[p] !== undefined && L.hp < app.lifeSeen[p];
       if (ghost) return `<div class="life21 top ghost21" data-a="lifeinfo" data-p="${p}"><span class="who">${esc(label)}</span><i><s style="width:${w}%"></s></i><b>A ghost: its owner takes no damage</b></div>`;
       // v0.109 Church of Light (Q-311): while Gold can heal your Trading Post this turn, the bar carries a small Heal mark that opens the same popup.
@@ -491,6 +491,10 @@
         else if (ev.k === 'taunt' && u) feed(R, 'ability', ev.t, ev.to ? `${nameOf(ev.u)} taunts ${nameOf(ev.to)}` : `${nameOf(ev.u)}'s Taunt finds no one: Leaders cannot be taunted`); // v0.57
         else if (ev.k === 'enrage' && u) { u.enr = ENR_WHY[ev.why] ? ev.why : 'leader'; pulse(board, u, 'Enrage'); feed(R, 'ability', ev.t, `${nameOf(ev.u)} is Enraged (${ENR_WHY[u.enr]}): deals ${enrPct()}% more damage${enrTaken() ? ' and takes ' + enrTaken() + '% more' : ''}`); } // v0.70 Enrage, v0.71 keyword (Q-237), v0.73 taken (Q-238)
         else if (ev.k === 'deflect' && u) { wordAt(board, u, 'Deflect'); feed(R, 'ability', ev.t, `${nameOf(ev.u)} deflects ${nameOf(ev.by)}'s shot`); } // v0.70 Raider
+        // v0.179 (Q-358): Spellguard, Hushblade's emptied Focus bar and the Goblin Fusebearer's blast.
+        else if (ev.k === 'spellguard' && u) { wordAt(board, u, 'Spellguard'); feed(R, 'ability', ev.t, `${nameOf(ev.u)}'s Spellguard stops ${nameOf(ev.by)}'s ability`); }
+        else if (ev.k === 'hush' && tg) { tg.fo = 0; wordAt(board, tg, 'Hushed'); feed(R, 'ability', ev.t, `${nameOf(ev.u)} empties ${nameOf(ev.to)}'s Focus bar`); }
+        else if (ev.k === 'blast' && u) feed(R, 'ability', ev.t, `${nameOf(ev.u)}'s powder goes up`);
         else if (ev.k === 'proc' && u) feed(R, 'ability', ev.t, `${nameOf(ev.u)}: ${ev.name}`); // v0.70 Seal of Wrath
         else if (ev.k === 'avenge' && u) { u.atk = (u.atk || 0) + ev.atk; floatAt(board, u, '+' + ev.atk + ' Attack', 'armor'); feed(R, 'ability', ev.t, `${nameOf(ev.u)} takes up ${nameOf(ev.from)}'s fight: +${ev.atk} Attack`); } // v0.109 Ruined Kingdom (Q-311)
         // v0.80 Wild Card (Q-268): the d6 rises over the Bandit Hero and goes in the fight log, one line per face it lands on.
@@ -538,6 +542,9 @@
       // Leech, Blightborne Mercenary) drain in place of heal.
       else if (ev.k === 'enrage') sfx('enrage');
       else if (ev.k === 'deflect') sfx('hit-blocked');
+      else if (ev.k === 'spellguard') sfx('hit-blocked'); // v0.179 (Q-358): Spellguard, Hush and a Fusebearer's blast use sounds there are
+      else if (ev.k === 'hush') sfx('debuff');
+      else if (ev.k === 'blast') sfx('volatile');
       else if (ev.k === 'wild') { sfx('dice-roll'); const f = WILD_SOUND[ev.roll]; if (f) setTimeout(() => sfx(f), 250); } // v0.80 Wild Card: the face plays after the dice (2, Pocket Sand, has its own 'sand' event)
       else if (ev.k === 'sand') sfx('stun'); // Pocket Sand stops a unit for 2 s, a stun
       else if (ev.k === 'heal' && ev.drain) sfx('drain');
@@ -595,7 +602,7 @@
       const C = R.cues; if (!C || R.ci >= C.length) return;
       const calm = calmNow(), board = $('.g21 .board');
       const ctx = calm || !board ? null : { board, units: R.units, pos, speed: R.speed, cols: BD().cols, now: R.t, splashMs: splashMs(R), nameOf,
-        art: id => ({ src: (app.art && app.art[id]) || 'art/' + id + '.png', ph: M.placeholderURL(entry(id)) }) };
+        art: id => ({ src: (app.art && app.art[id]) || 'art/' + id + '.png', get ph() { return M.placeholderURL(entry(id)); } }) };
       while (R.ci < C.length && C[R.ci].at <= R.t) { const c = C[R.ci++]; if (ctx) try { M.FX21.play(c, ctx); } catch (err) { app.fxErrors = (app.fxErrors || []).concat(c.fx + ': ' + err.message).slice(-5); } } // an effect never stops the fight (the shot tests read app.fxErrors)
     }
     // Q-234: a Deflect shows its word rising slowly from the unit, the way the death skull does.

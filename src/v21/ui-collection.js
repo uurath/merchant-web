@@ -17,7 +17,6 @@
   }
   M.ui21Collection = function (K) {
     const { $, V, app, art, esc, render, zoom, closeZoom, popup, toast, sfx, screenTop, backBar, ffaLeaders, starterMark, raceBg } = K;
-    const ME = 0;
     // The builder's engine: the default rules (deck numbers and the Faction pool); a game in progress is not touched.
     const eng = () => app.dkEngine || (app.dkEngine = V.createEngine(app.db));
     const decks = () => app.decks || (app.decks = []);
@@ -76,7 +75,6 @@
       const l = L(d.leader), f = S.f, on = Object.entries(f).filter(([k, v]) => v && k !== 'cost').length;
       const head = `<header class="dkhead21">${art(l, 32)}<div><h2>${esc(d.name)}</h2><small>${esc(l.name)}${F(d.leader) ? ', ' + esc(F(d.leader).name) : ''}</small></div>
         <label class="dksearchwrap21"><input class="dkinput21 dksearch21" type="search" placeholder="Search cards" aria-label="Search cards" value="${esc(S.q || '')}" autocomplete="off"></label></header>`;
-      const chip = (k, v, label, cur) => `<button class="fchip${(cur || '') === v ? ' on' : ''}" data-a="dk" data-k="filter" data-fk="${k}" data-v="${esc(v)}">${esc(label || v)}</button>`;
       const costs = `<span class="dkcosts21" role="group" aria-label="Gold cost">${V.DECK_COSTS.map(c => `<button class="fchip cost${f.cost === c ? ' on' : ''}" data-a="dk" data-k="cost" data-v="${c}">${c}</button>`).join('')}</span>`;
       const tools = `<div class="dktools21"><button class="btn alt fbtn21${S.fopen ? ' on' : ''}${on ? ' set' : ''}" data-a="dk" data-k="fopen" aria-expanded="${!!S.fopen}">Filter${on ? ` <b>${on}</b>` : ''}</button>${on || f.cost || S.q ? '<button class="fchip" data-a="dk" data-k="clear">Clear</button>' : ''}${costs}</div>`;
       const bar = `<div class="dkbar21"><button class="btn alt back21" data-go="#gallery/decks">Back</button>
@@ -88,7 +86,7 @@
     }
     // The grid: the Leader's pool (or every card behind the Every card switch), through the filters and the search, in the chosen order.
     function gridHTML(d) {
-      // v0.177 (Q-356): In the deck lists what the deck holds, a card it may no longer hold included, so it can be found and taken out.
+      // v0.183 (Q-356): In the deck lists what the deck holds, a card it may no longer hold included, so it can be found and taken out.
       const S = st(), E = eng(), pool = S.f.indeck === 'in' ? Object.keys(d.cards).map(id => app.db.cards[id]).filter(Boolean) : V.deckPool(app.db, E, d.leader, S.every), sorter = V.deckSorter(S.sort);
       const list = pool.filter(c => V.cardMatches(c, S.f, S.q, inDeck(d, c.id) > 0)).sort(sorter);
       if (!list.length) return `<p class="dkempty21">No card matches. Clear a filter or shorten the search.</p>`;

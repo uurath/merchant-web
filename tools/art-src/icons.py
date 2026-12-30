@@ -8806,6 +8806,41 @@ def goblin_hewer(ic):
     for r in (8, 5, 2): ic.paint(ell(14, 56, r + 1, r * .85 + 1) & ~ell(14, 56, r, r * .85), ('wood', 2))
 
 
+# ---------------- v0.179 (Q-358), drawn Dec 30 2026; no pick yet, looks are Sarah's call ----------------
+@icon('hushblade', 'Neutral')
+def hushblade(ic):
+    # Assassin that cuts a cast short: a glowing spell orb split clean in two by a black-hafted knife, the halves sliding apart and its sparks flying off.
+    cut = (XX - 32) + (YY - 32)  # the cut runs along the knife, bottom left to top right
+    orb = circ(32, 32, 21)
+    halves = [at(orb & (cut < 0), 7, 3), at(orb & (cut > 0), -3, -7)]
+    for h in halves: ic.glow(h, 'blue', size=6, strength=0.9)
+    for h, d in zip(halves, (1, -1)):
+        ic.shape(h, 'blue', 'lit', k=2, tex=0)
+        ic.paint(h & ~at(h, d, d), ('steel', 4))  # the bright face of the cut
+    ic.paint(line(arc(25, 29, 15, 15, 185, 240), 2) & halves[0], ('steel', 4))  # a glint on the shell
+    dagger(ic, (15, 49), (58, 6), ramp='steel', guard='iron')
+    for (x, y, r) in ((50, 24, 1), (56, 20, 1), (20, 56, 1), (8, 42, 1), (44, 4, 1), (60, 32, 0), (30, 60, 0), (4, 34, 0)): ic.paint(rect(x, y, x + r, y + r), ('steel', 4))
+
+@icon('goblin-fusebearer', 'Orcs & Goblins')
+def goblin_fusebearer(ic):
+    # Soldier who blows up when he falls: a bare-headed goblin in a red rag, grinning round the burning fuse in his teeth, a powder keg strapped to his chest.
+    for s in (-1, 1): ic.shape(poly([(29 + s * 10, 21), (29 + s * 27, 10 + (s > 0) * 4), (29 + s * 25, 21 + (s > 0) * 4), (29 + s * 12, 34)]), 'ghoul', 'round', k=2, tex=0)
+    ic.paint(poly([(12, 23), (4, 13), (14, 28)]) | poly([(46, 25), (53, 17), (44, 30)]), ('red', 1))
+    bust(ic, 'horse', top=50)
+    keg = rect(14, 49, 46, 63); ic.shape(keg, 'wood', 'round', k=2, tex=0)
+    for x in (18, 39): ic.shape(rect(x, 48, x + 3, 63), 'iron', 'flat', k=1, tex=0)
+    ic.paint(poly([(25, 54), (35, 54), (30, 62)]), ('red', 3))
+    hd = head(ic, 'ghoul', cx=29, cy=26, rx=13, ry=13, chin=47, jaw=1.0, tex=0)
+    rag = poly([(15, 20), (18, 12), (29, 8), (40, 12), (43, 20), (29, 17)]); ic.shape(rag, 'red', 'round', k=2, tex=0)
+    ic.shape(poly([(15, 18), (6, 26), (9, 30), (18, 22)]), 'red', 'flat', k=1, tex=0)
+    for ex, d in ((18, 1), (32, -1)):  # narrow yellow eyes under an angry brow
+        e = poly([(ex, 24 - d), (ex + 8, 24 + d), (ex + 8, 28), (ex, 28)]); ic.paint(e, ('gold', 3)); ic.paint(rect(ex + 4, 25, ex + 5, 27), OUTLINE); ic.paint(line([(ex - 1, 22 - d), (ex + 9, 22 + d)], 2), OUTLINE)
+    ic.shape(poly([(27, 26), (31, 26), (34, 35), (25, 35)]), 'ghoul', 'round', k=1, tex=0)
+    ic.paint(poly([(17, 36), (42, 36), (38, 44), (29, 46), (21, 44)]), OUTLINE)
+    for x in range(19, 39, 4): ic.paint(rect(x, 37, x + 2, 39), ('bone', 4))
+    ic.shape(line([(24, 41), (42, 42), (51, 44), (55, 50)], 3), 'parch', 'flat', k=1, tex=0)
+    fire(ic, 55, 56, 13, 19, glow=7)
+
 # ---------------- Mode emblems ----------------
 @icon('app-icon', 'Neutral')
 def app_icon(ic):
@@ -8926,13 +8961,13 @@ if __name__ == '__main__':
     imgs = []
     for i in ids:
         img = render(i); check_palette(img, i)
-        Image.fromarray(img).save(os.path.join(out, i + '.png'), optimize=True)
+        save_png(Image.fromarray(img), os.path.join(out, i + '.png'))
         if i.startswith(CUT_PREFIXES):
             os.makedirs(os.path.join(out, 'cut'), exist_ok=True)
-            Image.fromarray(render_cut(i), 'RGBA').save(os.path.join(out, 'cut', i + '.png'), optimize=True)
+            save_png(Image.fromarray(render_cut(i), 'RGBA'), os.path.join(out, 'cut', i + '.png'))
         if i == 'app-icon':
             os.makedirs(os.path.join(out, 'ui'), exist_ok=True)
-            Image.fromarray(touch_icon(img)).save(os.path.join(out, TOUCH), optimize=True)
+            save_png(Image.fromarray(touch_icon(img)), os.path.join(out, TOUCH))
         imgs.append(img)
     if args:
         prev = prev or os.path.join(ROOT, 'docs', 'art-preview.png')

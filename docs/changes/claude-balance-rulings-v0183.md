@@ -1,6 +1,6 @@
-Version: 0.177
+Version: 0.183
 
-## v0.177 The balance rulings: Reeve, Tithe, bench, Cathedral and Wall (Dec 30 2026, Q-356)
+## v0.183 The balance rulings: Reeve, Tithe, bench, Cathedral and Wall (Dec 30 2026, Q-356)
 
 From Jacob, Dec 30 2026, his answers to the Versus balance report ("Yes", "Yes, make it a Legendary which solves the problems.", "Yes", "Yes" on questions 2, 4, 5 and 7) and "Yes to both" on the Cathedral and the Wall. One pull request with all of them.
 

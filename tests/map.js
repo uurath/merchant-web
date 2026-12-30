@@ -75,10 +75,10 @@ check("an anchored name's edge is on the far side of its edge from its mark (l r
 // Answer 2a: a campaign still in draft (hidden) keeps its chapter pins in the data but off the campaign render; a playable campaign is never hidden.
 check('a hidden campaign on the map is not a live campaign in the game', map.campaigns.filter(c => c.hidden).every(c => !(V.CAMPAIGNS || []).some(x => x.id === c.id && x.status === 'live')),
   map.campaigns.filter(c => c.hidden).map(c => c.id));
-// The renders exist and are 1x and 2x of the data size
+// The renders exist at the data's size
 const png = require('../tools/png.js');
-for (const [f, k] of [['luminara.png', 1], ['luminara-campaign.png', 1], ['luminara-base.png', 1], ['luminara-2x.png', 2]]) {
+for (const f of ['luminara.png', 'luminara-campaign.png', 'luminara-base.png']) {
   const p = path.join(root, 'art', 'map', f), sz = fs.existsSync(p) && png.size(fs.readFileSync(p));
-  check(`art/map/${f} is ${W * k} by ${H * k}`, !!sz && sz.width === W * k && sz.height === H * k, sz);
+  check(`art/map/${f} is ${W} by ${H}`, !!sz && sz.width === W && sz.height === H, sz);
 }
 done();

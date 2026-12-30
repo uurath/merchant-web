@@ -111,23 +111,26 @@
   // ---------- data and art ----------
   async function loadTexts() {
     const texts = {};
-    for (const [key, t] of Object.entries(V.TABLES)) {
+    await Promise.all(Object.entries(V.TABLES).map(async ([key, t]) => { // side by side: one after the other, each file waits a round trip
       const inline = document.getElementById('csv21-' + key);
-      if (inline) { texts[key] = inline.textContent; continue; }
+      if (inline) { texts[key] = inline.textContent; return; }
       const res = await fetch('data/v21/' + t.file);
       if (!res.ok) throw new Error('Could not load data/v21/' + t.file);
       texts[key] = await res.text();
-    }
+    }));
     return texts;
   }
   function artMap() { const el = document.getElementById('art-map'); try { return el ? JSON.parse(el.textContent) : null; } catch (e) { return null; } }
   const heraldryById = id => /^heraldry-/.test(id) ? Object.keys(app.db.leaders).map(l => V.heraldryOf(app.db, l)).find(h => h && h.id === id) // v0.78
     : /^emblem-/.test(id) ? (G => G ? { kind: 'heraldry', type: 'Heraldry', id, name: G.name, races: ['Neutral'], race: 'Neutral', guild: G } : null)(Object.values(app.db.guilds || {}).find(g => 'emblem-' + g.id === id)) : null; // v0.106: the Guild alone while the banner is furled
   const entry = id => id === V.WILD_ROADS.id ? V.WILD_ROADS : app.db.cards[id] || app.db.leaders[id] || app.db.monsters[id] || app.db.routes[id] || app.db.effects[id] || app.db.biomes[id] || app.db.resources[id] || heraldryById(id) || { id, name: id, kind: 'card', races: ['Neutral'], type: 'Token' }; // v0.99: Wild Roads and Resources (boon cards) too
+  // A placeholder is drawn only for a picture that is missing: drawing one for every icon took half the time the Collection needs to open.
+  const asked = {};
+  M.artMissing = (img, id) => { img.onerror = null; img.src = M.placeholderURL(asked[id] || entry(id)); };
   function art(x, px) {
-    const ph = M.placeholderURL(x);
-    if (app.art) return `<img class="px" width="${px}" height="${px}" alt="" src="${app.art[x.id] || ph}">`;
-    return `<img class="px" width="${px}" height="${px}" alt="" src="art/${esc(x.id)}.png" onerror="this.onerror=null;this.src='${ph}'">`;
+    if (app.art) return `<img class="px" width="${px}" height="${px}" alt="" src="${app.art[x.id] || M.placeholderURL(x)}">`;
+    asked[x.id] = x;
+    return `<img class="px" width="${px}" height="${px}" alt="" src="art/${esc(x.id)}.png" onerror="Merchant.artMissing(this,'${esc(x.id)}')">`;
   }
   // v0.97: the name bar is cut into one diagonal band per race of the card, in the workbook's order, the first widest, and a last band in a tag Faction's
   // colour (factions.csv Colour) behind a parchment seam (Q-246 A). A card wears the Faction band when it names the Faction (Heroes) or carries one of its
@@ -142,9 +145,6 @@
     let at = 0;
     return 'linear-gradient(135deg, ' + all.map((c, i) => { const a = at; at = i === all.length - 1 ? 100 : a + sh[i]; return i >= rc.length ? `#e2d8bc ${a}% calc(${a}% + 2px), ${c} calc(${a}% + 2px) ${at}%` : `${c} ${a}% ${at}%`; }).join(', ') + ')';
   };
-  // a road's Biomes as 32 px art with their names
-  const biomeStrip = names => `<div class="bio21">${(names || []).map(nm => { const B = Object.values(app.db.biomes || {}).find(b => b.name === nm || b.id === nm);
-    return `<span>${B ? art(B, 32) : ''}<small>${esc(nm)}</small></span>`; }).join('')}</div>`;
   const isLeg = x => /Legendary/.test(x.rarity || '');
   const uniq = a => a.filter((v, i) => v && a.indexOf(v) === i);
   const leaderName = p => (app.db.leaders[app.s.players[p].leader] || {}).name || 'Player ' + (p + 1);
@@ -190,21 +190,21 @@
   }
 
   // Menu screens live in src/v21/ui-menus.js; filled in just before startUI21 below.
-  let vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, modes, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, ffaLeaders, anyRaceLeaders, deckPickOf, starterMark, duskLayer, screenTop, backBar, droppedCard, chapterPlay;
+  let vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, campaigns, menu, modes, versus, startFFA, gallery, rules, lab, runSims, lineChart, resName, ffaLeaders, deckPickOf, starterMark, screenTop, backBar, droppedCard, chapterPlay;
   let coll = null; // v0.101: the Collection's deck screens (src/v21/ui-collection.js), filled in with the menus below
   let trail = null; // v0.104: the scripted trail chapters' scene player (src/v21/ui-trail.js), built with them
   let guide = null; // v0.139: How Versus works (src/v21/ui-guide.js), built with them
   // card faces, the top bar, the rail, the Field of Play, the hand, the taps on them and the Resources (src/v21/ui-cards.js), built after the menus below
   let routeFx, lines, GLOSSARY, secs, costMark, cardHTML, zoom, closeZoom, leaderLevelRows, popup, roundName, shownTurn, SHORT_PHASE, roundKind,
     ROUND_PIP, trackSpan, gameClock, bar, shownGold, rail, fopChip, syncFopFx, fopItems, fieldHTML, fitFop, combatSecs, stackOf, pipsHTML, handHTML, placeKey,
-    handZoom, playAsk, fieldZoom, offLeft, offWhy, perkText, perkLive, heraldryInfo, popInfo, resEntry, resourceInfo, campResInfo, unlockHTML,
+    handZoom, playAsk, promoteAsk, fieldZoom, offLeft, offWhy, perkText, perkLive, heraldryInfo, popInfo, resEntry, resourceInfo, campResInfo, unlockHTML,
     keptHTML, tcsInfo, exportLog, fastForward, togglePause;
   // the battlefield, the rivals panel and the fight replay (src/v21/ui-board.js), built after the menus below
   let BD, boardVars, pos, previewUnits, hpScaleNow, tileRect, fightOnScreen, rivalView, myView, shownLife, mendHTML, campName, lifeBar, boardHTML, fireMap,
     standingsInfo, gaugeHTML, hiddenNow, rivalItems, rchip, rivalHTML, fitFar, growPct, rivalCard, rivalSheet, rivalPile, xpHTML, infoStrip, rankWords, unitsShown,
     startCountdown, stepReplay, meterHTML, LOGICON, fmtT, renderBoardOnly, fitTiles;
   // the overlays, the Ledger, results, scenes, settings and the first-game tips (src/v21/ui-overlays.js), built after the menus below
-  let needsTurnCard, miniCard, cfgNow, roadNow, legDotsHTML, encounterScene, settingsHTML, game, saveCoach, coachDone, placeCoach, goldOut, kwTip,
+  let needsTurnCard, miniCard, roadNow, legDotsHTML, encounterScene, settingsHTML, game, saveCoach, coachDone, placeCoach, goldOut, kwTip,
     onKey, marketNudge;
   // clicks, hovers, render and the sound cues (src/v21/ui-wiring.js), built after the menus below
   let devContext, onClick, goBack, onHover, fitNames, render;
@@ -586,7 +586,7 @@
     try { app.s = app.engine.apply(app.s, a); app.actions.push(a); } catch (err) { console.warn(err.message); sfx('ui-deny'); return null; }
     if (app.s.battleTurn !== before.battleTurn) { app.view = app.s; app.preFight = before; }
     // D6 (v0.32): a card that comes into the hand deals in from the deck pile.
-    { const h0 = before.players[ME].hand.length, h1 = app.s.players[ME].hand.length; app.dealt = h1 > h0 ? h1 - 1 : null; }
+    { const h0 = before.players[ME].hand.length - (['play', 'promote', 'barter'].includes(a.type) ? 1 : 0), h1 = app.s.players[ME].hand.length; app.dealt = h1 > h0 ? h1 - 1 : null; }
     const rolls0 = app.s.rolls.length;
     return {
       before,
@@ -618,7 +618,8 @@
     else if (a.type === 'release') sfx('bench'); // V0.70 Let Mercenaries go, the Stacks leave
     else if (a.type === 'owe') sfx('upkeep'); // and Pay off Mercenaries (or owe the Royal Coffers): coins out
     else if (a.type === 'bench') sfx('bench'); else if (a.type === 'mulligan') sfx('mulligan'); else if (a.type === 'resource') sfx('resource-use');
-    if (a.type === 'draw') sfx('card-draw');
+    if (a.type === 'draw' || a.type === 'barter') sfx('card-draw'); // v0.179 (Q-358)
+    else if (a.type === 'promote') sfx('stack-max');
     else if (a.type === 'operate') sfx('operation');
     // A Royal Decree (v0.78) and arming a Sabotage card (v0.79 Disable) were silent; a Night Raid used again rolls dice.
     else if (a.type === 'decree') sfx('decree'); // card-play-spell stands in until decree has a file
@@ -789,15 +790,15 @@
   }, 250);
   // The parts are built after the menus and the other screens ui21.js builds, so those reach the parts' functions through
   // wrappers, (...a) => fn(...a), which look the function up when it is called; a part built before another reaches it the same way.
-  ({ vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, modes, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, ffaLeaders, anyRaceLeaders, deckPickOf, starterMark, duskLayer, screenTop, backBar, droppedCard, chapterPlay } = M.ui21Menus({ $, FOE, ICON, ME, V, app, art, cardHTML: (...a) => cardHTML(...a), cfgNow: (...a) => cfgNow(...a), esc, game: (...a) => game(...a), isFFA, leaderName, newGame, render: (...a) => render(...a), resEntry: (...a) => resEntry(...a), settingsHTML: (...a) => settingsHTML(...a), savedGame, get coll() { return coll; } })); // the getter: coll is built on the next line
+  ({ vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, campaigns, menu, modes, versus, startFFA, gallery, rules, lab, runSims, lineChart, resName, ffaLeaders, deckPickOf, starterMark, screenTop, backBar, droppedCard, chapterPlay } = M.ui21Menus({ $, ICON, V, app, art, cardHTML: (...a) => cardHTML(...a), esc, newGame, render: (...a) => render(...a), resEntry: (...a) => resEntry(...a), settingsHTML: (...a) => settingsHTML(...a), savedGame, warnHTML: (...a) => roadUI.warnHTML(...a), get coll() { return coll; } })); // the getter: coll is built on the next line
   coll = M.ui21Collection({ $, V, app, art, esc, render: (...a) => render(...a), zoom: (...a) => zoom(...a), closeZoom: (...a) => closeZoom(...a), popup: (...a) => popup(...a), toast, sfx, screenTop, backBar, ffaLeaders, starterMark, raceBg }); // v0.101
   trail = M.ui21Trail({ $, V, app, esc, act, render: (...a) => render(...a), renderBoardOnly: (...a) => renderBoardOnly(...a), entry, pos: (...a) => pos(...a), previewUnits: (...a) => previewUnits(...a), FAST, params, ICON, saveCoach: (...a) => saveCoach(...a), goldOut: (...a) => goldOut(...a), tileRect: (...a) => tileRect(...a), redeal: (...a) => redeal(...a), bankFlags: (...a) => bankFlags(...a), sfx }); // goldOut: the purse count; tileRect: the tile maps // v0.104 scripted trail chapters
   guide = M.ui21Guide({ V, app, esc, ICON, art, render: (...a) => render(...a) }); // v0.139
-  roadUI = M.ui21Road({ V, app, art, esc, ICON, render: (...a) => render(...a), sfx, params, FAST, calm: calmNow, chapterPlay }); // v0.144 (Q-336): the Road screen between chapters
+  roadUI = M.ui21Road({ V, app, art, esc, ICON, render: (...a) => render(...a), sfx, FAST, calm: calmNow, chapterPlay }); // v0.144 (Q-336): the Road screen between chapters
   // card faces, the bar, the rail, the Field and the hand (src/v21/ui-cards.js)
   ({ routeFx, lines, GLOSSARY, secs, costMark, cardHTML, zoom, closeZoom, leaderLevelRows, popup, roundName, shownTurn, SHORT_PHASE, roundKind,
     ROUND_PIP, trackSpan, gameClock, bar, shownGold, rail, fopChip, syncFopFx, fopItems, fieldHTML, fitFop, combatSecs, stackOf, pipsHTML, handHTML, placeKey,
-    handZoom, playAsk, fieldZoom, offLeft, offWhy, perkText, perkLive, heraldryInfo, popInfo, resEntry, resourceInfo, campResInfo, unlockHTML,
+    handZoom, playAsk, promoteAsk, fieldZoom, offLeft, offWhy, perkText, perkLive, heraldryInfo, popInfo, resEntry, resourceInfo, campResInfo, unlockHTML,
     keptHTML, tcsInfo, exportLog, fastForward, togglePause } = M.ui21Cards({ V, app, $, esc, ME, FOE, isFFA, UI, ICON, sfx, entry, art, raceBg, dressCls,
     isLeg, uniq, shortName, rangeOf, toast, trail, record, autosave, aiBrain, act, blocking, timeLeft, holdTimer, playerHeld, hpScaleNow: (...a) => hpScaleNow(...a),
     rivalView: (...a) => rivalView(...a), myView: (...a) => myView(...a), fireMap: (...a) => fireMap(...a), growPct: (...a) => growPct(...a),
@@ -811,7 +812,7 @@
     trail, arcanaRow, blocking, playerHeld, syncFopFx, combatSecs, miniCard: (...a) => miniCard(...a), encounterScene: (...a) => encounterScene(...a), offLeft,
     offWhy, render: (...a) => render(...a) }));
   // the overlays, results and scenes (src/v21/ui-overlays.js)
-  ({ needsTurnCard, miniCard, cfgNow, roadNow, legDotsHTML, encounterScene, settingsHTML, game, saveCoach, coachDone, placeCoach, goldOut, kwTip,
+  ({ needsTurnCard, miniCard, roadNow, legDotsHTML, encounterScene, settingsHTML, game, saveCoach, coachDone, placeCoach, goldOut, kwTip,
     onKey, marketNudge } = M.ui21Overlays({ V, app, $, esc, ME, FOE, isFFA, params, FAST, ICON, calmNow, sfx, vol, entry, art, raceBg, isLeg,
     leaderName, shortName, myColour, isDark, recordWords, routeFx, GLOSSARY, costMark, cardHTML, closeZoom, toast, vsAct, lineChart, trail, guide,
     achHTML, act, rollText, raidsOnMe, raidHead, usedOnMe, usedByMe, blocking, playerHeld, syncTimer, boardVars, fightOnScreen, rivalView, shownLife, lifeBar,
@@ -824,7 +825,7 @@
     newGame, savedGame, resumeSaved, dropSaved, closeDropped, droppedCard, versusLive, askLeave, leaveVersus, playerHeld, autosave, saveCamp, flushAchievements, copyPlaytest, copyGame, playOut, act, opsInfo, graceDone, blocking, holdTimer, BD, previewUnits,
     mendHTML, campName, standingsInfo, rivalItems, rchip, fitFar, rivalCard, rivalSheet, rivalPile, infoStrip, rankWords, unitsShown, startCountdown, stepReplay, meterHTML,
     renderBoardOnly, fitTiles, myView, shownTurn, roundKind, ROUND_PIP, trackSpan, gameClock, shownGold, fopChip, fopItems, fitFop, stackOf, needsTurnCard, roadNow, game,
-    saveCoach, coachDone, placeCoach, kwTip, marketNudge, placeKey, handZoom, playAsk, fieldZoom, perkText, perkLive, heraldryInfo, popInfo,
+    saveCoach, coachDone, placeCoach, kwTip, marketNudge, placeKey, handZoom, playAsk, promoteAsk, fieldZoom, perkText, perkLive, heraldryInfo, popInfo,
     resourceInfo, campResInfo, tcsInfo, exportLog, fastForward, togglePause }));
   M.startUI21 = async function () {
     try {

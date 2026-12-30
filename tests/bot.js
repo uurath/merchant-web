@@ -108,10 +108,10 @@ check('every card in every ladder deck has a role the bot plays from the hand', 
   // The two causes on a hand-built board, so the checks do not lean on how one seed happens to play. King Dom on a player-fight turn at his Stack limit:
   // Man-at-Arms Stacks and one Temple Priest (the weakest Stack, 1 Upkeep) fighting, a Tower Guard in hand (clearly stronger; 4 Gold and 1 Upkeep), no
   // deck to draw from. The fight ahead is read through a stand-in for V.botOutlook, so each case sets what the bot believes about the fight.
-  // v0.177 (Q-356): a Stack benched this turn still pays its Upkeep, so the bench no longer lifts the Interest tier; the same boards are played with
+  // v0.183 (Q-356): a Stack benched this turn still pays its Upkeep, so the bench no longer lifts the Interest tier; the same boards are played with
   // cfg.benchPays off (free) as well, where it does, so the reading of the board behind the bench stays tested.
   for (const free of [true, false]) {
-    const e = V.createEngine(db, free ? { benchPays: 0 } : undefined), clone = x => JSON.parse(JSON.stringify(x)), rnd = V.seededRandom(3), realOutlook = V.botOutlook, rule = free ? ' [bench free at once]' : ' [bench pays this turn, v0.177]';
+    const e = V.createEngine(db, free ? { benchPays: 0 } : undefined), clone = x => JSON.parse(JSON.stringify(x)), rnd = V.seededRandom(3), realOutlook = V.botOutlook, rule = free ? ' [bench free at once]' : ' [bench pays this turn, v0.183]';
     let base = e.newGame({ seed: 3 });
     for (let i = 0; i < 4000 && e.actor(base) !== null && !(base.phase === 'market' && base.turn >= 6 && !e.isNeutralTurn(base.turn) && e.actor(base) === 0); i++) base = e.apply(base, V.botMove(e, base, e.actor(base), 'eco', rnd));
     const board = extraGold => { const t = clone(base), pl = t.players[0], cap = e.economyOf(t, 0).unitCap;
@@ -133,17 +133,17 @@ check('every card in every ladder deck has a role the bot plays from the hand', 
     // With the Priest still paid the tier stays, the card fits before and after, and the swap is right.
     [['eco', 19, '10 to 20'], ['boss', 19, '10 to 20'], ['eco', 29, '20 to 30']].forEach(([style, over, tiers]) => { const g = plan(board(over), style, safe);
       if (free) check(`Q-347 (F1): the ${style} style does not bench its weakest Stack for a card that only fits the reserve held before the bench (${over} Gold over Upkeep: benching lifts the Interest tier from ${tiers}) and presses Ready` + rule, holds(g), g);
-      else check(`v0.177 (Q-356): the ${style} style makes the swap at ${over} Gold over Upkeep: the benched Stack still pays, the Interest tier stays, and the card fits` + rule, swaps(g), g); });
+      else check(`v0.183 (Q-356): the ${style} style makes the swap at ${over} Gold over Upkeep: the benched Stack still pays, the Interest tier stays, and the card fits` + rule, swaps(g), g); });
     // With the top tier already held the bench cannot lift it, the card fits before and after, and the swap is still made: bench, then the card at once.
     [['eco', 39], ['boss', 29]].forEach(([style, over]) => { const g = plan(board(over), style, safe);
       check(`Q-347 (F1): the ${style} style still benches its weakest Stack for a clearly stronger card it can afford after the bench (${over} Gold over Upkeep), and plays that card next` + rule, swaps(g), g); });
     // Two cards in hand, the weaker one first, and a Battle Mage as the weakest Stack: the open slot goes to the card the Mage was benched for, never to
-    // the weaker one with a second swap after it (v0.177: every Stack benched this turn still pays).
+    // the weaker one with a second swap after it (v0.183: every Stack benched this turn still pays).
     ['eco', 'boss', 'rush'].forEach(style => { const t = board(9), pl = t.players[0], up = e.upkeepOf(t, 0); pl.field[pl.field.length - 1] = { uid: 'mage', id: 'battle-mage', n: 1, turn: 1, slot: null, bench: false }; pl.hand = ['temple-priest', 'harrow-knight']; pl.gold += e.upkeepOf(t, 0) - up;
-      const g = plan(t, style, doubt), m = g.made.filter(x => /^(bench|play|field)/.test(x)); check(`v0.177 (Q-356): the ${style} style fills the slot a swap opened with the stronger of two cards, in one swap` + rule, m[0] === 'bench battle-mage' && m[1] === 'play harrow-knight as a new Stack' && m.filter(x => /^bench/.test(x)).length === 1 && g.ready, g); });
+      const g = plan(t, style, doubt), m = g.made.filter(x => /^(bench|play|field)/.test(x)); check(`v0.183 (Q-356): the ${style} style fills the slot a swap opened with the stronger of two cards, in one swap` + rule, m[0] === 'bench battle-mage' && m[1] === 'play harrow-knight as a new Stack' && m.filter(x => /^bench/.test(x)).length === 1 && g.ready, g); });
     // At the lowest income a play may leave (3 below Upkeep), an even swap is still made: what the benched Stack pays this turn is its last.
     ['eco', 'boss', 'rush'].forEach(style => { const t = board(14), pl = t.players[0]; pl.hand = ['harrow-knight']; pl.incomeBonus = (pl.incomeBonus || 0) - (e.economyOf(t, 0).net + 3);
-      const g = plan(t, style, doubt), m = g.made.filter(x => /^(bench|play|field)/.test(x)); check(`v0.177 (Q-356): the ${style} style makes an even swap at 3 Gold a turn below its Upkeep` + rule, e.economyOf(t, 0).net === -3 && m.slice(0, 2).join() === 'bench temple-priest,play harrow-knight as a new Stack' && g.ready && !g.back, [e.economyOf(t, 0).net, g]); });
+      const g = plan(t, style, doubt), m = g.made.filter(x => /^(bench|play|field)/.test(x)); check(`v0.183 (Q-356): the ${style} style makes an even swap at 3 Gold a turn below its Upkeep` + rule, e.economyOf(t, 0).net === -3 && m.slice(0, 2).join() === 'bench temple-priest,play harrow-knight as a new Stack' && g.ready && !g.back, [e.economyOf(t, 0).net, g]); });
     // The eco style banks a fight it reads as lost: in doubt with the Priest fighting it keeps nothing, lost with the Priest benched it keeps the 10 tier,
     // and 12 Gold over Upkeep pays for the Tower Guard only while nothing is kept.
     { const g = plan(board(12), 'eco', lostOnceBenched);

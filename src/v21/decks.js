@@ -13,7 +13,7 @@
   V.deckList = cards => { const out = []; Object.entries(cards || {}).forEach(([id, n]) => { for (let i = 0; i < n; i++) out.push(id); }); return out; };
   V.deckSize = cards => Object.values(cards || {}).reduce((a, n) => a + (n > 0 ? n : 0), 0);
   // The most copies of a card one deck may hold: a card's own limit (One per deck) beats its band's (deckCopies), as deckProblems reads it; 0 for a
-  // card an Operation raises (v0.177, Q-356).
+  // card an Operation raises (v0.183, Q-356).
   V.deckLimitOf = function (db, cfg, id) {
     const d = (db.cards || {})[id]; if (!d || V.raisedFrom(id)) return 0;
     const band = d.type === 'Comeback' ? 'Comeback' : d.type === 'Hero' ? 'Hero' : d.rarity || 'Basic';

@@ -1,7 +1,7 @@
 # Change notes: one file per PR
 
 From Jacob, Dec 13 2026 ("every time i merge one the next one needs to be updated regardless"). Every PR used to write the top
-of docs/CHANGELOG.md, the end of docs/ART-STYLE.md, the number in `V.RULES_VERSION` and the two contact sheets, so each merge
+of docs/CHANGELOG.md, the end of docs/ART-LOG.md, the number in `V.RULES_VERSION` and the two contact sheets, so each merge
 left every other open PR conflicting. Now a PR writes its notes into this folder and main fills those places in after the merge.
 
 ## What a PR adds
@@ -20,12 +20,12 @@ left every other open PR conflicting. Now a PR writes its notes into this folder
 - Then one `## ` heading (it must name `v0.117` when a version is claimed) and the entry. Deeper headings are fine.
 
 `docs/changes/<branch>.art.md` (optional): the art log entry for new or redrawn icons, a `## ` heading and the text, written as
-the entries at the end of docs/ART-STYLE.md.
+the entries at the end of docs/ART-LOG.md.
 
 ## What a PR leaves alone
 
 - docs/CHANGELOG.md: no new `## ` entry (fixing an old line is fine).
-- The end of docs/ART-STYLE.md: no appended entry (edits to the guide above it are fine).
+- docs/ART-LOG.md: no new `## ` entry (the style guide, docs/ART-STYLE.md, is edited like any file).
 - The number in `V.RULES_VERSION` (src/v21/rules.js).
 - docs/art-sheet.png and docs/ui-icons-sheet.png: `icons.py` and `ui_icons.py` no longer write them unless asked
   (`--sheet <file>`, for a preview outside docs/).
@@ -58,7 +58,7 @@ a PR with a cross merge, so don't merge one.
 The "Latest build" workflow (.github/workflows/build.yml) runs on every push to main, before it builds:
 
 1. `node tools/changes.js fold`: each note goes on top of docs/CHANGELOG.md (newest first) with a line saying when it merged
-   and its PR number, each `.art.md` note is appended to docs/ART-STYLE.md, `V.RULES_VERSION` becomes the highest of its number
+   and its PR number, each `.art.md` note is appended to docs/ART-LOG.md, `V.RULES_VERSION` becomes the highest of its number
    and every claimed one (the one merged last keeps the highest version, as before), and the notes are deleted.
 2. `icons.py --sheet-only docs/art-sheet.png` and `ui_icons.py --sheet-only docs/ui-icons-sheet.png` redraw the sheets (a file
    with the same pixels is left alone).

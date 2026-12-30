@@ -819,7 +819,7 @@ module.exports = function (T) {
     let s = field(game({ turn: 5 }), 0, [['barracks', 2, { turn: 3 }]]), t = field(game({ turn: 5 }), 0, [['barracks', 2, { turn: 2 }]]); s = endTurn(s); t = endTurn(t); // built turn 3: turns 6, 9, 12; built turn 2: turns 5, 8, 11
     return all(is(s.turn, 6), is((pl(s, 0).field.find(f => f.id === 'barracks-recruit') || {}).n, 2), is(pl(t, 0).field.some(f => f.id === 'barracks-recruit'), false));
   });
-  spec('wall', 'Passive', 'a lost fight costs the Trading Post 1 less, never below 1; one Wall stands and never Stacks (v0.177, Q-356: Field limit 1), so a second one in hand can be sold but not played', () => {
+  spec('wall', 'Passive', 'a lost fight costs the Trading Post 1 less, never below 1; one Wall stands and never Stacks (v0.183, Q-356: Field limit 1), so a second one in hand can be sold but not played', () => {
     const s = game({ turn: 6 }); field(s, 1, []); const base = e.fortHit(s, 0, 3); field(s, 0, [['wall', 1]]); const two = hand(field(game(), 0, [['wall', 1]]), 0, ['wall', 'wall']);
     return all(is(e.fortHit(s, 0, 3), base - 1), is(e.fortHit(field(game({ turn: 2 }), 0, [['wall', 1]]), 0, 1), 1), is(db.cards.wall.fieldLimit, 1), is(e.stackMaxOf('wall'), 1),
       is(canPlay(two, 0), false), is(e.legalActions(two, 0).some(a => a.type === 'sellHand'), true), is(canPlay(hand(game(), 0, ['wall']), 0), true));
@@ -846,7 +846,7 @@ module.exports = function (T) {
     const r = s.battles[0].result, fire = r.events.filter(x => x.k === 'hit' && x.sc === 'Fire' && x.u === 'p0:f01');
     return all(is(fire.length > 0, true), is(fire.every(x => x.dmg === 10), true, fire.slice(0, 2)), is(pl(s, 0).discard.filter(id => id === 'fire-tome').length, 2), is(pl(s, 0).field.some(f => f.id === 'fire-tome'), false));
   }, { keywords: ['Magic schools'] });
-  spec('tithe', 'On Play', '2 Gold, plus 2 per Church or Cathedral (a Church and a Cathedral: 6); Population adds nothing (v0.177, Q-356: 3 Peasants, still 2)', () => {
+  spec('tithe', 'On Play', '2 Gold, plus 2 per Church or Cathedral (a Church and a Cathedral: 6); Population adds nothing (v0.183, Q-356: 3 Peasants, still 2)', () => {
     let a = hand(game({ gold: 0 }), 0, ['tithe']), b = hand(field(game({ gold: 0 }), 0, [['church', 1], ['cathedral', 1]]), 0, ['tithe']), c = hand(field(game({ gold: 0 }), 0, [['peasant', 3]]), 0, ['tithe']);
     return all(is(play(a, 0).players[0].gold, 2), is(play(b, 0).players[0].gold, 6), is(play(c, 0).players[0].gold, 2));
   });
@@ -920,11 +920,11 @@ module.exports = function (T) {
     const s = field(game(), 0, [['grand-harbor', 1], ['wall', 1], ['market', 1], ['blacksmith', 1]]), L = e.upkeepLines(s, 0);
     return all(is(L.lines.find(l => /Grand Harbor saves/.test(l[0]))[1], -3), is(L.total, 1));
   });
-  spec('counting-house', 'Passive', 'max Interest 1 higher per Counting House (5 becomes 6 at 60 Gold); only one Stack', () => {
+  spec('counting-house', 'Passive', 'max Interest 1 higher per Counting House (5 becomes 6 at 60 Gold); Field limit 3 (Q-358): a fourth copy can\'t be played', () => {
     const s = field(game({ gold: 60 }), 0, [['counting-house', 1]]), t = field(game({ gold: 60 }), 0, []);
     let u = hand(field(game(), 0, [['counting-house', 3]]), 0, ['counting-house']);
-    return all(is(e.incomeOf(s, 0).interest, 6), is(e.incomeOf(t, 0).interest, 5), is(canPlay(u, 0), false), is(e.legalActions(hand(field(game(), 0, [['counting-house', 1]]), 0, ['counting-house']), 0).filter(a => a.type === 'play').map(a => a.into).join(), 'f00'));
-  });
+    return all(is(e.incomeOf(s, 0).interest, 6), is(e.incomeOf(t, 0).interest, 5), is(canPlay(u, 0), false), is(db.cards['counting-house'].fieldLimit, 3), is(canPlay(hand(field(game(), 0, [['counting-house', 2]]), 0, ['counting-house']), 0), true));
+  }, { keywords: ['Field limit'] });
   spec('counting-house', 'Max Stack', 'a full Stack of 3 saves 1 Upkeep', () => { const s = field(game(), 0, [['counting-house', 3], ['man-at-arms', 1]]); return all(is(e.upkeepOf(s, 0), 0), is(e.upkeepOf(field(game(), 0, [['counting-house', 2], ['man-at-arms', 1]]), 0), 1)); }, { keywords: ['Max Stack'] });
   spec('battering-ram', 'Passive', 'a won player fight hurts the rival\'s Trading Post 1 more per Ram', () => {
     const s = game({ turn: 6 }); field(s, 0, []); field(s, 1, [['battering-ram', 2]]); const base = e.fortHit(game({ turn: 6 }), 0, 3);
@@ -1097,7 +1097,7 @@ module.exports = function (T) {
     const picks = e.operations(s, 0)[0].picks.sort().join(); s = e.apply(s, { type: 'operate', p: 0, uid: 'f00', id: 'raider' }); const g = pl(s, 0).gold; s.turn++; pl(s, 0).field[0].opTurn = 0;
     return all(is(picks, 'cutthroat,raider'), is(pl(s, 0).hand.includes('raider'), true), is(g, 60), is(e.operations(s, 0)[0].cost, 2));
   }, { keywords: ['Operation', 'Mercenary'] });
-  spec('sellswords-contract', 'On Play', '1 Gold per Mercenary Stack (max 6); Population adds nothing (v0.177, Q-356)', () => {
+  spec('sellswords-contract', 'On Play', '1 Gold per Mercenary Stack (max 6); Population adds nothing (v0.183, Q-356)', () => {
     const run = (n, civ) => { const s = play(hand(field(game({ gold: 2 }), 0, Array(n).fill(['raider', 1]).concat(civ ? [['peasant', civ]] : [])), 0, ['sellswords-contract']), 0); return pl(s, 0).gold; };
     return all(is(run(3), 3), is(run(8), 6), is(run(8, 2), 6), is(run(1, 5), 1));
   }, { keywords: ['Mercenary'] });
@@ -1203,7 +1203,7 @@ module.exports = function (T) {
     const run = by => { let s = hand(game({ gold: 0 }), 0, ['royal-relief']); if (by) behind(s, by); s = play(s, 0); return pl(s, 0).gold + ':' + ledger(s, 0, /^Royal Relief$/).length; };
     return all(is(run(9), '3:1'), is(run(30), '8:1'), is(run(0), '2:1'));
   });
-  spec('tariff', 'On Play', '1 Gold per Structure Stack (3 Stacks: +3; 7 Stacks: +5, the cap); an Army Stack does not count, nor does Population (v0.177, Q-356)', () => {
+  spec('tariff', 'On Play', '1 Gold per Structure Stack (3 Stacks: +3; 7 Stacks: +5, the cap); an Army Stack does not count, nor does Population (v0.183, Q-356)', () => {
     const run = (n, civ) => { const s = play(hand(field(game({ gold: 1 }), 0, Array(n).fill(['wall', 1]).concat([['man-at-arms', 1]]).concat(civ ? [['peasant', civ]] : [])), 0, ['tariff']), 0); return pl(s, 0).gold; };
     return all(is(run(3), 3), is(run(7), 5), is(run(7, 4), 5), is(run(1, 4), 1));
   });
@@ -2115,7 +2115,7 @@ module.exports = function (T) {
     const u = real('harrow-blight', 1, Object.assign({ atk: 20 }, front)), r = fight([u], [D('x', front)], Object.assign({ fightCap: 3 }, WOUND(20))), h = ev(r, 'heal', x => x.u === u.key && x.to === u.key);
     return all(is(u3.atk - u0.atk, 3), is(u6.atk - u0.atk, 4), is(u6.armor, u0.armor), is(five[1].atk - five[0].atk, 4), is(five[1].armor, five[0].armor), is(h.length > 0, true), is(h.every(x => x.amt === 5), true, h.slice(0, 2)));
   });
-  spec('pilgrim', 'On Play', 'puts a Blessed card from the deck into the hand (not a Pilgrim, not a Tithe since v0.177 (Q-356), not a Hero) and shuffles; with none it finds nothing and still lands', () => {
+  spec('pilgrim', 'On Play', 'puts a Blessed card from the deck into the hand (not a Pilgrim, not a Tithe since v0.183 (Q-356), not a Hero) and shuffles; with none it finds nothing and still lands', () => {
     let a = hand(game(), 0, ['pilgrim']); pl(a, 0).deck = ['man-at-arms', 'pilgrim', 'tithe', 'aldric-the-lightsworn', 'temple-priest', 'wall']; a = play(a, 0);
     let b = hand(game(), 0, ['pilgrim']); pl(b, 0).deck = ['man-at-arms', 'pilgrim', 'tithe', 'wall']; b = play(b, 0);
     return all(is(pl(a, 0).hand.join(), 'temple-priest'), is(pl(a, 0).deck.length, 5), is(pl(a, 0).deck.includes('tithe'), true), is(pl(b, 0).deck.includes('tithe'), true), is(pl(a, 0).deck.includes('aldric-the-lightsworn'), true), is(pl(b, 0).hand.length, 0),
@@ -2226,5 +2226,97 @@ module.exports = function (T) {
   spec('pit-champion', 'Max Stack', 'a full Stack heals 3 each time it hits', () => {
     const u = real('pit-champion', 5, front), r = fight([u], [D('x', front)], Object.assign({ fightCap: 3 }, WOUND(30))), h = ev(r, 'heal', x => x.u === u.key && x.to === u.key && x.amt === 3);
     return all(is(h.length > 0, true), is(h.length, hitsBy(r, u.key).length));
+  }, { keywords: ['Max Stack'] });
+
+  // ---------- v0.179 (Q-358): Barter, Promote, Spellguard and units that act ----------
+  const names = d => ['Passive', 'On Play', 'Combat', 'Operation'].map(k => (d.effects || {})[k] || '').join(' ');
+  V.BARTER.forEach(id => spec(id, 'Passive', 'Barter: 1 Gold and this card from your hand to the Discard Pile draw 1 card, once a turn; not while it is on the Field of Play', () => {
+    let s = hand(field(game({ gold: 9 }), 0, [[id, 1]]), 0, ['wall', id, id]), top = pl(s, 0).deck[0];
+    const B = x => e.legalActions(x, 0).filter(a => a.type === 'barter'), a = B(s);
+    if (a.length !== 1 || a[0].idx !== 1) return ['barter offers', a];
+    s = e.apply(s, a[0]); const L = ledger(s, 0, /^Bartered /);
+    return all(is(pl(s, 0).gold, 8), is(L.length, 1), is(L[0].gold, -1), is(pl(s, 0).hand.join(), ['wall', id, top].join()), is(pl(s, 0).discard.join(), id), is(pl(s, 0).field[0].n, 1), is(B(s).length, 0),
+      is(B(hand(field(game({ gold: 9 }), 0, [[id, 1]]), 0, ['wall'])).length, 0), is(B(hand(game({ gold: 0 }), 0, [id])).length, 0));
+  }, { keywords: ['Barter'] }));
+  spec('Barter', 'Keyword', 'the cards that print Barter are the ones the engine trades, the trade comes back next turn, and an empty deck offers none', () => {
+    const printed = Object.values(db.cards).filter(c => c.status !== 'Retired' && /\bBarter\./.test(names(c))).map(c => c.id).sort().join();
+    let s = hand(game({ gold: 9 }), 0, ['whetstone', 'caltrops']); const B = x => e.legalActions(x, 0).filter(a => a.type === 'barter');
+    s = e.apply(s, B(s)[0]); const now = B(s).length; pl(s, 0).ready = pl(s, 1).ready = false; s = endTurn(s); pl(s, 0).gold = 9;
+    const t = hand(game({ gold: 9 }), 0, ['whetstone']); pl(t, 0).deck = [];
+    return all(is(printed, V.BARTER.slice().sort().join()), is(now, 0), is(B(s).length > 0, true), is(B(t).length, 0));
+  }, { keywords: ['Barter'] });
+  // Promote: [the Militia, the Gold] for each card, on a full Stack of it.
+  const promoted = (id, x, o) => { const P = V.PROMOTE[id]; const s = hand(field(game(Object.assign({ gold: 20 }, o)), 0, [[P.from, 5, x]]), 0, [id]); return { s, P, A: e.legalActions(s, 0).filter(a => a.type === 'promote') }; };
+  Object.keys(V.PROMOTE).forEach(id => spec(id, 'Passive', 'Promote ' + V.PROMOTE[id].cost + ' from ' + db.cards[V.PROMOTE[id].from].name + ': the full Stack becomes 5 ' + db.cards[id].name + ' for ' + V.PROMOTE[id].cost + ' Gold; a Stack of 4 or too little Gold offers nothing', () => {
+    const { s, P, A } = promoted(id), t = promoted(id, { n: 4 }), u = promoted(id, {}, { gold: V.PROMOTE[id].cost - 1 });
+    if (A.length !== 1) return ['promote offers', A];
+    const r = e.apply(s, A[0]), f = pl(r, 0).field, side = e.buildSide(r, 0).find(x => x.id === id);
+    return all(is(names(db.cards[id]).includes('Promote ' + P.cost + ' from ' + db.cards[P.from].name + '.'), true), is(f.length, 1), is(f[0].id, id), is(f[0].n, 5), is(f[0].uid, 'f00'), is(pl(r, 0).gold, 20 - P.cost),
+      is(pl(r, 0).hand.length, 0), is(pl(r, 0).discard.length, 0), is(t.A.length, 0), is(u.A.length, 0), is(side.stack || side.n || 5, 5), is(ledger(r, 0, /^Promoted /)[0].gold, -P.cost));
+  }, { keywords: ['Promote'] }));
+  spec('Promote', 'Keyword', 'a promoted Stack sells for what was paid into it, its copies leave the game, Militia that mustered for free add nothing, a cost cut does not touch the Promote cost, and a benched Stack stays on the bench', () => {
+    const printed = Object.values(db.cards).filter(c => c.status !== 'Retired' && /\bPromote \d/.test(names(c))).map(c => c.id).sort().join();
+    const sellAll = x => { const { s, A } = promoted('man-at-arms', x); let r = e.apply(s, A[0]), got; [r, got] = sellStack(r, 'f00'); return { got, r }; };
+    const each = db.cards['town-militia'].cost, paid = sellAll({}), free = sellAll({ mustered: 5 }), sum = g => g.reduce((a, b) => a + b, 0);
+    const cut = promoted('man-at-arms', {}, { gold: 5, leaders: ['king-dom', 'priestess-kari'] }), b = promoted('man-at-arms', { bench: true }), br = e.apply(b.s, b.A[0]);
+    return all(is(printed, Object.keys(V.PROMOTE).sort().join()), is(sum(paid.got), 5 * each + 6, paid.got), is(sum(free.got), 6, free.got), is(paid.got.length, 5), is(pl(paid.r, 0).discard.includes('man-at-arms'), false), is(pl(paid.r, 0).exhaust.length, 0),
+      is(cut.A.length, 0), is(pl(br, 0).field[0].bench, true), is(e.buildSide(br, 0).some(u => u.id === 'man-at-arms'), false));
+  }, { keywords: ['Promote'] });
+  // Spellguard: the first enemy cast does nothing, the next one lands.
+  const caster = (kind, x, pos) => D('wiz', Object.assign({ subtype: 'Wizard', range: 9, atk: 1, focusMax: 10, ability: Object.assign({ kind, name: kind, amount: 20, targets: 1 }, x) }, pos || { slot: { c: 3, r: 2 } }));
+  const guardFight = (u, c, cap) => fight([u], [c], { fightCap: cap || 8, critChance: 0, focusPerAttack: 999 });
+  ['elven-raiding-party', 'glade-bulwark', 'hammer-paladin'].forEach(id => spec(id, 'Passive', 'Spellguard: the first enemy ability to hit it each fight deals nothing, the second lands', () => {
+    const u = Object.assign(real(id, 1), front, { hp: 5000, armor: 0, ward: 0 }), r = guardFight(u, caster('drain'));
+    const casts = cast(r, 'wiz').map(x => x.t), hits = hitsOn(r, u.key).filter(h => h.dmg >= 15).map(h => h.t), g = ev(r, 'spellguard');
+    return all(is(/Spellguard\./.test(names(db.cards[id])), true), is(casts.length > 1, true, casts), is(g.length, 1), is(g[0].t, casts[0]), is(g[0].by, 'wiz'), is(hits[0], casts[1], hits));
+  }, { keywords: ['Spellguard'] }));
+  spec('Spellguard', 'Keyword', 'one cast is one ability: a stun, a slow, a silence and a Taunt that come with it miss too; basic attacks, opening shots and On Death effects are not abilities and never use it up', () => {
+    const g = (k, x) => { const u = D('me', Object.assign({ atk: 5, fx: { spellguard: true } }, front)); return guardFight(u, D('wiz', Object.assign({ atk: 1, focusMax: 10, ability: Object.assign({ kind: k, name: k, amount: 20, targets: 1 }, x) }, front)), 4); };
+    const spared = r => { const c = cast(r, 'wiz')[0], s = ev(r, 'spellguard'); return s.length === 1 && s[0].t === c.t && !hitsOn(r, 'me').some(h => h.t === c.t && h.dmg >= 15); };
+    const plain = fight([D('me', Object.assign({ fx: { spellguard: true } }, front))], [D('x', Object.assign({ atk: 5 }, front))], { fightCap: 5, opening: [[], [{ amount: 9, target: 'mostHealth' }]] });
+    return all(is(spared(g('slam', { stun: 1 })), true), is(spared(g('hex', { slow: 0.2, duration: 3 })), true), is(spared(g('loyalty', { duration: 1 })), true), is(spared(g('taunt', { duration: 2 })), true), is(spared(g('roots', { slow: 0.2, duration: 2 })), true),
+      is(ev(plain, 'spellguard').length, 0), is(hitsOn(plain, 'me').length > 1, true));
+  }, { keywords: ['Spellguard'] });
+  // Units that act.
+  spec('royal-raiding-party', 'On Play', 'draws 1 card with another Cavalry card on the Field of Play, none without one; an Army card with an On Play effect sells for half', () => {
+    const go = list => { let s = hand(field(game(), 0, list), 0, ['royal-raiding-party']); const top = pl(s, 0).deck[0]; s = play(s, 0); return [pl(s, 0).hand.join() === top, pl(s, 0).hand.length, s]; };
+    const w = go([['elven-raiding-party', 1]]), o = go([['town-militia', 1]]), f = pl(o[2], 0).field.find(x => x.id === 'royal-raiding-party');
+    const old = field(game(), 0, [['royal-raiding-party', 1]]), ref = field(game(), 0, [['elven-raiding-party', 1]]);
+    return all(is(w[0], true), is(o[1], 0), is(e.salePrice(o[2], 0, f.uid), 2), is(e.salePrice(old, 0, 'f00'), 2), is(e.salePrice(ref, 0, 'f00'), 4));
+  });
+  spec('royal-longbowman', 'On Play', 'Scry 1: look at the top card of your deck, keep it or put it on the bottom; a second one looks again', () => {
+    let s = play(hand(game(), 0, ['royal-longbowman', 'royal-longbowman']), 0); const top = pl(s, 0).deck[0], sc = pl(s, 0).scry, A = e.legalActions(s, 0).filter(a => a.type === 'scry');
+    const b = e.apply(s, A.find(a => a.pick === 1)), D2 = pl(b, 0).deck;
+    return all(is(!!sc, true), is(sc && sc.card, top), is(A.length, 2), is(D2[D2.length - 1], top), is(pl(b, 0).scry, null), is(e.legalActions(b, 0).some(a => a.type === 'play'), true));
+  });
+  spec('bone-raiding-party', 'On Death', 'a Bonebound rises where it fell', () => {
+    const u = real('bone-raiding-party', 1, Object.assign({}, front, { hp: 30 })), r = fight([u], [D('x', Object.assign({ atk: 100 }, front))], { fightCap: 6 }), d = ev(r, 'die', x => x.u === u.key)[0], sp = ev(r, 'spawn', x => x.id === 'bonebound' && x.side === 0);
+    return all(is(!!d, true), is(sp.length, 1), is(sp[0] && sp[0].t, d && d.t));
+  });
+  spec('grave-archer', 'On Death', 'the unit that killed it takes 15', () => {
+    const u = real('grave-archer', 1, Object.assign({}, front, { hp: 5 })), r = fight([u], [D('x', Object.assign({ atk: 100 }, front)), D('y', back)], { fightCap: 8, critChance: 0 }), d = ev(r, 'die', x => x.u === u.key)[0];
+    const h = ev(r, 'hit', x => d && x.u === u.key && x.t === d.t && x.dmg === 15);
+    return all(is(!!d, true), is(h.map(x => x.to).join(), 'x'));
+  });
+  const fuse = (n, pos) => { const u = real('goblin-fusebearer', n, Object.assign({}, front, { hp: 5 })), r = fight([u], [D('x', Object.assign({ atk: 100, spd: 5 }, front)), D('y', pos)], { fightCap: 3, critChance: 0 }), d = ev(r, 'die', x => x.u === u.key)[0]; return d ? ev(r, 'hit', x => x.u === u.key && x.t === d.t && x.dmg === 20).map(x => x.to).sort().join() : 'alive'; };
+  spec('goblin-fusebearer', 'On Death', '20 Fire damage to every adjacent enemy', () => {
+    const near = fuse(1, front2), far = fuse(1, { slot: { c: 3, r: 3 } });
+    return all(is(near === 'x,y' || near === 'x', true, near), is(far, 'x'), is(V.UNIT_FX['goblin-fusebearer'].deathBlast.school, 'Fire'));
+  });
+  spec('goblin-fusebearer', 'Max Stack', 'a full Stack\'s blast reaches 2 hexes', () => {
+    const at = pos => [1, 5].map(n => fuse(n, Object.assign({ range: 9, spd: 0.01 }, pos)));
+    const [one, five] = at({ slot: { c: 3, r: 1 } });
+    return all(is(one, 'x'), is(five, 'x,y'));
+  }, { keywords: ['Max Stack'] });
+  // Hushblade: two enemies with half-full Focus bars; what its attacks do to them.
+  const hushed = (n, foes, cap) => { const u = real('hushblade', n, Object.assign({}, front, { hp: 9000 })), r = fight([u], foes, { fightCap: cap || 6, critChance: 0, focusPerAttack: 0 }); return { r, u, h: ev(r, 'hush') }; };
+  const wiz = (k, x) => D(k, Object.assign({ focusMax: 1000, focus0: 500, ability: { kind: 'heal', name: 'x', amount: 1, targets: 1 } }, x));
+  spec('hushblade', 'Combat', 'its first attack each fight empties the target\'s Focus bar, and only the first', () => {
+    const { r, u, h } = hushed(1, [wiz('a', Object.assign({ hp: 12 }, front)), wiz('b', front2)], 12), first = hitsBy(r, u.key)[0];
+    return all(is(h.length, 1), is(h[0].t, first.t), is(h[0].to, first.to), is(new Set(hitsBy(r, u.key).map(x => x.to)).size, 2));
+  });
+  spec('hushblade', 'Max Stack', 'a full Stack empties the Focus bar of every enemy it attacks, the first time it attacks it', () => {
+    const { r, u, h } = hushed(5, [wiz('a', Object.assign({ hp: 60 }, front)), wiz('b', front2)], 12);
+    return all(is(h.map(x => x.to).sort().join(), 'a,b', h), is(hitsBy(r, u.key).length > 2, true));
   }, { keywords: ['Max Stack'] });
 };

@@ -2,18 +2,11 @@
 // ui21.js builds these with M.ui21Menus(K), handing over the shared helpers in K, and gets the screen functions back.
 (function (M) {
   M.ui21Menus = function (K) {
-    const { $, FOE, ICON, ME, V, app, art, cardHTML, cfgNow, esc, game, isFFA, leaderName, newGame, render, resEntry, settingsHTML, savedGame } = K;
-    // v0.153 (Q-342): the forewarning, when the save has its flag (the Hermit fed a Field Ration): the chapter's rules before you set out
-    const warnHTML = lv => { const F = app.camp && V.chapterForewarn ? V.chapterForewarn(app.camp, lv) : null; if (!F) return '';
-      const who = F.who ? (app.db.monsters || {})[F.who] || { id: F.who, name: '' } : null;
-      return `<div class="brwarn21">${who ? art(who, 32) : '<i></i>'}<span><b>${esc(F.title)}</b>${F.lines.map(t => `<small>${esc(t)}</small>`).join('')}</span></div>`; };
+    const { $, ICON, V, app, art, cardHTML, esc, newGame, render, resEntry, settingsHTML, savedGame, warnHTML } = K;
     const coll = () => K.coll || null; // v0.101: the Collection's deck screens, built after the menus (ui21.js), so read at call time
     // ---------- Resources ----------
     // Completing the route offers a pick of its Resources for that game (v0.135, Q-330; beside the boon pick); nothing is claimed between games.
-    const resMax = () => (app.engine ? app.engine.cfg : V.defaultConfig()).resourceMax;
     const resName = id => (app.db.resources[id] || { name: id }).name;
-    const yieldsOf = id => V.routeResources(app.db, id);
-    const yieldChips = (id, cls) => yieldsOf(id).map(x => `<span class="${cls || 'yield21'}">${esc(resName(x))}</span>`).join('');
     // ---------- menu, gallery, rules ----------
     // The menu counts leave out Retired rows, as the gallery does.
     const liveCount = t => Object.values(app.db[t] || {}).filter(x => x.status !== 'Retired').length;
@@ -490,6 +483,6 @@
         <line x1="${P}" y1="${H - 18}" x2="${W - 8}" y2="${H - 18}" class="axis"/><text x="2" y="${y(max) + 4}">${Math.round(max)}</text><text x="2" y="${H - 18}">${Math.round(min)}</text>
         ${ticks}${paths}</svg><div class="legend">${series.map((s, si) => `<span class="${cls[si % cls.length]}">${esc(s.name)}</span>`).join('')}</div></figure>`;
     }
-    return { vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, aiMerchants, campaigns, menu, modes, versus, startFFA, racePickHTML, gallery, rules, lab, runSims, lineChart, resMax, resName, yieldsOf, yieldChips, ffaLeaders, anyRaceLeaders, deckPickOf, starterMark, duskLayer, screenTop, backBar, droppedCard, isDesktopClient, chapterPlay };
+    return { vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, campaigns, menu, modes, versus, startFFA, gallery, rules, lab, runSims, lineChart, resName, ffaLeaders, deckPickOf, starterMark, screenTop, backBar, droppedCard, isDesktopClient, chapterPlay };
   };
 })(globalThis.Merchant = globalThis.Merchant || {});

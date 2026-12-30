@@ -1,7 +1,7 @@
 // Change notes, one file per PR, so open PRs stop colliding on the same lines (from Jacob, Dec 13 2026: "every time i merge
 // one the next one needs to be updated"). How to write one: docs/changes/README.md.
 //
-// A PR never edits the top of docs/CHANGELOG.md, the end of docs/ART-STYLE.md, the number in V.RULES_VERSION or the two
+// A PR never edits the top of docs/CHANGELOG.md, the end of docs/ART-LOG.md, the number in V.RULES_VERSION or the two
 // contact sheets. It adds docs/changes/<branch>.md (and <branch>.art.md for art notes). After each merge the "Latest build"
 // workflow runs `node tools/changes.js fold`, which moves the notes into the changelog and the art log, sets the rules
 // version, deletes the notes, and the workflow redraws the sheets and commits that to main.
@@ -18,7 +18,7 @@ const fs = require('fs'), path = require('path'), cp = require('child_process');
 const ROOT = path.join(__dirname, '..');
 const DIR = path.join(ROOT, 'docs', 'changes');
 const CHANGELOG = path.join(ROOT, 'docs', 'CHANGELOG.md');
-const ARTLOG = path.join(ROOT, 'docs', 'ART-STYLE.md');
+const ARTLOG = path.join(ROOT, 'docs', 'ART-LOG.md');
 const RULES = path.join(ROOT, 'src', 'v21', 'rules.js');
 const SHEETS = ['docs/art-sheet.png', 'docs/ui-icons-sheet.png']; // redrawn on main after each merge
 const VERSION_LINE = /(V\.RULES_VERSION\s*=\s*')([^']*)(')/;
@@ -172,9 +172,9 @@ const foldedCheck = want => {
   // The art log only grows at its end, and every folded art note's entry is in what was added.
   const artWas = show(rel(ARTLOG)), artNow = fs.readFileSync(ARTLOG, 'utf8');
   if (artWas !== null) {
-    if (!artNow.startsWith(artWas.trimEnd())) problems.push('docs/ART-STYLE.md lost or changed text that was already there');
+    if (!artNow.startsWith(artWas.trimEnd())) problems.push('docs/ART-LOG.md lost or changed text that was already there');
     else { const lines = artNow.slice(artWas.trimEnd().length).split('\n');
-      (held || []).filter(n => n.art && !lines.includes(headingOf(n))).forEach(n => problems.push(`docs/ART-STYLE.md: the entry of ${n.name} did not arrive ("${headingOf(n)}")`)); }
+      (held || []).filter(n => n.art && !lines.includes(headingOf(n))).forEach(n => problems.push(`docs/ART-LOG.md: the entry of ${n.name} did not arrive ("${headingOf(n)}")`)); }
   }
   return problems;
 };
@@ -192,15 +192,8 @@ const prCheck = base => {
     const was = (/^-.*V\.RULES_VERSION\s*=\s*'([^']*)'/m.exec(d) || [])[1], now = (/^\+.*V\.RULES_VERSION\s*=\s*'([^']*)'/m.exec(d) || [])[1];
     if (was !== now) problems.push(`V.RULES_VERSION changes${was ? ' from ' + was : ''}${now ? ' to ' + now : ''}: put it back and claim the version in the note's Version line; it is set after the merge.`);
   }
-  if (touched.has('docs/ART-STYLE.md')) {
-    const n = git(['show', `${base}:docs/ART-STYLE.md`], { quiet: true }).replace(/\n+$/, '').split('\n').length;
-    const appended = git(['diff', '-U0', base, 'HEAD', '--', 'docs/ART-STYLE.md']).split('\n').some(l => {
-      const m = /^@@ -(\d+)(?:,(\d+))? \+\d+(?:,(\d+))? @@/.exec(l); if (!m) return false;
-      const a = +m[1], b = m[2] === undefined ? 1 : +m[2], added = m[3] === undefined ? 1 : +m[3];
-      return added > 0 && (b === 0 ? a : a + b - 1) >= n;
-    });
-    if (appended) problems.push('docs/ART-STYLE.md gains lines at its end: put the art log entry in docs/changes/<branch>.art.md; it is appended after the merge.');
-  }
+  if (status.some(l => l[0] === 'M' && l[1] === 'docs/ART-LOG.md') && /^\+## /m.test(git(['diff', base, 'HEAD', '--', 'docs/ART-LOG.md'])))
+    problems.push('docs/ART-LOG.md gains a new "## " entry: move it into docs/changes/<branch>.art.md; it is added at the end after the merge.');
   SHEETS.filter(f => touched.has(f)).forEach(f => problems.push(`${f} is redrawn on main after each merge: drop it from this PR (git checkout origin/main -- ${f}). For a preview use --sheet <file> outside docs/.`));
   // The numbers this pull request claims, against main as it stands now (the notes waiting to be folded count as main's). A note it only
   // corrects is main's already and claims nothing.
