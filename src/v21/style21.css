@@ -654,6 +654,8 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .pips.txt { font-size: 11px; font-weight: 700; color: var(--hunter); }
 /* v0.97: the name bar can hold up to four colour bands, so the name gets the same drop shadow the hand card's name has. */
 .card .head .name { text-shadow: 0 1px 0 #110c0e88; }
+.grid21 .card .head .name.longw21 { font-size: 12px; } /* v0.180: a word of 15 letters or more (Quartermaster's) fits a gallery card */
+@media (max-width: 379px) { .grid21 .card .head .name.longw21 { font-size: 11px; } }
 .hc.hero { border-color: var(--hero); }
 .g21 .hand21 { min-height: 0; padding: 6px 6px 8px; }
 .g21 .hand21 > .hc:first-child { margin-left: auto; }

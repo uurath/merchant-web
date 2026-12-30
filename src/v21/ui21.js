@@ -650,12 +650,13 @@
   const usedOnMe = (turn, foe) => {
     const q = foe === undefined || foe === null ? null : app.s.players[foe];
     if (!q || foe === ME) return [];
-    return (q.used || []).filter(u => u.turn === turn && USED_ON_YOU[(V.CARD_FX[u.id] || {}).use]).map(u => { const fx = V.CARD_FX[u.id]; return { id: u.id, n: u.n, text: shortName(foe) + ' uses ' + entry(u.id).name + (u.n > 1 ? ' x' + u.n : '') + ': ' + USED_ON_YOU[fx.use](fx.amount * u.n) + '.' }; })
+    const useOf = u => { const c = V.CARD_FX[u.id] || {}; return c.choices ? c.choices[u.pick || 0] : c; }; // v0.180: the use a card with choices was readied for
+    return (q.used || []).filter(u => u.turn === turn && USED_ON_YOU[useOf(u).use]).map(u => { const fx = useOf(u); return { id: u.id, n: u.n, text: shortName(foe) + ' uses ' + entry(u.id).name + (u.n > 1 ? ' x' + u.n : '') + ': ' + USED_ON_YOU[fx.use](fx.amount * u.n) + '.' }; })
       .concat(disablesNow(turn)); // v0.79: a Disable that landed this fight, on you or by you
   };
   // v0.145 (Q-337): your own waiting cards used this fight, every Stack with its added-up bonus (Tarot flips and Disables have their own lines).
-  const usedByMe = turn => (app.s.players[ME].used || []).filter(u => u.turn === turn && V.stackUseText(u.id, u.n) && (V.CARD_FX[u.id] || {}).use !== 'tarot')
-    .map(u => ({ id: u.id, n: u.n, text: 'You use ' + entry(u.id).name + (u.n > 1 ? ' x' + u.n : '') + ': ' + V.stackUseText(u.id, u.n) + '.' }));
+  const usedByMe = turn => (app.s.players[ME].used || []).filter(u => u.turn === turn && V.stackUseText(u.id, u.n, u.pick) && (V.CARD_FX[u.id] || {}).use !== 'tarot')
+    .map(u => ({ id: u.id, n: u.n, text: 'You use ' + entry(u.id).name + (u.n > 1 ? ' x' + u.n : '') + ': ' + V.stackUseText(u.id, u.n, u.pick) + '.' }));
   const disablesNow = turn => (app.s.disables || []).filter(x => x.turn === turn && (x.on === ME || x.by === ME)).map(x => ({ id: x.card, n: 1, dis: true,
     text: (x.by === ME ? 'Your ' + entry(x.card).name + ' Disables ' + shortName(x.on) + '\'s ' : shortName(x.by) + '\'s ' + entry(x.card).name + ' Disables your ') + entry(x.target).name + ' through turn ' + x.until + '.' }));
   // v0.114: the Tarot flip toasts each Arcana's picture as the fight comes in, and while that fight is on the board its marks stand in the corner of your

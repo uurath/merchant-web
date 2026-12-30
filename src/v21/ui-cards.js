@@ -133,7 +133,7 @@
         : x.kind === 'card' && (x.stackMax || 1) > 1 ? `<span class="chip stk" title="Max Stack: the most copies one Stack can hold">Max Stack ${x.stackMax}</span>` : ''; // v0.145: a waiting Technology or Magic card's Stack counts too
       const chips = (stk ? [stk] : []).concat(leg ? ['<span class="chip leg">Legendary</span>'] : []).concat(x.fieldLimit ? [`<span class="chip lim" title="Field limit: the most copies you may have on your Field of Play">Field limit ${esc(x.fieldLimit)}</span>`] : []) /* v0.95 */.concat(x.rarity === 'Rare' ? ['<span class="chip rare">Rare</span>'] : []).concat(x.rarity === 'Epic' ? ['<span class="chip epic">Epic</span>'] : []).concat(x.rarity === 'Retainer' ? ['<span class="chip">Retainer</span>'] : []).concat(ownerChip(x)); // v0.41: Rare chip // v0.29 (Q6): workbook Status tags (Drafting...) only in the debug panel
       return `<div class="card${leg ? ' legendary' : ''}${x.type === 'Hero' ? ' herocard' : ''}${opts.cls ? ' ' + opts.cls : ''}" style="--race:${raceBg(x)}" data-id="${esc(x.id)}"${opts.tap ? ` data-card="${esc(x.id)}"` : ''}>
-      <div class="head">${coin}<div class="name">${esc(x.name)}</div>${crestHTML(x)}</div>
+      <div class="head">${coin}<div class="name${/\S{15}/.test(x.name) ? ' longw21' : ''}">${esc(x.name)}</div>${crestHTML(x)}</div>
       <div class="art">${art(x, opts.px || 128)}</div>
       <div class="type">${esc(type)}${x.title ? ' · ' + esc(x.title) : ''}</div>
       <div class="text">${lines(x)}</div>
@@ -336,11 +336,11 @@
       pl.field.forEach(f => {
         const d = entry(f.id);
         const opReady = s.phase === 'market' && app.engine.operations(s, ME).some(o => o.uid === f.uid && o.ok);
-        const held = V.isHeld(f.id) || f.raid; // v0.24: Technology and Magic with an active effect wait here until you use them
+        const held = V.isHeld(f.id) || f.raid, set = V.isReprisal(f.id); // v0.180: a Reprisal card is set and goes off by itself; v0.24: Technology and Magic with an active effect wait here until you use them
         const off = offLeft(s, f); // v0.79 Disable: a chain overlay and the turns left
-        const tag = off ? 'Off ' + off : held ? (f.raid ? 'Raid?' : f.armed ? 'Armed' : 'Use?') : f.bench ? 'Bench' : f.loanTurns !== undefined ? f.loanTurns + ' left' : d.type === 'Structure' && f.turn === s.turn ? 'Build' : opReady ? 'Op' : '';
+        const tag = off ? 'Off ' + off : held ? (f.raid ? 'Raid?' : f.armed ? 'Armed' : 'Use?') : set ? 'Set' : f.bench ? 'Bench' : f.loanTurns !== undefined ? f.loanTurns + ' left' : d.type === 'Structure' && f.turn === s.turn ? 'Build' : opReady ? 'Op' : '';
         const item = { kind: 'f', uid: f.uid, id: f.id, n: f.n, tag: d.type === 'Hero' ? (f.bench ? 'Bench' : 'Hero') : tag, bench: f.bench, hero: d.type === 'Hero', armed: f.armed, held, off };
-        (d.type === 'Hero' ? g.lead : held ? g.held : d.type === 'Army' ? g.army : d.type === 'Civilian' ? g.civ : d.type === 'Structure' || d.type === 'Technology' ? g.build : g.other).push(item);
+        (d.type === 'Hero' ? g.lead : held || set ? g.held : d.type === 'Army' ? g.army : d.type === 'Civilian' ? g.civ : d.type === 'Structure' || d.type === 'Technology' ? g.build : g.other).push(item);
       });
       return g;
     }
@@ -482,6 +482,7 @@
       const barter = A.find(a => a.type === 'barter' && a.idx === idx), promos = A.filter(a => a.type === 'promote' && a.idx === idx), PM = V.PROMOTE[id];
       if (s.phase === 'market' && V.BARTER.includes(id) && !barter && !pl.ready) why += (why ? ' ' : '') + (pl.barterTurn === s.turn ? 'You have bartered this turn.' : pl.deck.length ? '' : 'Barter needs a card in your deck.');
       if (s.phase === 'market' && PM && !promos.length && !pl.ready) why += (why ? ' ' : '') + `Promote needs a full Stack of ${entry(PM.from).name} and ${PM.cost} Gold.`;
+      if (V.isReprisal(id)) why += (why ? ' ' : '') + 'It waits Hidden in your Field of Play and goes off by itself when you next lose a player fight. A set card can\'t be sold.';
       if (V.isHeld(id)) why += (why ? ' ' : '') + 'It waits in your Field of Play until you choose to use it before a fight.' + heldStackWhy(id, plays);
       const extra = promos.map(a => `<button class="btn play" data-a="promoteask" data-idx="${idx}" data-uid="${esc(a.uid)}">Promote ${esc(entry(PM.from).name)}${promos.length > 1 && pl.field.find(f => f.uid === a.uid).bench ? ' (bench)' : ''} · ${PM.cost} ${ICON.gold}</button>`).join('')
         + (barter ? `<button class="btn alt play" data-a="barter" data-idx="${idx}">Barter: draw a card · ${e.cfg.barterCost} ${ICON.gold}</button>` : '');
@@ -522,6 +523,7 @@
           const q = e.foeOf(s, ME); A.filter(a => a.type === 'use' && a.uid === uid && a.target).forEach(a => { const t = s.players[q].field.find(x => x.uid === a.target);
             b.push(`<button class="btn play" data-a="use" data-uid="${esc(uid)}" data-target="${esc(a.target)}">Aim at ${esc(shortName(q))}'s ${esc(entry(t.id).name)}</button>`); });
         }
+        else if (!f.armed && V.CARD_FX[f.id].choices) V.CARD_FX[f.id].choices.forEach((c, i) => { const t = V.stackUseText(f.id, f.n, i); b.push(`<button class="btn play" data-a="use" data-uid="${esc(uid)}" data-pick="${i}">${esc(t[0].toUpperCase() + t.slice(1))}</button>`); }); // v0.180 (Q-359): one button a choice
         else b.push(`<button class="btn play${f.armed ? ' alt' : ''}" data-a="use" data-uid="${esc(uid)}">${f.armed ? (f.n > 1 ? 'Keep them (don\'t use this fight)' : 'Keep it (don\'t use this fight)') : f.n > 1 ? 'Use all ' + f.n + ' before this fight' : 'Use it before this fight'}</button>`); // v0.145: a Stack is used as one
       }
       if (A.some(a => a.type === 'split' && a.uid === uid)) b.push(`<button class="btn alt play" data-a="split" data-uid="${esc(uid)}">Move 1 to a new Stack</button>`);
@@ -531,9 +533,12 @@
       const op = e.operations(s, ME).find(o => o.uid === uid);
       if (op && op.ok) (op.picks || [undefined]).forEach(id => b.push(`<button class="btn play" data-a="operate" data-uid="${esc(uid)}" data-id="${esc(id || '')}">Operation: ${esc(op.name)}${id ? ' (' + esc(entry(id).name) + ')' : ''} · ${op.cost ? op.cost + ' ' + ICON.gold : 'free'}</button>`));
       const waitsFight = d.type === 'Technology' && e.cfg.techStacksPerFight && !f.armed && !A.some(a => a.type === 'use' && a.uid === uid) && pl.field.some(x => x !== f && x.id === f.id && x.armed); // v0.145 (Q-337 item 1): another Stack of this card is armed
-      const why = [op && !op.ok ? 'Operation ' + op.name + ': ' + op.text + (s.phase !== 'market' ? ' Planning phase only.' : f.opTurn === s.turn ? ' Used this turn.' : '') : '', f.n > 1 ? (['Army', 'Hero', 'Token'].includes(d.type) ? 'Stack of ' + f.n + ': fights as one unit with ' + f.n + 'x the stats' + (growPct(f.id, f.n) ? ', +' + growPct(f.id, f.n) + '% Attack and Health and +' + growPct(f.id, f.n, 'armor') + '% Armor and Magic Resist for Stack growth.' : '.') : V.isHeld(f.id) ? 'Stack of ' + f.n + ', used together' + (V.stackUseText(f.id, f.n) ? ': ' + V.stackUseText(f.id, f.n) : '') + '. The cards in it are never used one at a time.' : 'Stack of ' + f.n + '.') : '', d.type === 'Structure' && f.turn === s.turn ? 'New this turn: no Upkeep yet; its Operation opens next turn.' : '', d.type === 'Structure' ? 'Structures can\'t be sold once built.' : '', V.isHeld(f.id) ? (f.armed ? (f.n > 1 ? 'Armed: all ' + f.n + ' are used when the fight starts, then go to your ' : 'Armed: it is used when the fight starts, then goes to your ') + ((V.CARD_FX[f.id] || {}).exhaust ? 'Exhaust Pile.' : 'Discard Pile.') : (waitsFight ? 'Waiting in your Field of Play.' : f.n > 1 ? 'Waiting in your Field of Play. Use the whole Stack before a fight, or keep it for later.' : 'Waiting in your Field of Play. Use it before a fight, or keep it for later.')) + ((V.CARD_FX[f.id] || {}).idle ? ' Idle cost: ' + V.CARD_FX[f.id].idle + ' Upkeep each End Phase it sits unused.' : '') : '',
+      const why = [op && !op.ok ? 'Operation ' + op.name + ': ' + op.text + (s.phase !== 'market' ? ' Planning phase only.' : f.opTurn === s.turn ? ' Used this turn.' : '') : '', f.n > 1 ? (['Army', 'Hero', 'Token'].includes(d.type) ? 'Stack of ' + f.n + ': fights as one unit with ' + f.n + 'x the stats' + (growPct(f.id, f.n) ? ', +' + growPct(f.id, f.n) + '% Attack and Health and +' + growPct(f.id, f.n, 'armor') + '% Armor and Magic Resist for Stack growth.' : '.') : V.isHeld(f.id) ? 'Stack of ' + f.n + ', used together' + (V.stackUseText(f.id, f.n, f.pick) ? ': ' + V.stackUseText(f.id, f.n, f.pick) : '') + '. The cards in it are never used one at a time.' : 'Stack of ' + f.n + '.') : '', d.type === 'Structure' && f.turn === s.turn ? 'New this turn: no Upkeep yet; its Operation opens next turn.' : '', d.type === 'Structure' ? 'Structures can\'t be sold once built.' : '', V.isHeld(f.id) ? (f.armed ? (f.n > 1 ? 'Armed: all ' + f.n + ' are used when the fight starts, then go to your ' : 'Armed: it is used when the fight starts, then goes to your ') + ((V.CARD_FX[f.id] || {}).exhaust ? 'Exhaust Pile.' : 'Discard Pile.') : (waitsFight ? 'Waiting in your Field of Play.' : f.n > 1 ? 'Waiting in your Field of Play. Use the whole Stack before a fight, or keep it for later.' : 'Waiting in your Field of Play. Use it before a fight, or keep it for later.')) + ((V.CARD_FX[f.id] || {}).idle ? ' Idle cost: ' + V.CARD_FX[f.id].idle + ' Upkeep each End Phase it sits unused.' : '') : '',
         f.raid ? 'Night Raid tied. Pay to raid once more, or leave it.' : '',
-        waitsFight ? 'Another Stack of ' + d.name + ' is armed for this fight. One Stack of each Technology card is used a fight, so this one waits for a later fight.' : '', // v0.145 (Q-337 item 1) d.type === 'Civilian' ? 'Civilians sell for 0 Gold.' : '', offWhy(s, f),
+        V.isReprisal(f.id) ? 'Set: it goes off by itself when you next lose a player fight, then goes to your Discard Pile. One Reprisal goes off a fight, the oldest first.' : '',
+        f.armed && f.pick !== undefined && f.n === 1 ? 'Chosen: ' + V.stackUseText(f.id, 1, f.pick) + '.' : '',
+        waitsFight ? 'Another Stack of ' + d.name + ' is armed for this fight. One Stack of each Technology card is used a fight, so this one waits for a later fight.' : '', // v0.145 (Q-337 item 1)
+        d.type === 'Civilian' ? 'Civilians sell for 0 Gold.' : '', offWhy(s, f),
         f.armed && f.target ? 'Aimed at ' + aimName(s, f.target) + ': win this fight and it is Disabled for 3 turns. Lose or tie and this card is spent.' : '',
         (V.CARD_FX[f.id] || {}).use === 'disable' && !f.armed && s.phase === 'market' && e.isNeutralTurn(s.turn) ? 'Use it before a player fight: this turn\'s fight is against Monsters.' : ''].filter(Boolean).join(' ');
       zoom(d, b.join(''), why, { stack: fieldStackOf(f), stackTitle: 'Copies in this Stack / Max Stack' });

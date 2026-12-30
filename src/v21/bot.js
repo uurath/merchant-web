@@ -25,20 +25,22 @@
     dig: ['tarotTutor'],
     // hold: waits in the Field of Play to be used before a fight (V.isHeld)
     hold: ['use'],
+    // set: waits on the Field of Play and goes off by itself after a lost player fight (V.isReprisal)
+    set: ['reprisal'],
     // play: an On Play effect; its kind picks the role (V.BOT_PLAY_ROLES)
     play: ['play'],
     // detail: a number or switch that qualifies another key, no role of its own
-    detail: ['amount', 'per', 'max', 'base', 'popPer', 'turns', 'exhaust', 'opening', 'count', 'subtype', 'elseDraw', 'reuse', 'reversed', 'shotTarget', 'misfire',
-      'oneStack', 'perCivilianStackMax', 'scryPerStack', 'tokenEvery', 'muster', 'playScry', 'playDrawWith'],
+    detail: ['amount', 'per', 'max', 'base', 'popPer', 'turns', 'exhaust', 'opening', 'count', 'subtype', 'reuse', 'reversed', 'shotTarget', 'misfire',
+      'oneStack', 'perCivilianStackMax', 'scryPerStack', 'tokenEvery', 'muster', 'playScry', 'playDrawWith', 'choices', 'discardTutor'],
   };
   // free: an Economy card whose On Play pays now (played once it nets Gold, or at once when it raises Base Income); loan: Gold now against Upkeep later
   // (play 'gold' with turns); dig: draws and searches; comeback: only while behind on Trading Post Health (the Comeback type says so too).
-  V.BOT_PLAY_ROLES = { tithe: 'free', gold: 'free', income: 'free', contract: 'free', structureGold: 'free', draw: 'dig', heroTutor: 'dig', rally: 'dig', nightRaid: 'comeback', muster: 'comeback', relief: 'comeback' };
+  V.BOT_PLAY_ROLES = { tithe: 'free', gold: 'free', income: 'free', contract: 'free', structureGold: 'free', draw: 'dig', heroTutor: 'dig', rally: 'dig', nightRaid: 'comeback' };
   // Resource actives (the keys of V.RESOURCES[id].active): fight buffs wait for the first player fight (turn 4); the rest are used as soon as they are legal.
   V.BOT_RESOURCE_ACTIVES = { fight: ['armor', 'focusShare', 'bigHealth', 'shatter', 'shatterCost'], now: ['gold', 'popGold', 'grow', 'heal', 'marketDay', 'draw', 'fromDiscard'] }; // v0.113: the four new Resources (Q-313); Starmetal has no active (v0.148, Q-327 item 2 C)
   // Operation kinds (V.OPERATIONS[id].kind) the bot uses: heal when the Trading Post is missing what one use heals, tutor when the use is free or the hand
-  // runs thin, armyAttack (Sharpen) by the rush style before a player fight; drawCut (Haggle) and upgrade (Raise Cathedral) are known and left alone.
-  V.BOT_OPERATIONS = { heal: true, tutor: true, armyAttack: true, drawCut: false, upgrade: false };
+  // runs thin, exhume (a card back from the Discard Pile) when the hand runs thin, armyAttack (Sharpen) by the rush style before a player fight; drawCut (Haggle) and upgrade (Raise Cathedral) are known and left alone.
+  V.BOT_OPERATIONS = { heal: true, tutor: true, exhume: true, armyAttack: true, drawCut: false, upgrade: false };
   V.botRole = function (d) {
     if (!d) return 'none';
     if (d.status === 'Retired') return 'retired';
@@ -48,8 +50,10 @@
     if (d.type === 'Army') return 'unit';
     if (d.type === 'Hero') return 'hero';
     if (d.type === 'Civilian') return 'civilian';
+    const fx = V.CARD_FX[d.id] || {};
+    if (fx.reprisal) return 'set';
     if (d.type === 'Comeback') return 'comeback';
-    const fx = V.CARD_FX[d.id] || {}, keys = Object.keys(fx), has = g => keys.some(k => V.BOT_ROLE_KEYS[g].includes(k));
+    const keys = Object.keys(fx), has = g => keys.some(k => V.BOT_ROLE_KEYS[g].includes(k));
     if (fx.play === 'gold' && fx.turns) return 'loan';
     if (fx.play) return V.BOT_PLAY_ROLES[fx.play] || 'none';
     if (has('hold')) return 'hold';
@@ -284,9 +288,12 @@
     // Forge, Remount, Temper) when the use is free or the hand runs thin (v0.51), armyAttack (Sharpen) before a player fight that is close.
     const ops = engine.operations(s, p).filter(o => o.ok && V.BOT_OPERATIONS[V.OPERATIONS[o.id].kind] && pl.gold - o.cost >= eco.upkeep + reserve);
     const life0 = pl.fort || pl.caravan, opKind = o => V.OPERATIONS[o.id].kind, close = O && !O.neutral && O.win > 0.2 && O.win < 0.8;
-    const op = ops.find(o => opKind(o) === 'heal' && life0.max - life0.hp >= V.OPERATIONS[o.id].amount) || ops.find(o => opKind(o) === 'tutor' && (o.cost === 0 || pl.hand.length < 4))
+    const op = ops.find(o => opKind(o) === 'heal' && life0.max - life0.hp >= V.OPERATIONS[o.id].amount) || ops.find(o => ['tutor', 'exhume'].includes(opKind(o)) && (o.cost === 0 || pl.hand.length < 4))
       || ((style === 'rush' || close) && !engine.isNeutralTurn(s.turn) && ops.find(o => opKind(o) === 'armyAttack'));
     if (op) return A.find(a => a.type === 'operate' && a.uid === op.uid);
+    // v0.180 Reprisal (Q-359): one set at a time, since one goes off a fight; Emergency Muster only while a Militia is left in the deck.
+    const trap = !pl.field.some(f => V.isReprisal(f.id)) && plays.find(a => role(a) === 'set' && ok(a) && (fxOf(a).reprisal !== 'muster' || pl.deck.some(c => def(c).type === 'Army' && def(c).subtype === fxOf(a).subtype)));
+    if (trap) return trap;
     // v0.24: Technology and Magic with an active effect wait in the Field of Play. Buy them with spare Gold; use them in
     // player fights, Excursions and boss fights (not Caravan rounds); raid again with a tied Night Raid when behind.
     const big = !engine.isNeutralTurn(s.turn) || engine.isExcursion(s.turn);
@@ -315,6 +322,9 @@
     // Of two Stacks of the same card, the one this fight calls for: the biggest in doubt, the smallest when clearly ahead.
     const beaten = a => a.target === undefined && A.some(b => b !== a && b.type === 'use' && b.target === undefined && fOf(b).id === fOf(a).id && wants(b) && (ahead ? fOf(b).n < fOf(a).n : fOf(b).n > fOf(a).n));
     const use = A.find(a => a.type === 'use' && wants(a) && !beaten(a));
+    // v0.180 a card with a choice (Quartermaster's Crate, Q-359): its picks are Attack, Leader Health, less enemy Attack; the side with more Army Stacks decides.
+    const stacksOf = q => q === null || q === undefined ? 0 : s.players[q].field.filter(f => def(f.id).type === 'Army' && !f.bench).length;
+    if (use && use.pick !== undefined) { const mine = stacksOf(p), theirs = big && hasFoe && !engine.isNeutralTurn(s.turn) ? stacksOf(foeQ) : 0, pick = Math.max(mine, theirs) < 2 ? 1 : theirs > mine ? 2 : 0; return A.find(a => a.type === 'use' && a.uid === use.uid && a.pick === pick) || use; }
     if (use) return use;
     // A benched Army Stack goes back in when a fight slot is open (a new Leader level, a Stack sold or let go) and its Upkeep fits, the strongest
     // first; before, it stayed on the bench all game (about 1 Planning phase in 40 for the boss).

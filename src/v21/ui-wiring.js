@@ -114,7 +114,7 @@
       else if (a === 'operate') act({ type: 'operate', uid: el.dataset.uid, id: el.dataset.id || undefined });
       else if (a === 'sellhand') act({ type: 'sellHand', idx: +el.dataset.idx });
       else if (a === 'bench') act({ type: 'bench', uid: el.dataset.uid });
-      else if (a === 'use') act({ type: 'use', uid: el.dataset.uid, target: el.dataset.target || undefined });
+      else if (a === 'use') act({ type: 'use', uid: el.dataset.uid, target: el.dataset.target || undefined, pick: el.dataset.pick === undefined ? undefined : +el.dataset.pick });
       else if (a === 'split') act({ type: 'split', uid: el.dataset.uid });
       else if (a === 'heraldry') heraldryInfo();
       else if (a === 'decree') { closeZoom(); act({ type: 'decree', pick: el.dataset.id }); }
@@ -419,6 +419,7 @@
         // Gold taken after a player fight (v0.77 Shakedown, v0.78 Ransom, v0.80 Marked Coin, v0.85 Backroad Smuggler) and a Captive to hand (v0.78).
         const mine = app.result.ledger[0] || [], took = mine.filter(l => l.k === 'raid' && /^(Shakedown|Ransom|Marked Coin|Backroad Smuggler)/.test(l.label || ''));
         if (took.some(l => l.gold > 0)) sfx('gold-gain'); if (took.some(l => l.gold < 0)) sfx('upkeep');
+        if (((app.result.b || {}).reprisal || []).some(x => x.p === ME)) sfx('card-play-spell'); // v0.180 Reprisal
         if (mine.some(l => l.label === 'Take Captives')) sfx('captive'); }); // card-draw stands in until captive has a file
       // v0.69: a merchant falls in the free-for-all (a standing added while the game goes on).
       { const n = (s.standings || []).length; if (K.ko === undefined) K.ko = n; else if (n > K.ko) { K.ko = n; if (s.phase !== 'over') sfx('knockout'); } }

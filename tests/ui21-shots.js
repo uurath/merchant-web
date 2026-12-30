@@ -571,7 +571,7 @@ async function playScreen(page) {
         a.inspect = was; a.rerender(); return { bad: bad.slice(0, 3).join('; '), kind: a.replay ? 'replay' : 'countdown', raised: a.s.players[0].lead.level !== me.lv }; });
       if (!r) return; tapped[r.kind]++; if (r.raised) tapped.raised++;
       if (r.bad) problems.push(`${name}, a tap in the ${r.kind}: ${r.bad}`); };
-    let placed3 = false, trained = false, extras = false, framed = 0, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false, askedMuster = false, catShown = false, promoShown = false, shotLedger = false, raided = false, usedShown = false, disableShown = false, stackShown = false;
+    let placed3 = false, trained = false, extras = false, framed = 0, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false, askedMuster = false, catShown = false, promoShown = false, setShown = false, repShown = false, shotLedger = false, raided = false, usedShown = false, disableShown = false, stackShown = false;
     const seen = new Set();
     for (let step = 0; step < 400; step++) {
       const st = await S();
@@ -629,6 +629,14 @@ async function playScreen(page) {
           if (lv) problems.push(`${name} turn ${st.turn}: a Leader level is stale after the fight (${lv})`); }
         if (await page.$('.g21 .gclock21') || await page.evaluate(() => !!(Merchant._app21.gclock && Merchant._app21.gclock.id))) problems.push(`${name} turn ${st.turn}: a campaign game shows or runs the Versus game clock`);
         if (st.turn <= 2 && name !== 'small-phone') await shot('result-t' + st.turn);
+        // v0.180 (Q-359): the result card names a Reprisal that went off (staged on this card, then taken off again).
+        if (!repShown && await page.evaluate(() => { const r = Merchant._app21.result; return !!(r && r.b && r.b.kind === 'player'); })) {
+          repShown = true;
+          await page.evaluate(() => { const a = Merchant._app21; a.result.b.reprisal = [{ p: 0, id: 'royal-relief', text: '+4 Gold for 4 enemy units still standing' }]; a.rerender(); });
+          const t = await page.evaluate(() => [...document.querySelectorAll('.result21 .raid21')].map(x => x.textContent).join(' ')); if (!/Your Reprisal, Royal Relief: \+4 Gold for 4 enemy units still standing\./.test(t)) problems.push(name + ': the result card does not name the Reprisal: ' + t);
+          await fits('reprisal result'); await shot('reprisal-result');
+          await page.evaluate(() => { const a = Merchant._app21; delete a.result.b.reprisal; a.rerender(); });
+        }
         await page.click('[data-a=closeResult]'); continue;
       }
       if (await page.$('[data-a=windfall]')) { // v0.41: Windfall in the opening hand asks first (take the search when it is offered)
@@ -763,6 +771,8 @@ async function playScreen(page) {
           await page.waitForTimeout(200); await shot('disable-board');
           const chains = await page.evaluate(() => [!!document.querySelector('.fop .chipc.off21[data-f="dx2"]'), !!document.querySelector('.rival21 .rchip.off21[data-uid="dy2"]')]);
           if (!chains[0] || !chains[1]) problems.push(name + ': a Disabled card has no chain overlay (yours, rival) ' + JSON.stringify(chains));
+          await page.click('[data-f="dx2"]', { force: true }); await page.waitForTimeout(250);
+          { const why = await page.evaluate(() => { const z = document.querySelector('.zoom'), t = z ? z.innerText : ''; if (z) z.remove(); return t; }); if (!/Disabled by Torch the Works through turn/.test(why)) problems.push(name + ': a Disabled card of yours does not say what turned it off'); } // v0.180
           await page.click('[data-f="dx1"]', { force: true }); await page.waitForTimeout(250); await shot('disable-aim');
           if (!await page.$('[data-a=use][data-target="dy1"]')) problems.push(name + ': no Aim button at the rival Blacksmith');
           else { await page.click('[data-a=use][data-target="dy1"]', { force: true }); await page.waitForTimeout(200);
@@ -864,6 +874,42 @@ async function playScreen(page) {
             if (await page.$('.zoom')) problems.push(name + ': zoom stayed open after the muster');
           }
           await page.evaluate(() => { const a = Merchant._app21; a.s = a._keep.s; a.actions = a._keep.actions; delete a._keep; a.rerender(); });
+          continue;
+        }
+        // v0.180 (Q-359): Quartermaster's Crate asks which use, a Reprisal card is set, Ragpicker opens the Discard Pile, and the result card names a Reprisal.
+        // Staged on turn 4 with three cards in hand and two in the Discard Pile. The game is put back afterwards.
+        if (st.turn === 4 && !setShown) {
+          setShown = true;
+          await page.evaluate(() => { const a = Merchant._app21, pl = a.s.players[0]; a._keep = { s: JSON.parse(JSON.stringify(a.s)), actions: a.actions.slice() };
+            pl.field = pl.field.filter(f => a.db.cards[f.id].type !== 'Technology' && a.db.cards[f.id].type !== 'Magic'); pl.hand = ['quartermasters-crate', 'bar-the-doors', 'ragpicker']; pl.discard = ['whetstone', 'peasant', 'fire-tome']; pl.gold = 20; a.rerender(); a.deadline = Date.now() + 600000; a.heldMs = null; }); // the Planning timer waits for the checks
+          const zoomed = () => page.evaluate(() => { const z = document.querySelector('.zoom'); return z ? z.innerText : ''; }), odd = t => /undefined|\[object|\$\{/.test(t);
+          const mine = id => page.evaluate(id => { const f = Merchant._app21.s.players[0].field.find(x => x.id === id); return f ? { uid: f.uid, n: f.n, armed: !!f.armed, pick: f.pick } : null; }, id);
+          const playFirst = async (id, pic) => { await page.click('.hand21 .hc[data-h="0"]'); await page.waitForSelector('.zoom [data-a=play]', { timeout: 3000 }).catch(() => {});
+            const t = await zoomed(), btn = await page.$('.zoom [data-a=play]'); if (!btn || odd(t)) { problems.push(name + ': the card ' + id + ' cannot be played, or reads wrong: ' + t.slice(0, 200)); return null; }
+            if (pic) { await fits(pic); await shot(pic); } await page.waitForTimeout(450); await btn.click(); await page.waitForTimeout(200); return mine(id); };
+          const openField = async uid => { await page.waitForTimeout(450); await page.click(`.fop [data-f="${uid}"]`).catch(() => problems.push(name + ': no chip in the Field of Play for ' + uid)); await page.waitForSelector('.zoom', { timeout: 3000 }).catch(() => {}); };
+          const crate = await playFirst('quartermasters-crate');
+          if (crate) {
+            await openField(crate.uid); const t = await zoomed(), n = (await page.$$('.zoom [data-a=use][data-pick]')).length;
+            if (n !== 3 || odd(t)) problems.push(name + ': the Crate shows ' + n + ' uses to choose from, not 3: ' + t.slice(0, 200));
+            else { await fits('crate choice'); await shot('crate-choice'); await page.click('.zoom [data-a=use][data-pick="1"]'); await page.waitForTimeout(200);
+              const f = await mine('quartermasters-crate'); if (!f || !f.armed || f.pick !== 1) problems.push(name + ': the Crate is not ready for its second use: ' + JSON.stringify(f)); }
+          }
+          await page.evaluate(() => { const z = document.querySelector('.zoom'); if (z) z.remove(); });
+          const trap = await playFirst('bar-the-doors', 'reprisal-card');
+          if (trap) {
+            await openField(trap.uid); const t = await zoomed();
+            if (!/goes off by itself/.test(t) || odd(t) || await page.$('.zoom [data-a=sell], .zoom [data-a=use]')) problems.push(name + ': a set Reprisal card reads wrong, or offers a sale or a use: ' + t.slice(0, 200));
+            const tag = await page.$eval(`.fop [data-f="${trap.uid}"]`, e => e.textContent).catch(() => ''); if (!/Set/.test(tag)) problems.push(name + ': a set Reprisal card has no Set tag: ' + tag);
+            await fits('reprisal set'); await page.evaluate(() => { const z = document.querySelector('.zoom'); if (z) z.remove(); }); await shot('reprisal-set');
+          }
+          await playFirst('ragpicker');
+          { const got = await page.evaluate(() => { const o = document.querySelector('.ov21'); return o ? [...o.querySelectorAll('.opt[data-a=tutor]')].map(x => x.dataset.id).sort().join() + ' | ' + o.querySelector('p').textContent : 'no pick list'; });
+            if (got !== 'fire-tome,whetstone | Take a Technology or Magic card from your Discard Pile into your hand.') problems.push(name + ': Ragpicker offers: ' + got);
+            else { await fits('ragpicker'); await shot('ragpicker'); await page.waitForTimeout(450); await page.click('.ov21 [data-a=tutor][data-id=whetstone]'); await page.waitForTimeout(200);
+              const h = await page.evaluate(() => { const P = Merchant._app21.s.players[0]; return P.hand.join() + ' | ' + P.discard.join() + ' | ' + !!P.tutor; }); if (h !== 'whetstone | peasant,fire-tome | false') problems.push(name + ': after Ragpicker: ' + h); } }
+          await page.evaluate(() => { const a = Merchant._app21; a.s = a._keep.s; a.actions = a._keep.actions; delete a._keep; a.timerTurn = null; a.rerender(); });
+          await page.evaluate(() => { const z = document.querySelector('.zoom'); if (z) z.remove(); });
           continue;
         }
         // v0.179 (Q-358): a card in hand offers Promote onto a full Stack of its Militia (it asks first), and Barter once a turn. Staged on turn 4: a full

@@ -238,7 +238,7 @@
     // Stacks as n/Max, at most 16 chips (the last a +N that opens the rest). A Hidden card (Q-233) is face down until combat.
     const KIND_ORDER = ['lead', 'army', 'civ', 'build', 'held', 'other'];
     const KIND_NAME = { lead: 'Leader and Heroes', army: 'Army', civ: 'Civilians', build: 'Structures', held: 'Magic and Tech', other: 'Other' };
-    const kindOf = (d, f) => d.type === 'Hero' ? 'lead' : V.isHeld(d.id) || (f && f.raid) ? 'held' : d.type === 'Army' ? 'army' : d.type === 'Civilian' ? 'civ' : d.type === 'Structure' || d.type === 'Technology' ? 'build' : 'other';
+    const kindOf = (d, f) => d.type === 'Hero' ? 'lead' : V.isHeld(d.id) || V.isReprisal(d.id) || (f && f.raid) ? 'held' : d.type === 'Army' ? 'army' : d.type === 'Civilian' ? 'civ' : d.type === 'Structure' || d.type === 'Technology' ? 'build' : 'other';
     const hiddenNow = (id, S) => (S || app.s) === app.s && app.s.phase === 'market' && (V.HIDDEN || []).includes(id); // a card in the view has been through a fight
     function rivalItems(P, S) {
       const s = S || app.s, f = s.players[P], L = app.db.leaders[f.leader] || {};

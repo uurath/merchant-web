@@ -652,6 +652,7 @@
     out.timedOut = !!(live[0].length && live[1].length) && !out.surviveLost;
     out.winner = out.surviveLost ? 1 : out.timedOut ? null : live[0].length ? 0 : live[1].length ? 1 : null; // v0.108: a survive round is lost when the Leader falls
     out.survivors = live.map(l => l.filter(x => !x.isToken).length);
+    out.plunder = live.map(l => l.reduce((a, x) => a + (x.fx.plunder || 0) + (x.bonus.plunder || 0), 0)); // v0.180 (Q-359): Gold the standing units would carry off; the engine pays the winner of a player fight
     out.kills = [0, 1].map(si => units.filter(x => x.side !== si && !x.isToken && x.died !== null).length);
     out.dealt = [0, 1].map(si => units.filter(x => x.side === si).reduce((a, x) => a + (x.dealt || 0), 0));
     out.stats = units.map(x => ({ key: x.key, id: x.id, name: x.name, side: x.side, dealt: x.dealt || 0, taken: x.taken || 0, healed: x.healed || 0, kills: x.kills || 0, died: x.died, leader: !!x.isLeader, hero: !!x.isHero /* v0.78 Ransom */, token: !!x.isToken, crits: x.crits || 0,
