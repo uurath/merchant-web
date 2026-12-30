@@ -232,7 +232,7 @@ check('every card in every ladder deck has a role the bot plays from the hand', 
     check('sharp: on turn 4 the rush and boss styles field the units they held', go.every(g => g.ready && g.played.includes('man-at-arms') && g.played.includes('tower-guard')), go.map(g => g.played));
     check('sharp: on turn 4 the eco style goes back to its own plan and keeps its Interest tier through a fight it reads as lost', read <= V.BOT_TUNE.lostWin && bank.ready && !bank.played.length && bank.t.players[q4].gold === 20, { read, played: bank.played, gold: bank.t.players[q4].gold }); }
 
-  // Answering a formation (V.botFormation, v0.178, Q-357): from the same Planning phase, with nothing left to buy, each rival is asked for its moves on
+  // Answering a formation (V.botFormation, v0.182, Q-357): from the same Planning phase, with nothing left to buy, each rival is asked for its moves on
   // Hard and on Normal. Seat 0 is yours, and only the rival about to fight it, and one that fights its ghost, answers.
   { const H = eng('hard'), idle = (seed, turn) => { const s = table(seed, turn); s.players.forEach(pl => { pl.hand = []; pl.deck = []; pl.gold = 0; pl.tutor = null; pl.scry = null; pl.found = null; }); return s; };
     const walk = (e, s, q) => { V.BOT_FIGHT_CACHE.clear(); let t = clone(s); const at = []; for (let i = 0; i < 60; i++) { const a = V.botMove(e, t, q, 'boss', V.seededRandom(1)); if (a.type === 'ready') return { t, at, ready: true }; if (a.type === 'place') at.push([a.key, a.c, a.r].join(' ')); t = e.apply(t, a); } return { t, at, ready: false }; };

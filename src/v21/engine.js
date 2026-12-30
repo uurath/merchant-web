@@ -1167,7 +1167,7 @@
       // anywhere else (a pair and a ghost fight) no side is named and the fight's seed picks one (battle.js V.fightFirst), so the
       // turn order favours neither seat over many fights.
       const PLAYER_FIRST = 0;
-      // v0.178 (Q-357): a bot's lookahead clone names the one seat whose fight it reads (soloFight): no other fight at the table is played, and
+      // v0.182 (Q-357): a bot's lookahead clone names the one seat whose fight it reads (soloFight): no other fight at the table is played, and
       // nothing after the fight either. Each fight has its own seed, so the one played comes out as it would among the rest.
       const solo = s.soloFight, skip = (...ps) => solo !== undefined && !ps.includes(solo);
       if (tollEv(s) && !(s.camp && s.camp.tollPaid === s.turn)) s.players[0].toll = s.players[0].toll || 'fought'; // v0.108: the toll refused, the round is fought
@@ -2038,7 +2038,7 @@
       }
       else if (a.type === 'ready') { if (pl.tutor) resolveTutor(s, a.p, null); pl.ready = true; pl.scry = null;
         if (WIN.ready && WIN.ready === s.turn && a.p === 0) chapterOver(s, 0, 'camp made'); // v0.105: a chapter won when Ready is pressed on a turn (the camp placed)
-        else if (s.players.every(x => x.ready || isOut(x))) { battlePhase(s); if (s.soloFight !== undefined) return s; } } // v0.178 (Q-357): a lookahead clone stops at its one fight, also when a misfire has felled a seat
+        else if (s.players.every(x => x.ready || isOut(x))) { battlePhase(s); if (s.soloFight !== undefined) return s; } } // v0.182 (Q-357): a lookahead clone stops at its one fight, also when a misfire has felled a seat
       fellCheck(s);
       chapterPrize(s);
       return s;

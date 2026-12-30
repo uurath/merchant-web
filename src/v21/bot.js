@@ -352,7 +352,7 @@
   // The sharp plan is how every seat plays in Versus from Normal up. Easy (its rivals never read the fight ahead), campaign chapters and games
   // outside Versus (the Leader ladder, the balance check) keep the plain plan, so Easy stays easy and the numbers read there stay comparable.
   V.botSharp = engine => !!engine.cfg && engine.cfg.mode === 'ffa' && !engine.chapter && !(V.difficultyOf(engine.cfg).edge || {}).blind;
-  // v0.178 (Q-357): whether this AI seat answers a formation in the fight it reads ahead (O, V.botOutlook): the level's edge says so (V.DIFFICULTIES,
+  // v0.182 (Q-357): whether this AI seat answers a formation in the fight it reads ahead (O, V.botOutlook): the level's edge says so (V.DIFFICULTIES,
   // answer) and seat 0, yours, is the one it meets. Rivals never answer each other: nobody sees it, and the reads would lengthen every Planning phase.
   V.botAnswers = (engine, p, O) => p > 0 && !!O && O.foeQ === 0 && V.botSharp(engine) && !!(V.difficultyOf(engine.cfg).edge || {}).answer;
   // What a Boon does for this seat now, 0 to 3, read from its own numbers. 3: more Attack or speed for every unit, Gold while economy is still bought,
@@ -489,7 +489,7 @@
     rest.filter(u => range(u) > 1).sort((a, b) => range(b) - range(a)).forEach(u => put(u, back));
     return out;
   };
-  // v0.178 (Q-357): the next place move of a seat that answers a formation (V.botAnswers), or null. Just before Ready it plays the coming fight from
+  // v0.182 (Q-357): the next place move of a seat that answers a formation (V.botAnswers), or null. Just before Ready it plays the coming fight from
   // where its units stand and from each of V.BOT_FORMATIONS, on salted clones as V.botFightSim does, so never the real roll. It reads your board as
   // it stood after the last fight: the AI seats plan before you do, and you may still change it. It moves to the best one when that reads better over
   // its two fights (V.BOT_TUNE.answerGain). A Monster round, and a fight that already reads as almost surely won or lost (V.BOT_TUNE.answer), are left

@@ -490,7 +490,7 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
     rounds.length >= 6 && pairs.length >= 4 && rounds.every(x => x.first === 0 && x.step !== 1 && x.step !== 'mixed') && rounds.some(x => F(x.seed) === 1) && pairs.every(x => x.first === F(x.seed) && (x.step === null || x.step === x.first)) && both(pairs)
     && ran.every(x => x.first === (x.pair ? F(x.seed) : 0)), fights.map(x => [x.player ? 'pair' : 'round', x.first, F(x.seed)]));
   // A bot's estimate (V.botFightSim, four samples) plays the kind of fight it reads, on its own salted seeds: side 0 first against the Monsters of
-  // turns 2 and 3 (its own round alone, never the other seat's: v0.178), the seed's side in the player fights of turns 4 and 5. Each estimate runs on a fresh cache and leaves the
+  // turns 2 and 3 (its own round alone, never the other seat's: v0.182), the seed's side in the player fights of turns 4 and 5. Each estimate runs on a fresh cache and leaves the
   // game as it was.
   const estimate = (turn, foe) => { const at = plans[turn]; if (!at) return { runs: [], same: false }; const was = JSON.stringify(at); V.BOT_FIGHT_CACHE = new Map(); const runs = tap(() => V.botFightSim(e, at, 0, foe, { samples: 4 }));
     const real = [0, 1].map(p => seedOf(at, { kind: foe === null ? 'caravan' : 'player', turn, p, ps: [0, 1] })); return { runs: runs.map(x => ({ seed: x.seed, first: x.first, step: x.step, pair: x.pair, real: real.includes(x.seed) })), same: JSON.stringify(at) === was }; };

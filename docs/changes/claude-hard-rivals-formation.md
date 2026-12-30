@@ -1,6 +1,6 @@
-Version: 0.178
+Version: 0.182
 
-## v0.178: Hard rivals move their units to answer yours (Dec 30 2026, Q-357)
+## v0.182: Hard rivals move their units to answer yours (Dec 30 2026, Q-357)
 
 From Jacob, Dec 30 2026: "6. Yes", to question 6 of the Versus balance report, "Hard rivals move their units to answer yours?" (recommended there for Hard only). It adds to Q-338 item 4 A, Hard's 1 more Base Income. Reason: at no level did a rival rearrange its units, so a player who arranges theirs won about 6 more fights in 100.
 
