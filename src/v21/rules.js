@@ -68,6 +68,7 @@
     ['stackGrowthArmor', 0.02, 'Stack growth for Armor and Magic Resist: this share more for each card past the first (a Stack of 5 gets +8%), on the printed numbers, rounded', 'v0.75 (from Jacob, Dec 6 2026: "armor and magic resist scale but very small"); the 2% ruled yes by Jacob, Dec 6 2026 (Q-264)'],
     ['techStackMax', 3, 'Technology Max Stack: the most copies one Technology Stack holds (a Legendary one never Stacks). A Stack\'s bonuses add together and the whole Stack is used at once', 'v0.145 (from Jacob, Dec 16 2026: "You may stack Technology cards up to 3 times and add the bonuses together ... If you place 2 or more cards in a tech stack those cards may no longer be activated individually"). Before, each Technology card printed its own Max Stack (1, 3 or 5). Q-337 ruled by Jacob, Dec 16 2026 ("1a 2b 3a (risk of stacking) 4a" to items 2 to 5): 2 A the cap covers the Technology that is not used up (Dwarven Steam Drill and Signal Beacons 5 to 3); 3 B Goblin Rocketry and Siege Tower keep Max Stack 1; 4 A a Disable turns off the whole Stack; 5 A waiting Magic keeps its printed Max Stack. The card prints its own Max Stack, never above this'],
     ['barterCost', 1, 'Barter: once a turn in the Planning phase, pay this much Gold and discard a card with Barter from your hand to draw 1 card', 'v0.179, approved by Jacob, Dec 30 2026 ("I like them all", the ten card ideas; Q-358); the number is Claude\'s draft'],
+    ['equipMove', 1, 'Equip: moving an Heirloom to another bearer in the Planning phase costs this much Gold; playing it onto its first bearer costs only the card', 'v0.184, approved by Jacob, Dec 30 2026 ("I like them all", the ten card ideas; Q-360); the number is Claude\'s draft'],
     ['techStacksPerFight', 1, 'Stacks of one Technology card you may use in a fight: stacking is how more copies are spent at once, and a second Stack of the same card waits for a later fight; Stacks of different Technology cards are all used', 'v0.145 (from Jacob, Dec 16 2026, Q-337 item 1 ruled A on the decision card: "One Stack of each per fight"; his clarification the same day: "you couldn\'t play two of the same tech with one stacked to 3 and the other stacked to 1 and activate them both in the same turn, however, you could activate another different tech or tech stack in addition to other activated effects"). Before, every armed Stack was used'],
     ['maxStackUpkeep', 1, 'An Army Stack at its Max Stack pays this much more Upkeep (unless the card says otherwise)', J2 + ' (was a full Stack of 5)'],
     ['debtDamageBase', 3, 'Debt damage: this much each End Phase you are in Debt, plus 1 per 10 Gold owed', J6 + ' (settles Q-144\'s debt option): +2, the more punishing of the +1 or +2 he offered (was 1, Q-91)'],
@@ -547,12 +548,14 @@
     ['Spellguard', 'The first enemy ability that would hit this unit each fight does nothing to it: no damage, stun, slow, silence, Taunt or bleed. An ability is what a unit casts with a full Focus bar. Basic attacks, auras, opening shots and On Death effects are not abilities.', 'v0.179, approved by Jacob, Dec 30 2026 ("I like them all", the ten card ideas; Q-358)'],
     ['Reprisal', 'A card with Reprisal is set: play it and it waits Hidden in your Field of Play. The next time you lose a player fight, a timed out fight included, it goes off by itself before the damage lands, then goes to your Discard Pile. One goes off per fight, the oldest Stack first. A set card can\'t be sold.', 'v0.180, approved by Jacob, Dec 30 2026 ("I like them all", the ten card ideas; Q-359)'],
     ['Plunder', 'Plunder N: if this Stack is still standing when you win a player fight, gain N Gold. It counts once per Stack, whatever its size. Monsters pay nothing.', 'v0.180, approved by Jacob, Dec 30 2026 ("I like them all", the ten card ideas; Q-359)'],
+    ['Equip', 'An Heirloom goes on one of your Army Stacks, one of your Heroes or your Leader: the bearer. It works for that unit alone, whatever the size of its Stack. A bearer carries one Heirloom. In the Planning phase you may move it to another bearer for 1 Gold. A bearer on the bench keeps it there with it. If the bearer leaves play the Heirloom stays in your Field of Play, and its bonus comes back once you move it.', 'v0.184, approved by Jacob, Dec 30 2026 ("I like them all", the ten card ideas; Q-360)'],
+    ['Commission', 'An Economy card with a task. It waits in your Field of Play until the task is done, then pays at the end of that turn\'s fight and goes to your Discard Pile. You can hold one Commission at a time. Wins count from the turn you play it.', 'v0.184, approved by Jacob, Dec 30 2026 ("I like them all", the ten card ideas; Q-360)'],
   ];
   // v0.103 keyword groups (Q-303): the Rules screen and glossary file V.KEYWORDS under five headings so a keyword is told apart from a subtype, a tag, a
   // Faction bonus or a concept. Every V.KEYWORDS name sits in exactly one group (tests/v21.js).
   V.KEYWORD_GROUPS = [
-    ['Keywords', 'Printed on cards. Each has one rule wherever it appears.', ['Scry', 'Critical Strike', 'Taunt', 'Sanctify Earth', 'Charge', 'Oathmark', 'One per deck', 'Disable', 'Volatile', 'Enrage', 'Hidden', 'Field limit', 'Legendary', 'Deflect', 'Barter', 'Promote', 'Spellguard', 'Reprisal', 'Plunder']],
-    ['Subtypes', 'Kinds of unit or Structure with a rule of their own. The other subtypes only set where a unit stands and how far it hits.', ['Tank', 'Artillery', 'Farm']],
+    ['Keywords', 'Printed on cards. Each has one rule wherever it appears.', ['Scry', 'Critical Strike', 'Taunt', 'Sanctify Earth', 'Charge', 'Oathmark', 'One per deck', 'Disable', 'Volatile', 'Enrage', 'Hidden', 'Field limit', 'Legendary', 'Deflect', 'Barter', 'Promote', 'Spellguard', 'Reprisal', 'Plunder', 'Equip']],
+    ['Subtypes', 'Kinds of unit, Structure or Economy card with a rule of their own. The other subtypes only set where a unit stands and how far it hits.', ['Tank', 'Artillery', 'Farm', 'Commission']],
     ['Tags', 'A word on top of a card\'s race and subtype that Factions and some cards look for.', ['Mercenary', 'Bandit', 'Blessed', 'Corrupted', 'Vampire']],
     ['Faction and Leader bonuses', 'What a banner or a Leader gives you. Bonuses are never keywords on a card.', ['Royal Decree', 'The Grave Remembers', 'Deep Vault', 'Canopy Volley', 'Take Captives', 'Ransom', 'Wild Card', 'Shakedown', 'Gilded Runes']],
     ['Concepts', 'Words the rules use that are not printed as keywords.', ['Population', 'Operation', 'Max Stack', 'Stack growth', 'Technology Stack', 'Faction', 'Heraldry', 'Magic schools']],
@@ -609,6 +612,8 @@
       'Spellguard': 'The first enemy ability that would hit this unit each fight does nothing to it.',
       'Reprisal': 'Play it and it waits face down in your Field of Play. When you next lose a player fight it goes off by itself, then goes to your Discard Pile. One a fight, the oldest Stack first.',
       'Plunder': 'Plunder N: gain N Gold when you win a player fight with this Stack still standing.',
+      'Equip': `Goes on one Army Stack, a Hero or your Leader, one Heirloom each. Moving it to another bearer costs ${num('equipMove')} Gold.`,
+      'Commission': 'Waits in your Field of Play until its task is done, then pays and goes to your Discard Pile. One at a time.',
     };
   }
   // v0.91 the Major Arcana of the Tarot Deck (Q-289), equal odds. up and rev are the Upright and Reversed effects: gold (or goldDie), draw, discard
@@ -770,9 +775,14 @@
     'charnel-broker': { fightDeathGold: 1 },
     // v0.85 (Q-275): the Blightborne Bandits' Merchant. winStealPer: win a player fight, take 1 Gold from the rival per 2 cards in the Stack.
     'backroad-smuggler': { winStealPer: 2 },
-    // v0.120 The Deadheader (Q-319): your Leader gets leaderAttack more, and evilAttack more again in a fight against any Blightborne unit (engine
-    // evilGlow); Start of Turn Scry 2.
-    'the-deadheader': { leaderAttack: 4, evilAttack: 4, scry: 2 },
+    // v0.184 Heirlooms (Q-360): equip is what the bearer gets. attack: more Attack for the whole unit; evilAttack: that much more again in a fight against
+    // any Blightborne unit (engine evilGlow); speed: a share faster; focus: starts each fight with this share of its Focus bar; plunder: as the keyword.
+    // The Deadheader (Q-319) also Scries 2 at the Start of Turn.
+    'the-deadheader': { equip: { attack: 4, evilAttack: 4 }, scry: 2 },
+    'drovers-boots': { equip: { speed: 0.1 } }, 'lantern-locket': { equip: { focus: 0.25 } }, 'toll-ring': { equip: { plunder: 1 } },
+    // v0.184 Commissions (Q-360): the task (wins: player fights won since it was played; fullStacks: Army Stacks at their Max Stack at the end of a turn's
+    // fight), how many it needs, and what it pays (gold, or xp for your Leader).
+    'bounty-commission': { commission: { task: 'wins', need: 3, gold: 12 } }, 'royal-commission': { commission: { task: 'fullStacks', need: 3, xp: 10 } },
   };
 
   // Trade Route passives (v0.99, about 1 to 1.5 Gold a turn each). Hooks: raceArmor / subtypeArmor / raceAttack [who, amount] at the start of every
@@ -932,6 +942,8 @@
     faces: ['', 'Bad Hand: 20% less Attack this fight', 'Pocket Sand: the nearest enemy can\'t act for 2 s', 'Fast Hands: attacks 25% faster this fight',
       'Ace Up the Sleeve: a full Focus bar', 'Marked Coin: win this player fight and take 2 Gold from the rival', 'Jackpot: two more rolls'] };
   V.isHeld = id => !!(V.CARD_FX[id] || {}).use;
+  V.equipOf = id => (V.CARD_FX[id] || {}).equip || null; // v0.184 (Q-360)
+  V.commissionOf = id => (V.CARD_FX[id] || {}).commission || null;
   V.isReprisal = id => !!(V.CARD_FX[id] || {}).reprisal; // v0.180 (Q-359)
   // v0.180 (Q-359): one use of a card with choices as a button's few words, the whole Stack counted, so every choice stays in reach on a small phone.
   V.choiceText = (id, n, pick) => { const c = V.CARD_FX[id].choices[pick], a = c.amount * (n || 1);

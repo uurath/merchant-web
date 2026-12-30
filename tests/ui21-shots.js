@@ -579,7 +579,7 @@ async function playScreen(page) {
         a.inspect = was; a.rerender(); return { bad: bad.slice(0, 3).join('; '), kind: a.replay ? 'replay' : 'countdown', raised: a.s.players[0].lead.level !== me.lv }; });
       if (!r) return; tapped[r.kind]++; if (r.raised) tapped.raised++;
       if (r.bad) problems.push(`${name}, a tap in the ${r.kind}: ${r.bad}`); };
-    let placed3 = false, trained = false, extras = false, framed = 0, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false, askedMuster = false, catShown = false, promoShown = false, setShown = false, repShown = false, shotLedger = false, raided = false, usedShown = false, disableShown = false, stackShown = false;
+    let placed3 = false, trained = false, extras = false, framed = 0, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false, askedMuster = false, catShown = false, promoShown = false, setShown = false, gearShown = false, repShown = false, shotLedger = false, raided = false, usedShown = false, disableShown = false, stackShown = false;
     const seen = new Set();
     for (let step = 0; step < 400; step++) {
       const st = await S();
@@ -640,8 +640,8 @@ async function playScreen(page) {
         // v0.180 (Q-359): the result card names a Reprisal that went off (staged on this card, then taken off again).
         if (!repShown && await page.evaluate(() => { const r = Merchant._app21.result; return !!(r && r.b && r.b.kind === 'player'); })) {
           repShown = true;
-          await page.evaluate(() => { const a = Merchant._app21; a.result.b.reprisal = [{ p: 0, id: 'royal-relief', text: '+4 Gold for 4 enemy units still standing' }]; a.rerender(); });
-          const t = await page.evaluate(() => [...document.querySelectorAll('.result21 .raid21')].map(x => x.textContent).join(' ')); if (!/Your Reprisal, Royal Relief: \+4 Gold for 4 enemy units still standing\./.test(t)) problems.push(name + ': the result card does not name the Reprisal: ' + t);
+          await page.evaluate(() => { const a = Merchant._app21, n = a.result.b.result.survivors[1]; a.result.b.reprisal = [{ p: 0, id: 'royal-relief', text: `+${n} Gold for ${n} enemy units still standing` }]; a.rerender(); });
+          const t = await page.evaluate(() => [...document.querySelectorAll('.result21 .raid21')].map(x => x.textContent).join(' ')); if (!/Your Reprisal, Royal Relief: \+(\d+) Gold for \1 enemy units still standing\./.test(t)) problems.push(name + ': the result card does not name the Reprisal: ' + t);
           await fits('reprisal result'); await shot('reprisal-result');
           await page.evaluate(() => { const a = Merchant._app21; delete a.result.b.reprisal; a.rerender(); });
         }
@@ -919,6 +919,31 @@ async function playScreen(page) {
               const h = await page.evaluate(() => { const P = Merchant._app21.s.players[0]; return P.hand.join() + ' | ' + P.discard.join() + ' | ' + !!P.tutor; }); if (h !== 'whetstone | peasant,fire-tome | false') problems.push(name + ': after Ragpicker: ' + h); } }
           await page.evaluate(() => { const a = Merchant._app21; a.s = a._keep.s; a.actions = a._keep.actions; delete a._keep; a.timerTurn = null; a.rerender(); });
           await page.evaluate(() => { const z = document.querySelector('.zoom'); if (z) z.remove(); });
+          continue;
+        }
+        // v0.184 (Q-360): an Heirloom asks who carries it, its bearer is marked, it moves for 1 Gold, and a Commission counts its task. Staged on turn 4 with
+        // four Army Stacks, one of them on the bench. The game is put back afterwards.
+        if (st.turn === 4 && !gearShown) {
+          gearShown = true;
+          await page.evaluate(() => { const a = Merchant._app21, pl = a.s.players[0]; a._keep = { s: JSON.parse(JSON.stringify(a.s)), actions: a.actions.slice() };
+            pl.field = [['man-at-arms', 5], ['battle-mage', 2], ['town-militia', 5], ['goblin-rabble', 3, true]].map(([id, n, bench], i) => ({ uid: 'gr' + i, id, n, turn: a.s.turn - 1, slot: null, bench: !!bench }));
+            pl.hand = ['drovers-boots', 'bounty-commission', 'royal-commission']; pl.gold = 20; a.rerender(); a.deadline = Date.now() + 600000; a.heldMs = null; }); // the Planning timer waits for the checks
+          const box = () => page.evaluate(() => { const z = document.querySelector('.zoom'); return z ? z.innerText : ''; }), odd = t => /undefined|\[object|\$\{/.test(t), shut = () => page.evaluate(() => { const z = document.querySelector('.zoom'); if (z) z.remove(); });
+          const P0 = () => page.evaluate(() => { const a = Merchant._app21, pl = a.s.players[0], f = pl.field.find(x => x.id === 'drovers-boots'); return { gold: pl.gold, uid: f && f.uid, on: f && f.on, hand: pl.hand.join(), marks: [...document.querySelectorAll('.fop .gmark21')].map(m => m.parentNode.dataset.f || m.parentNode.dataset.lf).join() }; });
+          const tap = async sel => { await page.waitForTimeout(450); await page.click(sel, { timeout: 3000 }).catch(() => problems.push(name + ': nothing to tap at ' + sel)); await page.waitForTimeout(200); };
+          await tap('.hand21 .hc[data-h="0"]'); { const t = await box(); if (!/Choose who carries it/.test(t) || odd(t)) problems.push(name + ': an Heirloom in hand reads wrong: ' + t.slice(0, 200)); } await fits('heirloom card'); await shot('heirloom-card');
+          await tap('.zoom [data-a=gearpick]'); { const t = await box(), n = (await page.$$('.zoom .gear21 .opt')).length; if (n !== 5 || odd(t) || !/on the bench/.test(t)) problems.push(name + ': the bearers to pick from: ' + n + ', not 5: ' + t.slice(0, 300)); } await fits('heirloom bearers'); await shot('heirloom-pick');
+          await tap('.zoom [data-a=play][data-into="gr0"]'); const g1 = await P0(); if (g1.on !== 'gr0' || g1.marks !== 'gr0' || g1.gold !== 18) problems.push(name + ': the Heirloom did not go to its bearer: ' + JSON.stringify(g1));
+          await tap('.hand21 .hc[data-h="0"]'); await tap('.zoom [data-a=play]');
+          await tap('.hand21 .hc[data-h="0"]'); { const t = await box(); if (!/one at a time/.test(t) || await page.$('.zoom [data-a=play]')) problems.push(name + ': a second Commission can be played, or does not say why not: ' + t.slice(0, 200)); } await shut();
+          await shot('heirloom-field');
+          if (await tapField(page, g1.uid) === null) problems.push(name + ': no chip in the Field of Play for the Heirloom'); { const t = await box(); if (!/Carried by Man-at-Arms x5\./.test(t) || odd(t)) problems.push(name + ': an Heirloom in play reads wrong: ' + t.slice(0, 300)); } await fits('heirloom in play'); await shot('heirloom-in-play');
+          await tap('.zoom [data-a=gearpick]'); await tap('.zoom [data-a=equip][data-into="leader"]'); const g2 = await P0(); if (g2.on !== 'leader' || g2.gold !== g1.gold - 3 || !/^[a-z-]+$/.test(g2.marks)) problems.push(name + ': the Heirloom did not move to the Leader for 1 Gold: ' + JSON.stringify([g1, g2]));
+          await tap('.fop .leaderchip'); { const t = await box(); if (!/Carries Drover's Boots\./.test(t)) problems.push(name + ': the Leader does not say what it carries: ' + t.slice(0, 300)); } await shut();
+          { const uid = await page.evaluate(() => (Merchant._app21.s.players[0].field.find(x => x.id === 'bounty-commission') || {}).uid), tag = await tapField(page, uid);
+            if (!/0\/3/.test(tag || '')) problems.push(name + ': the Commission shows no count: ' + tag);
+            const t = await box(); if (!/Player fights won: 0 of 3\./.test(t) || odd(t)) problems.push(name + ': a Commission in play reads wrong: ' + t.slice(0, 300)); await fits('commission in play'); await shot('commission-in-play'); await shut(); }
+          await page.evaluate(() => { const a = Merchant._app21; a.s = a._keep.s; a.actions = a._keep.actions; delete a._keep; a.timerTurn = null; a.rerender(); });
           continue;
         }
         // v0.179 (Q-358): a card in hand offers Promote onto a full Stack of its Militia (it asks first), and Barter once a turn. Staged on turn 4: a full

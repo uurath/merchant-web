@@ -77,8 +77,8 @@ module.exports = function (T) {
   // Play: from a hand in the Planning phase with Gold and a Trading Post, the card is legal and lands where its type says.
   const ONE_SHOT = c => !['Army', 'Hero', 'Civilian', 'Structure', 'Technology'].includes(c.type) || (V.CARD_FX[c.id] || {}).play;
   cards.filter(c => c.type !== 'Token' && c.rarity !== 'Retainer').forEach(c => {
-    const held = V.isHeld(c.id) || V.isReprisal(c.id), fx = V.CARD_FX[c.id] || {};
-    spec(c.id, 'Play', 'legal from hand for ' + (c.cost || 0) + ' Gold; ' + (V.isReprisal(c.id) ? 'waits in the Field of Play until a fight is lost' : held ? 'waits in the Field of Play to be used' : fx.turns ? 'sits in the Field of Play for ' + fx.turns + ' turns' : ONE_SHOT(c) ? 'then goes to the ' + (fx.exhaust ? 'Exhaust' : 'Discard') + ' Pile' : 'then stands in the Field of Play'), () => {
+    const held = V.isHeld(c.id) || V.isReprisal(c.id) || !!V.commissionOf(c.id), fx = V.CARD_FX[c.id] || {};
+    spec(c.id, 'Play', 'legal from hand for ' + (c.cost || 0) + ' Gold; ' + (V.isReprisal(c.id) ? 'waits in the Field of Play until a fight is lost' : V.commissionOf(c.id) ? 'waits in the Field of Play until its task is done' : held ? 'waits in the Field of Play to be used' : fx.turns ? 'sits in the Field of Play for ' + fx.turns + ' turns' : ONE_SHOT(c) ? 'then goes to the ' + (fx.exhaust ? 'Exhaust' : 'Discard') + ' Pile' : 'then stands in the Field of Play'), () => {
       let s = game(); if (fx.play === 'heroTutor') pl(s, 0).deck = ['aldric-the-lightsworn'].concat(pl(s, 0).deck); if (fx.play === 'rally') pl(s, 0).deck = ['town-militia'].concat(pl(s, 0).deck);
       s = hand(s, 0, [c.id]);
       const g = pl(s, 0).gold, can = canPlay(s, 0);
@@ -1045,14 +1045,15 @@ module.exports = function (T) {
     return all(is(g(0), 1), is(g(3), 4), is(g(5), 4), is(ledger(s, 0, /^Tabby Cat/).reduce((a, l) => a + l.gold, 0), 4));
   });
   // v0.120 The Deadheader (Q-319, Claude's draft numbers on Jacob's ask of Dec 13 2026: "5 yes, a legendary card").
-  spec('the-deadheader', 'Passive', 'your Leader gets 4 more Attack (other units none); in a fight against any Blightborne unit, a Monster too, 4 more again and the Leader glows; no glow against other races, nor from a Mercenary Knight\'s every-race bonus, nor without the card', () => {
-    const L = s => e.buildSide(s, 0).find(u => u.isLeader), withD = () => field(game({ leaders: ['priestess-kari', 'king-dom'] }), 0, [['the-deadheader', 1], ['man-at-arms', 1]]), bare = () => field(game({ leaders: ['priestess-kari', 'king-dom'] }), 0, [['man-at-arms', 1]]);
-    const glow = (s, foes) => e.evilGlow(s, 0, e.buildSide(s, 0), foes).find(u => u.isLeader);
+  spec('the-deadheader', 'Passive', 'its bearer gets 4 more Attack (other units none); in a fight against any Blightborne unit, a Monster too, 4 more again and the bearer glows; no glow against other races, nor from a Mercenary Knight\'s every-race bonus, nor without the card; a Stack may carry it (v0.184)', () => {
+    const L = s => e.buildSide(s, 0).find(u => u.isLeader), at = on => field(game({ leaders: ['priestess-kari', 'king-dom'] }), 0, [['the-deadheader', 1, { on }], ['man-at-arms', 1]]), withD = () => at('leader'), bare = () => field(game({ leaders: ['priestess-kari', 'king-dom'] }), 0, [['wall', 1], ['man-at-arms', 1]]);
+    const glow = (s, foes, id) => e.evilGlow(s, 0, e.buildSide(s, 0), foes).find(u => id ? u.id === id : u.isLeader), W = [D('wight', { race: 'Blightborne' })];
     const knight = unit(field(game(), 1, [['mercenary-knight', 1]]), 1, 'mercenary-knight');
-    const evil = glow(withD(), [D('wight', { race: 'Blightborne' })]), man = glow(withD(), [D('orc', { race: 'Orcs & Goblins' })]), merc = glow(withD(), [knight]), none = glow(bare(), [D('wight', { race: 'Blightborne' })]);
+    const evil = glow(withD(), W), man = glow(withD(), [D('orc', { race: 'Orcs & Goblins' })]), merc = glow(withD(), [knight]), none = glow(bare(), W), stack = glow(at('f01'), W, 'man-at-arms'), spare = at('f01');
     return all(is(L(withD()).atk, L(bare()).atk + 4), is(unit(withD(), 0, 'man-at-arms').atk, unit(bare(), 0, 'man-at-arms').atk), is(evil.atk, L(bare()).atk + 8), is(evil.glow, 'evil'),
-      is(man.atk, L(bare()).atk + 4), is(man.glow, undefined), is(!!knight.fx.allRaces, true), is(merc.glow, undefined), is(none.atk, L(bare()).atk), is(none.glow, undefined), is(db.cards['the-deadheader'].stackMax, 1));
-  });
+      is(man.atk, L(bare()).atk + 4), is(man.glow, undefined), is(!!knight.fx.allRaces, true), is(merc.glow, undefined), is(none.atk, L(bare()).atk), is(none.glow, undefined), is(db.cards['the-deadheader'].stackMax, 1),
+      is(L(spare).atk, L(bare()).atk), is(unit(spare, 0, 'man-at-arms').atk, unit(bare(), 0, 'man-at-arms').atk + 4), is(stack.atk, unit(bare(), 0, 'man-at-arms').atk + 8), is(stack.glow, 'evil'));
+  }, { keywords: ['Equip'] });
   spec('the-deadheader', 'Start of Turn', 'Scry 2: two looks at the top card each turn once it is settled', () => {
     let s = field(game(), 0, [['the-deadheader', 1]]); s = endTurn(s);
     return all(is(e.legalActions(s, 0).filter(a => a.type === 'scry').length, 2), is(pl(s, 0).scry && pl(s, 0).scry.left, 2));
@@ -2374,5 +2375,48 @@ module.exports = function (T) {
     const a = go(1, 0), b = go(1, 1), c = go(1, 2), two = go(2, 0); let bad = false; try { e.apply(s, { type: 'use', p: 0, uid: 'f00' }); } catch (err) { bad = true; }
     return all(is(U.map(x => x.pick).join(), '0,1,2'), is(uses(ready).length, 1), is(pl(ready, 0).field[0].pick, 1), is(pl(kept, 0).field[0].pick, undefined), is(uses(kept).length, 3), is(bad, true),
       is(a.atk - b.atk, 2), is(Math.abs(b.hp - a.hp - 15 * a.S) <= 1, true, [a.hp, b.hp, a.S]), is(b.foe - c.foe, 2), is(two.atk - b.atk, 4), is(pl(two.t, 0).discard.filter(x => x === 'quartermasters-crate').length, 2));
+  });
+
+  // ---------- v0.184 (Q-360): Heirlooms and Commissions ----------
+  const HEIRLOOMS = Object.keys(V.CARD_FX).filter(V.equipOf);
+  const worn = (id, on, more) => field(game({ leaders: ['priestess-kari', 'king-dom'] }), 0, [[id, 1, { on }], ['man-at-arms', 5], ['battle-mage', 2]].concat(more || []));
+  const LK = s => e.buildSide(s, 0).find(u => u.isLeader);
+  spec('drovers-boots', 'Passive', 'the bearer attacks 10% faster, a Stack or the Leader; nobody else does', () => {
+    const none = worn('drovers-boots', undefined), st = worn('drovers-boots', 'f01'), ld = worn('drovers-boots', 'leader'), sp = (s, id) => id ? unit(s, 0, id).spd : LK(s).spd, near = (a, b) => is(Math.abs(a - b) < 1e-9, true, [a, b]);
+    return all(near(sp(st, 'man-at-arms'), sp(none, 'man-at-arms') * 1.1), near(sp(st, 'battle-mage'), sp(none, 'battle-mage')), near(sp(st), sp(none)), near(sp(ld), sp(none) * 1.1), near(sp(ld, 'man-at-arms'), sp(none, 'man-at-arms')));
+  }, { keywords: ['Equip'] });
+  spec('lantern-locket', 'Passive', 'the bearer starts each fight with a quarter of its Focus bar; a unit with no Focus bar gets nothing', () => {
+    const st = unit(worn('lantern-locket', 'f02'), 0, 'battle-mage'), off = unit(worn('lantern-locket', 'f01'), 0, 'man-at-arms'), ld = LK(worn('lantern-locket', 'leader')), no = LK(worn('lantern-locket', 'f02'));
+    return all(is(st.focus0, Math.floor(st.focusMax / 4)), is(st.focus0 > 0, true), is(off.focus0, undefined), is(ld.focus0, Math.floor(ld.focusMax / 4)), is(no.focus0 || 0, 0));
+  }, { keywords: ['Equip'] });
+  spec('toll-ring', 'Passive', 'the bearer has Plunder 1, on top of its own: 1 Gold after a won player fight it lives through', () => {
+    const got = s => ledger(s, 0, /^Plunder$/).reduce((a, l) => a + l.gold, 0), on = (k, id) => duel([['toll-ring', 1, { on: k }], [id, 5], ['man-at-arms', 5], ['man-at-arms', 5]], [['town-militia', 1]]);
+    const ld = on('leader', 'man-at-arms'), st = on('f01', 'man-at-arms'), agent = on('f01', 'road-agent'), loose = on(undefined, 'man-at-arms');
+    return all(is(st.b.result.winner, 0), is(got(st.s), 1), is(got(ld.s), 1), is(got(agent.s), 3), is(got(loose.s), 0));
+  }, { keywords: ['Equip', 'Plunder'] });
+  spec('Equip', 'Keyword', 'played onto an Army Stack, a Hero or your Leader, one Heirloom each; moving it costs 1 Gold; a bearer that leaves play drops it; benched with its bearer; never a Civilian, a Structure or a Retainer', () => {
+    const at = () => hand(field(game({ gold: 20 }), 0, [['man-at-arms', 2], ['peasant', 2], ['captain-odile-varrow', 1], ['market', 1]]), 0, ['drovers-boots', 'toll-ring']);
+    const s = at(), into = (x, i) => e.legalActions(x, 0).filter(a => a.type === 'play' && a.idx === i).map(a => a.into).sort().join(), moves = x => e.legalActions(x, 0).filter(a => a.type === 'equip');
+    const a = play(s, 0, 0, 'f00'), f = pl(a, 0).field.find(x => x.id === 'drovers-boots'), b = e.apply(a, { type: 'equip', p: 0, uid: f.uid, into: 'leader' });
+    const sold = [0, 1].reduce(x => e.apply(x, { type: 'sell', p: 0, uid: 'f00' }), a), poor = clone(a); pl(poor, 0).gold = 0;
+    const benched = e.apply(a, { type: 'bench', p: 0, uid: 'f00' }), printed = Object.values(db.cards).filter(c => c.status !== 'Retired' && /\bEquip\./.test((c.effects || {}).Passive || '')).map(c => c.id).sort().join();
+    return all(is(into(s, 0), 'f00,f02,leader'), is(f.on, 'f00'), is(into(a, 0), 'f02,leader'), is(moves(a).map(x => x.into).sort().join(), 'f02,leader'), is(pl(a, 0).gold - pl(b, 0).gold, 1), is(pl(b, 0).field.find(x => x.uid === f.uid).on, 'leader'), is(moves(poor).length, 0),
+      is(e.bearerOf(pl(sold, 0), pl(sold, 0).field.find(x => x.uid === f.uid)), null), is(moves(sold).length, 2), is(e.buildSide(benched, 0).some(u => u.spd > 1.04 && u.id === 'man-at-arms'), false), is(e.bearerOf(pl(benched, 0), pl(benched, 0).field.find(x => x.uid === f.uid)), 'f00'),
+      is(printed, HEIRLOOMS.slice().sort().join()), is(HEIRLOOMS.every(id => db.cards[id].subtype === 'Heirloom' && e.stackMaxOf(id) === 1), true));
+  }, { keywords: ['Equip'] });
+  spec('bounty-commission', 'Passive', 'won player fights count from the turn it is played; the third pays 12 Gold and it goes to the Discard Pile; a loss counts nothing; no second Commission meanwhile', () => {
+    const at = (done, win) => duel([['bounty-commission', 1, { done }]].concat(win ? WALLOP : []), win ? [['town-militia', 1]] : WALLOP), F = x => pl(x.s, 0).field.find(f => f.id === 'bounty-commission'), paid = x => ledger(x.s, 0, /^Bounty Commission$/).reduce((a, l) => a + l.gold, 0);
+    const one = at(undefined, true), third = at(2, true), lost = at(2, false), h = hand(game(), 0, ['bounty-commission', 'royal-commission']), p1 = play(h, 0, 0);
+    return all(is(one.b.result.winner, 0), is(F(one).done, 1), is(paid(one), 0), is(F(third), undefined), is(paid(third), 12), is(pl(third.s, 0).discard.includes('bounty-commission'), true), is(lost.b.result.winner, 1), is(F(lost).done, 2),
+      is(canPlay(h, 0, 1), true), is(pl(p1, 0).field[0].id, 'bounty-commission'), is(canPlay(p1, 0, 0), false));
+  });
+  spec('Commission', 'Keyword', 'every card of the subtype has a task the engine knows, waits in the Field of Play, and says you can hold one at a time', () => {
+    const live = Object.values(db.cards).filter(c => c.status !== 'Retired' && c.subtype === 'Commission'), T = Object.keys(V.CARD_FX).filter(V.commissionOf);
+    return all(is(live.map(c => c.id).sort().join(), T.sort().join()), is(live.every(c => c.type === 'Economy' && /You can hold one Commission at a time\./.test(c.effects.Passive) && ['wins', 'fullStacks'].includes(V.commissionOf(c.id).task) && c.effects.Passive.includes(' ' + V.commissionOf(c.id).need + ' ')), true));
+  });
+  spec('royal-commission', 'Passive', 'three full Army Stacks when a fight ends, won or lost and the bench counted, give your Leader 10 XP; it goes to the Discard Pile; two are not enough', () => {
+    const FULL = k => Array.from({ length: k }, (_, i) => ['man-at-arms', 5, i ? { bench: true } : {}]), at = (k, c) => duel((c ? [['royal-commission', 1]] : []).concat(FULL(k)), WALLOP), xp = x => pl(x.s, 0).lead.xp;
+    const yes = at(3, true), no = at(3, false), two = at(2, true);
+    return all(is(yes.b.result.winner, 1), is(xp(yes) - xp(no), 10), is(pl(yes.s, 0).discard.includes('royal-commission'), true), is(pl(yes.s, 0).field.some(f => f.id === 'royal-commission'), false), is(pl(two.s, 0).field.some(f => f.id === 'royal-commission'), true), is(xp(two), xp(no)));
   });
 };
