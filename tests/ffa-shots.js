@@ -212,8 +212,8 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     // The clock is judged against the page's own time: "live" counts the tick under way, so a late tick on a busy runner does not read as a slow
     // clock, and the kept milliseconds must still have moved by a tick. A window's two readings are taken in the page, around the page's own
     // timer: after a stall the tick that fell due runs before the later timer, so a second reading never comes in ahead of it.
-    const clockAt = (pg = page) => pg.evaluate(() => { const C = Merchant._app21.gclock, b = document.querySelector('.g21 .track21 .gclock21 b'), now = Date.now();
-      return { ms: C ? C.ms : -1, txt: C ? C.txt : '', shown: b ? b.textContent : '', now, live: C ? C.ms + (C.at ? now - C.at : 0) : -1 }; });
+    const clockAt = (pg = page) => pg.evaluate(() => { const C = Merchant._app21.gclock, b = document.querySelector('.g21 .track21 .gclock21 b'), t = document.querySelector('.g21 .track21'), now = Date.now();
+      return { ms: C ? C.ms : -1, txt: C ? C.txt : '', shown: b ? b.textContent : '', label: (t && t.getAttribute('aria-label')) || '', now, live: C ? C.ms + (C.at ? now - C.at : 0) : -1 }; });
     const clockStill = async (why, ms = 700, pg = page) => { await pg.waitForTimeout(300); const a = (await clockAt(pg)).ms; await pg.waitForTimeout(ms); const b = (await clockAt(pg)).ms; if (b !== a) problems.push(`${name}: the game clock ran ${Math.round(b - a)} ms ${why}`); };
     const clockRuns = async (why, ms = 1200, pg = page) => { const d = await pg.evaluate(ms => new Promise(res => { const C = Merchant._app21.gclock, read = () => { const now = Date.now(); return { now, ms: C.ms, live: C.ms + (C.at ? now - C.at : 0) }; }, a = read();
         setTimeout(() => { const b = read(); res({ real: b.now - a.now, moved: b.ms - a.ms, live: b.live - a.live }); }, ms); }), ms);
@@ -230,7 +230,7 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
       if (!/^\d+:[0-5]\d$/.test(g.txt) || !g.seen || !g.inTrack || !g.inBar || g.px < 11 || !/tabular-nums/.test(g.nums) || g.timers || !new RegExp(', game time ' + TIME + '$').test(g.label)) problems.push(name + ': the game clock is off ' + JSON.stringify(g));
       if (g.bar > (name === 'desktop' ? 52 : 54) || g.bar !== g.bare || (name !== 'desktop' && g.cap > 14)) problems.push(`${name}: the game clock makes the top bar taller (bar ${g.bar} px, ${g.bare} px without the clock, the tracker's line ${g.cap} px)`);
       await clockRuns('with the game going');
-      { const c = await clockAt(), l = await page.evaluate(() => document.querySelector('.g21 .track21').getAttribute('aria-label') || '');
+      { const c = await clockAt(), l = c.label; // read in one go: a second that ends between two readings is not a wrong name
         if (c.shown !== c.txt) problems.push(`${name}: the game clock on screen reads ${c.shown}, the clock holds ${c.txt}`);
         if (!l.endsWith(', game time ' + c.shown)) problems.push(`${name}: the round tracker's spoken name reads "${l}" with the clock at ${c.shown}`); }
       // A game past the hour, once a tick has moved it on: the longer reading still fits the tracker and the bar, and the spoken name has kept up.
