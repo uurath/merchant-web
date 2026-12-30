@@ -2053,8 +2053,9 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
     let g = F.newGame({ seed: 11, leaders: five }); const rg = V.seededRandom(3), copy = x => JSON.parse(JSON.stringify(x));
     for (let i = 0; i < 20000 && g.phase !== 'over' && !(g.phase === 'market' && g.ghost && !F.isNeutralTurn(g.turn) && g.battleTurn !== g.turn && g.turn >= 4); i++) g = F.apply(g, V.botMove(F, g, F.actor(g), 'eco', rg));
     const odd = g.ghost.p, of = g.ghost.of, rival = F.foeOf(g, of), lifeOf = t => (t.players[odd].fort || t.players[odd].caravan).hp;
-    // the copied seat also fields a full Stack of Man-at-Arms in every case, so the ghost has an Army unit with more Attack than three Caltrops take (the bots' boards on turn 4 hold 2 Attack at most)
-    g.players[of].field.push({ uid: 'uG', id: 'man-at-arms', n: 5, turn: g.turn - 1, slot: null, bench: false });
+    // the copied seat also fields a full Stack of Man-at-Arms and one Skeleton Levy in every case, so the ghost has an Army unit with more Attack than three Caltrops take and one with less; it holds no Boon, which could lift the weak one over that
+    g.players[of].boons = [];
+    g.players[of].field.push({ uid: 'uG', id: 'man-at-arms', n: 5, turn: g.turn - 1, slot: null, bench: false }, { uid: 'uW', id: 'skeleton-levy', n: 1, turn: g.turn - 1, slot: null, bench: false });
     // seat who arms 3 copies of a one-fight card with the engine's own legal use, everybody readies, and the ghost fight is read from the record
     const fought = (who, id) => { let t = copy(g); if (who !== null) { t.players[who].field.push({ uid: 'uX', id, n: 3, turn: t.turn - 1, slot: null, bench: false }); const use = F.legalActions(t, who).find(a => a.type === 'use' && a.uid === 'uX'); if (!use) return null; t = F.apply(t, use); }
       const T0 = t.turn; for (let i = 0; i < 500 && t.phase === 'market' && t.battleTurn !== T0; i++) { const p = F.actor(t); t = F.apply(t, F.legalActions(t, p).find(a => a.type === 'ready')); }

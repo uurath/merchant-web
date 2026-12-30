@@ -202,17 +202,35 @@ check('every card in every ladder deck has a role the bot plays from the hand', 
     const got = [sold(N, due([dear, cheap], short), 'rush'), sold(N, due([dear, cheap], price(dear)), 'boss'), sold(E, due([dear, cheap], short), 'rush'), sold(N, due(['peasant'], short), 'rush'), sold(N, due([cheap], price(dear)), 'rush')];
     check('sharp: a seat short at Upkeep sells the cheapest hand card that covers the gap, and owes only when the hand cannot pay it; the plain plan owes', short > 0 && price(dear) > short && got.join(',') === [cheap, dear, 'owe', 'owe', 'owe'].join(','), { got, short, dear: price(dear) }); }
 
-  // Rush on turn 2, the Leader winning the Monster round alone: a Civilian, a paid unit and Gold for both.
+  // Every style on turn 2, the Leader winning the Monster round alone: a Civilian, a paid unit and Gold for both.
   { const s = table(12, 2), q = seatOf(s), pl = s.players[q]; pl.hand = ['man-at-arms', 'village-reeve']; pl.deck = []; pl.field = []; pl.gold = 12; pl.tutor = null; pl.scry = null; pl.found = null;
     const O = V.botOutlook(N, s, q), rush = plan(N, s, q, 'rush'), plain = plan(E, s, q, 'rush'), boss = plan(N, s, q, 'boss');
     check('sharp: before its first rival the rush style buys economy and holds a unit that costs Upkeep; the plain plan fields the unit first',
       O && O.neutral && O.mine >= O.foe && rush.ready && rush.played.join(',') === 'village-reeve' && plain.played[0] === 'man-at-arms' && boss.ready, { mine: O && O.mine, foe: O && O.foe, rush: rush.played, plain: plain.played });
+    const all = ['eco', 'boss'].map(st => plan(N, s, q, st));
+    check('sharp: the eco and boss styles gather the same way before their first rival and hold back the unit that costs Upkeep',
+      all.every(g => g.ready && g.played.join(',') === 'village-reeve'), all.map(g => g.played));
     // Every slot taken by Stacks that cost no Upkeep, and a stronger card that costs some in hand: no swap that undoes itself (Q-347 F1).
     const full = clone(s), pf = full.players[q], cap = N.economyOf(full, q).unitCap; pf.hand = ['tower-guard']; pf.gold = 19; pf.field = Array.from({ length: cap }, (_, i) => ({ uid: 'm' + i, id: 'town-militia', n: 1, turn: 1, slot: null, bench: false }));
-    const held = plan(N, full, q, 'rush'); check('sharp: at its Stack limit a gathering rush seat does not bench a Stack for a card it is holding back, and presses Ready', held.ready && held.t.players[q].field.every(f => !f.bench), { ready: held.ready, played: held.played });
-    // Turn 4, the first rival: everything it held goes down.
+    const held = ['rush', 'eco', 'boss'].map(st => plan(N, full, q, st)); check('sharp: at its Stack limit a gathering seat of any style does not bench a Stack for a card it is holding back, and presses Ready', held.every(g => g.ready && g.t.players[q].field.every(f => !f.bench)), held.map(g => ({ ready: g.ready, played: g.played })));
+    // No Hero either while it gathers, and the rush style leaves the Gold of a full Interest tier alone, as the boss style does.
+    const only = (turn, hand, gold, field) => { const x = table(12, turn), i = seatOf(x), y = x.players[i]; Object.assign(y, { hand, deck: [], field: field || [], gold, tutor: null, scry: null, found: null }); return [x, i]; };
+    const saves = ['rush', 'eco', 'boss'].map(st => plan(N, ...only(2, ['aldric-the-lightsworn'], 25), st));
+    check('sharp: a gathering seat of any style keeps its Hero in hand', saves.every(g => g.ready && !g.played.length), saves.map(g => g.played));
+    const [t2, r2] = only(2, ['royal-summons', 'man-at-arms'], 12); t2.players[r2].deck = table(12, 2).players[r2].deck; const keeps = plan(N, t2, r2, 'rush');
+    check('sharp: a gathering rush seat holds its Interest tier through a safe Monster round', keeps.ready && keeps.t.players[r2].gold === 10, { played: keeps.played, gold: keeps.t.players[r2].gold });
+    // Gathering ends with the Caravan's road, also for a seat stronger than its rival and on a later Monster round it is sure to win.
+    const stack = (id, n) => ({ uid: 'm-' + id, id, n, turn: 1, slot: null, bench: false }), strong = () => [stack('man-at-arms', 5), stack('town-militia', 5)];
+    const [a4, i4] = only(4, ['tower-guard'], 20, strong()); a4.players[N.foeOf(a4, i4)].field = []; const [a6, i6] = only(6, ['tower-guard'], 30, strong());
+    const ahead = [[a4, i4], [a6, i6]].map(([x, i]) => V.botOutlook(N, x, i)).map(O => O.mine / O.foe);
+    const ends = ['rush', 'eco', 'boss'].map(st => plan(N, a4, i4, st)).concat(plan(N, a6, i6, 'rush'));
+    check('sharp: no seat gathers once its Trading Post stands, ahead of its rival on turn 4 or in the Monster round of turn 6', N.isNeutralTurn(6) && ahead.every(x => x >= 1) && ends.every(g => g.ready && g.played.includes('tower-guard')), { ahead, played: ends.map(g => g.played) });
+    // Turn 4, the first rival: each style plays its own way again. Rush and boss put down what they held; the eco style banks a fight it reads as lost.
     const s4 = table(12, 4), q4 = seatOf(s4), p4 = s4.players[q4]; p4.hand = ['man-at-arms', 'tower-guard']; p4.deck = []; p4.gold = 20; p4.tutor = null; p4.scry = null;
-    const go = plan(N, s4, q4, 'rush'); check('sharp: on turn 4 the rush style fields the units it held', go.ready && go.played.includes('man-at-arms') && go.played.includes('tower-guard'), go.played); }
+    const lost = clone(s4); lost.players[q4].field = []; lost.players[N.foeOf(lost, q4)].field = strong();
+    const go = ['rush', 'boss'].map(st => plan(N, s4, q4, st)), bank = plan(N, lost, q4, 'eco'), read = V.botOutlook(N, lost, q4).win;
+    check('sharp: on turn 4 the rush and boss styles field the units they held', go.every(g => g.ready && g.played.includes('man-at-arms') && g.played.includes('tower-guard')), go.map(g => g.played));
+    check('sharp: on turn 4 the eco style goes back to its own plan and keeps its Interest tier through a fight it reads as lost', read <= V.BOT_TUNE.lostWin && bank.ready && !bank.played.length && bank.t.players[q4].gold === 20, { read, played: bank.played, gold: bank.t.players[q4].gold }); }
 
   // Rush late, with Gold and nothing to buy.
   { const s = table(13, 13), q = seatOf(s), pl = s.players[q]; pl.hand = []; pl.deck = []; pl.gold = 80; pl.tutor = null; pl.scry = null;
