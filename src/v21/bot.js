@@ -17,10 +17,13 @@
     economy: ['sot', 'workshop', 'farm', 'farmTutor', 'upkeepCut', 'fullUpkeepCut', 'interestMax', 'perTwoCivilians', 'popGoldPer', 'perCivilianStack',
       'harbor', 'titheEvery', 'mineTutor', 'handTutor', 'civilianTutor', 'scry', 'otherGold', 'civGold', 'playDraw', 'interestBonusPer', 'drawCutPer',
       'fightWinGold', 'fightDeathGold', 'fightKillGold', 'killGold', 'winStealPer', 'openingFree', 'keepGold',
-      'upkeepPerTwo', 'sotXp', 'structureCutPer', 'workerToken', 'handTutorTag', 'techCutPer'], // v0.152 (Q-341)
+      'upkeepPerTwo', 'sotXp', 'structureCutPer', 'workerToken', 'handTutorTag', 'techCutPer', // v0.152 (Q-341)
+      'commission'], // v0.181 (Q-360): Gold or XP once its task is done
     // support: a field passive or token for the army already fielded; bought after units, and a subtype or race buff waits for a Stack it serves
     support: ['fortGuard', 'armyAttack', 'armyArmor', 'subtypeAttack', 'subtypeArmor', 'otherSubtypeAttack', 'otherFocus', 'raceAttack', 'token', 'endHeal',
-      'heroSlot', 'fortDmg', 'peekEffect', 'armsVolatile', 'armyUpkeepCut', 'witchShadow', 'leaderAttack', 'evilAttack', 'craftAttack'],
+      'heroSlot', 'fortDmg', 'peekEffect', 'armsVolatile', 'armyUpkeepCut', 'witchShadow', 'craftAttack'],
+    // gear: an Heirloom; it goes on the bearer that gains most (V.botBearer)
+    gear: ['equip'],
     // dig: searches the deck (Swamp Hag Srah's Tarot search; she is a unit by type and digs while a Tarot Deck is in the deck)
     dig: ['tarotTutor'],
     // hold: waits in the Field of Play to be used before a fight (V.isHeld)
@@ -57,6 +60,7 @@
     if (fx.play === 'gold' && fx.turns) return 'loan';
     if (fx.play) return V.BOT_PLAY_ROLES[fx.play] || 'none';
     if (has('hold')) return 'hold';
+    if (has('gear')) return 'gear';
     if (has('economy')) return 'economy';
     if (has('dig')) return 'dig';
     if (has('support')) return 'support';
@@ -71,6 +75,14 @@
     if (race) return armies.some(f => (def(f.id).races || []).includes(race[0]));
     if (fx.armyAttack || fx.armyArmor || fx.armyUpkeepCut) return armies.length > 0;
     return true;
+  };
+  // v0.181 (Q-360): the bearer that gains most from an Heirloom, out of the keys given ('leader' or a uid): the most strength added (V.unitScore) for Attack
+  // and Attack Speed, the biggest ability for Focus, the most Health for Plunder. Units on the bench come last.
+  V.botBearer = function (engine, s, p, id, keys) {
+    const E = V.equipOf(id) || {}, units = engine.buildSide(s, p), of = k => units.find(u => u.key === 'p' + p + ':' + k);
+    const better = u => Object.assign({}, u, { atk: u.atk + (E.attack || 0), spd: u.spd * (1 + (E.speed || 0)) }); // more Attack does most for a unit that lives long, more speed for one that hits hard
+    const worth = u => !u ? -1 : E.focus ? (u.focusMax ? 1 + ((u.ability || {}).amount || 0) : 0) : E.plunder ? u.hp * (1 + (u.armor || 0) / 100) : V.unitScore(better(u)) - V.unitScore(u);
+    return keys.slice().sort((a, b) => worth(of(b)) - worth(of(a)))[0];
   };
   V.botFightActive = id => Object.keys((V.RESOURCES[id] || {}).active || {}).some(k => V.BOT_RESOURCE_ACTIVES.fight.includes(k));
   // v0.135 (Q-330): a completed route's Resource pick, strongest first by the one-copy sims (King Dom v Theratrix, a copy from turn 1, v0.130);
@@ -284,6 +296,10 @@
     //     subtype or race buff only once a Stack it serves stands.
     const other = plays.find(a => role(a) === 'support' && V.botSupportUseful(kind(a), pl, def) && ok(a));
     if (other) return other;
+    // v0.181 Heirlooms (Q-360): played onto the bearer that gains most; one whose bearer left play is moved to a new one.
+    const gear = plays.find(a => role(a) === 'gear' && ok(a)), loose = A.find(a => a.type === 'equip' && !engine.bearerOf(pl, pl.field.find(f => f.uid === a.uid)) && pl.gold - engine.cfg.equipMove >= eco.upkeep + reserve);
+    for (const g of [gear, loose]) if (g) { const same = A.filter(a => a.type === g.type && a.idx === g.idx && a.uid === g.uid), id = g.type === 'play' ? pl.hand[g.idx] : pl.field.find(f => f.uid === g.uid).id;
+      return same.find(a => a.into === V.botBearer(engine, s, p, id, same.map(x => x.into))) || g; }
     // Operations (v0.22), by kind (V.BOT_OPERATIONS): heal (Repair) once the Trading Post is missing what one use heals, tutor (Requisition, Kindle, Hire,
     // Forge, Remount, Temper) when the use is free or the hand runs thin (v0.51), armyAttack (Sharpen) before a player fight that is close.
     const ops = engine.operations(s, p).filter(o => o.ok && V.BOT_OPERATIONS[V.OPERATIONS[o.id].kind] && pl.gold - o.cost >= eco.upkeep + reserve);
@@ -440,7 +456,7 @@
   const gameTag = (engine, s) => [s.seed, s.route || '', s.players.map(x => x.leader).join('+'), engine.cfg && engine.cfg.chapter || ''].join('/'); // the cache never reads across games that share a seed
   V.botFightSim = function (engine, s, p, foeQ, o) {
     o = o || {};
-    const fp = q => { const x = s.players[q]; return x.lead.level + ':' + x.field.map(f => f.id + (f.n > 1 ? 'x' + f.n : '') + (f.bench ? 'b' : '') + (f.armed ? 'a' : '')).join(',') + ':' +
+    const fp = q => { const x = s.players[q]; return x.lead.level + ':' + x.field.map(f => f.id + (f.n > 1 ? 'x' + f.n : '') + (f.bench ? 'b' : '') + (f.armed ? 'a' : '') + (f.on ? '@' + x.field.findIndex(y => y.uid === f.on) : '')).join(',') + ':' +
       [x.sharpen, x.forge, x.feast, x.attune, x.useArmor, x.useSpeed, x.useSlow, x.useFocus, x.chill, x.shatter, x.caltrops, x.siegeTower, x.whet, x.rations].map(v => v || 0).join('/'); };
     const tag = o.tag || '', g = gameTag(engine, s), key = [tag, g, s.turn, p, foeQ === null ? 'M' : foeQ, fp(p), foeQ === null ? '' : fp(foeQ), o.prep ? s.players[p].gold : ''].join('|'), C = V.BOT_FIGHT_CACHE;
     if (C.has(key)) return C.get(key);

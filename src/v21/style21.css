@@ -405,6 +405,15 @@
 .g21 .chipc.off21::after, .g21 .rchip.off21::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
   background: repeating-linear-gradient(45deg, transparent 0 6px, rgba(190,190,190,.75) 6px 8px, transparent 8px 14px), repeating-linear-gradient(-45deg, transparent 0 6px, rgba(150,150,150,.6) 6px 8px, transparent 8px 14px); }
 .g21 .chipc.off21 .tag { background: #76716b; color: #f0f2e4; font-weight: 700; z-index: 1; }
+/* v0.181 (Q-360): a gold stone on the corner of a card that carries an Heirloom, and the bearers to pick from, two across */
+.g21 .chipc .gmark21 { position: absolute; left: -2px; top: -2px; width: 14px; height: 14px; border-radius: 50%; background: #110c0e; border: 1px solid var(--gold-light); z-index: 2; pointer-events: none; }
+.g21 .chipc .gmark21::after { content: ''; position: absolute; left: 3px; top: 3px; width: 6px; height: 6px; transform: rotate(45deg); background: linear-gradient(135deg, var(--gold-light) 50%, var(--gold) 50%); }
+.pop21 .gear21 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.pop21 .gear21 .opt { text-align: left; padding: 6px 8px; min-width: 0; }
+.pop21 .gear21 .opt .bname { display: flex; align-items: center; gap: 6px; line-height: 1.1; }
+.pop21 .gear21 .opt .bname img { flex: none; width: 32px; height: 32px; image-rendering: pixelated; }
+.pop21 .gear21 .opt small { display: block; font-weight: 400; }
+.pop21 h2.gearhd21 { display: flex; align-items: center; gap: 8px; }
 /* Ready, bottom right in thumb reach */
 .g21 .ready21 { flex: 0 0 84px; margin: 6px 8px 8px 0; border-radius: 12px; border: 2px solid var(--gold-dark); cursor: pointer; font-family: 'Cinzel', serif; font-weight: 700; font-size: 17px;
   color: var(--ink); background: linear-gradient(var(--gold-light), var(--gold)); box-shadow: 0 3px 0 var(--gold-dark), 0 0 12px #d4af3766; }

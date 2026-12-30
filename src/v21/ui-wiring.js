@@ -9,7 +9,7 @@
       copyPlaytest, copyGame, playOut, act, opsInfo, graceDone, blocking, holdTimer, BD, previewUnits, mendHTML, campName, standingsInfo, rivalItems, rchip,
       fitFar, rivalCard, rivalSheet, rivalPile, infoStrip, rankWords, unitsShown, startCountdown, stepReplay, meterHTML, renderBoardOnly, fitTiles, shownTurn, roundKind, ROUND_PIP,
       trackSpan, myView, rivalView, gameClock, shownGold, fopChip, fopItems, fitFop, stackOf, needsTurnCard, roadNow, game, saveCoach, coachDone, placeCoach, kwTip, marketNudge,
-      placeKey, handZoom, playAsk, promoteAsk, fieldZoom, perkText, perkLive, heraldryInfo, popInfo, resourceInfo, campResInfo, tcsInfo, exportLog, fastForward,
+      placeKey, handZoom, playAsk, promoteAsk, gearPick, gearWhy, fieldZoom, perkText, perkLive, heraldryInfo, popInfo, resourceInfo, campResInfo, tcsInfo, exportLog, fastForward,
       togglePause } = K;
     const CARD_GRACE_MS = 400; // v0.168: a tap on a search's card this soon after the card over it opened or closed (app.cardAt, playAsk) is the second tap of a double tap, and
     // so is the gold button of a question that clears something (Start over, Replay, Set out over another chapter's game) this soon after it opened (app.askedAt),
@@ -70,7 +70,7 @@
       if (el.matches('button, [data-a]')) sfx('ui-tap');
       if (el.dataset.h !== undefined) return handZoom(+el.dataset.h);
       if (el.dataset.f !== undefined) return fieldZoom(el.dataset.f);
-      if (el.dataset.lf !== undefined) return zoom(entry(el.dataset.lf), '', el.dataset.lf === s.players[ME].leader ? `Level ${myView().players[ME].lead.level}, ${myView().players[ME].lead.xp} XP. Leaders and Retainers can't be sold.` : 'Retainer: never Stacks, costs no Upkeep, not a deck card.');
+      if (el.dataset.lf !== undefined) return zoom(entry(el.dataset.lf), '', el.dataset.lf === s.players[ME].leader ? [`Level ${myView().players[ME].lead.level}, ${myView().players[ME].lead.xp} XP. Leaders and Retainers can't be sold.`, gearWhy(myView(), ME, 'leader')].filter(Boolean).join(' ') : 'Retainer: never Stacks, costs no Upkeep, not a deck card.');
       if (el.dataset.u !== undefined) {
         const key = el.dataset.u, mine = key.startsWith('p0:');
         const canMove = !app.replay && !app.countdown && s.phase === 'market' && !s.players[ME].ready && !app.finalBoard && !app.scenes.length; // v0.104: not while a trail scene plays
@@ -126,6 +126,8 @@
       else if (a === 'playask') playAsk(+el.dataset.idx, el.dataset.into, el.dataset.id); // v0.57: Are you sure? before a muster; v0.168: a Tabby Cat pick sends its card id
       else if (a === 'promoteask') promoteAsk(+el.dataset.idx, el.dataset.uid); // v0.179 (Q-358)
       else if (a === 'promote') act({ type: 'promote', idx: +el.dataset.idx, uid: el.dataset.uid });
+      else if (a === 'gearpick') gearPick(el.dataset.idx === undefined ? undefined : +el.dataset.idx, el.dataset.uid); // v0.181 (Q-360)
+      else if (a === 'equip') act({ type: 'equip', uid: el.dataset.uid, into: el.dataset.into });
       else if (a === 'barter') act({ type: 'barter', idx: +el.dataset.idx });
       else if (a === 'closezoom') closeZoom();
       else if (a === 'pause') { togglePause(); render(); }

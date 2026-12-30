@@ -182,12 +182,12 @@
         + `<ul class="lvl21"><li class="hd"><span>Aura and Ability</span><b>from level</b></li>${more}</ul>`
         + `<p>50% stronger: an amount is rounded up and a timed effect lasts 50% longer. A stun keeps its time.</p>`;
     }
-    function popup(html) {
+    function popup(html, ok) { // ok: the closing button's word
       closeZoom(); { const tp = $('.tip21'); if (tp) tp.remove(); }
       sfx('ui-open');
       const z = document.createElement('div');
       z.className = 'zoom';
-      z.innerHTML = `<div class="pop21">${html}<div class="foot21"><button class="btn" data-a="closepop">OK</button></div></div>`;
+      z.innerHTML = `<div class="pop21">${html}<div class="foot21"><button class="btn${ok ? ' alt' : ''}" data-a="closepop">${ok || 'OK'}</button></div></div>`;
       z.addEventListener('click', e => { if (!e.target.closest('.pop21') || e.target.closest('[data-a=closepop]')) closeZoom(true); });
       document.body.appendChild(z);
       holdTimer(); // v0.161 (Q-347 item 2): an info popup holds the Planning timer, as a card read large does
@@ -333,15 +333,15 @@
       // v0.106: while a chapter locks the Royal Decree, the banner is furled: the chip shows the Guild's emblem.
       if (H) g.lead.push({ kind: 'heraldry', id: app.engine.locked(ME, 'decree') && H.guild ? 'emblem-' + H.guild.id : H.id, tag: decreeOpen ? (roomy ? 'Decree' : '') : pl.bones ? pl.bones + (roomy ? ' Bones' : '') : '', glow: decreeOpen });
       // The level is held while a fight is on screen, as on the board and the XP strip (ui-board.js myView): the fight was fought at that level.
-      g.lead.push({ kind: 'leader', id: pl.leader, tag: 'Lv ' + myView().players[ME].lead.level });
+      g.lead.push({ kind: 'leader', id: pl.leader, tag: 'Lv ' + myView().players[ME].lead.level, gear: app.engine.heirloomOn(pl, 'leader') });
       (L.startingCards || []).filter(r => entry(r.id).type === 'Army').forEach(r => g.lead.push({ kind: 'ret', id: r.id }));
       pl.field.forEach(f => {
         const d = entry(f.id);
         const opReady = s === app.s && s.phase === 'market' && app.engine.operations(s, ME).some(o => o.uid === f.uid && o.ok);
         const held = V.isHeld(f.id) || f.raid, set = V.isReprisal(f.id); // v0.180: a Reprisal card is set and goes off by itself; v0.24: Technology and Magic with an active effect wait here until you use them
         const off = offLeft(s, f); // v0.79 Disable: a chain overlay and the turns left
-        const tag = off ? 'Off ' + off : held ? (f.raid ? 'Raid?' : f.armed ? 'Armed' : 'Use?') : set ? 'Set' : f.bench ? 'Bench' : f.loanTurns !== undefined ? f.loanTurns + ' left' : d.type === 'Structure' && f.turn === s.turn ? 'Build' : opReady ? 'Op' : '';
-        const item = { kind: 'f', uid: f.uid, id: f.id, n: f.n, tag: d.type === 'Hero' ? (f.bench ? 'Bench' : 'Hero') : tag, bench: f.bench, hero: d.type === 'Hero', armed: f.armed, held, off };
+        const tag = off ? 'Off ' + off : held ? (f.raid ? 'Raid?' : f.armed ? 'Armed' : 'Use?') : set ? 'Set' : f.bench ? 'Bench' : f.loanTurns !== undefined ? f.loanTurns + ' left' : d.type === 'Structure' && f.turn === s.turn ? 'Build' : opReady ? 'Op' : V.equipOf(f.id) && !app.engine.bearerOf(pl, f) ? 'Loose' : V.commissionOf(f.id) ? Math.min(V.commissionOf(f.id).need, app.engine.commissionDone(pl, f)) + '/' + V.commissionOf(f.id).need : ''; // v0.181 (Q-360): an Heirloom nobody carries, and how far a Commission is
+        const item = { kind: 'f', uid: f.uid, id: f.id, n: f.n, tag: d.type === 'Hero' ? (f.bench ? 'Bench' : 'Hero') : tag, bench: f.bench, hero: d.type === 'Hero', armed: f.armed, held, off, gear: app.engine.heirloomOn(pl, f.uid) };
         (d.type === 'Hero' ? g.lead : held || set ? g.held : d.type === 'Army' ? g.army : d.type === 'Civilian' ? g.civ : d.type === 'Structure' || d.type === 'Technology' ? g.build : g.other).push(item);
       });
       return g;
@@ -349,7 +349,7 @@
     // Chips stay a whole 32 px (64 px on desktop); group names live in each chip's label behind thin dividers, and past one row the last chip is a +N that
     // opens your whole Field of Play.
     const FOP_NAMES = { lead: 'Leader and Heroes', army: 'Army', civ: 'Civilians', build: 'Structures', held: 'Magic and Tech', other: 'Other' };
-    const fopChip = it => it.kind === 'heraldry' ? `<button class="chipc heraldchip${it.brk ? ' brk' : ''}${it.glow ? ' glisten' : ''}" data-a="heraldry" aria-label="Heraldry: ${esc(entry(it.id).name)}">${art(entry(it.id), 64)}${it.tag ? `<span class="tag">${esc(it.tag)}</span>` : ''}</button>` : `<div class="chipc${it.brk ? ' brk' : ''}${it.bench ? ' bench' : ''}${it.armed ? ' armed' : ''}${it.off ? ' off21' : ''}${isLeg(entry(it.id)) ? ' legendary' : ''}${it.kind === 'leader' ? ' leaderchip' : it.kind === 'ret' ? ' retchip' : it.hero ? ' herochip' : ''}${fopFx(fopKey(it))}" ${it.kind === 'f' ? `data-f="${esc(it.uid)}"` : `data-lf="${esc(it.id)}"`} aria-label="${esc(FOP_NAMES[it.grp] || '')}: ${esc(entry(it.id).name)}">${art(entry(it.id), 64)}${it.n > 1 ? `<span class="n">x${it.n}</span>` : ''}${it.tag ? `<span class="tag">${esc(it.tag)}</span>` : ''}</div>`;
+    const fopChip = it => it.kind === 'heraldry' ? `<button class="chipc heraldchip${it.brk ? ' brk' : ''}${it.glow ? ' glisten' : ''}" data-a="heraldry" aria-label="Heraldry: ${esc(entry(it.id).name)}">${art(entry(it.id), 64)}${it.tag ? `<span class="tag">${esc(it.tag)}</span>` : ''}</button>` : `<div class="chipc${it.brk ? ' brk' : ''}${it.bench ? ' bench' : ''}${it.armed ? ' armed' : ''}${it.off ? ' off21' : ''}${isLeg(entry(it.id)) ? ' legendary' : ''}${it.kind === 'leader' ? ' leaderchip' : it.kind === 'ret' ? ' retchip' : it.hero ? ' herochip' : ''}${fopFx(fopKey(it))}" ${it.kind === 'f' ? `data-f="${esc(it.uid)}"` : `data-lf="${esc(it.id)}"`} aria-label="${esc(FOP_NAMES[it.grp] || '')}: ${esc(entry(it.id).name)}${it.gear ? ', carries ' + esc(entry(it.gear.id).name) : ''}">${art(entry(it.id), 64)}${it.gear ? '<i class="gmark21"></i>' : ''}${it.n > 1 ? `<span class="n">x${it.n}</span>` : ''}${it.tag ? `<span class="tag">${esc(it.tag)}</span>` : ''}</div>`;
     // A card in your Field of Play takes its fighting unit's Blazing and Enraged classes while a fight plays; the card is the only place Blazing shows (the
     // chip keeps the Enrage mark alone). Unit keys come from engine.js (p<i>:leader, p<i>:ret:<id>, p<i>:<uid>).
     const fopKey = it => it.kind === 'leader' ? 'p' + ME + ':leader' : it.kind === 'ret' ? 'p' + ME + ':ret:' + it.id : it.kind === 'f' ? 'p' + ME + ':' + it.uid : '';
@@ -469,7 +469,7 @@
       const A = e.legalActions(s, ME), idx = pl.hand.indexOf(id);
       const plays = A.filter(a => a.type === 'play' && a.idx === idx);
       const btn = a => {
-        const label = a.into === undefined ? 'Play' : a.into === 'new' ? 'Play as a new Stack' : (() => { const f = pl.field.find(x => x.uid === a.into); return 'Add to Stack (' + f.n + ' → ' + (f.n + 1) + ')'; })();
+        const label = V.equipOf(id) ? 'Give it to ' + esc(bearerName(s, ME, a.into)) : a.into === undefined ? 'Play' : a.into === 'new' ? 'Play as a new Stack' : (() => { const f = pl.field.find(x => x.uid === a.into); return 'Add to Stack (' + f.n + ' → ' + (f.n + 1) + ')'; })();
         // v0.57: a play that turns the Stack into another card (a Civilian muster) asks "Are you sure?" first.
         const mu = e.musterOnPlay(s, ME, id, a.into);
         return `<button class="btn play" data-a="${mu ? 'playask' : 'play'}" data-idx="${a.idx}" data-into="${a.into === undefined ? '' : esc(a.into)}">${label}${mu ? ' · becomes ' + esc(mu.name) : ''} · ${e.costOf(s, ME, id)} ${ICON.gold}</button>`;
@@ -484,11 +484,36 @@
       const barter = A.find(a => a.type === 'barter' && a.idx === idx), promos = A.filter(a => a.type === 'promote' && a.idx === idx), PM = V.PROMOTE[id];
       if (s.phase === 'market' && V.BARTER.includes(id) && !barter && !pl.ready) why += (why ? ' ' : '') + (pl.barterTurn === s.turn ? 'You have bartered this turn.' : pl.deck.length ? '' : 'Barter needs a card in your deck.');
       if (s.phase === 'market' && PM && !promos.length && !pl.ready) why += (why ? ' ' : '') + `Promote needs a full Stack of ${entry(PM.from).name} and ${PM.cost} Gold.`;
+      if (s.phase === 'market' && !plays.length && e.costOf(s, ME, id) <= pl.gold) { // v0.181 (Q-360): why an Heirloom or a Commission waits in hand
+        if (V.equipOf(id)) why = 'Your Leader, Heroes and Army Stacks all carry an Heirloom already.';
+        else if (V.commissionOf(id)) why = 'You hold a Commission already: one at a time.';
+      }
       if (V.isReprisal(id)) why += (why ? ' ' : '') + 'It waits Hidden in your Field of Play and goes off by itself when you next lose a player fight. A set card can\'t be sold.';
       if (V.isHeld(id)) why += (why ? ' ' : '') + 'It waits in your Field of Play until you choose to use it before a fight.' + heldStackWhy(id, plays);
       const extra = promos.map(a => `<button class="btn play" data-a="promoteask" data-idx="${idx}" data-uid="${esc(a.uid)}">Promote ${esc(entry(PM.from).name)}${promos.length > 1 && pl.field.find(f => f.uid === a.uid).bench ? ' (bench)' : ''} · ${PM.cost} ${ICON.gold}</button>`).join('')
         + (barter ? `<button class="btn alt play" data-a="barter" data-idx="${idx}">Barter: draw a card · ${e.cfg.barterCost} ${ICON.gold}</button>` : '');
-      zoom(d, plays.map(btn).join('') + extra + (sell ? `<button class="btn alt play" data-a="sellhand" data-idx="${idx}">Sell for ${e.sellPrice(id, 'hand', app.s.players[ME])} ${ICON.gold}</button>` : ''), why, { stack: stackOf(id) });
+      const many = V.equipOf(id) && plays.length > GEAR_ROW ? `<button class="btn play" data-a="gearpick" data-idx="${idx}">Choose who carries it · ${e.costOf(s, ME, id)} ${ICON.gold}</button>` : '';
+      zoom(d, (many || plays.map(btn).join('')) + extra + (sell ? `<button class="btn alt play" data-a="sellhand" data-idx="${idx}">Sell for ${e.sellPrice(id, 'hand', app.s.players[ME])} ${ICON.gold}</button>` : ''), why, { stack: stackOf(id) });
+    }
+    // ---------- v0.181 Heirlooms and Commissions (Q-360) ----------
+    // A bearer is 'leader' or a Stack's uid. bearerName: its name as the buttons say it.
+    const GEAR_ROW = 3; // up to this many bearers get a button each on the card; more open the picker, so the card never runs past a phone's screen
+    const bearerName = (s, p, key) => { const f = s.players[p].field.find(x => x.uid === key); return key === 'leader' ? shortName(p) : f ? entry(f.id).name + (f.n > 1 ? ' x' + f.n : '') : ''; };
+    // The line on a card in play: who carries this Heirloom, how far this Commission is, or what this unit carries.
+    function gearWhy(s, p, key) {
+      const e = app.engine, pl = s.players[p], f = pl.field.find(x => x.uid === key), C = f && V.commissionOf(f.id), held = e.heirloomOn(pl, key);
+      if (C) return (C.task === 'wins' ? 'Player fights won: ' : 'Full Army Stacks now: ') + Math.min(C.need, e.commissionDone(pl, f)) + ' of ' + C.need + '.';
+      if (!f || !V.equipOf(f.id)) return held ? 'Carries ' + entry(held.id).name + '.' : '';
+      const on = e.bearerOf(pl, f), b = pl.field.find(x => x.uid === on);
+      return on ? 'Carried by ' + bearerName(s, p, on) + '.' + (b && b.bench ? ' Both sit on the bench, out of fights.' : '') : 'Nobody carries it, so no unit gets its bonus.' + (p !== ME ? '' : e.freeBearers(pl).length ? ' In the Planning phase you can give it to a new bearer for ' + e.cfg.equipMove + ' Gold.' : ' Your Leader, Heroes and Army Stacks all carry an Heirloom already.');
+    }
+    // Who carries it? One button a bearer: idx plays the Heirloom from your hand, uid moves the one in play.
+    function gearPick(idx, uid) {
+      const s = app.s, pl = s.players[ME], e = app.engine, move = uid !== undefined, d = entry(move ? pl.field.find(x => x.uid === uid).id : pl.hand[idx]);
+      const A = e.legalActions(s, ME).filter(a => move ? a.type === 'equip' && a.uid === uid : a.type === 'play' && a.idx === idx), cost = move ? e.cfg.equipMove : e.costOf(s, ME, d.id);
+      const kind = (x, f) => !f ? 'Your Leader' : x.type === 'Hero' ? 'Hero' : (x.subtype || 'Army') + ' Stack ' + f.n + '/' + e.stackMaxOf(f.id);
+      popup(`<h2 class="gearhd21">${art(d, 32)} Who carries it?</h2><p>${esc(d.effects.Passive.replace(/^Equip\. /, ''))} ${move ? 'Moving it costs' : 'It costs'} ${cost} ${ICON.gold}</p>
+      <div class="opts gear21">${A.map(a => { const f = pl.field.find(x => x.uid === a.into), x = entry(f ? f.id : pl.leader); return `<button class="btn alt opt" data-a="${move ? 'equip' : 'play'}" data-idx="${idx}" data-uid="${esc(uid || '')}" data-into="${esc(a.into)}"><span class="bname">${art(x, 32)} ${esc(bearerName(s, ME, a.into))}</span><small>${esc(kind(x, f))}${f && f.bench ? ' · on the bench' : ''}</small></button>`; }).join('')}</div>`, 'Not now');
     }
     // v0.57: "Are you sure?" before a play that changes a card already played (a Peasant Stack of 4 mustering into Town Militia). The play is unchanged.
     // v0.168 (Q-350 B): a Civilian an effect finds joins a Stack too, so a pick that would fill a mustering Stack asks the same question first
@@ -528,6 +553,9 @@
         else if (!f.armed && V.CARD_FX[f.id].choices) V.CARD_FX[f.id].choices.forEach((c, i) => b.push(`<button class="btn play" data-a="use" data-uid="${esc(uid)}" data-pick="${i}">${esc(V.choiceText(f.id, f.n, i))}</button>`)); // v0.180 (Q-359): one button a choice
         else b.push(`<button class="btn play${f.armed ? ' alt' : ''}" data-a="use" data-uid="${esc(uid)}">${f.armed ? (f.n > 1 ? 'Keep them (don\'t use this fight)' : 'Keep it (don\'t use this fight)') : f.n > 1 ? 'Use all ' + f.n + ' before this fight' : 'Use it before this fight'}</button>`); // v0.145: a Stack is used as one
       }
+      const moves = A.filter(a => a.type === 'equip' && a.uid === uid); // v0.181 (Q-360): an Heirloom to another bearer
+      if (moves.length > GEAR_ROW) b.push(`<button class="btn play" data-a="gearpick" data-uid="${esc(uid)}">Give it to another bearer · ${e.cfg.equipMove} ${ICON.gold}</button>`);
+      else moves.forEach(a => b.push(`<button class="btn play" data-a="equip" data-uid="${esc(uid)}" data-into="${esc(a.into)}">Give it to ${esc(bearerName(s, ME, a.into))} · ${e.cfg.equipMove} ${ICON.gold}</button>`));
       if (A.some(a => a.type === 'split' && a.uid === uid)) b.push(`<button class="btn alt play" data-a="split" data-uid="${esc(uid)}">Move 1 to a new Stack</button>`);
       if (A.some(a => a.type === 'sell' && a.uid === uid)) b.push(`<button class="btn alt play" data-a="sell" data-uid="${esc(uid)}">Sell 1 for ${e.salePrice(s, ME, uid)} ${ICON.gold}</button>`); // v0.95 (Q-293): what this copy sells for now
       if (A.some(a => a.type === 'bench' && a.uid === uid)) b.push(`<button class="btn alt play" data-a="bench" data-uid="${esc(uid)}">${f.bench ? 'Send to the battlefield' : (app.db.cards[f.id] || {}).type === 'Hero' ? 'Bench this Hero' : 'Bench this Stack'}</button>`);
@@ -536,7 +564,7 @@
       if (op && op.ok && live) (op.picks || [undefined]).forEach(id => b.push(`<button class="btn play" data-a="operate" data-uid="${esc(uid)}" data-id="${esc(id || '')}">Operation: ${esc(op.name)}${id ? ' (' + esc(entry(id).name) + ')' : ''} · ${op.cost ? op.cost + ' ' + ICON.gold : 'free'}</button>`));
       const waitsFight = d.type === 'Technology' && e.cfg.techStacksPerFight && !f.armed && !A.some(a => a.type === 'use' && a.uid === uid) && pl.field.some(x => x !== f && x.id === f.id && x.armed); // v0.145 (Q-337 item 1): another Stack of this card is armed
       const why = [op && !op.ok ? 'Operation ' + op.name + ': ' + op.text + (s.phase !== 'market' ? ' Planning phase only.' : f.opTurn === s.turn ? ' Used this turn.' : '') : '', f.n > 1 ? (['Army', 'Hero', 'Token'].includes(d.type) ? 'Stack of ' + f.n + ': fights as one unit with ' + f.n + 'x the stats' + (growPct(f.id, f.n) ? ', +' + growPct(f.id, f.n) + '% Attack and Health and +' + growPct(f.id, f.n, 'armor') + '% Armor and Magic Resist for Stack growth.' : '.') : V.isHeld(f.id) ? 'Stack of ' + f.n + ', used together' + (V.stackUseText(f.id, f.n, f.pick) ? ': ' + V.stackUseText(f.id, f.n, f.pick) : '') + '. The cards in it are never used one at a time.' : 'Stack of ' + f.n + '.') : '', d.type === 'Structure' && f.turn === s.turn ? 'New this turn: no Upkeep yet; its Operation opens next turn.' : '', d.type === 'Structure' ? 'Structures can\'t be sold once built.' : '', V.isHeld(f.id) ? (f.armed ? (f.n > 1 ? 'Armed: all ' + f.n + ' are used when the fight starts, then go to your ' : 'Armed: it is used when the fight starts, then goes to your ') + ((V.CARD_FX[f.id] || {}).exhaust ? 'Exhaust Pile.' : 'Discard Pile.') : (waitsFight ? 'Waiting in your Field of Play.' : f.n > 1 ? 'Waiting in your Field of Play. Use the whole Stack before a fight, or keep it for later.' : 'Waiting in your Field of Play. Use it before a fight, or keep it for later.')) + ((V.CARD_FX[f.id] || {}).idle ? ' Idle cost: ' + V.CARD_FX[f.id].idle + ' Upkeep each End Phase it sits unused.' : '') : '',
-        f.raid ? 'Night Raid tied. Pay to raid once more, or leave it.' : '',
+        f.raid ? 'Night Raid tied. Pay to raid once more, or leave it.' : '', gearWhy(s, ME, uid),
         V.isReprisal(f.id) ? 'Set: it goes off by itself when you next lose a player fight, then goes to your Discard Pile. One Reprisal goes off a fight, the oldest Stack first.' : '',
         f.armed && f.pick !== undefined && f.n === 1 ? 'Chosen: ' + V.stackUseText(f.id, 1, f.pick) + '.' : '',
         waitsFight ? 'Another Stack of ' + d.name + ' is armed for this fight. One Stack of each Technology card is used a fight, so this one waits for a later fight.' : '', // v0.145 (Q-337 item 1)
@@ -702,7 +730,7 @@
     }
     return { routeFx, lines, GLOSSARY, secs, costMark, cardHTML, zoom, closeZoom, leaderLevelRows, popup, roundName, shownTurn, SHORT_PHASE,
       roundKind, ROUND_PIP, trackSpan, gameClock, bar, shownGold, rail, fopChip, syncFopFx, fopItems, fieldHTML, fitFop, combatSecs, stackOf, pipsHTML,
-      handHTML, placeKey, handZoom, playAsk, promoteAsk, fieldZoom, offLeft, offWhy, perkText, perkLive, heraldryInfo, popInfo, resEntry, resourceInfo,
+      handHTML, placeKey, handZoom, playAsk, promoteAsk, gearPick, gearWhy, fieldZoom, offLeft, offWhy, perkText, perkLive, heraldryInfo, popInfo, resEntry, resourceInfo,
       campResInfo, unlockHTML, keptHTML, tcsInfo, exportLog, fastForward, togglePause };
   };
 })(globalThis.Merchant = globalThis.Merchant || {});

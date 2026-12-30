@@ -6,7 +6,7 @@
   M.ui21Board = function (K) {
     const { V, app, $, esc, ME, ENR_WHY, enrPct, enrTaken, FOE, dressCls, isFFA, FAST, REVEAL_PAUSE, unitSprite, spriteFig, ICON, calmNow, sfx, entry, art,
       isLeg, uniq, leaderName, shortName, lines, secs, zoom, popup, trail, arcanaRow, blocking, playerHeld, syncFopFx, combatSecs, miniCard, encounterScene,
-      offLeft, offWhy, render } = K;
+      offLeft, offWhy, gearWhy, render } = K;
 
     // ---------- board geometry ----------
     const HX = V.HEX;
@@ -320,7 +320,7 @@
     function growPct(id, n, key) { return Math.round((app.engine.stackGrowthOf(id, n, key) - 1) * 100); }
     function rivalCard(P, id, uid) {
       const f = rivalView().players[P], x = uid ? f.field.find(y => y.uid === uid) : null, d = entry(id), max = app.engine.stackMaxOf(id);
-      const why = id === f.leader ? `${shortName(P)}'s Leader, level ${f.lead.level}.` : x ? [max > 1 ? `Their Stack ${x.n}/${max}${growPct(id, x.n) ? ', +' + growPct(id, x.n) + '% Stack growth' : ''}${x.n >= max ? ': Max Stack bonus on.' : '.'}` : x.n > 1 ? `Their Stack of ${x.n}.` : '', x.bench ? 'On the bench: it sits out fights.' : '', x.armed ? 'Armed for this fight.' : '', offWhy(rivalView(), x)].filter(Boolean).join(' ') : 'Retainer: never Stacks, costs no Upkeep, not a deck card.';
+      const why = id === f.leader ? `${shortName(P)}'s Leader, level ${f.lead.level}. ${gearWhy(rivalView(), P, 'leader')}`.trim() : x ? [max > 1 ? `Their Stack ${x.n}/${max}${growPct(id, x.n) ? ', +' + growPct(id, x.n) + '% Stack growth' : ''}${x.n >= max ? ': Max Stack bonus on.' : '.'}` : x.n > 1 ? `Their Stack of ${x.n}.` : '', x.bench ? 'On the bench: it sits out fights.' : '', x.armed ? 'Armed for this fight.' : '', offWhy(rivalView(), x), gearWhy(rivalView(), P, uid)].filter(Boolean).join(' ') : 'Retainer: never Stacks, costs no Upkeep, not a deck card.';
       zoom(d, '', why, { stack: x && max > 1 ? x.n + '/' + max : '', stackTitle: 'Copies in their Stack / Max Stack' });
     }
     // Their numbers, one tap from any stat cell. Reads like a spreadsheet: each line of a turn's income with a running total, Upkeep
@@ -410,6 +410,8 @@
         if (u.enr) buffs.push({ name: 'Enraged (' + ENR_WHY[u.enr] + ')', text: '+' + enrPct() + '% damage dealt' + (enrTaken() ? ', +' + enrTaken() + '% taken' : '') }); // v0.71 Enrage keyword (Q-237); v0.73 damage taken (Q-238)
         const fz = fireMap(R)[u.key]; if (fz) { const M = R.meter[u.key], side = Object.entries(R.meter).filter(([k]) => (R.units[k] || {}).side === u.side).reduce((a, [, mm]) => a + mm.dealt, 0); buffs.push({ name: 'Blazing', text: Math.round(100 * M.dealt / side) + '% of its side\'s damage' }); }
       }
+      const gk = /^p(\d+):(.+)$/.exec(u.key || ''), GP = gk && !u.token && (+gk[1] === ME ? myView() : rivalView()).players[+gk[1]], gear = GP && app.engine.heirloomOn(GP, gk[2]); // v0.181 (Q-360): the Heirloom it carries
+      if (gear) buffs.push({ name: entry(gear.id).name, text: 'Heirloom' });
       const buffHTML = buffs.length ? `<ul class="buffs21">${buffs.map(b => `<li class="${b.neg ? 'neg' : ''}"><span>${esc(b.name)}</span><b>${esc(b.text)}</b></li>`).join('')}</ul>` : '';
       return `<div class="strip21${mine ? ' mine' : ''}"><div class="uhead">${art(x, 64)}<div class="nm">${esc(x.name)}${u.n > 1 ? ' x' + u.n : ''}${rank ? `<small class="rank21">${esc(rank)}</small>` : ''}<small>${esc(sub)}${schoolTag}</small></div></div>
       <div class="st">${st.map(t => `<span>${t}</span>`).join('')}</div>${buffHTML}${ab}${text ? `<div class="text">${text}</div>` : ''}${hint ? `<div class="hint21">${hint}</div>` : ''}
