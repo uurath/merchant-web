@@ -100,6 +100,8 @@
     // Hall, Elderwood Court, Sellsword's Contract) count fighting Stacks only.
     const onBench = f => f.bench && ['Army', 'Hero'].includes((def(f.id) || {}).type); // v0.134 (Q-331): a benched Hero gives nothing either
     const builtField = (s, pl) => pl.field.filter(f => !onBench(f));
+    // v0.185 (Q-356): a Stack or Hero taken out of the fight this turn (benchedOn, set by the bench action) still owes this turn's Upkeep.
+    const benchedNow = (s, f) => !!(cfg.benchPays && f.bench && f.benchedOn === s.turn);
     // v0.22 Civilians (Q-126). They never fight, pay no Upkeep and never sell; their effects start the turn after you
     // play them, like Structures.
     const population = pl => pl.field.filter(f => (def(f.id) || {}).type === 'Civilian').reduce((a, f) => a + f.n, 0);
@@ -260,8 +262,17 @@
       const interest = earned ? earned + merchants(pl, 'interestBonusPer').reduce((a, m) => a + m.n, 0) : 0; // v0.68 Crown Factor (Q-223): 1 more per 2 in the Stack whenever you earn any
       return { base, interest, total: base + interest, full: earned > 0 && earned >= interestMax(s, pl) }; // v0.115: full = the whole Interest cap (Money at Work, Q-315)
     }
-    // Upkeep with every line itemised, so the screen can show where it comes from.
-    function upkeepLines(s, p) {
+    // What one Stack owes a turn for itself: its printed Upkeep by its basis, plus 1 for an Army Stack at its Max Stack (v0.22); nothing for a chapter's
+    // Free Upkeep card. Whether it owes this turn (the bench, a new Structure) is for upkeepLines to say.
+    const fullArmy = f => { const d = def(f.id) || {}; return d.type === 'Army' && stackMaxOf(f.id) > 1 && f.n >= stackMaxOf(f.id) && d.upkeepBasis !== 'None'; };
+    function stackOwes(p, f) {
+      const d = def(f.id) || {}, u = d.upkeep || 0;
+      if (FREE_UP[p] && FREE_UP[p][f.id]) return 0;
+      return (d.upkeepBasis === 'Stack' ? u : d.upkeepBasis === 'None' ? 0 : u * f.n) + (fullArmy(f) ? cfg.maxStackUpkeep : 0);
+    }
+    // Upkeep with every line itemised, so the screen can show where it comes from. lasting: what the same board owes from the next turn on (a unit
+    // benched this turn is then at rest).
+    function upkeepLines(s, p, lasting) {
       const pl = s.players[p], lines = [];
       let due = 0, cut = 0, dock = 0, army = 0;
       pl.field.forEach(f => {
@@ -269,25 +280,19 @@
         if (V.UPKEEP_FREE_TYPES.includes(d.type) && !d.upkeep) return;
         if (d.type === 'Structure' && f.turn === s.turn) { lines.push([d.name + ' (new this turn)', 0]); return; } // no Upkeep the turn it is played (kept in v0.38)
         if (f.loanTurns !== undefined && f.loanTurns <= 0) return;
-        // v0.23: a benched Army Stack pays no Upkeep; v0.134 (Q-331 A): nor does a benched Hero.
-        if ((d.type === 'Army' || d.type === 'Hero') && f.bench) { lines.push([d.name + (f.n > 1 ? ' x' + f.n : '') + ' (benched)', 0]); return; }
+        // v0.23: a benched Army Stack pays no Upkeep; v0.134 (Q-331 A): nor does a benched Hero. v0.185 (Q-356): from the turn after it is benched.
+        const leaving = !lasting && benchedNow(s, f);
+        if ((d.type === 'Army' || d.type === 'Hero') && f.bench && !leaving) { lines.push([d.name + (f.n > 1 ? ' x' + f.n : '') + ' (benched)', 0]); return; }
         if (FREE_UP[p] && FREE_UP[p][f.id]) { lines.push([d.name + ' (' + FREE_UP[p][f.id] + ')', 0]); return; }
-        const u = d.upkeep || 0;
-        let owe = 0;
-        if (d.upkeepBasis === 'Stack') owe = u;
-        else if (d.upkeepBasis === 'None') owe = 0;
-        else owe = u * f.n;
-        // v0.22: an Army Stack at its Max Stack pays 1 more, on top of its Stack Upkeep.
-        const maxed = d.type === 'Army' && stackMaxOf(f.id) > 1 && f.n >= stackMaxOf(f.id) && d.upkeepBasis !== 'None';
-        if (maxed) owe += cfg.maxStackUpkeep;
+        const owe = stackOwes(p, f), maxed = fullArmy(f);
         if (d.type === 'Structure' && f.id !== 'grand-harbor') dock += Math.min(owe, f.n);
         if (d.type === 'Army') army += owe;
         due += owe;
         const paid = PAY[p] && PAY[p][f.id]; // v0.106: "Odile's pay" (payRows)
-        if (owe) lines.push([(paid || d.name + (f.n > 1 ? ' x' + f.n : '')) + (maxed ? ' (Max Stack +' + cfg.maxStackUpkeep + ')' : ''), owe, f.id]);
+        if (owe) lines.push([(paid || d.name + (f.n > 1 ? ' x' + f.n : '')) + (maxed ? ' (Max Stack +' + cfg.maxStackUpkeep + ')' : '') + (leaving ? ' (benched this turn)' : ''), owe, f.id]);
         const fx = V.CARD_FX[f.id] || {};
         // v0.38: a Structure's Upkeep saving starts with its own Upkeep, the turn after it is played (its other effects work at once).
-        const live = d.type !== 'Structure' || f.turn < s.turn;
+        const live = (d.type !== 'Structure' || f.turn < s.turn) && !leaving; // a benched card gives nothing, its savings included
         if (live && fx.upkeepCut) { cut += fx.upkeepCut * f.n; lines.push([d.name + ' saves', -fx.upkeepCut * f.n]); }
         if (live && fx.fullUpkeepCut && f.n >= stackMaxOf(f.id)) { cut += fx.fullUpkeepCut; lines.push([d.name + ' Max Stack saves', -fx.fullUpkeepCut]); }
       });
@@ -755,6 +760,7 @@
         if (band === 'Retainer' || band === 'Token') { P.push(d.name + ' is a ' + band + ', not a deck card'); return; }
         if (d.status === 'Retired') { P.push(d.name + ' is Retired, not a deck card'); return; } // v0.86 (Q-280)
         if (d.subtype === 'Seat') { P.push(d.name + ' is a Seat: it comes with its Leader, not a deck card'); return; } // v0.86 (Q-276 A)
+        const from = V.raisedFrom(id); if (from) { P.push(d.name + ' is raised from the ' + def(from).name + ', not a deck card'); return; } // v0.185 (Q-356)
         const lim = (V.DECK_LIMIT || {})[id]; // v0.50 (Q-181): a card's own limit (Windfall: One per deck) beats its rarity's
         const max = lim || cfg.deckCopies[band];
         if (max && n > max) P.push(n + ' ' + d.name + ' (' + (lim ? 'one per deck' : band + ', max ' + max) + ')');
@@ -1495,10 +1501,10 @@
       log(s, 'Boon: ' + ((db.effects[id] || {}).name || id), p);
     }
 
-    // v0.70 Mercenary desertion (Q-227): Mercenary Stacks that fight (Army and Hero, not benched) leave for the Exhaust Pile, newest
+    // v0.70 Mercenary desertion (Q-227): Mercenary Stacks that are owed Upkeep (they fight, or were benched this turn) leave for the Exhaust Pile, newest
     // first, when you cannot pay Upkeep; or you pay them off and owe the rest as Debt.
     const mercsAtRisk = (s, p) => { const pl = s.players[p]; if (pl.gold - upkeepOf(s, p) >= 0) return [];
-      return pl.field.filter(f => { const d = def(f.id) || {}; return d.type === 'Army' && V.hasTag(d, 'Mercenary') /* Q-234: Hero Mercenaries stay */ && !f.bench && !(f.loanTurns !== undefined); }).reverse(); };
+      return pl.field.filter(f => { const d = def(f.id) || {}; return d.type === 'Army' && V.hasTag(d, 'Mercenary') /* Q-234: Hero Mercenaries stay */ && (!f.bench || benchedNow(s, f)) && !(f.loanTurns !== undefined); }).reverse(); };
     // v0.106 (Q-308): a seat's payLabels ({ card id: label }) split that card's Upkeep into its own Ledger row.
     function payRows(s, p, due) {
       const labels = PAY[p]; if (!labels) return [['Upkeep', due]];
@@ -1681,7 +1687,7 @@
     function finds(s, p, id, d, fx) {
       const pl = s.players[p];
       // v0.95 Tax Collector: put the named card from the deck into your hand, then shuffle; nothing when the deck holds none.
-      if (fx.handTutorTag) { const i = pl.deck.findIndex(x => V.hasTag(def(x), fx.handTutorTag) && (def(x) || {}).type !== 'Hero' && (def(x) || {}).name !== d.name); if (i >= 0) { const id = pl.deck.splice(i, 1)[0]; pl.hand.push(id); pl.deck = shuffle(s, pl.deck); ledger(pl, 'draw', d.name, 0, { card: id }); log(s, d.name + ' finds ' + (def(id) || {}).name, p); } else log(s, d.name + ' finds no ' + fx.handTutorTag + ' card in the deck', p); } // v0.152 (Q-341) Pilgrim
+      if (fx.handTutorTag) { const i = pl.deck.findIndex(x => V.hasTag(def(x), fx.handTutorTag) && (def(x) || {}).type !== 'Hero' && (def(x) || {}).name !== d.name && !(fx.handTutorNot || []).includes(x)); if (i >= 0) { const id = pl.deck.splice(i, 1)[0]; pl.hand.push(id); pl.deck = shuffle(s, pl.deck); ledger(pl, 'draw', d.name, 0, { card: id }); log(s, d.name + ' finds ' + (def(id) || {}).name, p); } else log(s, d.name + ' finds no ' + fx.handTutorTag + ' card in the deck', p); } // v0.152 (Q-341) Pilgrim
       if (fx.handTutor) { const i = pl.deck.indexOf(fx.handTutor); if (i >= 0) { pl.deck.splice(i, 1); pl.hand.push(fx.handTutor); pl.deck = shuffle(s, pl.deck); ledger(pl, 'draw', d.name, 0, { card: fx.handTutor }); log(s, d.name + ' finds ' + (def(fx.handTutor) || {}).name, p); } else log(s, d.name + ' finds no ' + (def(fx.handTutor) || { name: fx.handTutor }).name + ' in the deck', p); }
       // v0.180 Ragpicker (Q-359): one Technology or Magic card back from the Discard Pile, or none (the same pick list as the Resin Seal).
       if (fx.discardTutor && s.phase === 'market' && !pl.tutor) { const picks = discardPicks(pl, fx.discardTutor); if (picks.length) pl.tutor = { by: id, from: 'discard', left: 1, picks, types: fx.discardTutor }; else log(s, d.name + ' finds nothing to take in the Discard Pile', p); }
@@ -1762,7 +1768,7 @@
       if (fx.playDraw) draw(s, p, fx.playDraw, d.name); // v0.38 Peasant, Drudge and City Elf draw 1 on play
       finds(s, p, id, d, fx);
       if (fx.play === 'heroTutor') { const h = pl.deck.find(x => (def(x) || {}).type === 'Hero'); if (h) { pl.deck.splice(pl.deck.indexOf(h), 1); pl.hand.push(h); pl.deck = shuffle(s, pl.deck); ledger(pl, 'draw', d.name, 0, { card: h }); log(s, d.name + ' finds ' + def(h).name, p); } }
-      if (fx.play === 'tithe') { const g = fx.base + fx.per * pl.field.filter(f => ['church', 'cathedral'].includes(f.id)).reduce((a, f) => a + f.n, 0) + (fx.popPer || 0) * population(pl); /* v0.70 (Q-230): +1 per Population */ pl.gold += g; ledger(pl, 'play', d.name, g); }
+      if (fx.play === 'tithe') { const g = fx.base + fx.per * pl.field.filter(f => ['church', 'cathedral'].includes(f.id)).reduce((a, f) => a + f.n, 0); pl.gold += g; ledger(pl, 'play', d.name, g); }
       // v0.46 Almanac: on play, find a card with Farm in its name in the deck and play it for free, then shuffle.
       if (fx.farmTutor) { const fm = pl.deck.find(x => /Farm/.test((def(x) || {}).name || '')); if (fm) { pl.deck.splice(pl.deck.indexOf(fm), 1); pl.deck = shuffle(s, pl.deck); placeByEffect(s, p, fm, d.name + ': ' + def(fm).name + ' is found and joins for free'); } else log(s, d.name + ' finds no Farm in the deck', p); }
       // v0.96 Tabby Cat (Q-296): the search is a pick from the Civilians in the deck (one entry per card), or none; the pick resolves it (tutor action).
@@ -1777,8 +1783,8 @@
       if (fx.play === 'gold') { pl.gold += fx.amount; ledger(pl, 'play', d.name, fx.amount); }
       if (fx.play === 'income') { pl.incomeBonus = (pl.incomeBonus || 0) + fx.amount; log(s, d.name + ': Base Income is ' + fx.amount + ' higher for the rest of the game', p); } // v0.64 Crown Charter (Q-214)
       // v0.51 Sellsword's Contract (Q-183): 1 Gold per Mercenary Stack in the Field of Play, max 6.
-      if (fx.play === 'contract') { const g = Math.min(fx.max, mercStacks(pl) * fx.per) + (fx.popPer || 0) * population(pl); /* v0.70 (Q-230) */ pl.gold += g; ledger(pl, 'reward', d.name, g); log(s, d.name + ': +' + g + ' Gold for ' + mercStacks(pl) + ' Mercenary Stack' + (mercStacks(pl) === 1 ? '' : 's'), p); }
-      if (fx.play === 'structureGold') { const k = pl.field.filter(f => (def(f.id) || {}).type === 'Structure').length, g = Math.min(fx.max, k * fx.per) + (fx.popPer || 0) * population(pl); /* v0.70 (Q-230) */ pl.gold += g; ledger(pl, 'reward', d.name, g); log(s, d.name + ': +' + g + ' Gold for ' + k + ' Structure Stack' + (k === 1 ? '' : 's'), p); }
+      if (fx.play === 'contract') { const g = Math.min(fx.max, mercStacks(pl) * fx.per); pl.gold += g; ledger(pl, 'reward', d.name, g); log(s, d.name + ': +' + g + ' Gold for ' + mercStacks(pl) + ' Mercenary Stack' + (mercStacks(pl) === 1 ? '' : 's'), p); }
+      if (fx.play === 'structureGold') { const k = pl.field.filter(f => (def(f.id) || {}).type === 'Structure').length, g = Math.min(fx.max, k * fx.per); pl.gold += g; ledger(pl, 'reward', d.name, g); log(s, d.name + ': +' + g + ' Gold for ' + k + ' Structure Stack' + (k === 1 ? '' : 's'), p); }
       if (fx.play === 'nightRaid') { const r = nightRaid(s, p); if (r.total[0] === r.total[1]) {
         // v0.24: a tie places Night Raid in the Field of Play; pay 5 + its cost to raid once more, then discard it.
         pl.field.push({ uid: 'u' + (s.nextUid++), id, n: 1, turn: s.turn, slot: null, bench: false, raid: true }); log(s, 'Night Raid ties: it waits in the Field of Play', p); log(s, 'Played ' + d.name, p); return; } }
@@ -2033,7 +2039,12 @@
         log(s, 'Sold ' + def(id).name + ' from hand for ' + g + ' Gold', a.p);
         ledger(pl, 'sell', 'Sold ' + def(id).name, g, { at: s.phase === 'upkeep' ? 'end' : 'plan' }); // logged in every phase, as above
         if (s.phase === 'upkeep' && !sellable(pl).length && !handSellable(pl).length && !mercsAtRisk(s, a.p).length) { pl.upkeepDone = true; if (s.players.every(x => x.upkeepDone)) finishEnd(s); }
-      } else if (a.type === 'bench') { const f = pl.field.find(x => x.uid === a.uid); f.bench = !f.bench; }
+      } else if (a.type === 'bench') {
+        // v0.185 (Q-356): benchedOn is the turn a unit left the fight (benchedNow: it owes that turn's Upkeep). A unit that began the turn on the bench
+        // (rested) and goes back there the same turn owes nothing, so a look at it on the battlefield is free.
+        const f = pl.field.find(x => x.uid === a.uid); f.bench = !f.bench;
+        if (!f.bench) { if (f.benchedOn !== s.turn) f.rested = s.turn; } else if (f.rested === s.turn) delete f.rested; else f.benchedOn = s.turn;
+      }
       else if (a.type === 'use') {
         const f = pl.field.find(x => x.uid === a.uid);
         if (f.raid) { // Night Raid waiting after a tie: raid once more, then it goes to the discard pile
@@ -2177,13 +2188,14 @@
       resourceGold(s, p).forEach(([nm, g]) => other.push([nm + ' (Resource)', g]));
       const otherGold = other.reduce((a, o) => a + o[1], 0);
       const nextWin = cfg.winStreak.reduce((a, [n, b]) => pl.winStreak + 1 >= n ? b : a, 0);
-      return { gold: pl.gold, income: inc, upkeep: up.total, upkeepLines: up.lines, other, net: inc.total + otherGold - up.total, drawPrice: drawPrice(s, p), tcs: tcsOf(s, p),
+      // leaving (v0.185, Q-356): the part of this turn's Upkeep that units benched this turn pay for the last time.
+      return { gold: pl.gold, income: inc, upkeep: up.total, upkeepLines: up.lines, other, net: inc.total + otherGold - up.total, leaving: pl.field.some(f => benchedNow(s, f)) ? up.total - upkeepLines(s, p, true).total : 0, drawPrice: drawPrice(s, p), tcs: tcsOf(s, p),
         streak: { wins: pl.winStreak || 0, losses: pl.lossStreak || 0, nextWin },
         tcsParts: V.tcsParts(biomeUnits(s, buildSide(s, p, !cfg.tcsCountsBuffs))),
         population: population(pl), popGold: popGold(pl), popGoldPer: cfg.populationGoldPer || 0, unitCap: unitCap(pl), fighting: fighting(pl).length, heroSlots: heroSlots(s, pl), heroes: heroStacks(pl).length, resources: resourceInfo(s, p) };
     }
 
-    return { cfg, db, def, locked, lockOf: (p, k) => (LOCKS[p] || {})[k] || null, fortHit, operations, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, mulliganPrice, sellPrice,
+    return { cfg, db, def, benchedNow, stackOwes, locked, lockOf: (p, k) => (LOCKS[p] || {})[k] || null, fortHit, operations, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, mulliganPrice, sellPrice,
       tcsOf, buildSide, biomeUnits, evilGlow, encounter, disableTargets, aimable, isOff, deckFor, themesFor, starterFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, debtDamageFor, mustSell, biomeOf, effectPool, unitCap, stackGrowthOf, perk, heroCard, deckProblems, poolProblem, windfallOffer, placeByEffect,
       heroSlots, resourceInfo, canUseResource, guildPerk: (s, p) => perk(s.players[p]), perkLabel: (s, p) => perkLabel(s.players[p]), mendRoom, raidCost, stackMaxOf, musterOnPlay, promoteOptions, barterable, effectStack, fieldCount, tcsBreakdown, xpInfo, canTrain, leaderGrowth, bossTurn: BOSS, lastExcursion: LAST,
       bearerOf, heirloomOn, freeBearers, commissionDone, // v0.184 Heirlooms and Commissions (Q-360)

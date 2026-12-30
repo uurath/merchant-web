@@ -12,9 +12,10 @@
   // ---------- counting ----------
   V.deckList = cards => { const out = []; Object.entries(cards || {}).forEach(([id, n]) => { for (let i = 0; i < n; i++) out.push(id); }); return out; };
   V.deckSize = cards => Object.values(cards || {}).reduce((a, n) => a + (n > 0 ? n : 0), 0);
-  // The most copies of a card one deck may hold: a card's own limit (One per deck) beats its band's (deckCopies), as deckProblems reads it.
+  // The most copies of a card one deck may hold: a card's own limit (One per deck) beats its band's (deckCopies), as deckProblems reads it; 0 for a
+  // card an Operation raises (v0.185, Q-356).
   V.deckLimitOf = function (db, cfg, id) {
-    const d = (db.cards || {})[id]; if (!d) return 0;
+    const d = (db.cards || {})[id]; if (!d || V.raisedFrom(id)) return 0;
     const band = d.type === 'Comeback' ? 'Comeback' : d.type === 'Hero' ? 'Hero' : d.rarity || 'Basic';
     return (V.DECK_LIMIT || {})[id] || (cfg.deckCopies || {})[band] || 1;
   };
@@ -160,7 +161,7 @@
   // The cards a Leader's deck may draw from: live, deck-legal kinds, in the Leader's pool (engine poolProblem: the Faction's cards, less those
   // marked for another Leader). everyCard = true keeps the rest too (the builder's "Every card" switch shows them greyed with the reason).
   V.deckPool = function (db, engine, leader, everyCard) {
-    return Object.values(db.cards).filter(c => c.status !== 'Retired' && !['Retainer', 'Token'].includes(c.rarity) && c.typeLabel !== 'Token' && c.subtype !== 'Seat'
+    return Object.values(db.cards).filter(c => c.status !== 'Retired' && !['Retainer', 'Token'].includes(c.rarity) && c.typeLabel !== 'Token' && c.subtype !== 'Seat' && !V.raisedFrom(c.id)
       && (everyCard || !engine.poolProblem(c, leader)));
   };
 
