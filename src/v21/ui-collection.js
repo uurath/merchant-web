@@ -86,7 +86,7 @@
     }
     // The grid: the Leader's pool (or every card behind the Every card switch), through the filters and the search, in the chosen order.
     function gridHTML(d) {
-      // v0.183 (Q-356): In the deck lists what the deck holds, a card it may no longer hold included, so it can be found and taken out.
+      // v0.185 (Q-356): In the deck lists what the deck holds, a card it may no longer hold included, so it can be found and taken out.
       const S = st(), E = eng(), pool = S.f.indeck === 'in' ? Object.keys(d.cards).map(id => app.db.cards[id]).filter(Boolean) : V.deckPool(app.db, E, d.leader, S.every), sorter = V.deckSorter(S.sort);
       const list = pool.filter(c => V.cardMatches(c, S.f, S.q, inDeck(d, c.id) > 0)).sort(sorter);
       if (!list.length) return `<p class="dkempty21">No card matches. Clear a filter or shorten the search.</p>`;

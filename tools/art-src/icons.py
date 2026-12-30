@@ -8917,6 +8917,98 @@ def road_agent(ic):
         if y > 33: coin(ic, int(x), int(y), 2)
     ic.shape(circ(50, 59, 4), 'red', 'lit', k=1, tex=0)
 
+@icon('drovers-boots', 'Neutral')
+def drovers_boots(ic):
+    # Heirloom that quickens its bearer: a pair of tall travelling boots in pale tan leather, one stepping ahead of the other, red cuffs turned down, a brass
+    # buckle on the ankle and a gold spur wheel, road dust kicked up behind the heel.
+    for x, y, r in ((6, 57, 5), (13, 60, 6), (3, 49, 3)): ic.shape(circ(x, y, r), 'parch', 'flat', k=1, tex=0)
+    def boot(dx, dy, ramp, tone):
+        leg = poly([(16 + dx, 10 + dy), (34 + dx, 8 + dy), (34 + dx, 34 + dy), (41 + dx, 40 + dy), (52 + dx, 44 + dy), (54 + dx, 52 + dy), (15 + dx, 52 + dy), (13 + dx, 42 + dy), (17 + dx, 32 + dy)])
+        ic.shape(leg, ramp, tone, k=2, tex=0.3)
+        ic.shape(rect(14 + dx, 51 + dy, 54 + dx, 55 + dy) | rect(14 + dx, 51 + dy, 24 + dx, 58 + dy), 'darkwood', 'flat', k=1, tex=0)
+        ic.shape(poly([(13 + dx, 5 + dy), (36 + dx, 2 + dy), (38 + dx, 13 + dy), (14 + dx, 16 + dy)]), 'red', 'flat', k=1, tex=0)
+        return leg
+    boot(14, 0, 'darkwood', 'flat')
+    leg = boot(-2, 4, 'horse', 'flat')
+    ic.paint(poly([(26, 20), (31, 19), (31, 40), (28, 38)]) & leg, ('horse', 1))
+    ic.paint(line([(16, 22), (16, 34)], 2) & leg, ('horse', 4)); ic.paint(line([(38, 46), (48, 50)], 1), ('horse', 4))
+    strap = poly([(11, 41), (35, 37), (37, 42), (11, 47)]); ic.shape(strap, 'darkwood', 'flat', k=1, tex=0)
+    ic.shape(rect(21, 37, 29, 46), 'gold', 'flat', k=1, tex=0); ic.paint(rect(24, 40, 26, 43), ('darkwood', 0))
+    gear(ic, 7, 44, 6, ramp='gold', k=1)
+
+@icon('lantern-locket', 'Neutral')
+def lantern_locket(ic):
+    # Heirloom that starts a fight with Focus: an open gold locket on a chain. The lid holds a tiny engraved sun, the case a small burning lantern whose cold
+    # blue light spills out over the rim.
+    cos, sin = (lambda d: round(float(np.cos(np.pi * d / 180)), 4)), (lambda d: round(float(np.sin(np.pi * d / 180)), 4))
+    ic.glow(circ(39, 40, 17), 'steel', size=8, strength=1.0)
+    for a in ([(24, 22), (12, 12), (4, 0)], [(36, 20), (48, 10), (58, 0)]):
+        ic.shape(line(a, 3), 'gold', 'flat', k=1, tex=0)
+        for (x0, y0), (x1, y1) in zip(a, a[1:]):
+            for t in (0.2, 0.5, 0.8): ic.paint(circ(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, 0.8), ('gold', 0))
+    lid = ell(16, 38, 13, 18); ic.shape(lid, 'gold', 'flat', k=2, tex=0); ic.shape(ell(16, 38, 9, 13), 'gold', 'dark', k=1, tex=0)
+    ic.paint(circ(16, 38, 4), ('gold', 4))
+    for k in range(8): ic.paint(line([(16 + 6 * cos(k * 45), 38 + 7 * sin(k * 45)), (16 + 8 * cos(k * 45), 38 + 10 * sin(k * 45))], 1), ('gold', 4))
+    case = ell(42, 40, 20, 22); ic.shape(case, 'gold', 'flat', k=2, tex=0)
+    ic.shape(rect(28, 32, 32, 36) | rect(28, 44, 32, 48), 'gold', 'round', k=1, tex=0)
+    well = ell(42, 40, 15, 17); ic.paint(well, ('blue', 0)); ic.paint(ell(42, 41, 12, 14) , ('blue', 1)); ic.paint(ell(42, 42, 9, 11), ('blue', 2))
+    ic.shape(poly([(35, 30), (42, 25), (49, 30)]), 'iron', 'flat', k=1, tex=0); ic.shape(rect(34, 51, 50, 54), 'iron', 'flat', k=1, tex=0)
+    ic.paint(rect(36, 31, 48, 50), ('steel', 3)); ic.paint(ell(42, 42, 4, 7) | poly([(38, 42), (42, 32), (46, 42)]), ('holy', 4)); ic.paint(ell(42, 45, 2, 3), ('fire', 3))
+    for x in (35, 48): ic.paint(rect(x, 31, x + 1, 50), OUTLINE)
+    ic.shape(circ(30, 18, 4), 'gold', 'round', k=1, tex=0)
+
+@icon('toll-ring', 'Neutral')
+def toll_ring(ic):
+    # Heirloom that gives Plunder: a heavy gold signet ring standing on its band, its square red face cut with the bars of a toll gate, coins of the day's take
+    # on either side.
+    out, hole = ell(32, 39, 27, 23), ell(32, 40, 18, 14)
+    band = out & ~hole; ic.shape(band, 'gold', 'flat', k=3, tex=0)
+    ic.paint(band & ~ell(34, 41, 25, 21), ('gold', 4)); ic.paint(ell(32, 40, 20, 16) & ~hole & (YY < 44), ('gold', 0)); ic.paint(ell(31, 38, 20, 16) & ~hole & (YY > 48), ('gold', 4))
+    for s in (-1, 1): ic.shape(poly([(32 + s * 13, 9), (32 + s * 24, 19), (32 + s * 25, 27), (32 + s * 13, 27)]), 'gold', 'flat', k=1, tex=0)
+    face = poly([(20, 1), (44, 1), (49, 6), (49, 26), (44, 31), (20, 31), (15, 26), (15, 6)]); ic.shape(face, 'gold', 'flat', k=2, tex=0)
+    ic.shape(poly([(21, 5), (43, 5), (45, 8), (45, 25), (43, 27), (21, 27), (19, 25), (19, 8)]), 'red', 'flat', k=1, tex=0)
+    arch = poly([(23, 25), (23, 15), (27, 10), (32, 8), (37, 10), (41, 15), (41, 25)]); ic.paint(arch, OUTLINE)
+    for x in (25, 31, 37): ic.paint(rect(x, 9, x + 1, 25) & arch, ('gold', 3))
+    ic.paint(rect(23, 17, 41, 18) & arch, ('gold', 2))
+    for x, y in ((7, 57), (57, 57)): coin(ic, x, y, 6)
+
+@icon('bounty-commission', 'Neutral')
+def bounty_commission(ic):
+    # Commission paid in Gold for three won fights: a wanted poster with a masked face in black ink, stabbed to the board by a big dagger, three red tally
+    # strokes under the face.
+    ic.shape(rect(0, 0, 63, 63), 'darkwood', 'flat', k=1, tex=0.4)
+    for y in (15, 31, 47): ic.paint(rect(0, y, 63, y), ('darkwood', 0))
+    page = poly([(7, 6), (30, 4), (54, 7), (57, 30), (55, 58), (44, 61), (33, 58), (20, 61), (8, 58), (10, 32)]); ic.shape(page, 'parch', 'flat', k=2, tex=0.2)
+    ic.paint(rect(15, 10, 47, 12), ('red', 1))
+    hood = poly([(17, 42), (17, 28), (23, 19), (31, 15), (39, 19), (45, 28), (45, 42), (38, 46), (24, 46)]); ic.paint(hood, OUTLINE)
+    ic.paint(ell(31, 32, 9, 10), ('parch', 2)); ic.paint(rect(21, 27, 41, 32) & ell(31, 32, 9, 10), OUTLINE)
+    for x in (25, 34): ic.paint(rect(x, 29, x + 3, 30), ('parch', 4))
+    ic.paint(rect(28, 37, 34, 38), OUTLINE)
+    for x in (18, 25, 32): ic.paint(line([(x, 56), (x + 2, 49)], 2), ('red', 2))
+    ic.shape(poly([(40, 24), (47, 17), (51, 21), (41, 27)]), 'steel', 'flat', k=1, tex=0); ic.paint(line([(41, 24), (48, 18)], 1), ('steel', 4))
+    ic.shape(line([(44, 12), (56, 24)], 4), 'gold', 'flat', k=1, tex=0)
+    ic.shape(line([(51, 17), (60, 8)], 6), 'red', 'flat', k=1, tex=0); ic.shape(circ(60, 7, 4), 'gold', 'round', k=1, tex=0)
+    coin(ic, 50, 53, 9)
+
+@icon('royal-commission', 'Human')
+def royal_commission(ic):
+    # Commission that raises the Leader: a rolled charter tied with a broad red ribbon, and hung from the ribbon the order that goes with it, a great gold star
+    # with a crown on its blue heart.
+    cos, sin = (lambda d: round(float(np.cos(np.pi * d / 180)), 4)), (lambda d: round(float(np.sin(np.pi * d / 180)), 4))
+    roll = poly([(3, 9), (60, 3), (61, 17), (4, 23)]); ic.shape(roll, 'parch', 'flat', k=2, tex=0.2)
+    ic.paint(line([(5, 18), (60, 12)], 1), ('parch', 1))
+    for x, y in ((4, 16), (60, 10)): ic.shape(ell(x, y, 3.5, 7), 'parch', 'flat', k=1, tex=0); ic.paint(ell(x, y, 1.2, 3.5), ('parch', 0))
+    ic.shape(poly([(24, 4), (39, 2), (40, 22), (25, 23)]), 'red', 'flat', k=1, tex=0)
+    ic.shape(poly([(20, 20), (31, 18), (37, 40), (28, 42)]), 'red', 'flat', k=1, tex=0); ic.shape(poly([(44, 18), (33, 18), (27, 40), (36, 42)]), 'red', 'flat', k=1, tex=0)
+    ic.paint(line([(24, 21), (31, 39)], 1) | line([(40, 20), (33, 39)], 1), ('gold', 3))
+    star = circ(32, 42, 13)
+    for k in range(8):
+        a = k * 45 - 90; r = 21 if k % 2 == 0 else 18
+        star |= poly([(32 + r * cos(a), 42 + r * sin(a)), (32 + 13 * cos(a + 24), 42 + 13 * sin(a + 24)), (32 + 13 * cos(a - 24), 42 + 13 * sin(a - 24))])
+    ic.shape(star, 'gold', 'flat', k=2, tex=0)
+    ic.shape(circ(32, 42, 11), 'blue', 'flat', k=1, tex=0)
+    crown = poly([(24, 48), (23, 37), (28, 42), (32, 34), (36, 42), (41, 37), (40, 48)]); ic.shape(crown, 'gold', 'flat', k=1, tex=0); ic.paint(rect(25, 46, 39, 46), ('gold', 1)); ic.paint(rect(31, 43, 32, 44), ('red', 3))
+
 # ---------------- Mode emblems ----------------
 @icon('app-icon', 'Neutral')
 def app_icon(ic):

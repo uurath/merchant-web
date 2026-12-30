@@ -1,10 +1,10 @@
 // The alert when main turns red (audit F10, Q-347 item 8 B). A red main used to show only on the Actions tab. Now the Tests workflow
-// (on a push to main) and the after-merge job (Latest build) open an issue, assigned to the repository's owner, and close it again
+// (on a push to main), the after-merge job (Latest build) and Publish the game open an issue, assigned to the repository's owner, and close it again
 // once the same check passes. Each check keeps its own issue under its own label, so a green Tests run never closes an alert about
 // the fold, and a clean fold never closes an alert about Tests.
 //
-//   node tools/main-alert.js red tests|fold RUN_URL     open the issue, or add a comment to the one already open
-//   node tools/main-alert.js green tests|fold RUN_URL   close the open issue, if there is one and no newer run is red
+//   node tools/main-alert.js red tests|fold|publish RUN_URL     open the issue, or add a comment to the one already open
+//   node tools/main-alert.js green tests|fold|publish RUN_URL   close the open issue, if there is one and no newer run is red
 //
 // Needs gh on the path, GH_TOKEN with issues: write, GITHUB_REPOSITORY and GITHUB_SHA (a GitHub runner sets the last two).
 // The alert never changes a run's result: when GitHub refuses a call it prints a warning and exits 0.
@@ -18,7 +18,7 @@ const KINDS = {
     red: (sha, url) => [
       `The Tests run on main did not pass at commit ${sha} (it failed or was cut off).`,
       `Run: ${url}`,
-      'What it means: the play link already serves this commit. If a check failed, open pull requests fail the same check until main is fixed. If the run was only cut off or cancelled, nothing is known to be broken: start it again from the run page.',
+      'What it means: the game\'s page keeps the last version that passed, and gets no newer one until main passes again. If a check failed, open pull requests fail the same check until main is fixed. If the run was only cut off or cancelled, nothing is known to be broken: start it again from the run page.',
       'What to do: open the run and read the first failing step. Fix main with a small pull request, or revert the merge that broke it.',
       'This issue closes by itself when a Tests run on main passes again.',
     ],
@@ -37,6 +37,19 @@ const KINDS = {
     ],
     green: (sha, url) => `The after-merge job passes again at commit ${sha}. Run: ${url}`,
   },
+  publish: {
+    label: 'publish-red',
+    about: 'The game\'s page did not update',
+    title: 'The game\'s page did not update',
+    red: (sha, url) => [
+      `Main passed its checks, but the newest version did not reach the game\'s page (main was at commit ${sha}).`,
+      `Run: ${url}`,
+      'What it means: the page still works and shows the version before.',
+      'What to do: open the run and press Re-run failed jobs. If it fails again, read the first failing step, and see that Settings, Pages, Source says GitHub Actions.',
+      'This issue closes by itself when a later version reaches the page.',
+    ],
+    green: (sha, url) => `The game\'s page updates again. Run: ${url}`,
+  },
 };
 
 const STILL = 'Still red. '; // opens the comment a later red run adds
@@ -48,7 +61,7 @@ const runOf = text => Math.max(0, ...[...String(text || '').matchAll(/\/actions\
 
 const run = (state, kind, url, env = process.env) => {
   const K = KINDS[kind], repo = env.GITHUB_REPOSITORY, sha = String(env.GITHUB_SHA || '').slice(0, 7) || 'unknown';
-  if (!K || !['red', 'green'].includes(state) || !url || !repo) return { error: 'Usage: node tools/main-alert.js red|green tests|fold RUN_URL (with GITHUB_REPOSITORY set)' };
+  if (!K || !['red', 'green'].includes(state) || !url || !repo) return { error: 'Usage: node tools/main-alert.js red|green tests|fold|publish RUN_URL (with GITHUB_REPOSITORY set)' };
   const open = JSON.parse(gh([`repos/${repo}/issues?state=open&labels=${K.label}&per_page=20`])).filter(i => !i.pull_request);
   const issue = open.length ? open[open.length - 1] : null; // the oldest open one keeps the whole story
   if (state === 'green') {

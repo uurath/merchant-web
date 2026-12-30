@@ -209,6 +209,7 @@
       ${lines}
       ${dmg.length ? `<p class="hurt">${dmg.map(l => esc(l.label)).join('<br>')}</p>` : `<p>Your ${s.players[ME].fort ? 'Trading Post' : 'Caravan'} took no damage.</p>`}
       ${(b.reprisal || []).map(x => `<p class="raid21">${ICON.effect || ''}${x.p === ME ? 'Your' : esc(shortName(x.p)) + '\'s'} Reprisal, ${esc(entry(x.id).name)}: ${esc(x.text)}.</p>`).join('')}
+      ${(b.commission || []).filter(x => x.p === ME).map(x => `<p class="raid21">${ICON.effect || ''}Your ${esc(entry(x.id).name)} is done: ${esc(x.text)}.</p>`).join('')}
       ${raidsOnMe(r.turn).map(x => `<p class="raid21">${ICON.dice || ''}${esc(raidHead(x))}. ${esc(rollText(x))}</p>`).join('')}
       ${usedByMe(r.turn).concat(b.kind === 'player' ? usedOnMe(r.turn, r.foe) : []).map(u => `<p class="raid21">${ICON.effect || ''}${esc(u.text)}</p>`).join('')}
       ${rewards.length ? `<h3>Earnings <small>paid at the Start of Turn</small></h3>${ledgerList(rewards, () => true)}` : ''}

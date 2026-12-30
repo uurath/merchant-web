@@ -1,5 +1,5 @@
 Deck,Leader,Card,Copies,Notes
-Crown and Shield,King Dom,town-militia,10,"For a first game. Fill the front with cheap Town Militia, put Battle Mages behind them and let King Dom's Armor aura hold the line. v0.175 starter deck (Claude's draft, Q-355). v0.183 (Q-356, from Jacob, Dec 30 2026): the Village Reeve is Legendary, so one is left and a Battle Mage takes the other's slot."
+Crown and Shield,King Dom,town-militia,10,"For a first game. Fill the front with cheap Town Militia, put Battle Mages behind them and let King Dom's Armor aura hold the line. v0.175 starter deck (Claude's draft, Q-355). v0.185 (Q-356, from Jacob, Dec 30 2026): the Village Reeve is Legendary, so one is left and a Battle Mage takes the other's slot."
 Crown and Shield,King Dom,battle-mage,8,
 Crown and Shield,King Dom,harrow-knight,5,
 Crown and Shield,King Dom,temple-priest,4,
@@ -17,7 +17,7 @@ Crown and Shield,King Dom,workshop,1,
 Crown and Shield,King Dom,rally,2,
 Crown and Shield,King Dom,royal-summons,3,
 Crown and Shield,King Dom,tome-of-many-roads,1,
-Grove and Spear,Eldewyhen,elven-warden,10,"For a big, cheap army; the most forgiving of the six. Field deep Stacks of Wardens and Spearmen, which cost no Upkeep and get +1 Attack and +1 Health from her Grove, and keep them healed. v0.175 starter deck (Claude's draft, Q-355). v0.183 (Q-356, from Jacob, Dec 30 2026): the Village Reeve is Legendary, so one is left and an Elven Spearman takes the other's slot."
+Grove and Spear,Eldewyhen,elven-warden,10,"For a big, cheap army; the most forgiving of the six. Field deep Stacks of Wardens and Spearmen, which cost no Upkeep and get +1 Attack and +1 Health from her Grove, and keep them healed. v0.175 starter deck (Claude's draft, Q-355). v0.185 (Q-356, from Jacob, Dec 30 2026): the Village Reeve is Legendary, so one is left and an Elven Spearman takes the other's slot."
 Grove and Spear,Eldewyhen,elven-spearman,9,
 Grove and Spear,Eldewyhen,grove-cleric,7,
 Grove and Spear,Eldewyhen,glade-magus,3,
@@ -34,7 +34,7 @@ Grove and Spear,Eldewyhen,bowyers-workshop,1,
 Grove and Spear,Eldewyhen,rally,2,
 Grove and Spear,Eldewyhen,elders-call,3,
 Grove and Spear,Eldewyhen,tome-of-many-roads,1,
-Stone and Anvil,Goldraham,rune-cleric,8,"For a patient builder. Wardens Taunt in front, Clerics heal and Ballistas shoot from the back while Workshops pay for it all. v0.175 starter deck (Claude's draft, Q-355). v0.183 (Q-356, from Jacob, Dec 30 2026): the Village Reeve is Legendary, so one is left and a Ballista takes the other's slot."
+Stone and Anvil,Goldraham,rune-cleric,8,"For a patient builder. Wardens Taunt in front, Clerics heal and Ballistas shoot from the back while Workshops pay for it all. v0.175 starter deck (Claude's draft, Q-355). v0.185 (Q-356, from Jacob, Dec 30 2026): the Village Reeve is Legendary, so one is left and a Ballista takes the other's slot."
 Stone and Anvil,Goldraham,dwarven-miner,6,
 Stone and Anvil,Goldraham,ballista,6,
 Stone and Anvil,Goldraham,anvilguard-warden,4,
@@ -52,7 +52,7 @@ Stone and Anvil,Goldraham,almanac,1,
 Stone and Anvil,Goldraham,gold-mine,1,
 Stone and Anvil,Goldraham,oathstone-horn,3,
 Stone and Anvil,Goldraham,tome-of-many-roads,1,
-Tusk and Axe,Gorblash of the Mountain,orc-warrior,9,"For hitting hard up close. Stack Orc Warriors and Pit Champions, which Enrage at half Health, and let Blood Clerics keep them alive while they swing. v0.175 starter deck (Claude's draft, Q-355). v0.183 (Q-356, from Jacob, Dec 30 2026): the Village Reeve is Legendary, so one is left and an Orc Warrior takes the other's slot."
+Tusk and Axe,Gorblash of the Mountain,orc-warrior,9,"For hitting hard up close. Stack Orc Warriors and Pit Champions, which Enrage at half Health, and let Blood Clerics keep them alive while they swing. v0.175 starter deck (Claude's draft, Q-355). v0.185 (Q-356, from Jacob, Dec 30 2026): the Village Reeve is Legendary, so one is left and an Orc Warrior takes the other's slot."
 Tusk and Axe,Gorblash of the Mountain,blood-cleric,7,
 Tusk and Axe,Gorblash of the Mountain,goblin-pyromancer,4,
 Tusk and Axe,Gorblash of the Mountain,pit-champion,4,
@@ -71,7 +71,7 @@ Tusk and Axe,Gorblash of the Mountain,blood-pit,1,
 Tusk and Axe,Gorblash of the Mountain,scrap-workshop,1,
 Tusk and Axe,Gorblash of the Mountain,warchiefs-drum,3,
 Tusk and Axe,Gorblash of the Mountain,tome-of-many-roads,1,
-Grave and Bone,Ancient King,bone-hulk,10,"For outlasting everybody. A wall of Bone Hulks in front, and Liches behind that drain life from the weakest enemies. v0.175 starter deck (Claude's draft, Q-355). v0.183 (Q-356, from Jacob, Dec 30 2026): the Village Reeve is Legendary, so one is left and a Lich Acolyte takes the other's slot."
+Grave and Bone,Ancient King,bone-hulk,10,"For outlasting everybody. A wall of Bone Hulks in front, and Liches behind that drain life from the weakest enemies. v0.175 starter deck (Claude's draft, Q-355). v0.185 (Q-356, from Jacob, Dec 30 2026): the Village Reeve is Legendary, so one is left and a Lich Acolyte takes the other's slot."
 Grave and Bone,Ancient King,lich-acolyte,9,
 Grave and Bone,Ancient King,grave-priest,5,
 Grave and Bone,Ancient King,crypt-lich,3,
@@ -88,7 +88,7 @@ Grave and Bone,Ancient King,merchant-house,2,
 Grave and Bone,Ancient King,almanac,1,
 Grave and Bone,Ancient King,grave-summons,3,
 Grave and Bone,Ancient King,tome-of-many-roads,1,
-Coin and Dagger,Corvin Blackpurse,free-company-pikeman,8,"For money tricks. Hire Mercenaries at 1 Gold off, hold with Sellswords and Pikemen, finish the wounded with Cutthroats and take 1 Gold from each rival you beat. v0.175 starter deck (Claude's draft, Q-355). v0.183 (Q-356, from Jacob, Dec 30 2026): the Village Reeve is Legendary, so one is left and a Camp Surgeon takes the other's slot."
+Coin and Dagger,Corvin Blackpurse,free-company-pikeman,8,"For money tricks. Hire Mercenaries at 1 Gold off, hold with Sellswords and Pikemen, finish the wounded with Cutthroats and take 1 Gold from each rival you beat. v0.175 starter deck (Claude's draft, Q-355). v0.185 (Q-356, from Jacob, Dec 30 2026): the Village Reeve is Legendary, so one is left and a Camp Surgeon takes the other's slot."
 Coin and Dagger,Corvin Blackpurse,sellsword,8,
 Coin and Dagger,Corvin Blackpurse,battle-mage,4,
 Coin and Dagger,Corvin Blackpurse,camp-surgeon,5,

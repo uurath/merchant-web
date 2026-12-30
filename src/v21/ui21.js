@@ -197,7 +197,7 @@
   // card faces, the top bar, the rail, the Field of Play, the hand, the taps on them and the Resources (src/v21/ui-cards.js), built after the menus below
   let routeFx, lines, GLOSSARY, secs, costMark, cardHTML, zoom, closeZoom, leaderLevelRows, popup, roundName, shownTurn, SHORT_PHASE, roundKind,
     ROUND_PIP, trackSpan, gameClock, bar, shownGold, rail, fopChip, syncFopFx, fopItems, fieldHTML, fitFop, combatSecs, stackOf, pipsHTML, handHTML, placeKey,
-    handZoom, playAsk, promoteAsk, fieldZoom, offLeft, offWhy, perkText, perkLive, heraldryInfo, popInfo, resEntry, resourceInfo, campResInfo, unlockHTML,
+    handZoom, playAsk, promoteAsk, gearPick, gearWhy, fieldZoom, offLeft, offWhy, perkText, perkLive, heraldryInfo, popInfo, resEntry, resourceInfo, campResInfo, unlockHTML,
     keptHTML, tcsInfo, exportLog, fastForward, togglePause;
   // the battlefield, the rivals panel and the fight replay (src/v21/ui-board.js), built after the menus below
   let BD, boardVars, pos, previewUnits, hpScaleNow, tileRect, fightOnScreen, rivalView, myView, shownLife, mendHTML, campName, lifeBar, boardHTML, fireMap,
@@ -620,6 +620,7 @@
     else if (a.type === 'bench') sfx('bench'); else if (a.type === 'mulligan') sfx('mulligan'); else if (a.type === 'resource') sfx('resource-use');
     if (a.type === 'draw' || a.type === 'barter') sfx('card-draw'); // v0.179 (Q-358)
     else if (a.type === 'promote') sfx('stack-max');
+    else if (a.type === 'equip') sfx('card-play-spell'); // v0.184 (Q-360)
     else if (a.type === 'operate') sfx('operation');
     // A Royal Decree (v0.78) and arming a Sabotage card (v0.79 Disable) were silent; a Night Raid used again rolls dice.
     else if (a.type === 'decree') sfx('decree'); // card-play-spell stands in until decree has a file
@@ -799,7 +800,7 @@
   // card faces, the bar, the rail, the Field and the hand (src/v21/ui-cards.js)
   ({ routeFx, lines, GLOSSARY, secs, costMark, cardHTML, zoom, closeZoom, leaderLevelRows, popup, roundName, shownTurn, SHORT_PHASE, roundKind,
     ROUND_PIP, trackSpan, gameClock, bar, shownGold, rail, fopChip, syncFopFx, fopItems, fieldHTML, fitFop, combatSecs, stackOf, pipsHTML, handHTML, placeKey,
-    handZoom, playAsk, promoteAsk, fieldZoom, offLeft, offWhy, perkText, perkLive, heraldryInfo, popInfo, resEntry, resourceInfo, campResInfo, unlockHTML,
+    handZoom, playAsk, promoteAsk, gearPick, gearWhy, fieldZoom, offLeft, offWhy, perkText, perkLive, heraldryInfo, popInfo, resEntry, resourceInfo, campResInfo, unlockHTML,
     keptHTML, tcsInfo, exportLog, fastForward, togglePause } = M.ui21Cards({ V, app, $, esc, ME, FOE, isFFA, UI, ICON, sfx, entry, art, raceBg, dressCls,
     isLeg, uniq, shortName, rangeOf, toast, trail, record, autosave, aiBrain, act, blocking, timeLeft, holdTimer, playerHeld, hpScaleNow: (...a) => hpScaleNow(...a),
     rivalView: (...a) => rivalView(...a), myView: (...a) => myView(...a), fireMap: (...a) => fireMap(...a), growPct: (...a) => growPct(...a),
@@ -811,7 +812,7 @@
     startCountdown, stepReplay, meterHTML, LOGICON, fmtT, renderBoardOnly, fitTiles } = M.ui21Board({ V, app, $, esc, ME, ENR_WHY, enrPct, enrTaken, FOE, dressCls,
     isFFA, FAST, REVEAL_PAUSE, unitSprite, spriteFig, ICON, calmNow, sfx, entry, art, isLeg, uniq, leaderName, shortName, lines, secs, zoom, popup,
     trail, arcanaRow, blocking, playerHeld, syncFopFx, combatSecs, miniCard: (...a) => miniCard(...a), encounterScene: (...a) => encounterScene(...a), offLeft,
-    offWhy, render: (...a) => render(...a) }));
+    offWhy, gearWhy: (...a) => gearWhy(...a), render: (...a) => render(...a) }));
   // the overlays, results and scenes (src/v21/ui-overlays.js)
   ({ needsTurnCard, miniCard, roadNow, legDotsHTML, encounterScene, settingsHTML, game, saveCoach, coachDone, placeCoach, goldOut, kwTip,
     onKey, marketNudge } = M.ui21Overlays({ V, app, $, esc, ME, FOE, isFFA, params, FAST, ICON, calmNow, sfx, vol, entry, art, raceBg, isLeg,
@@ -826,8 +827,12 @@
     newGame, savedGame, resumeSaved, dropSaved, closeDropped, droppedCard, versusLive, askLeave, leaveVersus, playerHeld, autosave, saveCamp, flushAchievements, copyPlaytest, copyGame, playOut, act, opsInfo, graceDone, blocking, holdTimer, BD, previewUnits,
     mendHTML, campName, standingsInfo, rivalItems, rchip, fitFar, rivalCard, rivalSheet, rivalPile, infoStrip, rankWords, unitsShown, startCountdown, stepReplay, meterHTML,
     renderBoardOnly, fitTiles, myView, rivalView, shownTurn, roundKind, ROUND_PIP, trackSpan, gameClock, shownGold, fopChip, fopItems, fitFop, stackOf, needsTurnCard, roadNow, game,
-    saveCoach, coachDone, placeCoach, kwTip, marketNudge, placeKey, handZoom, playAsk, promoteAsk, fieldZoom, perkText, perkLive, heraldryInfo, popInfo,
+    saveCoach, coachDone, placeCoach, kwTip, marketNudge, placeKey, handZoom, playAsk, promoteAsk, gearPick, gearWhy, fieldZoom, perkText, perkLive, heraldryInfo, popInfo,
     resourceInfo, campResInfo, tcsInfo, exportLog, fastForward, togglePause }));
+  // The fight figures (unit-sprites.js) are the largest file and no menu shows one, so index.html names the file in a script the browser leaves alone and
+  // it loads here, once the menu is up. Without it (it failed) a unit stands as its Chip. The single-file build has it inside already.
+  const loadFigures = () => new Promise(done => { const later = $('script[type="text/later"]'); if (!later) { done(); return; }
+    const s = document.createElement('script'); s.onload = s.onerror = () => done(); s.src = later.getAttribute('src'); later.replaceWith(s); });
   M.startUI21 = async function () {
     try {
       if (FAST) document.body.classList.add('fast21');
@@ -879,7 +884,10 @@
         if (location.hash !== '#play') { app.sel = null; app.inspect = null; if (app.replay) app.replay.running = false; if (app.countdown) { const b = app.countdown.b; app.countdown = null; if (app.replay === null && b) app.pendingReplay = b; } }
         render();
       });
+      const inGame = location.hash === '#play' && app.s;
+      if (inGame) await loadFigures(); // a game brought back by a reload opens with its figures standing
       render();
+      if (!inGame) loadFigures().then(() => { if (location.hash === '#play' && app.s) render(); }); // a game set out before they came
     } catch (err) {
       $('#app').innerHTML = `<div class="wrap"><div class="warn"><b>Could not start</b><br>${esc(err.message)}</div></div>`;
       throw err;

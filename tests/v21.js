@@ -957,8 +957,8 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8'), ui = src('ui21.js');
   const techs = Object.values(db.cards).filter(c => c.type === 'Technology' && c.status !== 'Retired');
   const waits = techs.filter(c => c.rarity !== 'Legendary' && !(V.CARD_FX[c.id] || {}).play);
-  const ones = ['goblin-rocketry', 'siege-tower']; // Q-337 item 3 B (from Jacob): they keep Max Stack 1
-  check('v0.145: every Technology card that stays on the Field of Play Stacks to 3 in the workbook and the engine, except Goblin Rocketry and Siege Tower at 1 (Q-337 item 3 B); a Legendary one (The Deadheader) never Stacks; Rally resolves at once',
+  const ones = ['goblin-rocketry', 'siege-tower'].concat(waits.filter(c => V.equipOf(c.id)).map(c => c.id)); // Q-337 item 3 B (from Jacob): they keep Max Stack 1; v0.184 (Q-360): an Heirloom has one bearer, so it never Stacks
+  check('v0.145: every Technology card that stays on the Field of Play Stacks to 3 in the workbook and the engine, except Goblin Rocketry and Siege Tower at 1 (Q-337 item 3 B) and the Heirlooms (Q-360); a Legendary one (The Deadheader) never Stacks; Rally resolves at once',
     e.cfg.techStackMax === 3 && waits.length >= 12 && waits.every(c => c.stackMax === (ones.includes(c.id) ? 1 : 3) && e.stackMaxOf(c.id) === c.stackMax) && e.stackMaxOf('the-deadheader') === 1 && e.stackMaxOf('rally') === 1,
     waits.filter(c => c.stackMax !== (ones.includes(c.id) ? 1 : 3)).map(c => c.id + ' ' + c.stackMax));
   check('v0.145: a Stack\'s bonuses add (V.stackUseText): 3 Field Rations 45 Health, 3 Whetstones 6 Attack, one Rocketry 20 damage; a Disable card has no summed line',
@@ -1248,6 +1248,27 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('a resumed random function picks up where it left off', skip() === fresh());
   const routed = V.gameRecord(ce.newGame({ seed: 5, leaders: [L.player, L.boss], route: 'saffron-way' }), [], { route: 'saffron-way' });
   check('a record keeps an asked-for route (it skips the wheel roll)', V.replayRecord(ce, routed).route === 'saffron-way' && V.replayRecord(ce, Object.assign({}, routed, { route: null })).rng !== undefined);
+}
+// ---------- v0.184 Heirlooms (Q-360) ----------
+{
+  // A game saved before The Deadheader was an Heirloom: its play names no bearer ('new', or nothing), and it went to the Leader.
+  const own = ['the-deadheader'].concat(e.deckFor('king-dom').slice(1)), at = seed => e.newGame({ seed, leaders: ['king-dom', 'bandit-king-theratrix'], decks: [own, null] });
+  const seed = Array.from({ length: 200 }, (_, i) => i + 1).find(i => at(i).players[0].hand.includes('the-deadheader')), g0 = at(seed);
+  const open = [{ type: 'keep', p: 0 }, { type: 'keep', p: 1 }, { type: 'debug', p: 0, gold: 20 }], g1 = open.reduce((s, a) => V.applyLogged(e, s, a), g0), idx = g1.players[0].hand.indexOf('the-deadheader');
+  const now = e.apply(g1, { type: 'play', p: 0, idx, into: 'leader' }), rec = into => { const r = V.gameRecord(now, open.concat([Object.assign({ type: 'play', p: 0, idx }, into ? { into } : {})]), { debug: true }); r.decks = [own, null]; return r; };
+  const back = into => { const r = rec(into); try { const s = V.replayRecord(e, r); return [V.recordMatches(r, s), s.players[0].field[0].on, r.actions[3].into].join(); } catch (err) { return err.message; } };
+  let strict = false; try { e.apply(g1, { type: 'play', p: 0, idx, into: 'new' }); } catch (err) { strict = true; }
+  check('v0.184 a game saved before The Deadheader was an Heirloom still replays: the old play goes to the Leader, where it always went; a live game still asks for a bearer', strict && [back('new'), back(undefined), back('leader')].every(x => x === 'true,leader,leader'), [seed, strict, back('new'), back(undefined)]);
+  // The bots' bearer: the unit that gains most, not the one that hits hardest already.
+  const s = clone(g1); s.turn = 6; s.players[0].field = [['tower-guard', 5], ['royal-scout', 5], ['ballista', 3], ['town-militia', 5]].map(([id, n], i) => ({ uid: 'b' + i, id, n, turn: 1, slot: null, bench: i === 3 }));
+  const wear = (id, on) => { const t = clone(s); t.players[0].field.push({ uid: 'h', id, n: 1, turn: 1, slot: null, bench: false, on }); return t; }, keys = ['leader', 'b0', 'b1', 'b2', 'b3'];
+  const best = id => { const by = {}; keys.forEach(k => { by[k] = V.tcsParts(e.buildSide(wear(id, k), 0)).tcs; }); return by; }, pick = id => V.botBearer(e, s, 0, id, keys);
+  const hard = e.buildSide(s, 0).filter(u => u.key).sort((a, b) => b.atk * b.spd - a.atk * a.spd)[0].key.split(':')[1]; // who hits hardest already
+  check('v0.184 bots give Drover\'s Boots and The Deadheader to the bearer that makes their side strongest, never to a Stack on the bench', ['drovers-boots', 'the-deadheader'].every(id => { const by = best(id); return by[pick(id)] === Math.max(...Object.values(by)) && pick(id) !== 'b3'; }) && pick('the-deadheader') !== hard, ['drovers-boots', 'the-deadheader'].map(id => [id, pick(id), best(id)]));
+  // The bots' fight estimate is remembered by the board, and who carries an Heirloom is part of the board.
+  const cache = V.BOT_FIGHT_CACHE, kept = k => { V.BOT_FIGHT_CACHE = new Map(); k.forEach(on => V.botFightSim(e, wear('the-deadheader', on), 0, 1, { samples: 1 })); return Array.from(V.BOT_FIGHT_CACHE.keys()).filter(x => /^\|/.test(x)).length; };
+  const two = kept(['leader', 'b0']), one = kept(['b0', 'b0']); V.BOT_FIGHT_CACHE = cache;
+  check('v0.184 a bot that moves an Heirloom reads its next fight again', two === 2 && one === 1, [two, one]);
 }
 // ---------- v0.30 campaign boss (from Jacob, Dec 2 2026, audit picks 1C and 11) ----------
 {
@@ -1721,7 +1742,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.41 rules version (rarity system, Windfall choice, Hallowed Ground, Mercenary Knight)', verAtLeast('0.41'));
   check('v0.41: copies per card by rarity: 10 Basic, 8 Rare and 5 Epic (v0.69; were 5 and 3), 1 Comeback each (v0.69; was 2), 1 Legendary, 1 Hero; up to 4 Legendaries, 2 Comeback (answer 3)', JSON.stringify(e.cfg.deckCopies) === JSON.stringify({ Basic: 10, Rare: 8, Epic: 5, Comeback: 1, Legendary: 1, Hero: 1 }) && e.cfg.legendaryMax === 4 && e.cfg.comebackMax === 2);
   const tally = {}; Object.values(db.cards).forEach(c => { tally[c.rarity] = (tally[c.rarity] || 0) + 1; });
-  check('v0.41: every card carries a rarity (97 Basic, 14 Rare, 8 Epic, 6 Legendary, 1 Comeback, 9 Hero, 12 Retainer, 7 Token; v0.46 added 9 Basic and Rally, v0.47 Ilsabeth, v0.49 Epic, v0.51 Thibault\'s force: 5 Basic, 2 Rare, 2 Heroes; v0.55 Lumidia Basic to Retainer: 96 Basic, 13 Retainer; v0.58 card pool audit: 16 Basic, 5 Epic, 2 Comeback, 2 Legendary; v0.61 four Bards; v0.64 Q-214: 8 Legendary, 10 Epic; v0.68 Q-223: 5 Basic Merchants; v0.69: the 3 Comeback cards are Rare quality, from Jacob)', JSON.stringify(tally) === JSON.stringify({ Retainer: 17 /* v0.104: Snik the Lookout; v0.110: Paymaster Hesk (Q-312) */, Basic: 130 /* v0.104: Sellsword (Q-306); v0.152: Ore Hauler (Q-341); v0.179: Goblin Fusebearer (Q-358); v0.180: Bar the Doors, Quartermaster's Crate, Road Agent (Q-359) */, Rare: 40 /* v0.114: Dwarven Crossbowman (Q-299); v0.152: the 14 new Rares (Q-341); v0.179: Hushblade (Q-358); v0.180: Ragpicker (Q-359); v0.183: the Village Reeve is Legendary (Q-356) */, Epic: 26, Token: 8, Legendary: 21 /* v0.95: Tax Office; v0.96 Tabby Cat (Q-296); v0.120: The Deadheader (Q-319); v0.183: Village Reeve (Q-356) */, Hero: 17 /* v0.114: the five Q-299 Heroes and two Elf Heroes (Q-314) */ }) /* v0.91 (Q-289): Tarot Deck Rare, Swamp Hag Srah Legendary; v0.70: Lens Crafter Basic to Epic, Warband Blacksmith new Basic; v0.78: Risen Soldier Token; v0.79: six Rare Disable cards; v0.80: two Bandit Heroes; v0.83: two Epic Lens Crafter variants (Q-272); v0.84: two Leaders' Retainers and Seats (Q-273); v0.85: Backroad Smuggler (Q-275) */ && !tally.undefined && !tally[''], tally);
+  check('v0.41: every card carries a rarity (97 Basic, 14 Rare, 8 Epic, 6 Legendary, 1 Comeback, 9 Hero, 12 Retainer, 7 Token; v0.46 added 9 Basic and Rally, v0.47 Ilsabeth, v0.49 Epic, v0.51 Thibault\'s force: 5 Basic, 2 Rare, 2 Heroes; v0.55 Lumidia Basic to Retainer: 96 Basic, 13 Retainer; v0.58 card pool audit: 16 Basic, 5 Epic, 2 Comeback, 2 Legendary; v0.61 four Bards; v0.64 Q-214: 8 Legendary, 10 Epic; v0.68 Q-223: 5 Basic Merchants; v0.69: the 3 Comeback cards are Rare quality, from Jacob)', JSON.stringify(tally) === JSON.stringify({ Retainer: 17 /* v0.104: Snik the Lookout; v0.110: Paymaster Hesk (Q-312) */, Basic: 133 /* v0.104: Sellsword (Q-306); v0.152: Ore Hauler (Q-341); v0.179: Goblin Fusebearer (Q-358); v0.180: Bar the Doors, Quartermaster's Crate, Road Agent (Q-359); v0.184: Drover's Boots, Toll Ring, Bounty Commission (Q-360) */, Rare: 42 /* v0.114: Dwarven Crossbowman (Q-299); v0.152: the 14 new Rares (Q-341); v0.179: Hushblade (Q-358); v0.180: Ragpicker (Q-359); v0.184: Lantern Locket, Royal Commission (Q-360); v0.185: the Village Reeve is Legendary (Q-356) */, Epic: 26, Token: 8, Legendary: 21 /* v0.95: Tax Office; v0.96 Tabby Cat (Q-296); v0.120: The Deadheader (Q-319); v0.185: Village Reeve (Q-356) */, Hero: 17 /* v0.114: the five Q-299 Heroes and two Elf Heroes (Q-314) */ }) /* v0.91 (Q-289): Tarot Deck Rare, Swamp Hag Srah Legendary; v0.70: Lens Crafter Basic to Epic, Warband Blacksmith new Basic; v0.78: Risen Soldier Token; v0.79: six Rare Disable cards; v0.80: two Bandit Heroes; v0.83: two Epic Lens Crafter variants (Q-272); v0.84: two Leaders' Retainers and Seats (Q-273); v0.85: Backroad Smuggler (Q-275) */ && !tally.undefined && !tally[''], tally);
   check('v0.41: Rare = 3 Paladins, 3 Army Priests and the 5 draw Structures (v0.49 moved the tutors and the Mercenary Knight to Epic)', ['gilded-flame-paladin', 'hammer-paladin', 'fallen-paladin', 'temple-priest', 'moonmere-priestess', 'grave-priest', 'royal-observatory', 'moonmere-library', 'runekeepers-hall', 'war-shamans-lodge', 'ossuary-archive'].every(id => db.cards[id].rarity === 'Rare'));
   check('v0.41: Legendary = Caravan Master and its race versions, Grand Harbor (Windfall is Epic since v0.49)', ['caravan-master', 'grand-harbor', 'glade-wayfinder', 'deep-road-trader', 'warband-haulmaster', 'bone-cart-driver'].every(id => db.cards[id].rarity === 'Legendary'));
   // Deck legality.
@@ -1749,12 +1770,12 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   // another card for a Leader and the lock follows.
   { const texts = require('./lib21.js').texts, live = Object.keys(db.leaders), marked = Object.values(db.cards).filter(c => c.leader), P = (c, l) => e.poolProblem(db.cards[c], l);
     const deckable = V.deckPool(db, e, 'king-dom', true).filter(c => c.leader).map(c => c.id + ' ' + c.leader).sort();
-    check('v0.172 (Q-352): the one deck card marked for a Leader is the Blightborne Mercenary (Theratrix); every other marked card is a Retainer, Seat, Token, Retired or, since v0.183 (Q-356), the Cathedral, never a deck card. A new one here is a rule: name it to Jacob first',
+    check('v0.172 (Q-352): the one deck card marked for a Leader is the Blightborne Mercenary (Theratrix); every other marked card is a Retainer, Seat, Token, Retired or, since v0.185 (Q-356), the Cathedral, never a deck card. A new one here is a rule: name it to Jacob first',
       verAtLeast('0.172') && deckable.join() === 'blightborne-mercenary bandit-king-theratrix', deckable);
     check('v0.172 (Q-352): a marked card is in its Leader\'s pool and out of every other Leader\'s, and the reason names whose it is', marked.every(c => live.every(l => l === c.leader ? !/goes only in/.test(P(c.id, l)) : P(c.id, l) === c.name + ' goes only in ' + db.leaders[c.leader].name + '\'s decks'))
       && !P('blightborne-mercenary', 'bandit-king-theratrix') && !P('cathedral', 'priestess-kari') && ['corvin-blackpurse', 'ancient-king', 'gorblash-of-the-mountain'].every(l => P('blightborne-mercenary', l)) && ['king-dom', 'prince-thibault'].every(l => P('cathedral', l)));
     const inPool = (l, id) => V.deckPool(db, e, l, false).some(c => c.id === id);
-    check('v0.172 (Q-352): the deck builder offers it only to its own Leader; v0.183 (Q-356): the Cathedral to nobody, Kari included', live.every(l => inPool(l, 'blightborne-mercenary') === (l === 'bandit-king-theratrix') && !inPool(l, 'cathedral')));
+    check('v0.172 (Q-352): the deck builder offers it only to its own Leader; v0.185 (Q-356): the Cathedral to nobody, Kari included', live.every(l => inPool(l, 'blightborne-mercenary') === (l === 'bandit-king-theratrix') && !inPool(l, 'cathedral')));
     const texts2 = Object.assign({}, texts, { cards: texts.cards.replace(/^(Man-at-Arms,(?:[^,]*,){11})(,)/m, '$1king-dom$2') }), was = V.CAMPAIGN.length, db2 = V.loadData(texts2), e2 = V.createEngine(db2);
     check('v0.172 (Q-352): the column drives it: mark the Man-at-Arms for King Dom and Kari and Thibault lose it, with nothing else changed', V.CAMPAIGN.length === was && db2.cards['man-at-arms'].leader === 'king-dom' && !e2.poolProblem(db2.cards['man-at-arms'], 'king-dom')
       && ['priestess-kari', 'prince-thibault'].every(l => !P('man-at-arms', l) && /only in King Dom's decks/.test(e2.poolProblem(db2.cards['man-at-arms'], l))));
@@ -2170,9 +2191,9 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   // Thibault's test deck: 55 cards (v0.69; was 50), legal, most of its Army cards Mercenaries.
   const td = e.deckFor('prince-thibault');
   check('v0.51: Prince Thibault has a 55-card test deck that is legal (v0.69)', td.length === 55 && e.deckProblems(td).length === 0, e.deckProblems(td));
-  // v0.173 (Q-353): 18 of his 30 Army cards are Mercenaries (was all 30; 19 of 32 since v0.183, Q-356): the Mercenaries have no damage caster, so Battle Mages, Bards and Dawn Marshals join them.
+  // v0.173 (Q-353): 18 of his 30 Army cards are Mercenaries (was all 30; 19 of 32 since v0.185, Q-356): the Mercenaries have no damage caster, so Battle Mages, Bards and Dawn Marshals join them.
   { const army = td.filter(id => db.cards[id].type === 'Army'), hired = army.filter(id => V.hasTag(db.cards[id], 'Mercenary'));
-    check('v0.173: about three in five of the Army cards in his deck are Mercenaries (v0.183: 19 of 32), and both his Heroes are in it (v0.51)', army.length === 32 && hired.length === 19 && td.includes('captain-odile-varrow') && td.includes('dorran-halfpenny'), [army.length, hired.length]); }
+    check('v0.173: about three in five of the Army cards in his deck are Mercenaries (v0.185: 19 of 32), and both his Heroes are in it (v0.51)', army.length === 32 && hired.length === 19 && td.includes('captain-odile-varrow') && td.includes('dorran-halfpenny'), [army.length, hired.length]); }
   check('v0.51: Level 1 offers King Dom or Prince Thibault (Q-184)', JSON.stringify(V.campaignLevel('level-1').players) === JSON.stringify(['king-dom', 'prince-thibault']) && V.campaignLevel('level-1').player === 'king-dom');
   // Hiring Hall: placed when the Trading Post is built; 1 Gold per 2 Mercenary Stacks (max 3); Hire finds a Mercenary.
   const tg = V.botGame(e, 3, ['eco', 'eco'], 5, { leaders: ['prince-thibault', 'bandit-king-theratrix'] });
@@ -2299,7 +2320,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.58 Royal Mint: max interest 2 higher (v0.166: 5 becomes 7 at 70 Gold) and 1 Gold at Start of Turn', i0 === 5 && e.incomeOf(rm, 0).interest === 7 && V.CARD_FX['royal-mint'].sot.gold === 1 && db.cards['royal-mint'].rarity === 'Legendary', [i0, e.incomeOf(rm, 0).interest]);
   let hc = clone(s2); hc.turn = 30; hc.players[0].field.push({ uid: 'hc', id: 'hall-of-champions', n: 1, turn: 1 });
   check('v0.58 Hall of Champions: one more Hero slot, past the cap of 3', e.heroSlots(hc, hc.players[0]) === 4 && e.heroSlots(hc, hc.players[1]) === 3 && e.heroSlots({ turn: 6 }) === 1);
-  check('v0.58: the Legendary count was 4 real deck cards (Caravan Master, Grand Harbor, Royal Mint, Hall of Champions) under the cap of 4; v0.64 (Q-214) makes it 12, still 1 copy each and 4 a deck', Object.values(db.cards).filter(x => x.rarity === 'Legendary' && x.status !== 'Retired').length === 17 /* v0.91: Swamp Hag Srah (Q-289); v0.95: Tax Office; v0.96: Tabby Cat (Q-296); v0.120: The Deadheader (Q-319); v0.183: Village Reeve (Q-356) */ && e.cfg.legendaryMax === 4 && e.cfg.deckCopies.Legendary === 1);
+  check('v0.58: the Legendary count was 4 real deck cards (Caravan Master, Grand Harbor, Royal Mint, Hall of Champions) under the cap of 4; v0.64 (Q-214) makes it 12, still 1 copy each and 4 a deck', Object.values(db.cards).filter(x => x.rarity === 'Legendary' && x.status !== 'Retired').length === 17 /* v0.91: Swamp Hag Srah (Q-289); v0.95: Tax Office; v0.96: Tabby Cat (Q-296); v0.120: The Deadheader (Q-319); v0.185: Village Reeve (Q-356) */ && e.cfg.legendaryMax === 4 && e.cfg.deckCopies.Legendary === 1);
 }
 
 // ---------- v0.64: 18 Legendary and Epic cards (Q-214; Claude's drafts, approved by Jacob Dec 5 2026) ----------
@@ -2538,7 +2559,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.103 Q-301: V.newSubtype maps the four old words for old saves and exports, and Wizard gives what Caster gave (back row, range 3, caster flag) while Archer gives what Ranged and Beastmaster gave (back row, range 4)', V.newSubtype('Caster') === 'Wizard' && V.newSubtype('Ranged') === 'Archer' && V.newSubtype('Berserker') === 'Soldier' && V.newSubtype('Beastmaster') === 'Archer' && V.newSubtype('Soldier') === 'Soldier' && V.SUBTYPES.Wizard.row === 2 && V.SUBTYPES.Wizard.range === 3 && V.SUBTYPES.Wizard.caster === true && V.SUBTYPES.Archer.row === 2 && V.SUBTYPES.Archer.range === 4 && !V.SUBTYPES.Archer.caster && V.SUBTYPES.Soldier.row === 0 && V.SUBTYPES.Soldier.range === 1);
   check('v0.103 Q-301: the seven ex-Caster Monsters keep their schools (Glade Sprite Nature, Doom Cultist Umbral, Will-o-Wisp Arcane, Siren Frost, Bog Hag Nature, Mad Alchemist Fire, Crypt Chanter Arcane) and Monster casters still deal Magical damage', [['glade-sprite', 'Nature'], ['doom-cultist', 'Umbral'], ['will-o-wisp', 'Arcane'], ['siren', 'Frost'], ['bog-hag', 'Nature'], ['mad-alchemist', 'Fire'], ['crypt-chanter', 'Arcane']].every(([id, sc]) => V.schoolOf(id, db.monsters[id].subtype) === sc) && V.OPEN.find(o => o[0] === 'magicSubtypes')[1].includes('Wizard') && !V.OPEN.find(o => o[0] === 'magicSubtypes')[1].includes('Caster') && !/'Caster'/.test(src('battle.js')) && !V.OPEN.some(o => o[0] === 'beastmasterRange'));
   check('v0.103 Q-302: the rage and the Hawk live on as card effects (UNIT_FX berserk on Orc Berserker and Dwarven Ironhewer, startToken hawk on Elven Hawkmaster)', V.UNIT_FX['orc-berserker'].berserk === 0.1 && V.UNIT_FX['dwarven-ironhewer'].berserk === 0.1 && V.UNIT_FX['elven-hawkmaster'].startToken === 'hawk');
-  check('v0.103 Q-303: every V.KEYWORDS entry sits in exactly one of the five groups, every group name resolves, Deflect is a card keyword with a short line, and the Rules screen prints the groups', (V.KEYWORDS || []).every(([k]) => V.KEYWORD_GROUPS.filter(g => g[2].includes(k)).length === 1) && V.KEYWORD_GROUPS.every(g => g[2].every(k => V.KEYWORDS.some(e => e[0] === k))) && V.KEYWORD_GROUPS.length === 5 && V.keywordGroupOf('Deflect') === 'Keywords' && V.keywordGroupOf('Tank') === 'Subtypes' && V.keywordGroupOf('Blessed') === 'Tags' && V.keywordGroupOf('Ransom') === 'Faction and Leader bonuses' && V.keywordGroupOf('Population') === 'Concepts' && V.KEYWORD_GROUPS[0][2].length === 19 /* v0.179: Barter, Promote, Spellguard (Q-358); v0.180: Reprisal, Plunder (Q-359) */ && !!V.KEYWORD_TEXT.Deflect && /keywordsByGroup/.test(src('ui-menus.js')) && V.keywordsByGroup().reduce((n, g) => n + g[2].length, 0) === V.KEYWORDS.length);
+  check('v0.103 Q-303: every V.KEYWORDS entry sits in exactly one of the five groups, every group name resolves, Deflect is a card keyword with a short line, and the Rules screen prints the groups', (V.KEYWORDS || []).every(([k]) => V.KEYWORD_GROUPS.filter(g => g[2].includes(k)).length === 1) && V.KEYWORD_GROUPS.every(g => g[2].every(k => V.KEYWORDS.some(e => e[0] === k))) && V.KEYWORD_GROUPS.length === 5 && V.keywordGroupOf('Deflect') === 'Keywords' && V.keywordGroupOf('Tank') === 'Subtypes' && V.keywordGroupOf('Blessed') === 'Tags' && V.keywordGroupOf('Ransom') === 'Faction and Leader bonuses' && V.keywordGroupOf('Population') === 'Concepts' && V.KEYWORD_GROUPS[0][2].length === 20 /* v0.179: Barter, Promote, Spellguard (Q-358); v0.180: Reprisal, Plunder (Q-359); v0.184: Equip (Q-360): the cap is full */ && !!V.KEYWORD_TEXT.Deflect && /keywordsByGroup/.test(src('ui-menus.js')) && V.keywordsByGroup().reduce((n, g) => n + g[2].length, 0) === V.KEYWORDS.length);
   check('v0.103 Q-303: the card keyword cap of 20 holds (19 with Reprisal and Plunder)', V.KEYWORD_GROUPS[0][2].length <= 20);
   check('v0.103 Q-305: Wild Roads is Final like every live row', V.WILD_ROADS.status === 'Final');
   check('v0.103 Q-304: the Biome Tilled Fields has its own art slot (the Structure Farmland keeps art/farmland.png) and the world map walks it', V.artEntries(db).some(x => x.id === 'tilled-fields' && x.kind === 'biome') && V.artEntries(db).some(x => x.id === 'farmland' && x.kind === 'card') && fs.existsSync(path.join(__dirname, '..', 'art', 'tilled-fields.png')) && JSON.stringify(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'v21', 'world-map.json'), 'utf8')).routes.flatMap(r => r.legs.map(l => l.biome))).includes('tilled-fields'));
@@ -3223,14 +3244,14 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     && /app\.scenes = lead\.concat\(/.test(tr) && /if \(paid \|\| S\.card\) sc\.full = true;/.test(tr) && /M\.LOADING\.html\(S\.card, app\.db/.test(tr));
   // Dec 14 2026 (from Jacob: "the faux loading screen we made for the campaign is instant, the bar should load over about 3 to 4 seconds. you could
   // also put a little guy or something down there"): 3.5 s whatever Calm motion says, a grace for the tap that opened it, the Leader walking the bar.
-  require('../src/v21/unit-sprites.js');
+  require('../src/v21/menu-sprites.js'); require('../src/v21/unit-sprites.js');
   const WK = (M.UNIT_SPRITES || {})['walk-prince-thibault'], wkPng = fs.readFileSync(path.join(__dirname, '..', 'art', 'sprites', 'walk-prince-thibault.png'));
   const g1 = LD.goOf(V.chapterOfLevel('hk-1'), { card: 'Chapter 1: The Town at the Desert\'s Edge' }), g6 = LD.goOf(V.chapterOfLevel('hk-6'), atBeats[0]);
   check('loading walker: the bar fills in 3.5 s; Calm motion and reduced motion keep that pace (fast tests 15 ms); a tap in its first 0.8 s never skips it, after that a tap fills it',
     LD.LOAD_MS === 3500 && LD.GRACE_MS === 800 && /dur: FAST \? 15 : M\.LOADING \? M\.LOADING\.LOAD_MS : 0 \}/.test(tr) && !/dur: ms\(M\.LOADING/.test(tr)
     && /S\.card\.go && !FAST && Date\.now\(\) - S\.card\.t0 < M\.LOADING\.GRACE_MS\) return;/.test(tr)
     && tr.indexOf('M.LOADING.GRACE_MS) return;') < tr.indexOf('S.card.done = true; render(); return;') && /dpr: devicePixelRatio \|\| 1, calm: calm\(\) \}/.test(tr));
-  check('loading walker: sprites.py draws the campaign Leader\'s walk strip (four walk frames, then his stance) at his board size, its PNG the same as unit-sprites.js',
+  check('loading walker: sprites.py draws the campaign Leader\'s walk strip (four walk frames, then his stance) at his board size, its PNG the same as menu-sprites.js',
     WK && WK.n === 5 && WK.w === 40 && WK.h === 40 && !WK.g && wkPng.readUInt32BE(16) === 200 && wkPng.readUInt32BE(20) === 40 && Buffer.from(WK.src.split(',')[1], 'base64').equals(wkPng)
     && C.leader === 'prince-thibault' && g1.who === 'prince-thibault' && g6 && g6.who === 'prince-thibault');
   const wOut = LD.html(Object.assign({}, card, { dur: 3500 }), db, { w: 390, h: 844, dpr: 3 }), wDesk = LD.walker(WK, { w: 1280, h: 800, dpr: 1 }, 3500), wPh = LD.walker(WK, { w: 390, h: 844, dpr: 3 }, 3500);
@@ -3683,7 +3704,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   const gl = db.leaders.goldraham, deck = e.deckFor('goldraham'), n = id => deck.filter(x => x === id).length;
   check('v0.117: Gilded Shield gives 15 Armor (was 25), the Leader text names Gilded Runes, and Q-317 is on his row',
     V.ABILITIES.goldraham.amount === 15 && /Gilded Runes: each of your units has 1 more Ward for every 10 Armor it has\./.test(gl.passive || '') && /every ally gains 15 Armor/.test(gl.ability || '') && verAtLeast('0.117'));
-  check('v0.117: his ladder deck runs no Steam Drill and no Deep Forge; v0.183: 8 Rune Clerics, 4 Ironhewers and both Dwarf Heroes, and it stays legal',
+  check('v0.117: his ladder deck runs no Steam Drill and no Deep Forge; v0.185: 8 Rune Clerics, 4 Ironhewers and both Dwarf Heroes, and it stays legal',
     deck.length === 55 && !n('dwarven-steam-drill') && !n('deep-forge') && n('rune-cleric') === 8 && n('dwarven-ironhewer') === 4 && n('orla-kindlevow') === 1 && n('hodric-palebane') === 1 && e.deckProblems(deck, 'goldraham').length === 0,
     { cleric: n('rune-cleric'), problems: e.deckProblems(deck, 'goldraham') });
   check('v0.117: Gilded Runes is in the Rules glossary under Faction and Leader bonuses, with its short line',
@@ -3853,13 +3874,17 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
       && arrow && !/ spr/.test(arrow.className) && /<svg/.test(arrow.innerHTML || '') && css.includes('.g21 .bolt21.spr { filter: none; }'), [plain && plain.className, orb && orb.className]);
   }
   // Unit sprites pilot (Jacob's sprites study ruling 1 C, Dec 13 2026): tools/art-src/sprites.py draws five units, six frames each, shown only behind ?sprites=1.
-  require('../src/v21/unit-sprites.js');
+  require('../src/v21/menu-sprites.js'); require('../src/v21/unit-sprites.js');
   const US = M.UNIT_SPRITES || {}, pilot = ['man-at-arms', 'royal-longbowman', 'battle-mage', 'temple-priest', 'bandit-warrior'];
   const usPng = n => fs.readFileSync(path.join(__dirname, '..', 'art', 'sprites', n + '.png'));
   check('unit sprites: the five pilot units have six 32x32 frames (idle, idle, wind-up, strike, hit, down), every id is a card or Monster, the bases and shadow are there, each strip is its art/sprites PNG',
     pilot.every(id => US[id] && US[id].n === 6 && US[id].w === 32 && US[id].h === 32 && (db.cards[id] || (db.monsters || {})[id])) && ['base-mine', 'base-foe', 'base-wild', 'shadow'].every(k => US[k] && US[k].n === 1)
     && Object.entries(US).every(([n, sp]) => { const b = usPng(n); return b.readUInt32BE(16) === sp.n * sp.w && b.readUInt32BE(20) === sp.h && Buffer.from(sp.src.split(',')[1], 'base64').equals(b); })
-    && html.indexOf('src/v21/unit-sprites.js') > 0 && html.indexOf('src/v21/unit-sprites.js') < html.indexOf('src/v21/ui21.js'), pilot.filter(id => !US[id]));
+    && html.indexOf('<script src="src/v21/menu-sprites.js">') > 0 && html.indexOf('src/v21/menu-sprites.js') < html.indexOf('src/v21/ui21.js'), pilot.filter(id => !US[id]));
+  const inFile = f => Object.keys(JSON.parse(src(f).match(/= (\{\n[\s\S]*\n\})/)[1])), few = inFile('menu-sprites.js'), many = inFile('unit-sprites.js');
+  check('unit sprites: the figures load after the menu (index.html names the file in a script the browser leaves alone, ui21.js loadFigures loads it, build.py puts it inside the single file); the small strips load with the page',
+    html.includes('<script type="text/later" src="src/v21/unit-sprites.js"></script>') && /later\.replaceWith\(s\)/.test(src('ui21.js')) && fs.readFileSync(path.join(__dirname, '..', 'build.py'), 'utf8').includes('(?:type="text/later" )?src=')
+    && many.every(id => US[id].n >= 6) && few.every(id => US[id].n < 6) && few.length + many.length === Object.keys(US).length && src('menu-sprites.js').length < 20000, [few.length, many.length]);
   // Sprites the default (Jacob, Dec 16 2026: "Yes, make them the default. If a sprite is available it should be used"): figures unless ?sprites=0, under a new
   // storage key so the pilot's remembered off setting is dropped.
   check('unit sprites: on by default, ?sprites=0 turns them off on this device (merchant-sprites) and ?sprites=1 back on, the pilot\'s sprites21 key is dropped unread (v0.144: a town on a tile map always shows figures); a unit with a strip stands as a figure on its side\'s base facing its target, every other unit keeps its portrait',
@@ -4249,10 +4274,10 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
 {
   const fs = require('fs'), path = require('path'), rd = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   const html = rd('index.html'), amb = rd('src/v21/ui-ambience.js'), menus = rd('src/v21/ui-menus.js'), css = rd('src/v21/style21.css');
-  require('../src/v21/unit-sprites.js'); require('../src/v21/ui-ambience.js');
+  require('../src/v21/menu-sprites.js'); require('../src/v21/unit-sprites.js'); require('../src/v21/ui-ambience.js');
   const A = M.AMBIENCE, US = M.UNIT_SPRITES || {};
-  check('menu ambience: index.html loads ui-ambience.js and unit-sprites.js (read when the menu draws) before the menus; the menu puts its layer right after the dusk scene',
-    html.indexOf('src/v21/ui-ambience.js') > 0 && html.indexOf('src/v21/ui-ambience.js') < html.indexOf('src/v21/ui-menus.js') && html.indexOf('src/v21/unit-sprites.js') > 0
+  check('menu ambience: index.html loads ui-ambience.js and menu-sprites.js (read when the menu draws) before the menus; the menu puts its layer right after the dusk scene',
+    html.indexOf('src/v21/ui-ambience.js') > 0 && html.indexOf('src/v21/ui-ambience.js') < html.indexOf('src/v21/ui-menus.js') && html.indexOf('src/v21/menu-sprites.js') > 0
     && /\$\{duskLayer\(\)\}\$\{ambience\(\)\}<div class="wrap menu21">/.test(menus) && /M\.AMBIENCE\.resize\(duskGeom\(\)\)/.test(menus));
   // The crest table is backdrop.py's near hill: 448 columns, the gate column at the palisade's foot, the hill's top in the middle of the picture.
   check('menu ambience: the travellers walk the home backdrop\'s near-hill crest (448 columns; y 124 at the Trading Post gate, x 292)',
@@ -4303,7 +4328,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     css.includes('.g21 .u.spr .fr, .g21 .u.spr:is(.leader, .hero, .ret, .legendary, .sel) .fr { box-shadow: none; }') && css.includes('.g21 .u.spr.sel .fr .sfig21 .swin { filter: drop-shadow(1px 0 0 #fff9e8)')
     && css.includes('.g21 .u.spr.enraged .fr { animation: none; }') && /@keyframes enrs21/.test(css));
   // Q-331 (from Jacob: "i want it allowed"): a Hero goes to the bench and back like an Army Stack. Ruled A: no Upkeep and nothing given while benched
-  // (item 1; v0.183, Q-356: the Upkeep of the turn it is benched is still owed), and it keeps its Hero slot (item 2).
+  // (item 1; v0.185, Q-356: the Upkeep of the turn it is benched is still owed), and it keeps its Hero slot (item 2).
   const hs = clone(e.newGame({ seed: 4 })), hp = hs.players[0]; hs.phase = 'market'; hs.players.forEach(x => { x.ready = false; });
   hp.field.push({ uid: 'hb', id: 'morvane-the-pale-pact', n: 1, turn: 1, slot: null, bench: false });
   const named = (g, nm) => e.tcsBreakdown(g, 0).units.some(u => u.name === nm), row = g => e.upkeepLines(g, 0).lines.find(l => l[0].startsWith(d.name)) || [];
@@ -4311,7 +4336,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   check('Q-331: a Hero on the Field can go to the bench (a bench action like an Army Stack\'s) and back to the battlefield', !!benchA && off.players[0].field.find(f => f.uid === 'hb').bench === true
     && e.legalActions(off, 0).some(a => a.type === 'bench' && a.uid === 'hb') && back.players[0].field.find(f => f.uid === 'hb').bench === false);
   const later = off && clone(off); if (later) later.turn++;
-  check('Q-331 item 1 (ruled A): a benched Hero sits the fight out and, from the next turn (v0.183, Q-356), pays no Upkeep; sent back it fights and pays its 5 again',
+  check('Q-331 item 1 (ruled A): a benched Hero sits the fight out and, from the next turn (v0.185, Q-356), pays no Upkeep; sent back it fights and pays its 5 again',
     row(hs)[1] === 5 && row(off)[1] === 5 && /\(benched this turn\)/.test(row(off)[0]) && row(later)[1] === 0 && /\(benched\)/.test(row(later)[0]) && named(hs, d.name) && !named(off, d.name) && named(back, d.name) && row(back)[1] === 5, [row(hs), row(off), row(later), row(back)]);
   check('Q-331 item 2 (ruled A): a benched Hero keeps its Hero slot', e.economyOf(off, 0).heroes === e.economyOf(hs, 0).heroes && e.economyOf(off, 0).heroSlots === e.economyOf(hs, 0).heroSlots);
   check('Q-331: the Hero\'s chip reads Bench and its button "Bench this Hero"', ui.includes("tag: d.type === 'Hero' ? (f.bench ? 'Bench' : 'Hero') : tag") && ui.includes("'Bench this Hero'"));
@@ -4473,7 +4498,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
 {
   const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), css = src('style21.css'), ui = src('ui21.js'), tr = src('ui-trail.js'), menus = src('ui-menus.js'), sv = src('save.js'), sims = fs.readFileSync(path.join(__dirname, '..', 'tools', 'campaign-sims.js'), 'utf8');
-  require('../src/v21/map-labels.js'); require('../src/v21/ui-loading.js'); require('../src/v21/unit-sprites.js'); require('../src/v21/ui-road.js');
+  require('../src/v21/map-labels.js'); require('../src/v21/ui-loading.js'); require('../src/v21/menu-sprites.js'); require('../src/v21/unit-sprites.js'); require('../src/v21/ui-road.js');
   const lv = id => V.campaignLevel(id), cfg0 = V.defaultConfig(), LD = M.LOADING;
   check('v0.144, v0.159 (Q-336 2, Q-346 3 A): Road and Road Stop follow Purse Ledger; each road offers what its stop has nearby: from Wellsend all three, the Hermit\'s hut Rest, the Oasis Pit (in and out) Rest and Trade, no stop into chapters 1, 6, 7 and 8',
     V.CHAPTER_COLUMNS.chapters[V.CHAPTER_COLUMNS.chapters.indexOf('Purse Ledger') + 1] === 'Road' && V.CHAPTER_COLUMNS.chapters[V.CHAPTER_COLUMNS.chapters.indexOf('Road') + 1] === 'Road Stop'
@@ -4670,7 +4695,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
       && /\.g21 \.fieldwrap > \.boardzone > \.boardcol\.town21 \{ width: 100%; height: 100%; min-height: 0; \}/.test(css2) && /\.g21 \.fieldwrap > \.boardzone > \.boardcol\.town21 > \.boardrow \{ flex: 1 1 0; min-height: 0; \}/.test(css2)
       && /\.g21 \.fieldwrap > \.boardzone > \.boardcol\.town21 \.board\.tiles21 \{ aspect-ratio: auto; height: 100%; \}/.test(css2)
       && /@media \(max-width: 899px\) and \(min-height: 781px\) \{[^\n]*\n  \.g21 \.fieldwrap:has\(> \.boardzone \.board\.tiles21\) > \.side21 \{ flex: 1 1 0; max-height: 96px; \}/.test(css2));
-    const US = src('unit-sprites.js'), sp = JSON.parse(US.split('M.UNIT_SPRITES = ')[1].split('; })')[0]);
+    const sp = M.UNIT_SPRITES;
     check('walled Wellsend: every person of the town has a 6-frame figure (the level\'s npcs name them) and the arms and the Strange Priest have their 64 px art',
       Object.keys(T.people).every(k => L.npcs[k] && sp[L.npcs[k].id] && sp[L.npcs[k].id].n >= 6) && ['emblem-cult-of-mending', 'strange-priest'].every(id => fs.existsSync(path.join(__dirname, '..', 'art', id + '.png'))));
   }
@@ -5007,6 +5032,8 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     && !/xpInfo\(s, ME\)/.test(ui.slice(ui.indexOf("a === 'xpinfo'"), ui.indexOf("a === 'xpinfo'") + 200)));
   check('while a fight is on screen your Field of Play is the table as it went into the fight, and a card tapped there is read only: a set Reprisal card that is gone, or Militia that joined, would tell the result before the fight has played',
     /function fieldGroups\(\) \{\s*\/\/[^\n]*\n\s*const s = myView\(\), pl = s\.players\[ME\]/.test(ui) && /function fieldZoom\(uid\) \{\s*const s = myView\(\)[^\n]*live = s === app\.s, A = live \? e\.legalActions\(s, ME\) : \[\];/.test(ui) && ui.includes('if (op && op.ok && live)'));
+  check('who carries an Heirloom, on a tapped unit and on your own Leader, Stack or Heirloom, and how far a Commission is, are read from the table as it went into the fight, a rival\'s from the table you may see',
+    ui.includes("(+gk[1] === ME ? myView() : rivalView()).players[+gk[1]], gear = GP && app.engine.heirloomOn(GP, gk[2])") && ui.includes("gearWhy(s, ME, uid)") && ui.includes("gearWhy(myView(), ME, 'leader')") && ui.includes("gearWhy(rivalView(), P, uid)") && ui.includes('app.engine.commissionDone(pl, f)'));
   check('a rival\'s set Reprisal card stays face down through its fights until it goes off, in the strip, in the list behind +N (which reads the table you are shown, as the strip does) and in the plays log',
     ui.includes("const hiddenNow = (id, S) => V.isReprisal(id) ? app.s.phase !== 'over' :") && ui.includes('rivalItems(P, rivalView()).map(') && ui.includes("filter(id => s.phase === 'market' || V.isReprisal(id))") && ui.includes("!l.text.startsWith('Reprisal, ')"));
   check('the Stacks tile, its card and its hover tip count the same held table: the cap follows the Leader\'s level, so it never names a level the strip does not show',
@@ -5134,7 +5161,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
       && /starter deck/.test(V.NUMBERS.find(x => x[0] === 'difficulty')[2]) && /others = V\.versusRivals\(app\.db, seed, me, picks, app\.difficulty\)/.test(src('ui21.js'))); }
 }
 
-// ---------- v0.183 (Q-356): the balance rulings of Dec 30 2026 ----------
+// ---------- v0.185 (Q-356): the balance rulings of Dec 30 2026 ----------
 {
   const clone = x => JSON.parse(JSON.stringify(x)), eng = V.createEngine(db), was = V.createEngine(db, { benchPays: 0 });
   // Upkeep and the bench: a Planning phase with two fighting Stacks, one Mercenary, and a Hero, all played on an earlier turn.
@@ -5145,50 +5172,50 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   const flip = (g, uid, en) => (en || eng).apply(g, { type: 'bench', p: 0, uid }), next = g => { const t = clone(g); t.turn++; return t; };
   const full = eng.upkeepOf(base, 0), each = ['tp', 'ss', 'he'].map(u => owes(base, u));
   const one = flip(base, 'tp'), all3 = ['tp', 'ss', 'he'].reduce((g, u) => flip(g, u), base);
-  check('v0.183 (Q-356): a Stack or Hero you bench still pays this turn\'s Upkeep, and its Ledger row says so; from the next turn it pays none', verAtLeast('0.183') && each.every(n => n > 0)
+  check('v0.185 (Q-356): a Stack or Hero you bench still pays this turn\'s Upkeep, and its Ledger row says so; from the next turn it pays none', verAtLeast('0.185') && each.every(n => n > 0)
     && eng.upkeepOf(one, 0) === full && /\(benched this turn\)$/.test(label(one, 'tp')) && eng.upkeepOf(all3, 0) === full && eng.upkeepOf(next(all3), 0) === full - each.reduce((a, b) => a + b, 0) && /\(benched\)$/.test(label(next(all3), 'he')),
     { each, full, one: eng.upkeepOf(one, 0), all3: eng.upkeepOf(all3, 0), next: eng.upkeepOf(next(all3), 0), label: label(one, 'tp') });
-  check('v0.183 (Q-356): the benched Stack does not fight that turn, though it pays', !eng.buildSide(one, 0, true).some(u => u.id === 'temple-priest') && eng.buildSide(base, 0, true).some(u => u.id === 'temple-priest'));
+  check('v0.185 (Q-356): the benched Stack does not fight that turn, though it pays', !eng.buildSide(one, 0, true).some(u => u.id === 'temple-priest') && eng.buildSide(base, 0, true).some(u => u.id === 'temple-priest'));
   const ended = (g, en) => { let t = clone(g); t.players[0].hand = []; t.players[1].hand = []; t.players[0].fort = t.players[0].fort || { hp: 60, max: 60 }; t.players[1].fort = t.players[1].fort || { hp: 60, max: 60 }; const k = t.turn;
     for (let i = 0; i < 60 && t.turn === k && en.actor(t) !== null; i++) { const p = en.actor(t), A = en.legalActions(t, p); t = en.apply(t, A.find(a => ['ready', 'pay', 'owe', 'keep'].includes(a.type)) || A[0]); }
     return t.log.filter(l => l.p === 0 && l.turn === k).reduce((n, l) => n + +((/^Upkeep (\d+) Gold$/.exec(l.text) || [])[1] || 0), 0); };
-  check('v0.183 (Q-356): the End Phase takes the Gold: the same Upkeep leaves with the Stack benched or fighting (with cfg.benchPays off the bench saves it, as before)',
+  check('v0.185 (Q-356): the End Phase takes the Gold: the same Upkeep leaves with the Stack benched or fighting (with cfg.benchPays off the bench saves it, as before)',
     ended(base, eng) === full && ended(one, eng) === full && ended(flip(base, 'tp', was), was) === full - each[0], [ended(base, eng), ended(one, eng), ended(flip(base, 'tp', was), was), full, each[0]]);
   const rests = next(one), look = flip(rests, 'tp'), again = flip(look, 'tp'), third = flip(flip(again, 'tp'), 'tp');
-  check('v0.183 (Q-356): a Stack that began the turn on the bench pays when it goes back to the battlefield, and nothing if it is on the bench again before Ready, however often you look',
+  check('v0.185 (Q-356): a Stack that began the turn on the bench pays when it goes back to the battlefield, and nothing if it is on the bench again before Ready, however often you look',
     owes(rests, 'tp') === 0 && owes(look, 'tp') === each[0] && owes(again, 'tp') === 0 && owes(third, 'tp') === 0, [owes(rests, 'tp'), owes(look, 'tp'), owes(again, 'tp'), owes(third, 'tp')]);
-  check('v0.183 (Q-356): a Stack that began the turn fighting pays wherever it ends the turn: benched, back, benched again', owes(flip(flip(one, 'tp'), 'tp'), 'tp') === each[0] && owes(flip(one, 'tp'), 'tp') === each[0]);
+  check('v0.185 (Q-356): a Stack that began the turn fighting pays wherever it ends the turn: benched, back, benched again', owes(flip(flip(one, 'tp'), 'tp'), 'tp') === each[0] && owes(flip(one, 'tp'), 'tp') === each[0]);
   { const t = clone(base), cap = eng.economyOf(t, 0).unitCap; t.players[0].field = Array.from({ length: cap }, (_, i) => ({ uid: 'm' + i, id: 'man-at-arms', n: 1, turn: 1, slot: null, bench: false })); t.players[0].hand = ['temple-priest'];
     const u0 = eng.upkeepOf(t, 0), g = eng.apply(t, { type: 'play', p: 0, idx: 0, into: 'new' }), f = g.players[0].field.find(x => x.id === 'temple-priest');
-    check('v0.183 (Q-356): a new Stack that lands on the bench at the Stack limit never fought, so it pays nothing', f.bench === true && !eng.benchedNow(g, f) && eng.upkeepOf(g, 0) === u0, [f, eng.upkeepOf(g, 0), u0]); }
+    check('v0.185 (Q-356): a new Stack that lands on the bench at the Stack limit never fought, so it pays nothing', f.bench === true && !eng.benchedNow(g, f) && eng.upkeepOf(g, 0) === u0, [f, eng.upkeepOf(g, 0), u0]); }
   { const t = clone(base); t.players[0].gold = -200; t.players[0].fort = { hp: 60, max: 60 }; t.players[1].fort = { hp: 60, max: 60 }; const go = g => { let x = clone(g); for (let i = 0; i < 60 && x.phase !== 'upkeep' && x.turn === g.turn; i++) { const p = eng.actor(x), A = eng.legalActions(x, p); x = eng.apply(x, A.find(a => a.type === 'ready') || A[0]); } return eng.legalActions(x, 0).filter(a => a.type === 'release').length > 0; };
-    check('v0.183 (Q-356): a Mercenary Stack benched this turn is still owed its pay, so it can leave when you cannot pay; one that was resting already cannot', go(flip(t, 'ss')) === true && go(next(flip(t, 'ss'))) === false, [go(flip(t, 'ss')), go(next(flip(t, 'ss')))]); }
+    check('v0.185 (Q-356): a Mercenary Stack benched this turn is still owed its pay, so it can leave when you cannot pay; one that was resting already cannot', go(flip(t, 'ss')) === true && go(next(flip(t, 'ss'))) === false, [go(flip(t, 'ss')), go(next(flip(t, 'ss')))]); }
   // What the card page asks (stackOwes) and what the bots plan on (economyOf's leaving): the engine's own Upkeep, not the printed number.
   { const t = clone(base), st = (id, n) => ({ uid: 'z', id, n, turn: 1, slot: null, bench: false }), all = clone(all3); t.players[0].field = [st('town-militia', 5)];
     const b = flip(t, 'z'), hk = V.createEngine(db, V.campaignConfig(V.campaignLevel('hk-7'))), free = hk.stackOwes(0, st('aldric-the-lightsworn', 1));
-    check('v0.183 (Q-356): a full Stack of a unit with no printed Upkeep owes the 1 Gold of its Max Stack, benched this turn too; a chapter\'s Free Upkeep Hero owes none', eng.stackOwes(0, st('town-militia', 5)) === 1 && eng.stackOwes(0, st('town-militia', 4)) === 0
+    check('v0.185 (Q-356): a full Stack of a unit with no printed Upkeep owes the 1 Gold of its Max Stack, benched this turn too; a chapter\'s Free Upkeep Hero owes none', eng.stackOwes(0, st('town-militia', 5)) === 1 && eng.stackOwes(0, st('town-militia', 4)) === 0
       && eng.upkeepOf(b, 0) === 1 && eng.stackOwes(0, st('aldric-the-lightsworn', 1)) === 5 && free === 0, [eng.upkeepOf(b, 0), free]);
     const e0 = eng.economyOf(base, 0), e1 = eng.economyOf(all, 0), e2 = eng.economyOf(next(all), 0), paid = each.reduce((a, c) => a + c, 0);
-    check('v0.183 (Q-356): the economy says how much of this turn\'s Upkeep ends with it: all three benched, their whole pay; nobody benched, or benched before, none', e0.leaving === 0 && e1.leaving === paid && e1.net === e0.net && e2.leaving === 0 && e2.net === e1.net + paid, [e0.leaving, e1.leaving, e2.leaving, e0.net, e1.net, e2.net]); }
+    check('v0.185 (Q-356): the economy says how much of this turn\'s Upkeep ends with it: all three benched, their whole pay; nobody benched, or benched before, none', e0.leaving === 0 && e1.leaving === paid && e1.net === e0.net && e2.leaving === 0 && e2.net === e1.net + paid, [e0.leaving, e1.leaving, e2.leaving, e0.net, e1.net, e2.net]); }
   // Economy cards and Population (the pay itself is in tests/card-specs.js): no card pays Gold a second time for Population, and the printed text says so.
-  check('v0.183 (Q-356): Tithe, Tariff and Sellsword\'s Contract pay nothing for Population, in text and in effect; a Pilgrim\'s text names the Tithe it cannot find',
+  check('v0.185 (Q-356): Tithe, Tariff and Sellsword\'s Contract pay nothing for Population, in text and in effect; a Pilgrim\'s text names the Tithe it cannot find',
     ['tithe', 'tariff', 'sellswords-contract'].every(id => !/Population/.test(db.cards[id].effects['On Play']) && !('popPer' in V.CARD_FX[id])) && /not a Pilgrim, a Tithe or a Hero/.test(db.cards.pilgrim.effects['On Play']) && V.CARD_FX.pilgrim.handTutorNot.join() === 'tithe',
     ['tithe', 'tariff', 'sellswords-contract', 'pilgrim'].map(id => db.cards[id].effects['On Play']));
   // The Cathedral: raised from Kari's Church, never a deck card. The rule reads the Operation, so any later raised card follows it.
   { const kari = V.newDeck(db, eng, 'priestess-kari', 'Old Kari', 'standard'), was5 = clone(kari); Object.keys(was5.cards).some(id => was5.cards[id] >= 5 && db.cards[id].type === 'Army' && (was5.cards[id] -= 5, true)); was5.cards.cathedral = 5; const PP = V.deckProblemsOf(eng, was5);
     const camp = clone(eng.newGame({ seed: 4, leaders: ['priestess-kari', 'king-dom'] })), K = camp.players[0]; camp.phase = 'market'; camp.turn = 6; camp.players.forEach(x => { x.ready = false; }); K.gold = 40; K.field = [{ uid: 'ch', id: 'church', n: 1, turn: 3, slot: null, bench: false }];
     const op = eng.legalActions(camp, 0).find(a => a.type === 'operate' && a.uid === 'ch'), up = op && eng.apply(camp, op).players[0];
-    check('v0.183 (Q-356): the Cathedral is never a deck card, for Kari or anyone: no pool offers it, an older deck that holds some is not ready with the one reason, and + refuses it', V.raisedFrom('cathedral') === 'church' && Object.keys(db.cards).filter(id => V.raisedFrom(id)).join() === 'cathedral'
+    check('v0.185 (Q-356): the Cathedral is never a deck card, for Kari or anyone: no pool offers it, an older deck that holds some is not ready with the one reason, and + refuses it', V.raisedFrom('cathedral') === 'church' && Object.keys(db.cards).filter(id => V.raisedFrom(id)).join() === 'cathedral'
       && Object.keys(db.leaders).every(l => !V.deckPool(db, eng, l, true).some(c => c.id === 'cathedral')) && PP.length === 1 && PP[0] === 'Cathedral is raised from the Church, not a deck card' && V.deckAddProblem(eng, db, kari, 'cathedral') === PP[0] && V.deckLimitOf(db, eng.cfg, 'cathedral') === 0 && !/Cathedral/.test(V.KEYWORDS.find(k => k[0] === 'Faction')[1]), PP);
-    check('v0.183 (Q-356): Raise Cathedral is still there: 30 Gold turns the Church into a Cathedral', !!up && up.field[0].id === 'cathedral' && up.gold === 10, up && [up.field[0].id, up.gold]); }
+    check('v0.185 (Q-356): Raise Cathedral is still there: 30 Gold turns the Church into a Cathedral', !!up && up.field[0].id === 'cathedral' && up.gold === 10, up && [up.field[0].id, up.gold]); }
   // Village Reeve: Legendary, so one copy, no Stack, one of the deck's four, never sold from hand.
   { const d = eng.deckFor('king-dom').filter(id => id !== 'village-reeve'), two = eng.deckProblems(d.slice(0, 53).concat(['village-reeve', 'village-reeve'])), t = clone(base); t.players[0].hand = ['village-reeve', 'temple-priest'];
     const LG = ['caravan-master', 'tabby-cat', 'tome-of-many-roads', 'crown-charter'], rest = eng.deckFor('king-dom').filter(id => db.cards[id].rarity !== 'Legendary').concat(Array(4).fill('peasant')), five = eng.deckProblems(LG.concat('village-reeve', rest).slice(0, 55));
     const sells = eng.legalActions(t, 0).filter(a => a.type === 'sellHand').map(a => t.players[0].hand[a.idx]);
-    check('v0.183 (Q-356): the Village Reeve is Legendary: 1 copy, never Stacks, counts as one of 4 Legendaries, cannot be sold from hand', db.cards['village-reeve'].rarity === 'Legendary' && two.some(x => /2 Village Reeve \(Legendary, max 1\)/.test(x)) && eng.stackMaxOf('village-reeve') === 1
+    check('v0.185 (Q-356): the Village Reeve is Legendary: 1 copy, never Stacks, counts as one of 4 Legendaries, cannot be sold from hand', db.cards['village-reeve'].rarity === 'Legendary' && two.some(x => /2 Village Reeve \(Legendary, max 1\)/.test(x)) && eng.stackMaxOf('village-reeve') === 1
       && five.some(x => /5 Legendary cards \(max 4\)/.test(x)) && eng.heroCard(db.cards['village-reeve']) && sells.join() === 'temple-priest', [two, five, sells]);
     const lists = [].concat(...Object.keys(db.leaders).filter(id => V.playableLeader(db.leaders[id])).map(id => [eng.deckFor(id)].concat(eng.themesFor(id).map(x => eng.deckFor(id, x.id)))), Object.values(db.starterDecks).map(x => eng.deckFor(x.leader, x.id)));
-    check('v0.183 (Q-356): no built deck runs more than one Village Reeve', lists.length === 34 && lists.every(l => l.filter(id => id === 'village-reeve').length <= 1), lists.map(l => l.filter(id => id === 'village-reeve').length)); }
+    check('v0.185 (Q-356): no built deck runs more than one Village Reeve', lists.length === 34 && lists.every(l => l.filter(id => id === 'village-reeve').length <= 1), lists.map(l => l.filter(id => id === 'village-reeve').length)); }
 }
 
 done();

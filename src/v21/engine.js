@@ -100,7 +100,7 @@
     // Hall, Elderwood Court, Sellsword's Contract) count fighting Stacks only.
     const onBench = f => f.bench && ['Army', 'Hero'].includes((def(f.id) || {}).type); // v0.134 (Q-331): a benched Hero gives nothing either
     const builtField = (s, pl) => pl.field.filter(f => !onBench(f));
-    // v0.183 (Q-356): a Stack or Hero taken out of the fight this turn (benchedOn, set by the bench action) still owes this turn's Upkeep.
+    // v0.185 (Q-356): a Stack or Hero taken out of the fight this turn (benchedOn, set by the bench action) still owes this turn's Upkeep.
     const benchedNow = (s, f) => !!(cfg.benchPays && f.bench && f.benchedOn === s.turn);
     // v0.22 Civilians (Q-126). They never fight, pay no Upkeep and never sell; their effects start the turn after you
     // play them, like Structures.
@@ -165,6 +165,12 @@
     const techArmedElsewhere = (pl, f) => !!cfg.techStacksPerFight && (def(f.id) || {}).type === 'Technology' && pl.field.filter(x => x !== f && x.id === f.id && x.armed).length >= cfg.techStacksPerFight;
     const isToken = id => (def(id) || {}).rarity === 'Token';
     const FIELD_TYPES = ['Army', 'Hero', 'Civilian', 'Structure', 'Technology'];
+    // v0.184 Heirlooms (Q-360): f.on names the bearer, 'leader' or the uid of an Army Stack or a Hero. bearerOf: the bearer while it is still in play, else
+    // null; freeBearers: who can carry one more.
+    const canBear = f => ['Army', 'Hero'].includes((def(f.id) || {}).type);
+    const bearerOf = (pl, f) => f.on === 'leader' || pl.field.some(x => x.uid === f.on && canBear(x)) ? f.on : null;
+    const heirloomOn = (pl, key) => pl.field.find(f => V.equipOf(f.id) && f.on === key) || null;
+    const freeBearers = pl => ['leader'].concat(pl.field.filter(canBear).map(f => f.uid)).filter(k => !heirloomOn(pl, k));
     const opener = id => !!(V.CARD_FX[id] || {}).openingFree; // Caravan Master and its race versions
     // v0.109 (Q-311): a trail chapter (the prologue) has no economy and no Guild perk. pl.perkOff: the card specs measure a card alone, with no
     // Guild perk on top (tests/card-specs.js game); no game sets it.
@@ -274,7 +280,7 @@
         if (V.UPKEEP_FREE_TYPES.includes(d.type) && !d.upkeep) return;
         if (d.type === 'Structure' && f.turn === s.turn) { lines.push([d.name + ' (new this turn)', 0]); return; } // no Upkeep the turn it is played (kept in v0.38)
         if (f.loanTurns !== undefined && f.loanTurns <= 0) return;
-        // v0.23: a benched Army Stack pays no Upkeep; v0.134 (Q-331 A): nor does a benched Hero. v0.183 (Q-356): from the turn after it is benched.
+        // v0.23: a benched Army Stack pays no Upkeep; v0.134 (Q-331 A): nor does a benched Hero. v0.185 (Q-356): from the turn after it is benched.
         const leaving = !lasting && benchedNow(s, f);
         if ((d.type === 'Army' || d.type === 'Hero') && f.bench && !leaving) { lines.push([d.name + (f.n > 1 ? ' x' + f.n : '') + ' (benched)', 0]); return; }
         if (FREE_UP[p] && FREE_UP[p][f.id]) { lines.push([d.name + ' (' + FREE_UP[p][f.id] + ')', 0]); return; }
@@ -493,7 +499,13 @@
             if (army && !u.isHero && fx.armyArmor) u.armor += fx.armyArmor * f.n;
             if (army && !u.isHero && fx.raceAttack && raceIs(u, fx.raceAttack[0])) u.atk += fx.raceAttack[1] * n * f.n;
             if (fx.witchShadow && u.subtype === 'Witch') u.shadowHit = (u.shadowHit || 0) + fx.witchShadow;
-            if (u.isLeader && fx.leaderAttack) u.atk += fx.leaderAttack; }); // v0.120 The Deadheader (Q-319): its bearer, your Leader, gets more Attack // v0.91 Swamp Hag Srah (Q-289): Witches' attacks deal more Umbral damage, Srah's own too
+          }); // v0.91 Swamp Hag Srah (Q-289): Witches' attacks deal more Umbral damage, Srah's own too
+          // v0.184 Heirlooms (Q-360): what each gives its bearer, once for the whole unit.
+          built.forEach(f => { const E = V.equipOf(f.id); if (!E || u.key !== 'p' + pl.index + ':' + f.on) return;
+            if (E.attack) u.atk += E.attack;
+            if (E.speed) u.spd *= 1 + E.speed;
+            if (E.focus && u.focusMax) u.focus0 = Math.max(u.focus0 || 0, Math.min(u.focusMax - 1, Math.floor(u.focusMax * E.focus)));
+            if (E.plunder) u.fx = Object.assign({}, u.fx, { plunder: ((u.fx || {}).plunder || 0) + E.plunder }); });
         }
         if (on('route')) {
           if (rf.raceArmor && raceIs(u, rf.raceArmor[0])) u.armor += rf.raceArmor[1];
@@ -535,12 +547,11 @@
       return units;
     }
     function fighting(pl) { return armyStacks(pl).filter(f => !f.bench).slice(0, unitCap(pl)); }
-    // v0.120 The Deadheader (Q-319): in a fight against any Blightborne unit (by race only; an every-race bonus doesn't wake it), your Leader gets the
-    // card's evilAttack more and glows (u.glow, for the replay).
+    // v0.120 The Deadheader (Q-319), v0.184 on any bearer (Q-360): in a fight against any Blightborne unit (by race only; an every-race bonus doesn't
+    // wake it), its bearer gets the card's evilAttack more and glows (u.glow, for the replay).
     function evilGlow(s, p, mine, foes) {
       const pl = s.players[p]; if (!pl || !foes || !foes.some(u => V.hasRace(u, 'Blightborne'))) return mine;
-      const add = builtField(s, pl).reduce((a, f) => a + ((V.CARD_FX[f.id] || {}).evilAttack || 0), 0);
-      if (add) mine.forEach(u => { if (u.isLeader) { u.atk += add; u.glow = 'evil'; } });
+      builtField(s, pl).forEach(f => { const add = (V.equipOf(f.id) || {}).evilAttack, u = add && mine.find(x => x.key === 'p' + p + ':' + f.on); if (u) { u.atk += add; u.glow = 'evil'; } });
       return mine;
     }
     function buildSide(s, p, raw, cats, ghostFor) {
@@ -749,7 +760,7 @@
         if (band === 'Retainer' || band === 'Token') { P.push(d.name + ' is a ' + band + ', not a deck card'); return; }
         if (d.status === 'Retired') { P.push(d.name + ' is Retired, not a deck card'); return; } // v0.86 (Q-280)
         if (d.subtype === 'Seat') { P.push(d.name + ' is a Seat: it comes with its Leader, not a deck card'); return; } // v0.86 (Q-276 A)
-        const from = V.raisedFrom(id); if (from) { P.push(d.name + ' is raised from the ' + def(from).name + ', not a deck card'); return; } // v0.183 (Q-356)
+        const from = V.raisedFrom(id); if (from) { P.push(d.name + ' is raised from the ' + def(from).name + ', not a deck card'); return; } // v0.185 (Q-356)
         const lim = (V.DECK_LIMIT || {})[id]; // v0.50 (Q-181): a card's own limit (Windfall: One per deck) beats its rarity's
         const max = lim || cfg.deckCopies[band];
         if (max && n > max) P.push(n + ' ' + d.name + ' (' + (lim ? 'one per deck' : band + ', max ' + max) + ')');
@@ -1376,6 +1387,7 @@
               const g = base + ws;
               pl.gold += g; pl.lossStreak = 0; pl.record.push('W'); log(s, 'Won the fight: +' + g + ' Gold', p); ledger(pl, 'reward', 'Won the fight' + (ws ? ' (win streak +' + ws + ')' : ''), g);
               plunderGold(s, p, (r.plunder || [0, 0])[i]);
+              commissionWin(pl);
             } else {
               pl.lossStreak++; pl.winStreak = 0;
               const streak = cfg.lossStreak.reduce((a, [n, g]) => pl.lossStreak >= n ? g : a, 0);
@@ -1448,6 +1460,7 @@
           if (b.kind === 'caravan' && t === cfg.caravanTurns && cfg.caravanBoon) { const wins = pl.record.filter(x => x === 'w').length; if (wins > 0) pl.boonOffer = boonOffer(s, cfg.boonChoices).slice(0, Math.min(cfg.boonChoices, wins)); }
         }
       });
+      settleCommissions(s); // v0.184 (Q-360)
       // v0.35: a Trading Post at 0 ends the game here, before boons and Upkeep, so a fallen player never reaches the sell screen.
       if (checkOver(s)) return;
       if (s.players.some(pl => pl.boonOffer)) { s.phase = 'boon'; return; }
@@ -1721,6 +1734,21 @@
       pl.deck = shuffle(s, pl.deck);
       log(s, d.name + (k ? ': ' + k + ' ' + (def(fx.id) || {}).name + (k > 1 ? 's' : '') + ' laid out for free' : ' finds no ' + (def(fx.id) || {}).name + ' in the deck'), p);
     }
+    // v0.184 Commissions (Q-360): a won player fight counts towards every Commission of the wins kind; settleCommissions pays the ones whose task is done,
+    // once the turn's fights have paid.
+    function commissionWin(pl) { pl.field.forEach(f => { if ((V.commissionOf(f.id) || {}).task === 'wins') f.done = (f.done || 0) + 1; }); }
+    const commissionDone = (pl, f) => { const C = V.commissionOf(f.id); return !C ? 0 : C.task === 'fullStacks' ? armyStacks(pl).filter(x => stackMaxOf(x.id) > 1 && x.n >= stackMaxOf(x.id)).length : f.done || 0; };
+    function settleCommissions(s) {
+      s.players.forEach((pl, p) => { if (isOut(pl)) return;
+        pl.field.filter(f => V.commissionOf(f.id) && commissionDone(pl, f) >= V.commissionOf(f.id).need).forEach(f => {
+          const C = V.commissionOf(f.id), nm = def(f.id).name;
+          pl.field = pl.field.filter(x => x !== f); pl.discard.push(f.id);
+          if (C.gold) { pl.gold += C.gold; ledger(pl, 'reward', nm, C.gold); }
+          if (C.xp) { gainXp(s, p, C.xp); ledger(pl, 'reward', nm + ': the Leader gains ' + C.xp + ' XP', 0); }
+          const text = C.gold ? '+' + C.gold + ' Gold' : 'the Leader gains ' + C.xp + ' XP', b = s.battles.find(x => (x.ps || [x.p]).includes(p));
+          if (b) (b.commission = b.commission || []).push({ p, id: f.id, text }); // for the result card
+          log(s, nm + ' is done: ' + text, p); }); });
+    }
     function playCard(s, p, idx, into) {
       const pl = s.players[p], id = pl.hand[idx], d = def(id), fx = V.CARD_FX[id] || {};
       // Every Gold change is a ledger line, so the turn's sheet always sums to Gold now.
@@ -1732,8 +1760,8 @@
       pl.hand.splice(idx, 1);
       pl.plays = (pl.plays || 0) + 1;
       if (d.type === 'Hero') tallyOf(pl).hero++; // v0.115 (Q-315): No Heroes Needed
-      if (FIELD_TYPES.includes(d.type) || fx.use || fx.reprisal || fx.play === 'gold' && fx.turns) {
-        if (!fx.play || fx.turns) { const f = addToField(s, p, id, into); if (f && fx.turns) f.loanTurns = fx.turns; if (f && captive) f.captive = (f.captive || 0) + 1; if (f && sworn) f.carried = (f.carried || 0) + 1; const note = paidNote(s, f, cost); if (note && sworn) note.sworn = true; /* v0.95 (Q-293 A) */ }
+      if (FIELD_TYPES.includes(d.type) || fx.use || fx.reprisal || fx.commission || fx.play === 'gold' && fx.turns) {
+        if (!fx.play || fx.turns) { const on = fx.equip ? (freeBearers(pl).includes(into) ? into : freeBearers(pl)[0]) : null, f = addToField(s, p, id, into); if (f && on) f.on = on; /* v0.184 (Q-360) */ if (f && fx.turns) f.loanTurns = fx.turns; if (f && captive) f.captive = (f.captive || 0) + 1; if (f && sworn) f.carried = (f.carried || 0) + 1; const note = paidNote(s, f, cost); if (note && sworn) note.sworn = true; /* v0.95 (Q-293 A) */ }
       }
       if (fx.play === 'draw') draw(s, p, fx.amount, d.name);
       armyOnPlay(s, p, d, fx);
@@ -1760,7 +1788,7 @@
       if (fx.play === 'nightRaid') { const r = nightRaid(s, p); if (r.total[0] === r.total[1]) {
         // v0.24: a tie places Night Raid in the Field of Play; pay 5 + its cost to raid once more, then discard it.
         pl.field.push({ uid: 'u' + (s.nextUid++), id, n: 1, turn: s.turn, slot: null, bench: false, raid: true }); log(s, 'Night Raid ties: it waits in the Field of Play', p); log(s, 'Played ' + d.name, p); return; } }
-      if ((!FIELD_TYPES.includes(d.type) || fx.play) && !fx.turns && !fx.use && !fx.reprisal) (fx.exhaust ? pl.exhaust : pl.discard).push(id);
+      if ((!FIELD_TYPES.includes(d.type) || fx.play) && !fx.turns && !fx.use && !fx.reprisal && !fx.commission) (fx.exhaust ? pl.exhaust : pl.discard).push(id);
       if (!V.CARD_FX[id] && !['Army', 'Hero', 'Civilian'].includes(d.type)) notBuilt.add(id);
       log(s, 'Played ' + d.name, p);
     }
@@ -1774,6 +1802,8 @@
       if ((V.CARD_FX[id] || {}).play === 'rally' && !pl.deck.some(x => (def(x) || {}).type === 'Army' && (def(x) || {}).subtype === (V.CARD_FX[id] || {}).subtype)) return false; // v0.46: Rally needs a Militia in the deck
       if (d.type === 'Structure' && !pl.fort) return false; // Structures only once the Trading Post is built
       const fx = V.CARD_FX[id] || {};
+      if (fx.equip && !freeBearers(pl).length) return false; // v0.184 (Q-360): one Heirloom a bearer
+      if (fx.commission && pl.field.some(f => V.commissionOf(f.id))) return false; // one Commission at a time
       if (fx.oneStack && pl.field.some(f => f.id === id) && !pl.field.some(f => f.id === id && f.n < stackMaxOf(id))) return false;
       return true;
     }
@@ -1814,6 +1844,7 @@
     function intoOptions(s, p, id) {
       const pl = s.players[p], fx = V.CARD_FX[id] || {}, d = def(id);
       const open = pl.field.filter(f => f.id === id && f.n < stackMaxOf(id)).map(f => f.uid);
+      if (fx.equip) return freeBearers(pl); // v0.184 (Q-360): one play a bearer
       if (!FIELD_TYPES.includes(d.type) && !fx.use || fx.play) return [undefined];
       if (fx.oneStack && pl.field.some(f => f.id === id)) return open;
       return open.concat(['new']);
@@ -1908,6 +1939,7 @@
         if (!f.raid || pl.gold >= raidCost(f)) A.push({ type: 'use', p, uid: f.uid });
       });
       pl.field.forEach(f => { if ((def(f.id) || {}).type === 'Civilian' && f.n >= 2) A.push({ type: 'split', p, uid: f.uid }); });
+      if (pl.gold >= cfg.equipMove) pl.field.filter(f => V.equipOf(f.id)).forEach(f => freeBearers(pl).forEach(into => A.push({ type: 'equip', p, uid: f.uid, into }))); // v0.184 (Q-360)
       if (ffx(pl).decree && !locked(p, 'decree') && !(pl.decree && pl.decree.turn === s.turn)) V.DECREES.forEach(([pick]) => A.push({ type: 'decree', p, pick })); // v0.78 Royal Decree
       Object.keys(pl.resources || {}).forEach(id => { if (canUseResource(s, p, id)) A.push({ type: 'resource', p, id }); });
       { const T = tollEv(s); if (T && p === 0 && !pl.toll && pl.gold >= T.toll.gold) A.push({ type: 'payToll', p }); } // v0.108 the toll post (chapter 5)
@@ -2008,7 +2040,7 @@
         ledger(pl, 'sell', 'Sold ' + def(id).name, g, { at: s.phase === 'upkeep' ? 'end' : 'plan' }); // logged in every phase, as above
         if (s.phase === 'upkeep' && !sellable(pl).length && !handSellable(pl).length && !mercsAtRisk(s, a.p).length) { pl.upkeepDone = true; if (s.players.every(x => x.upkeepDone)) finishEnd(s); }
       } else if (a.type === 'bench') {
-        // v0.183 (Q-356): benchedOn is the turn a unit left the fight (benchedNow: it owes that turn's Upkeep). A unit that began the turn on the bench
+        // v0.185 (Q-356): benchedOn is the turn a unit left the fight (benchedNow: it owes that turn's Upkeep). A unit that began the turn on the bench
         // (rested) and goes back there the same turn owes nothing, so a look at it on the battlefield is free.
         const f = pl.field.find(x => x.uid === a.uid); f.bench = !f.bench;
         if (!f.bench) { if (f.benchedOn !== s.turn) f.rested = s.turn; } else if (f.rested === s.turn) delete f.rested; else f.benchedOn = s.turn;
@@ -2027,6 +2059,9 @@
           const C = (V.CARD_FX[f.id] || {}).choices; if (C && !f.armed && !C[a.pick]) throw new Error('choose one use of ' + (def(f.id) || {}).name);
           f.armed = !f.armed; if (!f.armed) { delete f.target; delete f.pick; } else if (C) f.pick = a.pick;
         }
+      } else if (a.type === 'equip') {
+        const f = pl.field.find(x => x.uid === a.uid), c = cfg.equipMove, to = a.into === 'leader' ? L(pl).name : def(pl.field.find(x => x.uid === a.into).id).name;
+        f.on = a.into; pl.gold -= c; ledger(pl, 'buy', def(f.id).name + ' moves to ' + to, -c); log(s, def(f.id).name + ' moves to ' + to + ' for ' + c + ' Gold', a.p);
       } else if (a.type === 'split') {
         const f = pl.field.find(x => x.uid === a.uid), tok = f.token > 0; f.n--; if (tok) f.token--; // v0.163 (Q-347 item 15): a token moves first and stays a token
         pl.field.push(Object.assign({ uid: 'u' + (s.nextUid++), id: f.id, n: 1, turn: f.turn, slot: null, bench: false }, tok ? { token: 1 } : {}));
@@ -2153,7 +2188,7 @@
       resourceGold(s, p).forEach(([nm, g]) => other.push([nm + ' (Resource)', g]));
       const otherGold = other.reduce((a, o) => a + o[1], 0);
       const nextWin = cfg.winStreak.reduce((a, [n, b]) => pl.winStreak + 1 >= n ? b : a, 0);
-      // leaving (v0.183, Q-356): the part of this turn's Upkeep that units benched this turn pay for the last time.
+      // leaving (v0.185, Q-356): the part of this turn's Upkeep that units benched this turn pay for the last time.
       return { gold: pl.gold, income: inc, upkeep: up.total, upkeepLines: up.lines, other, net: inc.total + otherGold - up.total, leaving: pl.field.some(f => benchedNow(s, f)) ? up.total - upkeepLines(s, p, true).total : 0, drawPrice: drawPrice(s, p), tcs: tcsOf(s, p),
         streak: { wins: pl.winStreak || 0, losses: pl.lossStreak || 0, nextWin },
         tcsParts: V.tcsParts(biomeUnits(s, buildSide(s, p, !cfg.tcsCountsBuffs))),
@@ -2163,6 +2198,7 @@
     return { cfg, db, def, benchedNow, stackOwes, locked, lockOf: (p, k) => (LOCKS[p] || {})[k] || null, fortHit, operations, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, mulliganPrice, sellPrice,
       tcsOf, buildSide, biomeUnits, evilGlow, encounter, disableTargets, aimable, isOff, deckFor, themesFor, starterFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, debtDamageFor, mustSell, biomeOf, effectPool, unitCap, stackGrowthOf, perk, heroCard, deckProblems, poolProblem, windfallOffer, placeByEffect,
       heroSlots, resourceInfo, canUseResource, guildPerk: (s, p) => perk(s.players[p]), perkLabel: (s, p) => perkLabel(s.players[p]), mendRoom, raidCost, stackMaxOf, musterOnPlay, promoteOptions, barterable, effectStack, fieldCount, tcsBreakdown, xpInfo, canTrain, leaderGrowth, bossTurn: BOSS, lastExcursion: LAST,
+      bearerOf, heirloomOn, freeBearers, commissionDone, // v0.184 Heirlooms and Commissions (Q-360)
       fieldLimitOf, atFieldLimit, salePrice, // v0.95: Field limit keyword, same-turn sale price (Q-293)
       foeOf, alivePs, isOut, standingsOf, // v0.52 free-for-all
       peekEffect, pickedRace, isEffectTurn, // v0.60 Signal Beacons and Corvin's race pick

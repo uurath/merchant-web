@@ -1,6 +1,6 @@
-Version: 0.183
+Version: 0.185
 
-## v0.183 The balance rulings: Reeve, Tithe, bench, Cathedral and Wall (Dec 30 2026, Q-356)
+## v0.185 The balance rulings: Reeve, Tithe, bench, Cathedral and Wall (Dec 30 2026, Q-356)
 
 From Jacob, Dec 30 2026, his answers to the Versus balance report ("Yes", "Yes, make it a Legendary which solves the problems.", "Yes", "Yes" on questions 2, 4, 5 and 7) and "Yes to both" on the Cathedral and the Wall. One pull request with all of them.
 
@@ -30,7 +30,7 @@ From Jacob, Dec 30 2026, his answers to the Versus balance report ("Yes", "Yes, 
 - Starter decks. Crown and Shield: out 1 Village Reeve, in 1 Battle Mage. Grove and Spear: out 1 Village Reeve, in 1 Elven Spearman. Stone and Anvil: out 1 Village Reeve, in 1 Ballista. Tusk and Axe: out 1 Village Reeve, in 1 Orc Warrior. Grave and Bone: out 1 Village Reeve, in 1 Lich Acolyte. Coin and Dagger: out 1 Village Reeve, in 1 Camp Surgeon.
 
 **Numbers**
-- Balance check against main (v0.182, `node tools/balance-check.js origin/main`): no clear swing. Eco v eco, 300 games: King Dom 49%, as before (3 games changed winner). Eco v rush, 200 games: King Dom 41% to 44% (83 games changed winner), which luck alone explains. A swing is meant for single cards (Tithe, Wall, Reeve), not for this pair.
+- Balance check against main (v0.182, before v0.184 came in; `node tools/balance-check.js origin/main`): no clear swing. Eco v eco, 300 games: King Dom 49%, as before (3 games changed winner). Eco v rush, 200 games: King Dom 41% to 44% (83 games changed winner), which luck alone explains. A swing is meant for single cards (Tithe, Wall, Reeve), not for this pair.
 - The ladder and deck numbers below were played on v0.176, before main's v0.179 to v0.182 came in; "before" is v0.173 for the Leaders and v0.176 for the decks. Win rate on eco bots / boss bots.
 - Leader ladder, standard decks (10,920 games): Skreellem 58/60 (was 53/57), Eldewyhen 56/56 (59/58), Gorblash 56/55 (51/47), Kari 50/54 (61/67), Corvin 56/50 (55/47), Symbrollic 53/52 (58/58), Farhollow 53/49 (56/51), Rockbomb 48/54 (49/53), Theratrix 49/51 (46/49), King Dom 47/47 (44/42), Goldraham 48/46 (48/48), Ancient King 40/48 (39/47), Illendhevar 44/42 (44/41), Thibault 41/38 (38/35). The 14 Leaders now lie between 38% and 60%; before, between 35% and 67%.
 - A deck built round Kari's Tithes still won 74% in the report with the new Tithe text. Not changed here; Jacob's to decide.
@@ -40,4 +40,4 @@ From Jacob, Dec 30 2026, his answers to the Versus balance report ("Yes", "Yes, 
 - The Wall: a deck that only stalls behind Walls won 89% one on one before and 15% now.
 - Campaign (100 whole runs, then 60 seeds a chapter): the same, within noise.
 
-Tests: tests/v21.js 1392, card specs 1336, bot.js 64, data 81, campaign 77, changes 70, console 52, art 33, map 28, scenes 26, balance 18, continuity 15, all passed. New checks cover the bench Upkeep (hand, swap, Mercenary, Hero), the raised card, the one Wall, the three cards without Population, the Pilgrim and the Legendary Reeve.
+Tests: every suite passes. New checks cover the bench Upkeep (hand, swap, Mercenary, Hero), the raised card, the one Wall, the three cards without Population, the Pilgrim and the Legendary Reeve.
