@@ -6,6 +6,58 @@ Since Dec 13 2026 a PR never edits this file: it adds docs/changes/<branch>.md, 
 puts that entry on top with the merge date and PR number (tools/changes.js fold; docs/changes/README.md). One entry per PR:
 what changed, the source ("from Jacob, <date>" or the Q number).
 
+## Every picture is half the size, with the same pixels (Dec 30 2026)
+
+_Merged Dec 30 2026, PR #332._
+
+From Jacob, Dec 30 2026 ("audit this project. I want improved efficiency and reduced redundancies"): nothing looks different.
+
+- Every art script saves through one helper, `save_png` in tools/art-src/pixelkit.py. It lists a picture's colours once and then writes a number a pixel, where the old files spelled out the full colour at every pixel. Five scripts had a copy of the old save step.
+- All 916 pictures in art/ and the 371 inside the five generated files in src/v21 (unit figures, effects, Field of Play skins, UI icons, frames) were compared with the old ones: every pixel is the same. Sarah's title banner stays the file she saved.
+- art/ goes from 2.78 to 1.50 MB. The unit figures' file goes from 575 to 265 KB as the browser downloads it.
+
+## Exchange crests: a small logo for every named listing (Dec 30 2026)
+
+_Merged Dec 30 2026, PR #334._
+
+From Jacob, Dec 29 2026 ("Also create the crests for each of the cities, companies, etc. that are going to be traded on the stock
+exchange. I imagine a little logo next to each of the names in the Exchange interface"), on the draft board he approved on Dec 30
+2026. He saw every crest on one sheet the same day ("all good"), and Sarah signed off on the look the same day. Art and its tool only: nothing in the game reads the files until the Exchange is built.
+
+- 56 crests: the 46 listings that have a name, nine walks and the Exchange's own fund. Each has a 24x24 crest for the rows of the
+  board. At 64x64, 31 are new; the other 25 use a picture the game already has (a Resource, a Guild's emblem, a Faction's flag).
+- The outline says what a listing is: a round seal for a city, hold or town, the heater shield for a Guild, a hanging signboard for
+  a road's tolls or caravans, a pale bale tag for a private house or concern, the bare object for goods, a banner for a walk.
+- The six listings with working labels get no crest until Jacob names them (`UNNAMED` in tools/art-src/exchange.py).
+- Files: art/exchange/crests-24.png, crests-64.png and crests.json (id, name, walk, kind and the cell in each sheet).
+- Tools: tools/art-src/exchange.py draws the 64 px set with company.py's kit, exchange_small.py holds the 24 px pixel grids.
+  company.py's `Arms` takes its outline from the class now; art/company is unchanged.
+- Checks: `exchange.py --check` in CI, two new checks in tests/art.js. Fresh readers with no names matched all 56 to their
+  listings in four rounds, and every design was searched for look-alikes by its description: a red wheel on gold was replaced (a Thai Buddhist flag).
+- The two moons follow the Lore Glossary: Thalassar the Tideshaper large and sea blue, Veyl small and cold silver.
+
+## The menu shows sooner, and the Collection opens faster (Dec 30 2026)
+
+_Merged Dec 30 2026, PR #331._
+
+From Jacob, Dec 30 2026 ("audit this project. I want improved efficiency and reduced redundancies"): nothing looks or plays differently.
+
+- The 23 data files load side by side. They loaded one after the other, each waiting for the one before.
+- A placeholder picture is drawn only when an icon's own picture is missing. One was drawn for every icon on the screen, and its data was written into the page beside each picture.
+- The public page asks for the sound files that exist (SOUND_FILES in ui-wiring.js; none yet). It asked for two files for each of the 82 slots and got 164 "not found" answers on every first visit. A new sound in audio/ needs its slot in that list: tests/v21.js fails until it is there. On a local copy, and with the developer console on, every slot is looked for as before.
+- The pattern that finds game words in card text is built once, not for every line.
+
+## A short art guide, a separate art log, and no pictures nothing uses (Dec 30 2026)
+
+_Merged Dec 30 2026, PR #330._
+
+From Jacob, Dec 30 2026 ("audit this project. I want improved efficiency and reduced redundancies"): nothing in the game changes.
+
+- docs/ART-STYLE.md was 114 KB: the style guide with every dated entry since Dec 1 behind it, so nobody could read it whole. It is the guide alone now (35 KB: the rules and one section a lane), and the entries are in docs/ART-LOG.md, every word kept but two lists of icons that were waiting for the engine in early December.
+- The guide says what the scripts do now: the outline is #110c0e (it also said #120a0c), icons.py and ui_icons.py write no contact sheet on their own, and the style is no longer called a draft.
+- `docs/changes/<branch>.art.md` notes are added to docs/ART-LOG.md after a merge. A pull request may edit the guide anywhere, its end too.
+- Gone from the repo, 834 KB: art/map/luminara-2x.png and docs/world-map.png (the two maps at double size, stored again at every redraw; `map.py --sheet FILE` makes one when it is wanted), docs/leaders-sheet.png and docs/monsters-sheet.png (made by hand before Sarah's palette; docs/art-sheet.png shows every icon and redraws itself) and docs/art-before-after.png (the first two passes of Dec 1). Git keeps all five.
+
 ## The saved-games walkthrough answers a pick card (Dec 30 2026)
 
 _Merged Dec 30 2026, PR #337._
