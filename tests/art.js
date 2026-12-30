@@ -25,6 +25,11 @@ check('real art in art/ is 64x64', real.every(f => { const sz = png.size(fs.read
 check('real art is named by a data ID or an icon drawn ahead of its row', real.every(f => all.some(x => x.id + '.png' === f) || ahead.includes(f.slice(0, -4))),
   real.filter(f => !all.some(x => x.id + '.png' === f) && !ahead.includes(f.slice(0, -4))));
 check('every icon in tools/art-src/icons.py has its PNG in art/', ahead.every(id => real.includes(id + '.png')), ahead.filter(id => !real.includes(id + '.png')));
+// Pictures are indexed PNGs (their colours listed once, then a number a pixel): half the bytes, the same pixels.
+// Not Sarah's title banner, which ships as she saved it, nor the posters twice the size (-2x), which the game never loads.
+const pics = fs.readdirSync(path.join(root, 'art'), { recursive: true }).filter(f => f.endsWith('.png') && !/merchant-logo-banner|-2x\.png$/.test(f)).map(f => [f, fs.readFileSync(path.join(root, 'art', f))]);
+const fullColour = pics.filter(([, b]) => b[25] !== 3 && b.length > 400).map(([f, b]) => f + ' ' + b.length);
+check('every drawn picture in art/ is saved small, through save_png in tools/art-src/pixelkit.py', pics.length > 900 && !fullColour.length, fullColour);
 // Cut-out badges (Dec 7 2026, from Jacob): every flag, Guild emblem and Heraldry in art/ has a 64x64 clear-background twin in art/cut/.
 const badges = real.filter(f => /^(flag|emblem|heraldry)-/.test(f)), cutDir = path.join(root, 'art', 'cut');
 check('every flag, emblem and Heraldry has a 64x64 cut-out in art/cut/', badges.length > 20 && badges.every(f => { const p = path.join(cutDir, f); const sz = fs.existsSync(p) && png.size(fs.readFileSync(p)); return sz && sz.width === 64 && sz.height === 64; }), badges.filter(f => !fs.existsSync(path.join(cutDir, f))));

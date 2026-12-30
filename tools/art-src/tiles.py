@@ -22,7 +22,7 @@ import os, sys, json
 import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(__file__))
-from pixelkit import RAMPS, OUTLINE, palette
+from pixelkit import RAMPS, OUTLINE, palette, save_png
 
 T = 16
 VIEW = [15, 13]  # the least of a map the game's window shows, in tiles (the map's own size when smaller); a wide board shows more (ui-board.js tileRect)
@@ -528,7 +528,7 @@ class Map:
         bad = {tuple(int(c) for c in p) for p in self.img.reshape(-1, 3)} - palette()
         assert not bad, (self.id, list(bad)[:5])
         os.makedirs(os.path.join(ROOT, 'art', 'tiles'), exist_ok=True)
-        Image.fromarray(self.img).save(os.path.join(ROOT, 'art', 'tiles', self.id + '.png'), optimize=True)
+        save_png(Image.fromarray(self.img), os.path.join(ROOT, 'art', 'tiles', self.id + '.png'))
         walk = [''.join('#' if self.block[r, c] else '.' for c in range(COLS)) for r in range(ROWS)]
         for name, (c, r) in self.spots.items(): assert not self.block[r, c], (self.id, name, 'stands on a blocked tile')
         return dict(meta, size=[COLS, ROWS], view=[min(VIEW[0], COLS), min(VIEW[1], ROWS)], tile=T, walk=walk, spots=self.spots)

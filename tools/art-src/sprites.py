@@ -32,7 +32,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, HERE)
-from pixelkit import RAMPS, OUTLINE, palette
+from pixelkit import RAMPS, OUTLINE, palette, png_bytes, save_png
 from fx import Canvas, shift, grow, star4
 
 # Angles and distances, rounded: maths libraries differ in the last bit from one machine to the next, and a pixel that sits exactly on an edge then
@@ -4941,9 +4941,6 @@ def checked(name, frames):
     assert set(np.unique(strip[..., 3])) <= {0, 255}, f'{name}: half-transparent pixels'
     return Image.fromarray(strip, 'RGBA')
 
-def png_bytes(im):
-    b = io.BytesIO(); im.save(b, 'PNG', optimize=True); return b.getvalue()
-
 def build(only=None):
     items = []
     for uid, (name, S) in UNITS.items():
@@ -5036,7 +5033,7 @@ def main(argv):
             sys.exit(f'art/sprites or src/v21/unit-sprites.js out of date (rerun python3 tools/art-src/sprites.py): {bad + extra + ([] if same else ["unit-sprites.js"])}')
         print(f'{len(items)} sprite strips checked, art/sprites and unit-sprites.js match sprites.py'); return
     os.makedirs(out_dir, exist_ok=True)
-    for k, n, w, h, im in items: im.save(os.path.join(out_dir, k + '.png'), optimize=True)
+    for k, n, w, h, im in items: save_png(im, os.path.join(out_dir, k + '.png'))
     with open(js_path, 'w') as f: f.write(text)
     if '--sheet' in argv: sheet(items, os.path.abspath(argv[argv.index('--sheet') + 1]))
     print('wrote', len(items), 'sprite strips to art/sprites and src/v21/unit-sprites.js')
