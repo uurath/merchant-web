@@ -1480,10 +1480,10 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   const ca2 = run(['cathedral'], 4, 11);
   check('v0.70 Templar (Q-226, from Jacob, Dec 6 2026): one Stack of each Token, up to 5; no second Stack (v0.45 opened one)', (ca2.find(x => x.turn === 8) || {}).stacks === 1 && (ca2.find(x => x.turn === 9) || {}).templar === 5 && (ca2.find(x => x.turn === 10) || {}).stacks === 1, ca2);
   check('v0.45 Templar Max Stack bonus: +5 Armor', (V.STACK_BONUS.templar || {}).armor === 5);
-  // Tithe pays 2, plus 2 per Church or Cathedral; Templars fight (not benched) and cost no Upkeep.
+  // Tithe pays 2, plus 1 per Church or Cathedral (v0.186, Q-361); Templars fight (not benched) and cost no Upkeep.
   let t = clone(base); t.turn = 5; t.phase = 'market'; t.players[0].ready = false; t.players[0].fort = { hp: 60, max: 60 }; t.players[0].hand = ['tithe']; t.players[0].field = [{ uid: 'c0', id: 'cathedral', n: 1, turn: 3, slot: null, bench: false }, { uid: 't0', id: 'templar', n: 2, turn: 4, slot: null, bench: false }];
   const g0 = t.players[0].gold; t = e.apply(t, { type: 'play', p: 0, idx: 0 });
-  check('v0.45 Tithe: 2 Gold plus 2 per Church or Cathedral', t.players[0].gold === g0 + 4);
+  check('v0.186 (Q-361) Tithe: 2 Gold plus 1 per Church or Cathedral, and its text says so', t.players[0].gold === g0 + 3 && /^Gain 2 Gold\. Gain 1 more Gold for each Church or Cathedral you control\.$/.test(db.cards.tithe.effects['On Play']), [t.players[0].gold - g0, db.cards.tithe.effects['On Play']]);
   check('v0.45 Templars fight for free: in the side, no Upkeep', e.buildSide(t, 0, true).some(u => u.id === 'templar' && u.n === 2) && e.upkeepLines(t, 0).lines.every(l => !/Templar/.test(l[0])));
 }
 

@@ -846,9 +846,9 @@ module.exports = function (T) {
     const r = s.battles[0].result, fire = r.events.filter(x => x.k === 'hit' && x.sc === 'Fire' && x.u === 'p0:f01');
     return all(is(fire.length > 0, true), is(fire.every(x => x.dmg === 10), true, fire.slice(0, 2)), is(pl(s, 0).discard.filter(id => id === 'fire-tome').length, 2), is(pl(s, 0).field.some(f => f.id === 'fire-tome'), false));
   }, { keywords: ['Magic schools'] });
-  spec('tithe', 'On Play', '2 Gold, plus 2 per Church or Cathedral (a Church and a Cathedral: 6); Population adds nothing (v0.185, Q-356: 3 Peasants, still 2)', () => {
+  spec('tithe', 'On Play', '2 Gold, plus 1 per Church or Cathedral (v0.186, Q-361; a Church and a Cathedral: 4); Population adds nothing (v0.185, Q-356: 3 Peasants, still 2)', () => {
     let a = hand(game({ gold: 0 }), 0, ['tithe']), b = hand(field(game({ gold: 0 }), 0, [['church', 1], ['cathedral', 1]]), 0, ['tithe']), c = hand(field(game({ gold: 0 }), 0, [['peasant', 3]]), 0, ['tithe']);
-    return all(is(play(a, 0).players[0].gold, 2), is(play(b, 0).players[0].gold, 6), is(play(c, 0).players[0].gold, 2));
+    return all(is(play(a, 0).players[0].gold, 2), is(play(b, 0).players[0].gold, 4), is(play(c, 0).players[0].gold, 2));
   });
   spec('bank-loan', 'On Play', 'v0.88 (from Jacob, Dec 7 2026): 11 Gold now (was 10)', () => { const s = play(hand(game({ gold: 0 }), 0, ['bank-loan']), 0); return all(is(pl(s, 0).gold, 11), is(pl(s, 0).field.some(f => f.id === 'bank-loan'), true)); });
   spec('bank-loan', 'Passive', 'Upkeep 2 for 5 turns, then it leaves the Field of Play', () => {

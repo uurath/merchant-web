@@ -10,7 +10,7 @@ Hut,Orcs & Goblins,Structure,,1,1,Card,,,,Basic,5,,You can play any number of th
 House,Human,Structure,,1,1,Card,,,,Basic,5,,You can play any number of these.,Draw 1 card.,Draw 1 card.,,,,,,Retired,Q-30,,,,,,,,,,house
 Hovel,Dwarf,Structure,,1,1,Card,,,,Basic,5,,You can play any number of these.,Draw 1 card.,Draw 1 card.,,,,,,Retired,Q-30,,,,,,,,,,hovel
 Fire Tome,Neutral,Magic,Fire,2,0,None,,,,Basic,,,Barter.,,,,,Use before a fight: your Armies deal 5 more Fire damage per hit this fight.,,,Final,Q-358,,,,,,,,,,fire-tome
-Tithe,Human,Economy,,0,0,None,,,,Basic,,,,Gain 2 Gold. Gain 2 more Gold for each Church or Cathedral you control.,,,,,,,Final,Q-26; Q-356,,,,,,,Blessed,,,tithe
+Tithe,Human,Economy,,0,0,None,,,,Basic,,,,Gain 2 Gold. Gain 1 more Gold for each Church or Cathedral you control.,,,,,,,Final,Q-26; Q-356; Q-361,,,,,,,Blessed,,,tithe
 Bank Loan,Neutral,Economy,,0,2,Card,,,,Basic,,,Pay this Upkeep for 5 turns only.,Gain 11 Gold.,,,,,,,Final,,,,,,,,,,,bank-loan
 Night Raid,Blightborne,Comeback,,2,0,None,,,,Rare,,,Hidden.,"Roll 2d6 each with your rival, +1 to you per 5 Trading Post Health behind (up to +4). Win: steal the difference in Gold, up to 8.",,,,,,,Final,Q-27; Q-111; Q-116,,,,,,"On a tie, Night Raid stays in your Field of Play: pay 5 Gold plus its cost to use it once more, then it goes to your Discard Pile.",,,,night-raid
 Dwarven Mountain Vault,Dwarf,Structure,Seat,0,0,None,,,,Basic,1,symbrollic-the-strong,Gain 1 more Gold at the Start of Turn for every 2 Population you control.,,,,,,,,Final,IDEA-05; Q-86,,,,,,,,,,dwarven-mountain-vault
