@@ -16,7 +16,7 @@
       if (!app.settings.log) return '';
       const s = app.s, meter = app.logTab === 'meter';
       const top = `<button class="fchip${!meter ? ' on' : ''}" data-a="logtab" data-k="plays">Plays &amp; Dice</button><button class="fchip${meter ? ' on' : ''}" data-a="logtab" data-k="meter">Damage meter</button>`;
-      if (meter) return `<aside class="log21"><div class="lh">${top}<button class="sbtn" data-a="chronicle" aria-label="Close">✕</button></div><div class="lines meter21">${meterHTML()}</div></aside>`;
+      if (meter) return `<aside class="log21"><div class="lh">${top}<button class="sbtn" data-a="chronicle" aria-label="Close">${ICON.close}</button></div><div class="lines meter21">${meterHTML()}</div></aside>`;
       const who = p => p === null || p === undefined ? '' : shortName(p) + ': ';
       const hid = (V.HIDDEN || []).filter(id => s.phase === 'market').map(id => entry(id).name);
       const veil = l => l.p !== null && l.p !== undefined && l.p !== ME && hid.some(n => l.text.includes(n)) && s.players[l.p].field.some(f => hiddenNow(f.id)) ? 'Played a Hidden card' : l.text;
@@ -32,7 +32,7 @@
       rows.sort((a, b) => a.turn - b.turn);
       let last = null;
       const html = rows.reverse().slice(0, 160).map(r => { const head = r.turn !== last ? `<div class="lturn">Turn ${r.turn}</div>` : ''; last = r.turn; return head + `<div class="ln k-${r.k}">${LOGICON[r.k] || ''} ${esc(r.text)}</div>`; }).join('');
-      return `<aside class="log21"><div class="lh">${top}<button class="sbtn" data-a="chronicle" aria-label="Close">✕</button></div>
+      return `<aside class="log21"><div class="lh">${top}<button class="sbtn" data-a="chronicle" aria-label="Close">${ICON.close}</button></div>
       <div class="lines">${html || '<div class="ln">Plays and dice rolls show here.</div>'}</div></aside>`;
     }
     // False with no game on the table: a Versus game that was left leaves its board on the page for a moment (v0.170).

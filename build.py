@@ -42,6 +42,7 @@ def build(page, folder, tables, prefix):
     src = (root / page).read_text()
     out = re.sub(r'<script src="(src/[^"]+)"></script>', inline_script, src)
     out = re.sub(r'<link rel="stylesheet" href="(src/[^"]+)">', inline_css, out)
+    out = re.sub(r'(<link rel="(?:apple-touch-)?icon"[^>]*href=")(art/[^"]+)(">)', inline_icon, out)
     embed = ''
     for key, f in tables.items():
         t = (root / folder / f).read_text().replace('</', '<\\/')
@@ -52,6 +53,8 @@ def build(page, folder, tables, prefix):
 def inline_script(m):
     js = (root / m.group(1)).read_text().replace('</script', '<\\/script')
     return f'<script>\n{js}\n</script>'
+def inline_icon(m):  # the browser tab's and the home screen's icon ride inside the single file too
+    return m.group(1) + 'data:image/png;base64,' + base64.b64encode((root / m.group(2)).read_bytes()).decode() + m.group(3)
 def inline_css(m):
     return '<style>\n' + (root / m.group(1)).read_text() + '\n</style>'
 

@@ -45,6 +45,17 @@ for (const id of ['home-dusk', 'human-kingdoms', 'blightborne-bandits']) {
   const marks = ['chapter-won', 'chapter-next', 'chapter-ahead'].map(k => { const f = path.join(root, 'art', 'ui', k + '.png'); return fs.existsSync(f) ? png.size(fs.readFileSync(f)) : null; });
   check('the three chapter marks are 16x16 UI icons', marks.every(z => z && z.width === 16 && z.height === 16), marks); }
 check('ui-menus.js knows the three scenes', /'human-kingdoms': '#131435'/.test(fs.readFileSync(path.join(root, 'src', 'v21', 'ui-menus.js'), 'utf8')));
+// Every control is a drawn 16x16 icon, never a typed sign or a smooth drawing: the button's words are in its label.
+{ const srcOf = f => fs.readFileSync(path.join(root, 'src', 'v21', f), 'utf8'), ui = srcOf('ui21.js'), names = ['menu', 'pause', 'play', 'close', 'sound', 'sound-off'];
+  const bad = names.filter(k => { const f = path.join(root, 'art', 'ui', k + '.png'), z = fs.existsSync(f) && png.size(fs.readFileSync(f)); return !z || z.width !== 16 || z.height !== 16 || !ui.includes(`ic('${k}')`); });
+  check('the six control icons are 16x16 and wired into the screen', !bad.length, bad);
+  const typed = ['ui-cards.js', 'ui-board.js', 'ui-overlays.js', 'ui-menus.js'].filter(f => /[\u2630\u275a\u25b6\u2715]/.test(srcOf(f)));
+  check('no control on the game screens is a typed sign', !typed.length, typed); }
+// The browser tab's and the home screen's icon: linked from index.html, there, the right size, and inside the single-file build.
+{ const page = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), links = [...page.matchAll(/<link rel="(?:apple-touch-)?icon"[^>]*sizes="(\d+)x\d+" href="(art\/[^"]+)">/g)];
+  const bad = links.filter(([, n, f]) => { const p = path.join(root, f), z = fs.existsSync(p) && png.size(fs.readFileSync(p)); return !z || z.width !== +n || z.height !== +n; }).map(l => l[2]);
+  check('the page has a browser icon at 16 and 64 px and a home-screen icon at 180 px, each the size it says', links.map(l => l[1]).join() === '16,64,180' && !bad.length, bad.length ? bad : links.map(l => l[2]));
+  check('build.py puts them inside the single file', /inline_icon/.test(fs.readFileSync(path.join(root, 'build.py'), 'utf8'))); }
 const starters = ['town-militia', 'man-at-arms', 'royal-scout', 'barracks', 'wall', 'fire-tome', 'bank-loan', 'caravan-master', 'skeleton-levy', 'blightborne-mercenary', 'ghoul-stalker', 'night-raid', 'king-dom', 'bandit-king-theratrix'];
 check('start deck cards the build loads today all have real art', starters.every(id => (db.cards[id] || db.leaders[id]) && real.includes(id + '.png')), starters.filter(id => !(db.cards[id] || db.leaders[id]) || !real.includes(id + '.png')));
 done();
