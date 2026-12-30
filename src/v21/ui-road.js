@@ -7,7 +7,11 @@
 // window above it shrinks (its clamp pans the pin up into the part that stays); from 1024 px it stands beside the map.
 (function (M) {
   M.ui21Road = function (K) {
-    const { V, app, art, esc, ICON, render, sfx, FAST, warnHTML } = K;
+    const { V, app, art, esc, ICON, render, sfx, FAST } = K;
+    // v0.153 (Q-342): the forewarning, when the save has its flag (the Hermit fed a Field Ration): the chapter's rules before you set out (the briefing in ui-menus.js reads it too)
+    const warnHTML = lv => { const F = app.camp && V.chapterForewarn ? V.chapterForewarn(app.camp, lv) : null; if (!F) return '';
+      const who = F.who ? (app.db.monsters || {})[F.who] || { id: F.who, name: '' } : null;
+      return `<div class="brwarn21">${who ? art(who, 32) : '<i></i>'}<span><b>${esc(F.title)}</b>${F.lines.map(t => `<small>${esc(t)}</small>`).join('')}</span></div>`; };
     const LD = () => M.LOADING;
     const cardOf = id => (app.db && app.db.cards && app.db.cards[id]) || { id, name: id };
     const state = () => app.road || (app.road = {});
@@ -102,6 +106,6 @@
           ${inPlay ? inPlay.ask || `<div class="btnrow rdfoot21">${back}${inPlay.main}</div>${inPlay.over}` : `<div class="btnrow rdfoot21">${back}<button class="btn primary" data-a="setout" data-level="${esc(ch.level)}" data-walked="1"${waits(road) ? ' disabled aria-disabled="true"' : ''}>${wins ? 'Play again' : 'Set out'}<small>${waits(road) ? 'Choose ' + esc(orList(road.offered.map(o => o.name))) + ' first' : esc(leader.name || '') + (boss ? ' against ' + esc(boss.name) : '')}</small></button></div>`}
         </div></section></div></div>`;
     }
-    return { road, tap, rover, waits };
+    return { warnHTML, road, tap, rover, waits };
   };
 })(globalThis.Merchant = globalThis.Merchant || {});

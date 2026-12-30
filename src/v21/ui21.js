@@ -142,10 +142,6 @@
     let at = 0;
     return 'linear-gradient(135deg, ' + all.map((c, i) => { const a = at; at = i === all.length - 1 ? 100 : a + sh[i]; return i >= rc.length ? `#e2d8bc ${a}% calc(${a}% + 2px), ${c} calc(${a}% + 2px) ${at}%` : `${c} ${a}% ${at}%`; }).join(', ') + ')';
   };
-  // v0.153 (Q-342): the forewarning, when the save has its flag (the Hermit fed a Field Ration): the chapter's rules before you set out
-  const warnHTML = lv => { const F = app.camp && V.chapterForewarn ? V.chapterForewarn(app.camp, lv) : null; if (!F) return '';
-    const who = F.who ? (app.db.monsters || {})[F.who] || { id: F.who, name: '' } : null;
-    return `<div class="brwarn21">${who ? art(who, 32) : '<i></i>'}<span><b>${esc(F.title)}</b>${F.lines.map(t => `<small>${esc(t)}</small>`).join('')}</span></div>`; };
   const isLeg = x => /Legendary/.test(x.rarity || '');
   const uniq = a => a.filter((v, i) => v && a.indexOf(v) === i);
   const leaderName = p => (app.db.leaders[app.s.players[p].leader] || {}).name || 'Player ' + (p + 1);
@@ -790,11 +786,11 @@
   }, 250);
   // The parts are built after the menus and the other screens ui21.js builds, so those reach the parts' functions through
   // wrappers, (...a) => fn(...a), which look the function up when it is called; a part built before another reaches it the same way.
-  ({ vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, campaigns, menu, modes, versus, startFFA, gallery, rules, lab, runSims, lineChart, resName, ffaLeaders, deckPickOf, starterMark, screenTop, backBar, droppedCard, chapterPlay } = M.ui21Menus({ $, ICON, V, app, art, cardHTML: (...a) => cardHTML(...a), esc, newGame, render: (...a) => render(...a), resEntry: (...a) => resEntry(...a), settingsHTML: (...a) => settingsHTML(...a), savedGame, warnHTML, get coll() { return coll; } })); // the getter: coll is built on the next line
+  ({ vsRivals, vsDifficulty, vsSeatPicks, vsAct, loadSeats, campaigns, menu, modes, versus, startFFA, gallery, rules, lab, runSims, lineChart, resName, ffaLeaders, deckPickOf, starterMark, screenTop, backBar, droppedCard, chapterPlay } = M.ui21Menus({ $, ICON, V, app, art, cardHTML: (...a) => cardHTML(...a), esc, newGame, render: (...a) => render(...a), resEntry: (...a) => resEntry(...a), settingsHTML: (...a) => settingsHTML(...a), savedGame, warnHTML: (...a) => roadUI.warnHTML(...a), get coll() { return coll; } })); // the getter: coll is built on the next line
   coll = M.ui21Collection({ $, V, app, art, esc, render: (...a) => render(...a), zoom: (...a) => zoom(...a), closeZoom: (...a) => closeZoom(...a), popup: (...a) => popup(...a), toast, sfx, screenTop, backBar, ffaLeaders, starterMark, raceBg }); // v0.101
   trail = M.ui21Trail({ $, V, app, esc, act, render: (...a) => render(...a), renderBoardOnly: (...a) => renderBoardOnly(...a), entry, pos: (...a) => pos(...a), previewUnits: (...a) => previewUnits(...a), FAST, params, ICON, saveCoach: (...a) => saveCoach(...a), goldOut: (...a) => goldOut(...a), tileRect: (...a) => tileRect(...a), redeal: (...a) => redeal(...a), bankFlags: (...a) => bankFlags(...a), sfx }); // goldOut: the purse count; tileRect: the tile maps // v0.104 scripted trail chapters
   guide = M.ui21Guide({ V, app, esc, ICON, art, render: (...a) => render(...a) }); // v0.139
-  roadUI = M.ui21Road({ V, app, art, esc, ICON, render: (...a) => render(...a), sfx, FAST, warnHTML, calm: calmNow, chapterPlay }); // v0.144 (Q-336): the Road screen between chapters
+  roadUI = M.ui21Road({ V, app, art, esc, ICON, render: (...a) => render(...a), sfx, FAST, calm: calmNow, chapterPlay }); // v0.144 (Q-336): the Road screen between chapters
   // card faces, the bar, the rail, the Field and the hand (src/v21/ui-cards.js)
   ({ routeFx, lines, GLOSSARY, secs, costMark, cardHTML, zoom, closeZoom, leaderLevelRows, popup, roundName, shownTurn, SHORT_PHASE, roundKind,
     ROUND_PIP, trackSpan, gameClock, bar, shownGold, rail, fopChip, syncFopFx, fopItems, fieldHTML, fitFop, combatSecs, stackOf, pipsHTML, handHTML, placeKey,
