@@ -184,9 +184,10 @@
   // v0.84 Skreellem de Booma (Q-273): your Wizards start each fight with this share of their Focus.
   V.WIZARD_FOCUS = { 'skreellem-de-booma': 0.25 };
   // The starting row of a card or Leader that stands apart from its subtype's (0 front, 1 middle, 2 back), until the player drags it elsewhere.
-  // The Ancient King starts behind his own line (v0.192, Q-364): in the front row he fell before any ally had, so Raise the Fallen had nobody to
-  // bring back.
-  V.PLACEMENT = { 'sellsword-crossbowman': { row: 2 }, 'camp-surgeon': { row: 2 }, 'dorran-halfpenny': { row: 2 }, 'silas-two-penny-graves': { row: 2 } /* v0.80 */, 'ancient-king': { row: 1 },
+  // shelter: in the corner of that row that touches one enemy hex (the other corner touches two, V.shelterOrder), not in the middle.
+  // The Ancient King holds the front row's sheltered corner (v0.205, Q-373): in the middle of the front row he fell before any ally had, so Raise the
+  // Fallen had nobody to bring back, and behind his line he had to walk round it to reach an enemy.
+  V.PLACEMENT = { 'sellsword-crossbowman': { row: 2 }, 'camp-surgeon': { row: 2 }, 'dorran-halfpenny': { row: 2 }, 'silas-two-penny-graves': { row: 2 } /* v0.80 */, 'ancient-king': { row: 0, shelter: true },
     'elven-warden': { row: 1 } /* v0.196 (Q-366): a ranged Militia stands behind the front line, ahead of the Archers */ };
   // v0.24 magic schools: every school is cut by Magic Resist the same way. A magic attack or ability uses its unit's school: card or Leader first, then
   // subtype.
