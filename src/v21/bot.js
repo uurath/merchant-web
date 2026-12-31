@@ -96,7 +96,7 @@
   // (2, 3, 4); tiers: how many Interest tiers of 10 a style holds at most (rush 0, boss 20, eco 30); foeGrow: TCS a rival still to act adds per
   // spare Gold; lateCaps: the turns from which the top tier drops to none, one and two tiers; trainPast: Gold above the reserve before a Train;
   // answer: the win chances between which a seat looks for a better formation; answerGain: how much better (0 to 1, V.botFightSim sv) one must read.
-  V.BOT_TUNE = { safeWin: 0.8, lostWin: 0.15, sustain: [-3, -3, -3], heroNet: { rush: -3, boss: 0, eco: 0 }, econUntil: 12, drawSpare: 3, drawMax: 4, tiers: { rush: 0, boss: 2, eco: 3 }, foeGrow: 2.5, lateCaps: [18, 15, 12], trainPast: 2, answer: [0.05, 0.97], answerGain: 0.02 };
+  V.BOT_TUNE = { safeWin: 0.8, lostWin: 0.15, sustain: [-3, -3, -3], heroNet: { rush: -3, boss: 0, eco: 0 }, econUntil: 12, drawSpare: 3, drawMax: 4, tiers: { rush: 0, boss: 2, eco: 3 }, foeGrow: 2.3, lateCaps: [18, 15, 12], trainPast: 2, answer: [0.05, 0.97], answerGain: 0.02 };
   V.botMove = function (engine, s, p, style, rnd) {
     const A = engine.legalActions(s, p);
     if (!A.length) return null;

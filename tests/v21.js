@@ -40,7 +40,7 @@ check('turn 1: no Planning phase; the first fight already happened, then the ope
 check('v0.63: opening hand of 4, drawn after the first fight (from Jacob, Dec 5 2026; was 3); v0.69: 51 left of 55', s0.players.every(p => p.hand.length === 4 && p.deck.length === 51));
 check('start 1 Gold (v0.22): 1 + turn 1 income 3 (v0.38) + a Caravan win 3 = 7', s0.players.every((p, i) => s0.battles[i].result.winner === 0 ? p.gold === 7 : true));
 check('only Leader and Retainer fought on turn 1', s0.battles.every(b => b.result.start.filter(u => u.side === 0).length === 2));
-check('King Dom plus Kings Guard TCS is 70 (v0.90: King Dom 109 and the Guard 8/37 with every unit +6 Health, was 67; v0.70 Q-235: Health 103; was 56 at 65 Health; v0.37 sum of sqrt(DPS x effective Health) with v0.40 crits)', e.tcsOf(s0, 0) === 70, e.tcsOf(s0, 0));
+check('King Dom plus Kings Guard TCS is 65 (v0.198 (Q-367): every unit attacks 15% slower, was 70; v0.90: King Dom 109 and the Guard 8/37 with every unit +6 Health, was 67; v0.70 Q-235: Health 103; was 56 at 65 Health; v0.37 sum of sqrt(DPS x effective Health) with v0.40 crits)', e.tcsOf(s0, 0) === 65, e.tcsOf(s0, 0));
 check('v0.24: first fight monsters are at 60% of your TCS, times the Caravan power 0.6 (v0.39, was 0.5)', s0.battles.every((b, p) => b.enc.target === Math.round(0.6 * 0.6 * V.tcs(e.buildSide(s0, p, true)))));
 check('first fight lasts about 24 s (v0.22 pacing: 12 to 36)', s0.battles.every(b => b.result.duration >= 12 && b.result.duration <= 36), s0.battles.map(b => b.result.duration));
 const m1 = e.apply(s0, { type: 'mulligan', p: 0 });
@@ -289,14 +289,14 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
 // ---------- v0.171 a swing is made on the tick it is due (Q-347 follow-up 28 B, from Jacob, Dec 24 2026) ----------
 { // The attack timer is counted down 0.1 s at a time, which left a float crumb above 0 for some speeds: a 1.0 s unit swung at 0.6, 1.6 and 2.6 s where
   // 0.5, 1.5 and 2.5 are due. And a swing that had waited (a walk, a target still stepping in) handed a whole tick to the next one, so a 1.5 s unit
-  // swung again 1.4 s after it arrived. Every attack speed printed on a card, a Leader or a Monster is played, from the data.
-  const speeds = [...new Set([].concat(Object.values(db.cards), Object.values(db.leaders), Object.values(db.monsters)).filter(c => c.attackSpeed).map(c => Math.round(1000 / c.attackSpeed) / 1000))].sort((a, b) => a - b);
+  // swung again 1.4 s after it arrived. Every attack speed printed on a card, a Leader or a Monster is played, from the data, and the round 1.0 s beside them.
+  const speeds = [...new Set([{ attackSpeed: 1 }].concat(Object.values(db.cards), Object.values(db.leaders), Object.values(db.monsters)).filter(c => c.attackSpeed).map(c => Math.round(1000 / c.attackSpeed) / 1000))].sort((a, b) => a - b);
   const due = x => Math.round(Math.ceil(Math.round(x * 1000) / 100 - 1e-9)) / 10; // the first tick at or after x seconds
   const wall = { key: 'w', atk: 0, hp: 1e6, armor: 0, ward: 0, spd: 1, subtype: 'Soldier', fx: { immobile: true }, slot: { c: 3, r: 0 } };
   const swings = (sec, u, o) => V.runBattle([[Object.assign({ key: 'a', atk: 1, hp: 1000, armor: 0, ward: 0, spd: 1 / sec, subtype: 'Soldier' }, u)], [wall]], Object.assign({ seed: 1, fightCap: 20, moveTime: 0.8 }, o)).events.filter(ev => ev.k === 'hit' && ev.b && ev.u === 'a').map(ev => ev.t);
   const beside = speeds.map(sec => ({ sec, t: swings(sec, { slot: { c: 3, r: 0 } }) })), late = beside.filter(x => x.t.length < 5 || x.t.some((t, i) => t !== due(x.sec / 2 + i * x.sec)));
-  check('v0.171 (Q-347 follow-up 28 B): a unit beside its target makes every swing on the tick it is due, the first at half its attack speed, at every attack speed in the data (1.0 s: 0.5, 1.5, 2.5 s; 0.95 s: 0.5, 1.5, 2.4 s)',
-    speeds.length >= 8 && speeds.includes(1) && speeds.includes(0.95) && !late.length && beside.find(x => x.sec === 1).t.slice(0, 3).join() === '0.5,1.5,2.5' && beside.find(x => x.sec === 0.95).t.slice(0, 3).join() === '0.5,1.5,2.4', late.map(x => [x.sec, x.t.slice(0, 5)]));
+  check('v0.171 (Q-347 follow-up 28 B): a unit beside its target makes every swing on the tick it is due, the first at half its attack speed, at every attack speed in the data (1.0 s: 0.5, 1.5, 2.5 s; 1.09 s: 0.6, 1.7, 2.8 s)',
+    speeds.length >= 8 && speeds.includes(1.15) && speeds.includes(1.09) && !late.length && beside.find(x => x.sec === 1).t.slice(0, 3).join() === '0.5,1.5,2.5' && beside.find(x => x.sec === 1.09).t.slice(0, 3).join() === '0.6,1.7,2.8', late.map(x => [x.sec, x.t.slice(0, 5)]));
   const walked = speeds.map(sec => ({ sec, t: swings(sec, { slot: { c: 3, r: 3 } }) })), off = walked.filter(x => x.t.length < 4 || x.t.some((t, i) => t !== due(x.t[0] + i * x.sec)));
   check('v0.171: a unit whose swing came due while it walked swings as it arrives, and its next swings are due from that one, never earlier and never a tick late, at every attack speed (1.5 s: 1.5 s apart, not 1.4 s first)',
     !off.length && walked.filter(x => x.sec / 2 < 2.4).every(x => x.t[0] === walked[0].t[0]) && walked[0].t[0] > 2, off.map(x => [x.sec, x.t.slice(0, 5)]));
@@ -1095,7 +1095,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
     [{ key: 'x', atk: 5, hp: 900, spd: 1, subtype: 'Soldier' }]], { seed: 1, fightCap: 12 });
   check('Healing Aura: no Focus, heals allies within 2 hexes every 10 s', pal.events.some(ev => ev.k === 'aura' && ev.name === 'Healing Aura') && pal.events.some(ev => ev.k === 'heal' && ev.u === 'p'));
   check('Paladins have no Focus cost now', !db.cards['gilded-flame-paladin'].focus && !V.ABILITIES['gilded-flame-paladin']);
-  check('Battle Mage: 1.5 s between attacks (v0.27, slow), Fireball 50 and 20 (v0.28)', db.cards['battle-mage'].attackSec === 1.5 && V.ABILITIES['battle-mage'].amount === 50 && V.ABILITIES['battle-mage'].splash === 20);
+  check('Battle Mage: 1.73 s between attacks (v0.198, Q-367; 1.5 s since v0.27, slow), Fireball 50 and 20 (v0.28)', db.cards['battle-mage'].attackSec === 1.73 && V.ABILITIES['battle-mage'].amount === 50 && V.ABILITIES['battle-mage'].splash === 20);
   check('units with Upkeep 2 or more cost 1 less (Gilded Flame Paladin 4); v0.70: Battle Mage 4 Gold (from Jacob, Dec 6 2026)', db.cards['battle-mage'].cost === 4 && db.cards['gilded-flame-paladin'].cost === 4);
   check('Technology has no Upkeep except Dwarven Steam Drill', Object.values(db.cards).filter(c => c.type === 'Technology').every(c => !c.upkeep || c.id === 'dwarven-steam-drill'));
   check('no Legendary costs 25 (v0.22); the draw Structures are Rare at 9 since v0.95 (10 since v0.38)', !Object.values(db.cards).some(c => c.rarity === 'Legendary' && c.cost === 25) && db.cards['royal-observatory'].cost === 9);
@@ -1121,8 +1121,8 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 // ---------- v0.25 (balance pass after v0.24) ----------
 {
   const at = t => { const s = clone(s2); s.turn = t; return e.encounter(s, 0, false).target; };
-  check('v0.39: Caravan rounds at 0.6 of the target, Excursions at 0.9 (targets 45/55/135/185 give 27, 33, 122, 167)', at(2) === 27 && at(3) === 33 && at(6) === 122 && at(10) === 167, [at(2), at(3), at(6), at(10)]);
-  check('Aldric attacks every 0.95 s (Q-143, v0.27 seconds); Morvane is slower since v0.28 (Q-148)', db.cards['aldric-the-lightsworn'].attackSec === 0.95);
+  check('v0.39: Caravan rounds at 0.6 of the target, Excursions at 0.9 (targets 42/51/126/173 since v0.198, Q-367, give 25, 31, 113, 156)', at(2) === 25 && at(3) === 31 && at(6) === 113 && at(10) === 156, [at(2), at(3), at(6), at(10)]);
+  check('Aldric attacks every 1.09 s (Q-143, v0.27 seconds; 0.95 s before v0.198, Q-367); Morvane is slower since v0.28 (Q-148)', db.cards['aldric-the-lightsworn'].attackSec === 1.09);
   // The bot keeps Income after Upkeep at -3 or better, so rush decks no longer live in debt.
   const tally = V.newSimTally();
   for (let seed = 1; seed <= 10; seed++) V.simGame(e, tally, seed, ['rush', 'rush'], 40);
@@ -1145,23 +1145,24 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 }
 // ---------- v0.27: Attack Speed is seconds between attacks (from Jacob, Dec 2 2026) ----------
 {
-  // v0.46: Artillery is slow on purpose (Jacob: 'very slow attack speed'), tiers 2, 2.5 and 3 s (Q-178).
-  // v0.88 (from Jacob, Dec 7 2026): Jacob's own speeds off the tiers: Merchant King Farhollow 0.6 s, Glade Sprite 1.0 s.
-  const V21_SPEED_EXCEPTIONS = { 'merchant-king-farhollow': 0.6, 'glade-sprite': 1 };
-  check('Attack Speed reads as seconds: tiers 0.75, 0.95 and 1.3 only (plus Battle Mage 1.5; Artillery 2, 2.5, 3)', ['leaders', 'cards', 'monsters'].every(t => Object.values(db[t]).every(x => x.attackSec == null || (V21_SPEED_EXCEPTIONS[x.id] === x.attackSec) || (x.subtype === 'Artillery' || x.id === 'gorblash-of-the-mountain' /* v0.70, from Jacob: 2.0 s */ ? [2, 2.5, 3] : [0.75, 0.95, 1.3, 1.5]).includes(x.attackSec))));
-  // v0.28: Army casters sit at 1.5 s on purpose (Q-113); every other unit still averages 1.0 s.
+  // v0.198 (Q-367, from Jacob, Dec 30 2026): every unit attacks 15% slower. Every tier below is the old one x 1.15, to 2 decimals.
+  // v0.46: Artillery is slow on purpose (Jacob: 'very slow attack speed'), tiers 2.3, 2.88 and 3.45 s (Q-178).
+  // v0.88 (from Jacob, Dec 7 2026): Jacob's own speeds off the tiers: Merchant King Farhollow 0.69 s, Glade Sprite 1.15 s.
+  const V21_SPEED_EXCEPTIONS = { 'merchant-king-farhollow': 0.69, 'glade-sprite': 1.15 };
+  check('Attack Speed reads as seconds: tiers 0.86, 1.09 and 1.5 only (plus Army casters 1.73; Artillery 2.3, 2.88, 3.45)', ['leaders', 'cards', 'monsters'].every(t => Object.values(db[t]).every(x => x.attackSec == null || (V21_SPEED_EXCEPTIONS[x.id] === x.attackSec) || (x.subtype === 'Artillery' || x.id === 'gorblash-of-the-mountain' /* v0.70, from Jacob: 2.0 s, now 2.3 */ ? [2.3, 2.88, 3.45] : [0.86, 1.09, 1.5, 1.73]).includes(x.attackSec))));
+  // v0.28: Army casters sit at 1.73 s on purpose (Q-113); every other unit averages 1.15 s.
   // Jacob, Dec 2 2026: every caster except Heroes, Leaders, Retainers and Legendaries (Monster Casters too).
-  const caster = x => (x.type === 'Army' && x.rarity !== 'Retainer' && x.rarity !== 'Legendary' && (V.OPEN.find(o => o[0] === 'magicSubtypes')[1].includes(x.subtype) || (V.ABILITIES[x.id] || {}).kind === 'heal')) || (x.kind === 'monster' && !!(V.SUBTYPES[x.subtype] || {}).caster); // v0.51: an Army healer (Camp Surgeon) sits at the caster 1.5 s too
-  const all = ['leaders', 'cards', 'monsters'].flatMap(t => Object.values(db[t]).filter(x => x.attackSec && x.status !== 'Retired' && !caster(x) && x.subtype !== 'Artillery' && x.id !== 'gorblash-of-the-mountain' /* v0.70: Jacob set him to 2.0 s */ && x.subtype !== 'Witch' /* v0.91: Swamp Hag Srah is a Legendary caster at 1.5 s, approved by Jacob (Q-289 6) */).map(x => x.attackSec)); // v0.46: Artillery is slow on purpose
+  const caster = x => (x.type === 'Army' && x.rarity !== 'Retainer' && x.rarity !== 'Legendary' && (V.OPEN.find(o => o[0] === 'magicSubtypes')[1].includes(x.subtype) || (V.ABILITIES[x.id] || {}).kind === 'heal')) || (x.kind === 'monster' && !!(V.SUBTYPES[x.subtype] || {}).caster); // v0.51: an Army healer (Camp Surgeon) sits at the caster 1.73 s too
+  const all = ['leaders', 'cards', 'monsters'].flatMap(t => Object.values(db[t]).filter(x => x.attackSec && x.status !== 'Retired' && !caster(x) && x.subtype !== 'Artillery' && x.id !== 'gorblash-of-the-mountain' /* v0.70: Jacob set him to 2.0 s, now 2.3 */ && x.subtype !== 'Witch' /* v0.91: Swamp Hag Srah is a Legendary caster at 1.73 s, approved by Jacob (Q-289 6) */).map(x => x.attackSec)); // v0.46: Artillery is slow on purpose
   const mean = all.reduce((a, b) => a + b, 0) / all.length;
-  // v0.114: the ruled Q-299 Heroes (four at 1.3 s, Krugg and Mawl 1.5 s) lift the mean from 1.019 s to 1.023 s, so the band is 0.03 (Claude's draft, Q-314 item 6).
-  check('average Attack Speed of non-casters is 1.0 s (from Jacob)', Math.abs(mean - 1) < 0.03, mean);
-  check('the engine works in attacks per second (1 / seconds)', Math.abs(db.leaders['king-dom'].attackSpeed - 1 / 0.95) < 1e-9);
+  // v0.114: the ruled Q-299 Heroes (four at 1.3 s, Krugg and Mawl 1.5 s) lift the mean from 1.019 s to 1.023 s (1.17 s since v0.198), so the band is 0.03 (Claude's draft, Q-314 item 6).
+  check('average Attack Speed of non-casters is 1.15 s (from Jacob, Dec 30 2026, Q-367; 1.0 s before v0.198)', Math.abs(mean - 1.15) < 0.03, mean);
+  check('the engine works in attacks per second (1 / seconds)', Math.abs(db.leaders['king-dom'].attackSpeed - 1 / 1.09) < 1e-9);
   check('no hidden battle pacing on Attack Speed', e.cfg.speedScale === 1);
-  // A 0.95 s unit attacks about 21 times in 20 s (first swing at half the interval).
-  const r = V.runBattle([[{ key: 'a', atk: 1, hp: 9999, spd: 1 / 0.95, subtype: 'Soldier' }], [{ key: 'b', atk: 0, hp: 9999, spd: 1, subtype: 'Soldier' }]], { seed: 1, fightCap: 20 });
+  // A 1.09 s unit attacks 18 times in 20 s (first swing at half the interval).
+  const r = V.runBattle([[{ key: 'a', atk: 1, hp: 9999, spd: 1 / 1.09, subtype: 'Soldier' }], [{ key: 'b', atk: 0, hp: 9999, spd: 1, subtype: 'Soldier' }]], { seed: 1, fightCap: 20 });
   const hits = r.events.filter(ev => ev.k === 'hit' && ev.u === 'a').length;
-  check('a 0.95 s unit swings about every 0.95 s in battle', hits >= 18 && hits <= 23, hits);
+  check('a 1.09 s unit swings about every 1.09 s in battle', hits >= 16 && hits <= 20, hits);
   check('TCS of one unit is sqrt(DPS x effective Health): 13 DPS x 1.05 crit factor (v0.40) x 100 Health = 37', V.tcs([{ atk: 13, spd: 1, hp: 100 }]) === 37);
 }
 // ---------- v0.28: Workshops (Q-146 B), casters (Q-113), Comeback limit (Q-116), from Jacob Dec 2 2026 ----------
@@ -1176,16 +1177,16 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('Workshop gold math: a full Stack pays back in under 4 turns', 3 * db.cards.workshop.cost / gold(3) < 4);
   check('Comeback limit is 2 per deck (Q-116, from Jacob)', e.cfg.comebackMax === 2);
   const casters = ['bone-caller', 'lich-acolyte', 'battle-mage', 'temple-priest', 'moonmere-priestess', 'grave-priest', 'grove-cleric', 'rune-cleric', 'blood-cleric', 'tavern-bard'];
-  check('Army casters attack every 1.5 s (Q-113); v0.70: Blood Cleric 1.3 s (from Jacob, Dec 6 2026)', casters.every(id => db.cards[id].attackSec === (id === 'blood-cleric' ? 1.3 : 1.5)), casters.filter(id => db.cards[id].attackSec !== (id === 'blood-cleric' ? 1.3 : 1.5)));
-  check('Heroes and Retainers are not slowed to the caster 1.5 s: Morvane 1.3 s (Q-148), Sister of the Dawn 1.3 s', db.cards['morvane-the-pale-pact'].attackSec === 1.3 && db.cards['sister-of-the-dawn'].attackSec === 1.3);
+  check('Army casters attack every 1.73 s (Q-113; 1.5 s before v0.198, Q-367); v0.70: Blood Cleric 1.5 s (from Jacob, Dec 6 2026; was 1.3 s)', casters.every(id => db.cards[id].attackSec === (id === 'blood-cleric' ? 1.5 : 1.73)), casters.filter(id => db.cards[id].attackSec !== (id === 'blood-cleric' ? 1.5 : 1.73)));
+  check('Heroes and Retainers are not slowed to the caster 1.73 s: Morvane 1.5 s (Q-148), Sister of the Dawn 1.5 s (1.3 s before v0.198, Q-367)', db.cards['morvane-the-pale-pact'].attackSec === 1.5 && db.cards['sister-of-the-dawn'].attackSec === 1.5);
   // Q-148 (from Jacob, Dec 2 2026): Soul Siphon 15 on 1 enemy, slower attack, slightly less Health.
   const mv = db.cards['morvane-the-pale-pact'];
   check('Morvane: Soul Siphon drains 15 from 1 enemy, Health 58 (was 60; 64 since v0.90 +6)', V.ABILITIES['morvane-the-pale-pact'].targets === 1 && V.ABILITIES['morvane-the-pale-pact'].amount === 15 && mv.health === 64);
   check('Caltrops approved (Q-149)', db.cards.caltrops.status === 'Final');
   check('Theratrix Ambush deals 30 (Q-150, from Jacob; was 20)', V.ABILITIES['bandit-king-theratrix'].amount === 30 && /30 damage/.test(db.leaders['bandit-king-theratrix'].ability || ''));
-  const slow = x => x.attackSec === 1.5, mg = V.OPEN.find(o => o[0] === 'magicSubtypes')[1];
-  check('every non-Hero, non-Retainer, non-Legendary caster attacks every 1.5 s (cards and monsters)', Object.values(db.cards).filter(x => x.type === 'Army' && x.status !== 'Retired' && !['Retainer', 'Legendary'].includes(x.rarity) && mg.includes(x.subtype) && x.id !== 'blood-cleric' /* v0.70 */).every(slow)
-    && Object.values(db.monsters).filter(x => (V.SUBTYPES[x.subtype] || {}).caster && x.id !== 'glade-sprite' /* v0.88, from Jacob, Dec 7 2026: 1.0 s */).every(slow));
+  const slow = x => x.attackSec === 1.73, mg = V.OPEN.find(o => o[0] === 'magicSubtypes')[1];
+  check('every non-Hero, non-Retainer, non-Legendary caster attacks every 1.73 s (cards and monsters; 1.5 s before v0.198, Q-367)', Object.values(db.cards).filter(x => x.type === 'Army' && x.status !== 'Retired' && !['Retainer', 'Legendary'].includes(x.rarity) && mg.includes(x.subtype) && x.id !== 'blood-cleric' /* v0.70 */).every(slow)
+    && Object.values(db.monsters).filter(x => (V.SUBTYPES[x.subtype] || {}).caster && x.id !== 'glade-sprite' /* v0.88, from Jacob, Dec 7 2026: 1.0 s, now 1.15 */).every(slow));
   check('bigger casts: Priest heal 25 (v0.40, was 35), Cleric 25 x2, Soul Drain 25, 2 Bonebound, Song 40% for 6 s', V.ABILITIES['temple-priest'].amount === 25 && V.ABILITIES['grove-cleric'].amount === 25
     && V.ABILITIES['lich-acolyte'].amount === 25 && V.ABILITIES['bone-caller'].count === 2 && V.ABILITIES['tavern-bard'].haste === 0.4 && V.ABILITIES['tavern-bard'].duration === 6);
   // One Fireball now takes out a 3 Gold back-liner (45 Health here; basic attacks of 1 can't).
@@ -1719,8 +1720,8 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
 { // v0.39 Monster rounds (from Jacob, Dec 4 2026: v0.32 report, scoping answers 10 and 20)
   check('v0.39 rules version (Monster rounds)', verAtLeast('0.39'));
   check('v0.39: monsters at 0.6 of the target in Caravan rounds and 0.9 on Excursions and bosses (answer 20A)', e.cfg.neutralPower === 0.6 && e.cfg.excursionPower === 0.9);
-  check('v0.39: targets 45, 55, 135, 185, 285 and the turn 18 boss 370 (Claude\'s draft, Q-153)', JSON.stringify(e.cfg.tcsTargets) === JSON.stringify({ 2: 45, 3: 55, 6: 135, 10: 185, 14: 285, 18: 370 }));
-  check('v0.39: the later bosses grow from the turn 18 target (23: 370 x 1.25)', (() => { const t = clone(s2); t.turn = 23; return e.encounter(t, 0).target === Math.round(370 * 1.25 * 0.9); })());
+  check('v0.198 (Q-367): targets 42, 51, 126, 173, 266 and the turn 18 boss 345 (45, 55, 135, 185, 285, 370 since v0.39, Q-153; 7% lower, as 15% slower attacks take 7% off a TCS)', JSON.stringify(e.cfg.tcsTargets) === JSON.stringify({ 2: 42, 3: 51, 6: 126, 10: 173, 14: 266, 18: 345 }));
+  check('v0.39: the later bosses grow from the turn 18 target (23: 345 x 1.25)', (() => { const t = clone(s2); t.turn = 23; return e.encounter(t, 0).target === Math.round(345 * 1.25 * 0.9); })());
   // A bot game never sees a scouting phase, and the Caravan boon at the end of turn 3 offers as many choices as rounds won.
   let scouts = 0, offers = 0, okOffers = 0;
   for (let seed = 1; seed <= 4; seed++) {
@@ -1841,7 +1842,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
     const u = e.buildSide(t, 0).find(x => x.id === 'gilded-flame-paladin'); check('v0.41: at Max Stack the aura deals 20 and gives 1 Armor a pulse', u.aura.damage === 20 && u.aura.armor === 1, u.aura); }
   // Mercenary Knight.
   const MK = db.cards['mercenary-knight'];
-  check('v0.41: Mercenary Knight: Neutral Army Mercenary, 4 Gold, Upkeep 1, 5/22/4, Ward 1, 0.95 s, Epic (v0.49, was Rare), Max Stack 5 (+5 Armor); stats are Claude\'s draft (Q-170)', MK.race === 'Neutral' && MK.type === 'Army' && V.hasTag(MK, 'Mercenary') && MK.subtype === 'Soldier' /* v0.76 */ && MK.cost === 4 && MK.upkeep === 1 && MK.attack === 5 && MK.health === 28 /* v0.90 +6 Health (from Jacob, Dec 7 2026): was 22 */ && MK.armor === 4 && MK.ward === 1 && MK.attackSec === 0.95 && MK.rarity === 'Epic' && MK.stackMax === 5 && V.UNIT_FX['mercenary-knight'].allRaces === true);
+  check('v0.41: Mercenary Knight: Neutral Army Mercenary, 4 Gold, Upkeep 1, 5/22/4, Ward 1, 1.09 s (0.95 s before v0.198, Q-367), Epic (v0.49, was Rare), Max Stack 5 (+5 Armor); stats are Claude\'s draft (Q-170)', MK.race === 'Neutral' && MK.type === 'Army' && V.hasTag(MK, 'Mercenary') && MK.subtype === 'Soldier' /* v0.76 */ && MK.cost === 4 && MK.upkeep === 1 && MK.attack === 5 && MK.health === 28 /* v0.90 +6 Health (from Jacob, Dec 7 2026): was 22 */ && MK.armor === 4 && MK.ward === 1 && MK.attackSec === 1.09 && MK.rarity === 'Epic' && MK.stackMax === 5 && V.UNIT_FX['mercenary-knight'].allRaces === true);
   { const t = clone(s2); t.players[1].field = [{ uid: 'k', id: 'mercenary-knight', n: 2, turn: 1 }]; t.players[0].field = [{ uid: 'k', id: 'mercenary-knight', n: 1, turn: 1 }, { uid: 'mk', id: 'mountain-home', n: 1, turn: 1 }];
     const th = e.buildSide(t, 1).find(x => x.id === 'mercenary-knight'), kd = e.buildSide(t, 0).find(x => x.id === 'mercenary-knight');
     check('v0.41: it counts as every race: Theratrix\'s Blightborne Mercenary +1 Attack (2 copies: 10 x 1.05 Stack growth = 11, + 2 = 13; v0.74, was 12) and Mountain Home\'s Dwarf +5 Armor (9) both apply (answer 28A); v0.109: King Dom\'s Order of the Crown adds 5 more to a Soldier (Q-311)', th.atk === 13 && kd.armor === 9 + 5, [th.atk, kd.armor]); }
@@ -1927,7 +1928,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const bolts = bf.events.filter(ev => ev.k === 'hit' && ev.u === bf.stats.find(x => x.id === 'ballista').key), bolt1 = bolts.filter(ev => ev.t === bolts[0].t);
   check('v0.46 Ballista (v0.166: Attack 18): the first bolt hits its target and the Soldier behind it on the line, a hex past its range, for 18 each and nothing else', bolt1.map(ev => ev.to + ' ' + ev.dmg).sort().join() === 'solda 18,soldb 18', bolt1.map(ev => ev.to + ' ' + ev.dmg));
   // Stats: a Tank carries about twice a Soldier's Health at its cost; Artillery is slow on purpose.
-  check('v0.46: Artillery Attack Speed 2 s or slower, Trebuchet 3 s', art.every(id => db.cards[id].attackSec >= 2) && db.cards.trebuchet.attackSec === 3);
+  check('v0.46: Artillery Attack Speed 2.3 s or slower, Trebuchet 3.45 s (2 s and 3 s before v0.198, Q-367)', art.every(id => db.cards[id].attackSec >= 2.3) && db.cards.trebuchet.attackSec === 3.45);
   check('v0.46: the Tank keyword, the Artillery keyword and the Farm keyword are on the Rules screen', ['Tank', 'Artillery', 'Farm'].every(k => V.KEYWORDS.some(x => x[0] === k)));
   // Q-173 ruling: no cap on Resource copies.
   check('v0.46: Resources stack without a cap (Q-173 ruling from Jacob); v0.99: copies now come from won Excursions, the option stays for tests', !V.defaultConfig().resourceMax && e.newGame({ seed: 1, resources: [{ gold: 7 }, {}] }).players[0].resources.gold === 7);
@@ -1943,7 +1944,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const ob = db.cards['orc-brawler'];
   check('v0.47 Orc Brawler: Focus 30 (Jacob) and a Taunt ability of 2.5 s (Q-179, Jacob Dec 4 2026; was 3), Physical cut kept', ob.focus === 30 && /^Taunt:/.test(ob.ability) && /2\.5 s\b/.test(ob.ability) && V.ABILITIES['orc-brawler'].kind === 'taunt' && V.ABILITIES['orc-brawler'].duration === 2.5 && V.UNIT_FX['orc-brawler'].physCut === 2);
   const il = db.cards['ilsabeth-greymourn'];
-  check('v0.47 Ilsabeth Greymourn: Blightborne Hero Priest, 0 Gold, Upkeep 5; v0.49 (Q-180, too strong): 23/58, Armor 5, Ward 12 (was 24/62, 6, 14), Focus 40', il && il.type === 'Hero' && il.subtype === 'Priest' && (il.races || [])[0] === 'Blightborne' && il.cost === 0 && il.upkeep === 5 && il.attack === 23 && il.health === 64 /* v0.90 +6 Health (from Jacob, Dec 7 2026): was 58 */ && il.armor === 5 && il.ward === 12 && il.focus === 40 && il.attackSec === 1.3);
+  check('v0.47 Ilsabeth Greymourn: Blightborne Hero Priest, 0 Gold, Upkeep 5; v0.49 (Q-180, too strong): 23/58, Armor 5, Ward 12 (was 24/62, 6, 14), Focus 40', il && il.type === 'Hero' && il.subtype === 'Priest' && (il.races || [])[0] === 'Blightborne' && il.cost === 0 && il.upkeep === 5 && il.attack === 23 && il.health === 64 /* v0.90 +6 Health (from Jacob, Dec 7 2026): was 58 */ && il.armor === 5 && il.ward === 12 && il.focus === 40 && il.attackSec === 1.5 /* v0.198 (Q-367): was 1.3 */);
   check('v0.47 Ilsabeth: at or above Theratrix (22/52), Health 10 to 20% above', il.attack >= 22 && il.attack <= 27 && il.health - 6 >= 57 && il.health - 6 <= 63 /* measured before v0.90 +6 Health (from Jacob, Dec 7 2026) */);
   check('v0.47 Ilsabeth: Withering Hymn passive (1 hex, 50%), Pale Vigil heals 2 for 20, Umbral school', V.UNIT_FX['ilsabeth-greymourn'].witherHeal.radius === 1 && V.UNIT_FX['ilsabeth-greymourn'].witherHeal.cut === 0.5 && V.ABILITIES['ilsabeth-greymourn'].kind === 'heal' && V.ABILITIES['ilsabeth-greymourn'].amount === 20 && V.ABILITIES['ilsabeth-greymourn'].targets === 2 && V.schoolOf('ilsabeth-greymourn', 'Priest') === 'Umbral' && /^Withering Hymn:/.test(il.effects.Passive) && /^Pale Vigil:/.test(il.ability));
   check('v0.47: the Taunt keyword is on the Rules screen', V.KEYWORDS.some(x => x[0] === 'Taunt'));
@@ -4232,9 +4233,9 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
 {
   const cfgOf = (id, flags) => V.campaignConfig(V.campaignLevel(id), undefined, flags), round = (cfg, id) => cfg.rounds.list.find(r => r.id === id);
   const a0 = round(cfgOf('hk-4'), 'assault'), a1 = round(cfgOf('hk-4', { company: 'hk-3' }), 'assault');
-  check('v0.131 (Q-328 item 4), v0.137 (Q-333), v0.154 (Q-343): with a company marched in, chapter 4\'s assault is Corvin 1.05 and Silas 0.8 (0.45 and 0.55 with none on record; Corvin 0.7 and Silas 0.65 before the half take, Corvin 0.55 before the Purse)', a0.boss.atk === 0.45 && a0.foes[0].atk === 0.55 && a1.boss.atk === 1.05 && a1.boss.hp === 1.05 && a1.foes[0].card === 'silas-two-penny-graves' && a1.foes[0].hp === 0.8 && !a1.company);
+  check('v0.131 (Q-328 item 4), v0.137 (Q-333), v0.154 (Q-343), v0.198 (Q-367): with a company marched in, chapter 4\'s assault is Corvin 1.18 and Silas 0.8 (0.45 and 0.55 with none on record; Corvin 1.05 before every unit attacked 15% slower, Corvin 0.7 and Silas 0.65 before the half take, Corvin 0.55 before the Purse)', a0.boss.atk === 0.45 && a0.foes[0].atk === 0.55 && a1.boss.atk === 1.18 && a1.boss.hp === 1.18 && a1.foes[0].card === 'silas-two-penny-graves' && a1.foes[0].hp === 0.8 && !a1.company);
   const h0 = round(cfgOf('hk-6'), 'hopeless'), h1 = round(cfgOf('hk-6', { company: 'hk-5' }), 'hopeless');
-  check('v0.131 (Q-328 item 5), v0.137 (Q-333), v0.166 (Q-349 item 14): with a company marched in, chapter 6\'s hold-out Monsters are at 3.9 (1.7 with none on record; 3.8 in v0.137, 2.9 before the Sellswords stayed), the survive rule kept', h0.scale === 1.7 && h1.scale === 3.9 && h1.survive && h1.survive.ally === 'aldric-the-lightsworn');
+  check('v0.131 (Q-328 item 5), v0.137 (Q-333), v0.166 (Q-349 item 14), v0.198 (Q-367): with a company marched in, chapter 6\'s hold-out Monsters are at 4.2 (1.7 with none on record; 3.9 before every unit attacked 15% slower, 3.8 in v0.137, 2.9 before the Sellswords stayed), the survive rule kept', h0.scale === 1.7 && h1.scale === 4.2 && h1.survive && h1.survive.ally === 'aldric-the-lightsworn');
   check('v0.131 (Q-328 items 6 to 8): chapter 7\'s camp Post 70, chapter 8\'s rounds x1.85 (Vorrakh 4.6 since v0.166; 4.5 in v0.157), the expect XP 115 and 165', V.campaignLevel('hk-7').overrides.fortHealth === 70 && round(cfgOf('hk-8'), 'vorrakh').scale === 4.6 && V.chapterStart(db, null, 'hk-7').leads[0].xp === 115 && V.chapterStart(db, null, 'hk-8').leads[0].xp === 165);
   check('v0.131: a won chapter\'s flags come from one place (V.chapterFlags: Debt, the carry, the toll, the marks)', V.chapterFlags({ debtTurn: 3, toll: 'fought', marks: ['left-wrenna-the-moonbow'] }, { carry: { id: 'starmetal' } }).join() === 'debt,starmetal,toll-fought,left-wrenna-the-moonbow');
   const sims = require('../tools/campaign-sims.js'), run = sims.playChain(1, { style: 'eco' });
