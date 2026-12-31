@@ -478,6 +478,13 @@ module.exports = function (T) {
     const c = cast(r, g.key)[0], moves = ev(r, 'move', x => x.u === g.key && (!c || x.t <= c.t)), hit = c && ev(r, 'hit', x => x.u === g.key && x.t === c.t && x.sc === 'Light' && x.dmg === 10);
     return all(is(!!c, true), is(c && c.t > 0.1, true, c && c.t), is(moves.length > 0, true), is(!!(hit && hit.length), true));
   });
+  spec('sister-of-the-dawn', 'Ability', 'Smite Heretic with her own line in the way (v0.210, Q-374: she attacks from 4 hexes, a hex past her Smite): she walks round it to cast, and with no way round she attacks from where she stands and keeps the bar', () => {
+    const still = { fx: { immobile: true } }, at = (key, c, r, o) => D(key, Object.assign({ hp: 5000, atk: 0, slot: { c, r } }, o || {})), foes = [0, 1, 2, 3, 4, 5, 6].map(c => at('f' + c, c, 0));
+    const run = cols => { const g = Object.assign(e.buildSide(game({ leaders: ['priestess-kari', 'king-dom'] }), 0).find(u => u.id === 'sister-of-the-dawn'), { slot: { c: 3, r: 3 }, focus0: 25 });
+      const r = fight([g].concat(cols.map(c => at('w' + c, c, 2, still))), foes.map(f => Object.assign(f, still)), { fightCap: 20 }), of = k => ev(r, k, x => x.u === g.key).length; return { casts: cast(r, g.key).length, steps: of('move'), hits: ev(r, 'hit', x => x.u === g.key && x.b).length }; };
+    const round = run([1, 2, 3, 4]), shut = run([0, 1, 2, 3, 4, 5, 6]);
+    return all(is(round.casts > 2, true, round), is(round.steps > 0 && round.steps < 6, true, round), is(shut.casts, 0, shut), is(shut.steps, 0, shut), is(shut.hits > 5, true, shut));
+  });
   spec('sister-of-the-dawn', 'Passive', 'Redemption Aura (v0.70): the first Paladin on her side to die rises at half Health and half Focus, once a fight, while she stands', () => {
     const g = e.buildSide(game({ leaders: ['priestess-kari', 'king-dom'] }), 0).find(u => u.id === 'sister-of-the-dawn');
     const pal = (k, pos) => D(k, Object.assign({ hp: 40, subtype: 'Paladin', focusMax: 40, ability: { kind: 'heal', amount: 1, targets: 1 } }, pos));
@@ -776,7 +783,7 @@ module.exports = function (T) {
   });
   const reachSpec = (id, range, row) => spec(id, 'Passive', 'hits from ' + range + ' hexes' + (row === 2 ? ' and stands on the back row by default' : ''), () => {
     const u = real(id, 1), slot = V.defaultSlot(u.subtype, new Set(), id);
-    return all(is(reachOf(u), range), is(slot.r, row));
+    return all(is(reachOf(u), range), is(slot.r, row), is(db.cards[id].effects.Passive.includes(range + ' hexes away'), true, db.cards[id].effects.Passive)); // the card says the reach the engine plays
   });
   reachSpec('free-company-pikeman', 2, 0); reachSpec('sellsword-crossbowman', 4, 2); reachSpec('camp-surgeon', 4, 2); reachSpec('dorran-halfpenny', 4, 2);
   // Artillery: never moves, a dead zone, splash or a line.

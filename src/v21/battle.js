@@ -318,8 +318,8 @@
     }
     // v0.167: how many steps x must walk before it can hit an enemy. A breadth-first search out from x over the ground pathStep walks (free hexes;
     // a flying unit passes over others and over walls, but the hex it stops on must be free). 0 for an enemy already in reach, Infinity when no
-    // free hex in reach of it can be got to. The count is pathStep's own.
-    function walkTo(x) {
+    // free hex in reach of it can be got to. The count is pathStep's own. near: how close it has to come, its attack range when none is given.
+    function walkTo(x, near = x.range) {
       const key = (c, r) => c * 16 + r, occ = new Set(units.filter(o => o !== x && alive(o)).map(o => key(o.c, o.r)));
       const free = (c, r) => !V.walled(B, c, r) && !occ.has(key(c, r));
       const far = new Map([[key(x.c, x.r), 0]]), queue = [{ c: x.c, r: x.r }], open = [{ c: x.c, r: x.r, d: 0 }];
@@ -328,7 +328,7 @@
         neighbors(h.c, h.r).forEach(n => { const k = key(n.c, n.r); if (far.has(k)) return; const f = free(n.c, n.r); if (!f && !x.fx.flying) return;
           far.set(k, d + 1); queue.push(n); if (f) open.push({ c: n.c, r: n.r, d: d + 1 }); });
       }
-      return o => open.reduce((m, h) => h.d < m && dist(h, o) <= x.range ? h.d : m, Infinity);
+      return o => open.reduce((m, h) => h.d < m && dist(h, o) <= near ? h.d : m, Infinity);
     }
     const cmp = (a, b) => a === b ? 0 : a < b ? -1 : 1; // Infinity sorts last (two Infinities subtracted give NaN)
     // v0.167 (Q-351, ruled A): whom an Assassin walks at when no enemy is in its reach. 'closest' (the rule, and what a fight with no setting or
@@ -363,11 +363,11 @@
     // only, then take the neighbour with the shortest path. Flying units pass over others but still can't stop on them, so a flying unit takes the
     // free hex on its way that it can come down on first (v0.193, Q-363): the next one, or past a line, a full ring or a Siege wall the first one
     // behind it, n hexes on. Every hop brings it closer, so it never goes back and forth in front of what it could fly over. n is 1 for any other.
-    function pathStep(x, tg) {
+    function pathStep(x, tg, near = x.range) {
       const key = (c, r) => c * 16 + r, far = new Map(), queue = [];
       const free = (c, r) => !V.walled(B, c, r) && !units.some(o => o !== x && alive(o) && o.c === c && o.r === r); // v0.104: walls block the path (flying units cross them below)
       for (let c = 0; c < B.cols; c++) for (let r = 0; r < B.rows; r++) {
-        if (dist({ c, r }, tg) <= x.range && free(c, r)) { far.set(key(c, r), 0); queue.push({ c, r }); }
+        if (dist({ c, r }, tg) <= near && free(c, r)) { far.set(key(c, r), 0); queue.push({ c, r }); }
       }
       for (let i = 0; i < queue.length; i++) {
         const h = queue[i], d = far.get(key(h.c, h.r));
@@ -629,7 +629,10 @@
           }
         }
         let tg = x.target;
-        const hold = smiteHold(x, foes); // Q-234: a held Smite walks in instead of attacking
+        // Q-234: a held Smite walks in, as close as the Smite reaches, instead of attacking. A Priest attacks from a hex further than that (v0.210,
+        // Q-374), so with no way in she attacks from where she stands and keeps the bar.
+        const full = smiteHold(x, foes), near = full ? Math.min(x.range, x.ability.radius) : x.range, inTo = near < x.range ? walkTo(x, near) : null;
+        const hold = full && (!inTo || foes.some(o => inTo(o) < Infinity));
         if (!hold && reachTo(x, tg) <= x.range) {
           x.tIn = (x.tIn || 0) + B.tick;
           // v0.118: a unit that has just stepped attacks only once the step is done (moveTime, the time its Chip takes to slide one hex). Its attack timer keeps
@@ -657,13 +660,13 @@
           // v0.167 pathing meter: a step taken with an enemy already in reach (a Taunt, a held Smite and a flying or drifting unit aside) is a
           // wasted one; the targeting above leaves none, and the tests hold it there.
           const had = !TB && !hold && !x.fx.drift && !x.fx.flying && reach.some(o => reachTo(x, o) <= x.range);
-          let step = pathStep(x, tg);
+          let step = pathStep(x, tg, near);
           // No way to reach it (its ring is full): a flying unit strikes the closest enemy it can hit from where it is (v0.193, Q-363), and any other
           // walks at the enemy that can be reached in the fewest steps instead of standing still (v0.167).
           const beside = !step && x.fx.flying ? reach.slice().sort(byDist).find(o => reachTo(x, o) <= x.range) : null;
           if (beside) { x.target = tg = beside; x.blocked = false; return; }
-          if (!step) { const steps = walkTo(x), o = foes.filter(f => f !== tg).map(f => ({ o: f, s: steps(f) })).filter(f => f.s < Infinity).sort((a, b) => a.s - b.s || byDist(a.o, b.o))[0];
-            if (o) { const s2 = pathStep(x, o.o); if (s2) { step = s2; tg = x.target = o.o; } } }
+          if (!step) { const steps = walkTo(x, near), o = foes.filter(f => f !== tg).map(f => ({ o: f, s: steps(f) })).filter(f => f.s < Infinity).sort((a, b) => a.s - b.s || byDist(a.o, b.o))[0];
+            if (o) { const s2 = pathStep(x, o.o, near); if (s2) { step = s2; tg = x.target = o.o; } } }
           if (step) { if (x.landAt && landed(x) && t - x.landAt < B.tick - 1e-9) { x.leftAt = t; x.from = { c: x.c, r: x.r }; } x.c = step.h.c; x.r = step.h.r; x.landAt = t + moveTime * step.n; x.blocked = false; x.steps = (x.steps || 0) + 1; if (had) x.wasted = (x.wasted || 0) + 1; out.events.push(Object.assign({ t, k: 'move', u: x.key, c: x.c, r: x.r }, step.n > 1 ? { n: step.n } : {})); }
           else { x.blocked = true; x.target = null; }
           x.moveCd = moveTime * (step ? step.n : 1);
