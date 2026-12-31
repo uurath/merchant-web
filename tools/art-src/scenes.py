@@ -260,7 +260,7 @@ def blightborne_bandits():
         img[MOON[1] + 2 - h // 2:MOON[1] + 2 - h // 2 + h, x] = R['violet'][0]
     # far ridge: the barrow hills and a ruined kingdom's broken towers in silhouette
     far0 = sc.skyline(HOR - 8, [(9, 0.027), (5, 0.071), (2, 0.17)], 31)
-    bx = 300  # the barrow: a long mound on the ridge with a lit door at its foot, where the chapters end
+    bx = 300  # the barrow: a long mound on the ridge with a lit door at its foot
     xs = np.arange(W); inside = np.abs(xs - bx) < 34
     far = far0.copy(); far[inside] = np.minimum(far0[inside], np.round(far0[bx] + 2 - 15 * np.sqrt(1 - ((xs[inside] - bx) / 34.0) ** 2)).astype(int))
     body = sc.ridge(far, [R['cloth'][0], R['violet'][0]])

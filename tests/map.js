@@ -72,9 +72,17 @@ check('an anchored name is a place, anchored l or r at an edge on its own side o
 const placeAt = Object.fromEntries(map.places.map(p => [p.id, p.at]));
 check("an anchored name's edge is on the far side of its edge from its mark (l right of the mark's spot, r left of it)", anch.every(l => placeAt[l.id] && (l.a === 'l' ? l.e > placeAt[l.id][0] : l.e < placeAt[l.id][0])),
   anch.filter(l => !(placeAt[l.id] && (l.a === 'l' ? l.e > placeAt[l.id][0] : l.e < placeAt[l.id][0]))).map(l => l.id));
-// Answer 2a: a campaign still in draft (hidden) keeps its chapter pins in the data but off the campaign render; a playable campaign is never hidden.
+// Answer 2a: a campaign still in draft (hidden) stays off the campaign render; a playable campaign is never hidden.
 check('a hidden campaign on the map is not a live campaign in the game', map.campaigns.filter(c => c.hidden).every(c => !(V.CAMPAIGNS || []).some(x => x.id === c.id && x.status === 'live')),
   map.campaigns.filter(c => c.hidden).map(c => c.id));
+// This repository is public, so a campaign that is not built yet gives nothing away here: its draft chapters stay in the private sheets (docs/CHAPTERS.md).
+const unbuilt = new Set((V.CAMPAIGNS || []).filter(c => c.status !== 'live').map(c => c.id)), PLAIN = ['Name', 'Campaign', 'Chapter', 'Status', 'ID'];
+const drafts = M.parseCSV(fs.readFileSync(path.join(root, 'data', 'v21', 'chapters.csv'), 'utf8')).filter(r => unbuilt.has(r.Campaign));
+const codes = drafts.map(r => r.ID.toUpperCase().replace('-', ' '));
+const told = [...drafts.flatMap(r => Object.keys(r).filter(k => r[k] && !PLAIN.includes(k)).map(k => `chapters.csv ${r.ID} ${k}`)),
+  ...rows.filter(r => (r['Campaign chapters'] || '').split(';').some(c => codes.includes(c.trim()))).map(r => 'regions.csv ' + r.ID + ' Campaign chapters'),
+  ...map.campaigns.filter(c => (c.hidden || unbuilt.has(c.id)) && c.chapters.length).map(c => 'world-map.json ' + c.id)];
+check('a Coming soon campaign fills no chapter column but its name, number and status, and no Region or map entry lists its chapters', drafts.length > 0 && !told.length, told);
 // A named forest is two rows: the place (kind wood or severed: its name and lore) and the trees, a forest entry whose "place" is that id.
 const groves = map.forests.filter(f => f.place).map(f => f.place), woods = map.places.filter(p => ['wood', 'severed'].includes(p.kind)).map(p => p.id);
 check('every named forest has its trees, every tree entry with a place names a forest, and each has lore on the Regions tab', woods.length >= 3 && [...groves].sort().join() === [...woods].sort().join() && woods.every(id => sheet[id] && sheet[id].Lore), [groves, woods]);

@@ -658,7 +658,6 @@ Drowned Kingdoms,The Ancient King rules where the Curse drowned the old crowns,T
 ,The Bandit King,Chapter title,Campaigns,level-1.title
 ,"Arrive by Caravan in new lands. Fight off the wild things on the road, raise a Trading Post, then hold it: Bandit King Theratrix wants the same land.",Briefing,Campaigns,level-1.brief
 ,Blightborne Bandits (Coming soon),Scene,Campaigns,bb.head
-,"The Ancient King, in an epic showdown.",Briefing (chapter 8),Campaigns,bb-8.brief
 ,Redstone Trail: the loading screen of the prologue and chapter 1 (this line is the Trade Route's Lore in the Merchant Workbook too),Scene,Loading screens,route.redstone-trail.head
 ,"A red-rock trail out of the reclaimed Badlands, where the Order of the Crown's maps end and the desert begins. Bandits watch the last town on it for anyone carrying coin.",Loading screen lore,Loading screens,route.redstone-trail.lore
 ,"Sunscorch Trail: the loading screen of chapter 2, chapter 3 and chapter 4 (this line is the Trade Route's Lore in the Merchant Workbook too)",Scene,Loading screens,route.sunscorch-trail.head
