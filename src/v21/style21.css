@@ -147,7 +147,6 @@
 .g21 .hand21 { position: relative; z-index: 3; flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; overscroll-behavior: contain; scroll-snap-type: x proximity; }
 .g21 .hc { flex: 0 0 auto; scroll-snap-align: start; background: linear-gradient(var(--parch), var(--parch-2)); color: var(--ink); border-radius: 8px; overflow: hidden; cursor: pointer;
   border: 2px solid var(--parch-edge); grid-template-rows: auto auto auto; }
-.g21 .hc.ok { box-shadow: 0 0 0 2px #d4af3766; }
 .g21 .hc .top { font-weight: 700; }
 .g21 .hc .nm { font-size: 10px; line-height: 1.1; text-align: center; padding: 0 2px 3px; height: 24px; overflow: hidden; }
 .g21 .hand21 .empty { color: var(--cream-muted); font-size: 13px; align-self: center; padding: 0 8px; }
@@ -350,6 +349,14 @@
 .card.legendary::after, .g21 .hc.legendary::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   background: linear-gradient(115deg, #110c0e00 40%, #fbedb066 50%, #110c0e00 60%); background-size: 250% 100%; animation: shine 2.8s linear infinite; }
 @keyframes shine { from { background-position: 150% 0; } to { background-position: -100% 0; } }
+/* The hand is on screen for the whole Planning phase, so nothing in it may keep the page drawing: a background or a shadow that moves makes the browser
+   paint the page again in every frame, a transform or an opacity does not. A Legendary in hand has the same light as above on a long strip (.shine21:
+   three widths of the gradient, 7.5 cards) that slides half its own length behind the card's window. */
+.g21 .hand21 .hc.legendary::after { content: none; }
+.g21 .hc .shine21 { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+.g21 .hc .shine21::after { content: ''; position: absolute; top: 0; bottom: 0; left: -475%; width: 750%;
+  background: linear-gradient(115deg, #110c0e00 40%, #fbedb066 50%, #110c0e00 60%) 0 0 / 33.3333% 100%; animation: shine21 2.8s linear infinite; }
+@keyframes shine21 { to { transform: translateX(50%); } }
 .card.herocard { border: 2px solid var(--hero); box-shadow: 0 0 12px #ab78c066; } /* v0.35 screen fixes: was .card.hero, which the menu's .hero rule padded (Hero titles sat low) */
 
 @media (min-width: 900px) {
@@ -624,8 +631,15 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .g21 .hand21 > .hc:first-child { margin-left: auto; }
 .g21 .hand21 > .hc:last-child { margin-right: auto; }
 /* Cards you can still afford pulse gold (Q5) */
-.g21 .hc.ok { border-color: var(--gold); animation: canbuy 2.4s ease-in-out infinite; }
-@keyframes canbuy { 50% { box-shadow: 0 0 0 2px #d4af37aa, 0 0 12px #d4af37; } }
+.g21 .hc.ok { border-color: var(--gold); overflow: visible; animation: none; }
+html:not(.fr-cards) .g21 .hc.ok .top { border-radius: 6px 6px 0 0; } /* the card no longer clips its own corners */
+/* The pulse is two rings around the card, the quiet one and the bright one, and only their opacity moves (see .shine21 for why) */
+.g21 .hc .can21, .g21 .hc .can21::before, .g21 .hc .can21::after { position: absolute; inset: -2px; border-radius: inherit; pointer-events: none; }
+.g21 .hc .can21::before, .g21 .hc .can21::after { content: ''; inset: 0; animation: canbuy 2.4s ease-in-out infinite; }
+.g21 .hc .can21::before { box-shadow: 0 0 0 2px #d4af3766; }
+.g21 .hc .can21::after { box-shadow: 0 0 0 2px #d4af37aa, 0 0 12px #d4af37; opacity: 0; animation-name: canbuy2; }
+@keyframes canbuy { 50% { opacity: 0; } }
+@keyframes canbuy2 { 50% { opacity: 1; } }
 /* A slim deck chip gives the hand room for a third card; Ready says what's left (Q5) */
 .g21 .deck21 { flex: 0 0 46px; margin-right: 6px; }
 .g21 .deck21 b { font-size: 15px; }
@@ -711,7 +725,7 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .g21 .log21 .lines { font-size: calc(12px * var(--ts, 1)); }
 .g21 .strip21 { font-size: calc(13px * var(--ts, 1)); }
 /* Calm motion: no shakes, pulses or flashes */
-.calm21 .life21.shake, .calm21 .hc.ok, .calm21 .timer.low { animation: none !important; }
+.calm21 .life21.shake, .calm21 .hc .can21::before, .calm21 .hc .can21::after, .calm21 .hc .shine21::after, .calm21 .timer.low { animation: none !important; }
 
 /* Desktop (UX 7): the rival panel moves beside the board, which scales to the window height; the hand sits centred */
 @media (min-width: 900px) {
@@ -1126,14 +1140,16 @@ details.tiny { text-align: left; }
 .g21 .table21 .tseat.scout { outline: 2px solid var(--gold-light); outline-offset: 1px; }
 
 /* Ruling 7A: what the rival plays this Planning phase is hidden until combat: a drift of fog over their half of the board */
-.g21 .fog21 { position: absolute; left: 0; right: 0; top: 0; height: 50%; z-index: 3; pointer-events: none; border-radius: inherit;
-  background: radial-gradient(ellipse 45% 40% at 25% 45%, #c4ecf240, transparent), radial-gradient(ellipse 40% 35% at 75% 60%, #c4ecf233, transparent),
-    linear-gradient(#e2d8bc38, #e2d8bc14 85%, transparent);
-  background-size: 200% 100%, 220% 100%, 100% 100%; animation: fog21 22s ease-in-out infinite alternate; }
-.g21 .fog21 span { position: absolute; top: 4px; left: 50%; transform: translateX(-50%); padding: 1px 8px; border-radius: 999px; background: #110c0ecc;
+/* Two banks of fog, each wider than the board and sliding under a transform, so the drift never makes the page paint (see .shine21) */
+.g21 .fog21 { position: absolute; left: 0; right: 0; top: 0; height: 50%; z-index: 3; pointer-events: none; border-radius: inherit; overflow: hidden;
+  background: linear-gradient(#e2d8bc38, #e2d8bc14 85%, transparent); }
+.g21 .fog21::before, .g21 .fog21::after { content: ''; position: absolute; left: 0; top: 0; height: 100%; animation: fog21 22s ease-in-out infinite alternate; }
+.g21 .fog21::before { width: 220%; background: radial-gradient(ellipse 40% 35% at 75% 60%, #c4ecf233, transparent); animation-direction: alternate-reverse; --far: -54.5455%; }
+.g21 .fog21::after { width: 200%; background: radial-gradient(ellipse 45% 40% at 25% 45%, #c4ecf240, transparent); --far: -50%; }
+.g21 .fog21 span { position: absolute; z-index: 1; top: 4px; left: 50%; transform: translateX(-50%); padding: 1px 8px; border-radius: 999px; background: #110c0ecc;
   border: 1px solid #e2d8bc66; color: #f0f2e4; font: 700 11px/1.4 'Alegreya Sans', sans-serif; letter-spacing: .04em; white-space: nowrap; }
-@keyframes fog21 { from { background-position: 0 0, 100% 0, 0 0; } to { background-position: 100% 0, 0 0, 0 0; } }
-.calm21 .fog21 { animation: none; }
+@keyframes fog21 { from { transform: none; } to { transform: translateX(var(--far)); } }
+.calm21 .fog21::before, .calm21 .fog21::after { animation: none; }
 
 /* Nameplates sit on top of the Chip (Jacob's notes): always shown outside combat, on hover or tap in combat (the Settings switch keeps
    them on). They are capped at one hex wide so neighbours never collide. */
@@ -1475,7 +1491,9 @@ html.fr-cards .card.rare, html.fr-cards .g21 .hc.rare { border-image-source: var
 html.fr-cards .card.epic, html.fr-cards .g21 .hc.epic { border-image-source: var(--fr-card-epic); }
 html.fr-cards .card.legendary, html.fr-cards .g21 .hc.legendary { border-image: var(--fr-card-legendary) 6 fill / 6px / 2px stretch; }
 html.fr-cards .card.herocard, html.fr-cards .g21 .hc.heroc { border-image-source: var(--fr-card-hero); }
-html.fr-cards .g21 .hc.ok { box-shadow: 0 0 0 4px #d4af3766; } /* a card you can afford keeps its gold ring, outside the frame */
+/* a card you can afford keeps its gold rings, outside the frame, which stands 2px out from the card's own edge */
+html.fr-cards .g21 .hc .can21 { inset: -4px; }
+html.fr-cards .g21 .hc .can21::after { box-shadow: 0 0 12px -2px #d4af37; }
 html.fr-deck .g21 .deck21 { border: 8px solid transparent; border-image: var(--fr-card-back) 8 fill / 8px round; border-radius: 0; background: none; image-rendering: pixelated; }
 html.fr-panels .g21 .fop, html.fr-panels .g21 .rival21, html.fr-panels .g21 .xp21 { border: 1px solid transparent; border-image: var(--fr-panel) 4 fill / 4px stretch; border-radius: 0; background: none; image-rendering: pixelated; }
 /* Main menu rows as pixel nine-slices (tools/art-src/ui_frames.py menu-*, 24 px tiles, 8 px corners shown at 2 CSS px a pixel). The border
