@@ -503,3 +503,13 @@ Five new cards, drawn by Claude in code; no pick yet, looks are Sarah's call.
 - `toll-ring`: a heavy signet ring, its red face cut with the bars of a toll gate, a coin on either side.
 - `bounty-commission`: a wanted poster with a masked face in black ink, stabbed to the boards by a dagger, three red strokes for the three wins. The scroll icons are many, so a face carries this one.
 - `royal-commission`: a rolled charter in a red ribbon, and hung from it a gold star with a crown on blue.
+
+## Sword Captain Strongoak, and a bow for the Elven Warden (Dec 30 2026, v0.196, Q-366)
+
+_Merged Dec 31 2026, PR #359._
+
+One new card and one changed battle figure, drawn by Claude in code; no pick yet, looks are Sarah's call.
+- `sword-captain-strongoak`: a scarred Elf captain in a steel helm with a gold oak leaf on the brow, bark-brown pauldrons and an upright greatsword beside the face. The oak leaf is the one bright thing in it and carries the name.
+- Battle figure: Strongoak in the colours of the icon, the greatsword planted before him, with the helm and the leaf as the features that make him.
+- Battle figure: the Elven Warden draws a bow in place of the sword, as the icon always has.
+- Retired: `kingsblade`, the portrait and the battle figure.

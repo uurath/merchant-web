@@ -158,7 +158,7 @@
     { name: 'draw', args: '[n]', group: 'cheat', help: 'Draw n cards from your deck for free (1).', cheat: true, run: (ctx, a) => { const s0 = live(ctx), n = a[0] === undefined ? 1 : int(a[0], 'how many');
       if (n < 1) throw new Error('Draw at least 1.'); const k = Math.min(n, s0.players[ME].deck.length); if (!k) throw new Error('Your deck is empty.');
       const s = ctx.cheat({ draw: k }, 'drew ' + k); return ['Drew ' + k + ': ' + s.players[ME].hand.slice(-k).map(id => nameOf(ctx, id)).join(', ') + '.']; } },
-    { name: 'hp', args: '<n> [player]', group: 'cheat', help: 'Set a Trading Post\'s (or Caravan\'s) Health. 0 falls after the next fight.', cheat: true, run: (ctx, a) => { live(ctx); const n = int(a[0], 'the Health'), p = seat(ctx, a[1]);
+    { name: 'hp', args: '<n> [player]', group: 'cheat', help: 'Set a Trading Post\'s (or Caravan\'s) Health. At 0 it falls when the turn ends.', cheat: true, run: (ctx, a) => { live(ctx); const n = int(a[0], 'the Health'), p = seat(ctx, a[1]);
       if (n < 0 || n > 9999) throw new Error('Health 0 to 9999.'); const s = ctx.cheat({ p, hp: n }, 'Health ' + n); const pl = s.players[p]; return [nameOf(ctx, pl.leader) + (p === ME ? ' (you)' : '') + ': ' + lifeText(pl) + '.']; } },
     { name: 'god', args: '', group: 'cheat', help: 'Your Trading Post at 999 Health (hp 999).', cheat: true, run: ctx => { live(ctx); const s = ctx.cheat({ p: ME, hp: 999 }, 'god'); return ['God mode: ' + lifeText(s.players[ME]) + '. hp <n> sets it back.']; } },
     { name: 'effect', args: '<effect>', group: 'cheat', help: 'Set the roguelike effect now (an id or name from the Effects tab).', cheat: true, run: (ctx, a) => { live(ctx); const fx = lookup(ctx, a.join(' '), ['effects']);

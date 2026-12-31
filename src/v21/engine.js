@@ -124,6 +124,7 @@
       if (fx.otherGold) return (f.n - 1) * fx.otherGold; // v0.70 Lens Crafter: +1 Gold for each other card in its Stack
       return 0; };
     const retainersOf = pl => L(pl).startingCards ? L(pl).startingCards.filter(r => (def(r.id) || {}).type === 'Army').map(r => r.id) : [];
+    const bodiesOf = pl => retainersOf(pl).filter(id => !V.isBound(id)); // the Retainers that stand on a hex: a bound blade has none to be placed on (Q-366)
     // v0.60 (Q-202): a Leader whose race reads Any (Corvin Blackpurse) and his Retainer take the race picked for the seat.
     const anyRace = pl => /^Any/.test(L(pl).race || '');
     const pickedRace = pl => anyRace(pl) ? pl.race || null : null;
@@ -249,7 +250,7 @@
       const pl = s.players[p];
       if (n <= 0) return;
       if (pl.fort) { pl.fort.hp -= n; log(s, 'Trading Post takes ' + n + ' damage (' + why + ')', p); ledger(pl, 'life', 'Trading Post takes ' + n + ' damage (' + why + ')', 0, { dmg: n });
-        if (pl.fort.hp > 0 && pl.fort.max > 0) tallyOf(pl).low = Math.min(tallyOf(pl).low, Math.floor(pl.fort.hp * 100 / pl.fort.max)); } // v0.115 (Q-315): Still Standing
+        if (pl.fort.max > 0) tallyOf(pl).low = Math.min(tallyOf(pl).low, Math.max(0, Math.floor(pl.fort.hp * 100 / pl.fort.max))); } // v0.115 (Q-315): Still Standing
       else { const d = Math.min(pl.caravan.hp, n); pl.caravan.hp -= d; log(s, 'Caravan takes ' + d + ' damage (' + why + ')', p); ledger(pl, 'life', 'Caravan takes ' + d + ' damage (' + why + ')', 0, { dmg: d }); }
     }
 
@@ -557,7 +558,15 @@
       builtField(s, pl).forEach(f => { const add = (V.equipOf(f.id) || {}).evilAttack, u = add && mine.find(x => x.key === 'p' + p + ':' + f.on); if (u) { u.atk += add; u.glow = 'evil'; } });
       return mine;
     }
-    function buildSide(s, p, raw, cats, ghostFor) {
+    // v0.196 (Q-366): a bound blade (UNIT_FX bound) strikes at its Leader's pace and keeps no Health, Armor, Magic Resist or hex, whatever a card,
+    // a Resource or a boon gave the units it is one of.
+    function bindBlades(units) {
+      const L = units.find(u => u.isLeader);
+      units.forEach(u => { if ((u.fx || {}).bound) Object.assign(u, { hp: 0, armor: 0, ward: 0, slot: null, spd: L ? L.spd : u.spd }); });
+      return units;
+    }
+    function buildSide(s, p, raw, cats, ghostFor) { return bindBlades(sideOf(s, p, raw, cats, ghostFor)); }
+    function sideOf(s, p, raw, cats, ghostFor) {
       const pl = s.players[p];
       const units = [leaderUnit(pl, raw)];
       units[0].n = 1;
@@ -595,7 +604,8 @@
       });
       const BL = (V.BIOME_FX || {})[biomeOf(s)]; // v0.124 (Q-321 5 A): the Leg's Biome line, last
       if (BL) { const t = tcsOf(s, p); lines.push({ name: 'Biome: ' + V.biomeFxText(BL).replace(/\.$/, ''), tcs: t, add: t - prev }); prev = t; }
-      const units = biomeUnits(s, buildSide(s, p, !cfg.tcsCountsBuffs)).map(u => { const one = V.tcsParts([u]); return { name: u.name + (u.n > 1 ? ' x' + u.n : ''), dps: one.dps, body: one.body, score: Math.round(V.unitScore(u) * 10) / 10, leader: !!u.isLeader, hero: !!u.isHero }; });
+      const side = biomeUnits(s, buildSide(s, p, !cfg.tcsCountsBuffs)), score = V.sideScores(side);
+      const units = side.map((u, i) => { const one = V.tcsParts([u]); return { name: u.name + (u.n > 1 ? ' x' + u.n : ''), dps: one.dps, body: one.body, score: Math.round(score[i] * 10) / 10, leader: !!u.isLeader, hero: !!u.isHero }; });
       return { lines, units, total: tcsOf(s, p) };
     }
     // v0.37 TCS: the sum over units of sqrt(damage per second x effective Health), so it grows with the army, not its square. DPS = Attack x attacks per
@@ -604,9 +614,13 @@
     V.focusPerAttackOf = u => { const F = cfg.focusPerAttack; return typeof F !== 'object' ? F || 10 : (u.isLeader ? F.leader : u.isHero ? F.hero : u.isRetainer ? F.retainer : u.isToken ? F.token : F.army) || F.army || 10; };
     V.critFactor = u => { const C = cfg.crit; if (!C) return 1; const ch = u.subtype === 'Assassin' ? C.assassin : u.isHero ? C.hero : C.chance; return 1 + ch * (C.mult - 1); };
     V.unitDps = u => { const A = u.ability, f = u.focusMax; return u.atk * (u.spd || 1) * V.critFactor(u) + (A && f && (A.kind === 'ambush' || A.kind === 'strike') ? A.amount * (A.power || 1) * (u.spd || 1) / (f / V.focusPerAttackOf(u)) : 0); };
-    V.unitEhp = u => (u.hp !== undefined ? u.hp : u.max) * (1 + ((u.armor || 0) + (u.ward || 0)) / 200);
+    V.unitEhp = u => (u.fx || {}).bound ? 0 : (u.hp !== undefined ? u.hp : u.max) * (1 + ((u.armor || 0) + (u.ward || 0)) / 200);
     V.unitScore = u => Math.sqrt(Math.max(0, V.unitDps(u)) * Math.max(0, V.unitEhp(u)));
-    V.tcsParts = units => { const dps = units.reduce((a, u) => a + V.unitDps(u), 0), body = units.reduce((a, u) => a + V.unitEhp(u), 0), tcs = units.reduce((a, u) => a + V.unitScore(u), 0); return { dps: Math.round(dps * 10) / 10, body: Math.round(body), tcs: Math.round(tcs) }; };
+    // Each unit's strength on its side, in order. A bound blade has no body of its own: it adds what its damage is worth on its Leader's Health (Q-366).
+    V.sideScores = units => { const L = units.find(u => u.isLeader); let dps = L ? V.unitDps(L) : 0;
+      return units.map(u => { if (!(u.fx || {}).bound) return V.unitScore(u); if (!L) return 0;
+        const was = dps, body = Math.max(0, V.unitEhp(L)); dps += V.unitDps(u); return Math.sqrt(Math.max(0, dps) * body) - Math.sqrt(Math.max(0, was) * body); }); };
+    V.tcsParts = units => { const dps = units.reduce((a, u) => a + V.unitDps(u), 0), body = units.reduce((a, u) => a + V.unitEhp(u), 0), tcs = V.sideScores(units).reduce((a, n) => a + n, 0); return { dps: Math.round(dps * 10) / 10, body: Math.round(body), tcs: Math.round(tcs) }; };
     V.tcs = units => V.tcsParts(units).tcs;
     // v0.124 (Q-321 5 A): TCS counts the Leg's Biome line as the fight will. biomeUnits returns copies, so the line is never laid on twice.
     const biomeUnits = (s, units, t) => { const L = (V.BIOME_FX || {})[biomeOf(s, t)]; if (!L) return units;
@@ -877,7 +891,7 @@
       });
       if (F.boss && foe && !watchers) {
         if (F.boss.leader) foe.lead.slot = F.boss.leader;
-        if (F.boss.retainer) retainersOf(foe).forEach(id => { foe.retSlots[id] = F.boss.retainer; });
+        if (F.boss.retainer) bodiesOf(foe).forEach(id => { foe.retSlots[id] = F.boss.retainer; });
         // boss.atk and boss.hp scale the boss Leader and Retainer for this fight (a prologue boss fights below his card's numbers).
         buildSide(s, 1).forEach(u => { if (F.boss.atk) u.atk = Math.max(1, Math.round(u.atk * F.boss.atk * 10) / 10); if (F.boss.hp) u.hp = Math.max(1, Math.round(u.hp * F.boss.hp)); units.push(u); });
       }
@@ -896,7 +910,7 @@
       s.players.forEach((pl, p) => { pl.ready = p !== 0; pl.plays = 0; pl.encounter = null; pl.ledger = []; });
       const pl = s.players[0];
       // The script's formation for the fight (mine: { leader, retainer } slots): set on the first try, or always when the fight has no placement.
-      if (F.mine && (s.trail.tries === 0 || !place)) { if (F.mine.leader) pl.lead.slot = F.mine.leader; if (F.mine.retainer) retainersOf(pl).forEach(id => { pl.retSlots[id] = F.mine.retainer; }); }
+      if (F.mine && (s.trail.tries === 0 || !place)) { if (F.mine.leader) pl.lead.slot = F.mine.leader; if (F.mine.retainer) bodiesOf(pl).forEach(id => { pl.retSlots[id] = F.mine.retainer; }); }
       pl.encounter = { units: trailFoes(s, F), tcs: 0, target: 0, boss: !!F.boss, boons: null };
       pl.encounter.tcs = tcsB(s, pl.encounter.units);
       pl.history.push({ turn: s.turn, gold: pl.gold, life: 0, tcs: tcsOf(s, 0), hand: 0, field: 0 });
@@ -977,6 +991,7 @@
       if (!CHAPTER || s.phase === 'over') return false;
       if (WIN.rounds && ROUNDS && ROUNDS.advance && roundIndex(s) >= ROUNDS.list.length) return chapterOver(s, 0, 'every round won');
       if (WIN.fight && s.camp && s.camp.lastWin >= WIN.fight) return chapterOver(s, 0, 'the turn ' + WIN.fight + ' fight won');
+      if (WIN.ready && s.turn >= WIN.ready) return chapterOver(s, 0, 'camp made'); // v0.195 (Q-365): Ready was pressed with the Post at 0, and the turn brought it back
       if (WIN.turn && s.turn + 1 >= WIN.turn) return chapterOver(s, 0, 'turn ' + WIN.turn + ' reached');
       return false;
     }
@@ -1089,8 +1104,7 @@
         if (open !== lifeOf(pl).hp) pl.history[pl.history.length - 1].open = open;
       });
       if (CHAPTER) chapterTurn(s); // v0.105: the chapter's grants and events for this turn, before the Monsters are rolled so the Planning phase shows them
-      // Empty-deck damage at the Start of Turn can fell a Trading Post; a Post at 0 loses at once (v0.35), so check here too, before a bigger table pairs up.
-      if (s.turn > 1 && checkOver(s)) return;
+      if (s.turn > 1 && bossFell(s)) return; // empty-deck damage at the Start of Turn can fell a chapter's boss
       // v0.52 free-for-all: who fights whom this turn is set now, so the Planning phase shows your rival (a two-player game never rolls).
       if (s.players.length > 2 && !isNeutralTurn(s.turn)) pairUp(s);
       if (s.turn === 1) {
@@ -1478,11 +1492,21 @@
         }
       });
       settleCommissions(s); // v0.184 (Q-360)
-      // v0.35: a Trading Post at 0 ends the game here, before boons and Upkeep, so a fallen player never reaches the sell screen.
-      if (checkOver(s)) return;
+      if (bossFell(s)) return;
       if (s.players.some(pl => pl.boonOffer)) { s.phase = 'boon'; return; }
       upkeepPhase(s);
     }
+    // v0.195 (Q-365): you lose by ending your turn at 0, never by reaching it. Empty-deck damage, a misfire and a lost fight leave the Trading Post
+    // (or the Caravan of a chapter lost with it) at 0 or below, and the turn goes on: a Boon, a heal and the Infirmary still count. The one check
+    // is finishEnd's, for every seat together. Health keeps the damage past 0, so a heal must bring it back above 0 and the Infirmary's 1 a turn
+    // can't cancel any loss.
+    const isDown = (s, p) => { const pl = s.players[p]; return TRAIL || isOut(pl) ? false : pl.fort ? pl.fort.hp <= 0 : p === 0 && !!cfg.loseOnCaravan && pl.caravan.hp <= 0; };
+    const endHealOf = (s, p) => { const pl = s.players[p]; return pl.fort ? builtField(s, pl).reduce((a, f) => a + ((V.CARD_FX[f.id] || {}).endHeal || 0) * f.n, 0) : 0; };
+    // At Upkeep nothing but the end of turn heal is left: a seat it can't bring back above 0 has lost, whatever it sells.
+    const doomed = (s, p) => isDown(s, p) && lifeOf(s.players[p]).hp + endHealOf(s, p) <= 0;
+    // A campaign chapter against a boss is won the moment his Trading Post falls while yours stands: his turn is not played out for him. With both
+    // down the turn goes on, and finishEnd says who is standing.
+    function bossFell(s) { return !!cfg.campaign && !TRAIL && s.phase !== 'over' && s.players.length === 2 && isDown(s, 1) && !isDown(s, 0) && checkOver(s); }
     // v0.52: a fallen player's board stays for the standings, but it holds nothing up: its open boon, Upkeep step, Ready or opening hand count
     // as done. Called after every knockout or forfeit; it also moves the turn on when that player was the last one awaited.
     function dropOut(s, p, why, place) {
@@ -1532,15 +1556,17 @@
       s.players.forEach((pl, p) => {
         if (isOut(pl)) { pl.upkeepDone = true; return; }
         pl.upkeepDue = upkeepOf(s, p);
-        pl.upkeepDone = pl.gold - pl.upkeepDue >= 0 || locked(p, 'debt') || locked(p, 'sell') || (!sellable(pl).length && !handSellable(pl).length); // v0.106: no Debt yet, no Upkeep step
+        pl.upkeepDone = pl.gold - pl.upkeepDue >= 0 || doomed(s, p) || locked(p, 'debt') || locked(p, 'sell') || (!sellable(pl).length && !handSellable(pl).length); // v0.106: no Debt yet, no Upkeep step
       });
       if (s.players.some(pl => !pl.upkeepDone)) { s.phase = 'upkeep'; return; }
       finishEnd(s);
     }
     // A Debt that would destroy the Trading Post (v0.129: or a chapter's Caravan, loseOnCaravan; review pick 1) can't be owed while something sells.
-    const mustSell = (s, p) => { const pl = s.players[p], after = pl.gold - upkeepOf(s, p); return lifeOf(pl).hp > 0 && debtDamageFor(s, p, after) >= lifeOf(pl).hp && (!!pl.fort || !!cfg.loseOnCaravan) && sellable(pl).length > 0 && !locked(p, 'sell'); };
+    // v0.195 (Q-365): what counts is the Health the turn ends on, the end of turn heal included.
+    const mustSell = (s, p) => { const pl = s.players[p], after = pl.gold - upkeepOf(s, p), end = lifeOf(pl).hp + endHealOf(s, p); return end > 0 && debtDamageFor(s, p, after) >= end && (!!pl.fort || !!cfg.loseOnCaravan) && sellable(pl).length > 0 && !locked(p, 'sell'); };
 
     function finishEnd(s) {
+      const stood = !isDown(s, 0); // before this step's Debt
       s.players.forEach((pl, p) => {
         if (isOut(pl)) return;
         const owed = upkeepOf(s, p);
@@ -1560,7 +1586,8 @@
       });
       // v0.129 (review pick 1): a chapter whose goal is met this End Phase is won before the loss check, so a
       // last night's Debt can't take a chapter whose win lines already played (chapter 3). v0.105: won by its turn, its fight or its rounds, after Upkeep.
-      if (chapterDone(s)) return;
+      // v0.195 (Q-365): a Post or Caravan that was down before the Debt, and still is, has lost the chapter.
+      if ((stood || !isDown(s, 0)) && chapterDone(s)) return;
       if (checkOver(s)) return;
       if (s.turn === cfg.caravanTurns && !cfg.startWithPost) buildForts(s); // v0.105: a chapter whose camp stands from turn 1 builds no second Post
       if (s.turn === 1) {
@@ -1581,9 +1608,9 @@
         log(s, 'Trading Post built with ' + pl.fort.hp + ' Health', p);
       });
     }
-    // v0.119 (Q-318): pairings are set at the Start of Turn, so a merchant who falls in the Planning phase leaves a hole. Its fight goes: rivals left with
+    // v0.119 (Q-318): pairings are set at the Start of Turn, so a merchant who forfeits in the Planning phase leaves a hole. Its fight goes: rivals left with
     // no fight meet each other, one due a ghost takes one instead, one left over fights a ghost, and a ghost of a fallen board is copied from someone
-    // standing. Nothing changes while nobody falls in the Planning phase.
+    // standing. Nothing changes while nobody forfeits there.
     function mendPairs(s) {
       if (s.players.length <= 2 || !s.pairs || isNeutralTurn(s.turn)) return;
       const gone = p => isOut(s.players[p]), lone = [];
@@ -1661,7 +1688,7 @@
     }
     // The final order of a table, 1st first: by place, and standing players ahead of fallen ones (v0.52).
     function standingsOf(s) {
-      return s.players.map(pl => ({ p: pl.index, leader: pl.leader, place: pl.place || null, out: pl.out || null, life: Math.max(0, lifeOf(pl).hp), record: pl.record.slice() }))
+      return s.players.map(pl => ({ p: pl.index, leader: pl.leader, place: pl.place || null, out: pl.out || null, life: pl.out || s.phase === 'over' ? Math.max(0, lifeOf(pl).hp) : lifeOf(pl).hp, record: pl.record.slice() })) // v0.195 (Q-365): below 0 while the turn is still on
         .sort((a, b) => (a.place || 0) - (b.place || 0) || (a.out ? 1 : 0) - (b.out ? 1 : 0) || b.life - a.life || a.p - b.p);
     }
 
@@ -1949,8 +1976,8 @@
       if (s.phase === 'mulligan') { if (!pl.kept) {
         const w = windfallOffer(s, p);
         if (w) { if (w.search) A.push({ type: 'windfall', p, pick: 'search' }); A.push({ type: 'windfall', p, pick: 'draw' }); } else A.push({ type: 'keep', p });
-        // v0.65: one free Mulligan, then none (cfg.mulliganMax 1).
-        if (pl.hand.length && pl.mulligans < cfg.mulliganMax && affords(pl, mulliganPrice(pl)) && !perk(pl).noMulligan && !locked(p, 'mulligan')) A.push({ type: 'mulligan', p }); } return A; } // v0.106: chapter 1 keeps its scripted hand
+        // v0.65: one free Mulligan, then none (cfg.mulliganMax 1). v0.194 (Q-363): and none once Windfall's choice is used.
+        if (pl.hand.length && !pl.windfallDone && pl.mulligans < cfg.mulliganMax && affords(pl, mulliganPrice(pl)) && !perk(pl).noMulligan && !locked(p, 'mulligan')) A.push({ type: 'mulligan', p }); } return A; } // v0.106: chapter 1 keeps its scripted hand
       if (s.phase === 'boon') { if (pl.resOffer) { pl.resOffer.forEach(id => A.push({ type: 'routeRes', p, id })); return A; } (pl.boonOffer || []).forEach(id => A.push({ type: 'boon', p, id })); return A; } // v0.135 (Q-330): the route's Resource first
       if (s.phase === 'upkeep') {
         if (pl.upkeepDone) return A;
@@ -2148,19 +2175,11 @@
         grown.filter(g => g.full).forEach(g => stackFilled(s, a.p, g.f)); // v0.193 (Q-363): a Stack Growth fills musters, as playing its last copy does
       }
       else if (a.type === 'ready') { if (pl.tutor) resolveTutor(s, a.p, null); pl.ready = true; pl.scry = null;
-        if (WIN.ready && WIN.ready === s.turn && a.p === 0) chapterOver(s, 0, 'camp made'); // v0.105: a chapter won when Ready is pressed on a turn (the camp placed)
-        else if (s.players.every(x => x.ready || isOut(x))) { battlePhase(s); if (s.soloFight !== undefined) return s; } } // v0.182 (Q-357): a lookahead clone stops at its one fight, also when a misfire has felled a seat
-      fellCheck(s);
+        if (WIN.ready && WIN.ready === s.turn && a.p === 0 && !isDown(s, 0)) chapterOver(s, 0, 'camp made'); // v0.105: a chapter won when Ready is pressed on a turn (the camp placed)
+        else if (s.players.every(x => x.ready || isOut(x))) { battlePhase(s); if (s.soloFight !== undefined) return s; } } // v0.182 (Q-357): a lookahead clone stops at its one fight, also when a misfire has brought a seat to 0
+      bossFell(s);
       chapterPrize(s);
       return s;
-    }
-    // A draw from an empty deck in the Planning phase (a card effect, an Operation, a bought draw) can fell a Trading Post too. A Trading Post at
-    // 0 loses at once (v0.35): the fallen player is out now, and if the table was waiting on them, the step moves on.
-    function fellCheck(s) {
-      if (s.phase === 'over' || !s.players.some(pl => !isOut(pl) && pl.fort && pl.fort.hp <= 0)) return false;
-      if (checkOver(s)) return true;
-      afterDrop(s);
-      return false;
     }
     // Formation: key 'leader', 'ret:<id>' or a Stack uid; c 0..6, r 0..3 (0 = your front line). Swaps with a unit already there.
     function place(s0, a) {
@@ -2172,6 +2191,7 @@
       const side = buildSide(s, a.p, true), taken = new Set(), used = new Set();
       side.forEach(u => { if (u.slot) taken.add(u.slot.c + ',' + u.slot.r); });
       side.forEach(u => {
+        if ((u.fx || {}).bound) return;
         let slot = u.slot && !used.has(u.slot.c + ',' + u.slot.r) ? u.slot : null;
         if (!slot) { slot = V.defaultSlot(u.subtype, taken, u.id, B); taken.add(slot.c + ',' + slot.r); }
         used.add(slot.c + ',' + slot.r);
@@ -2181,8 +2201,8 @@
       const get = k => k === 'leader' ? pl.lead.slot : k.startsWith('ret:') ? pl.retSlots[k.slice(4)] : (pl.field.find(f => f.uid === k) || {}).slot;
       const set = (k, v) => { if (k === 'leader') pl.lead.slot = v; else if (k.startsWith('ret:')) pl.retSlots[k.slice(4)] = v; else pl.field.find(f => f.uid === k).slot = v; };
       if (a.key !== 'leader' && !a.key.startsWith('ret:') && !pl.field.some(f => f.uid === a.key)) throw new Error('unknown unit ' + a.key);
-      if (a.key.startsWith('ret:') && !retainersOf(pl).includes(a.key.slice(4))) throw new Error('unknown Retainer ' + a.key);
-      const keys = ['leader'].concat(retainersOf(pl).map(id => 'ret:' + id), pl.field.map(f => f.uid));
+      if (a.key.startsWith('ret:') && !bodiesOf(pl).includes(a.key.slice(4))) throw new Error('unknown Retainer ' + a.key);
+      const keys = ['leader'].concat(bodiesOf(pl).map(id => 'ret:' + id), pl.field.map(f => f.uid));
       const other = keys.find(k => k !== a.key && get(k) && get(k).c === a.c && get(k).r === a.r);
       if (other) set(other, get(a.key) || null);
       set(a.key, { c: a.c, r: a.r });
@@ -2244,6 +2264,7 @@
       routeLegs, lastLegTurn, routeResources, legResources, landmarkMissing, // v0.133, v0.135 (Q-330) the route's Resource
       boardId, trail: TRAIL, trailFight, trailFoes, trailPlace, trailWatchers: s => TRAIL ? trailFoes(s, trailFight(s), true) : [], // v0.104 boards and scripted trail chapters
       chapter: CHAPTER, rounds: ROUNDS, win: WIN, roundFor, roundIndex, roundsWon, isQuiet, // v0.105 campaign chapter shapes
+      endHealOf, isDown, // v0.195 (Q-365)
       quietNow, tollOf: s => { const T = tollEv(s); return T ? { gold: T.toll.gold, why: T.why || 'Toll', paid: !!(s.camp && s.camp.tollPaid === s.turn), back: !!(s.camp && s.camp.tollBack === s.turn) } : null; }, landmarkOf, landmarkFx }; // v0.108
   };
 })(globalThis.Merchant = globalThis.Merchant || {});

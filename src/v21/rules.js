@@ -3,7 +3,7 @@
 // the tables below (ABILITIES, STACK_BONUS...) for the battle.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.193'; // set on main after each merge from the PR's docs/changes note (tools/changes.js fold); a PR never edits it. History: docs/CHANGELOG.md
+  V.RULES_VERSION = '0.196'; // set on main after each merge from the PR's docs/changes note (tools/changes.js fold); a PR never edits it. History: docs/CHANGELOG.md
   // v0.100: the Era column of the Luminara Lore Glossary (data/v21/glossary.csv = the Sheet); age names from the Chronicle of the Ages.
   V.ERAS = ['Fractured Age', 'Equilibrium', 'Curse', 'Age of the Order', 'Sundering', 'Long Quiet', 'Age of Coin', 'All ages'];
   const J = 'From Jacob, Dec 1 2026';
@@ -149,7 +149,9 @@
     'free-company-pikeman': 2, 'sellsword-crossbowman': 4, 'camp-surgeon': 3, 'dorran-halfpenny': 4, // v0.51 Thibault's Mercenaries (Q-183)
     'silas-two-penny-graves': 4, // v0.80 Bandit Hero (Q-268)
     'morvane-the-pale-pact': 4, // v0.134: Morvane casts from 4 hexes, one more than a Warlock
-    'orc-javelineer': 3 }; // v0.58 (Q-209): javelins, one hex short of a bow
+    'orc-javelineer': 3, // v0.58 (Q-209): javelins, one hex short of a bow
+    'elven-warden': 3 }; // v0.196 (Q-366): a Militia bow, one hex short of an Archer's
+  V.shoots = id => (V.RANGE[id] || 0) >= 3; // a card with a bow's reach of its own, whatever its subtype (Q-366)
   // v0.51 (Q-183): a card's own battlefield row when it differs from its subtype's (Mercenaries that fire or heal from the back line).
   // v0.76 (Q-260, Q-244): Tags sit on top of race and subtype (Mercenary, Bandit).
   V.hasTag = (d, t) => !!d && Array.isArray(d.tags) && d.tags.includes(t);
@@ -184,7 +186,8 @@
   // The starting row of a card or Leader that stands apart from its subtype's (0 front, 1 middle, 2 back), until the player drags it elsewhere.
   // The Ancient King starts behind his own line (v0.192, Q-364): in the front row he fell before any ally had, so Raise the Fallen had nobody to
   // bring back.
-  V.PLACEMENT = { 'sellsword-crossbowman': { row: 2 }, 'camp-surgeon': { row: 2 }, 'dorran-halfpenny': { row: 2 }, 'silas-two-penny-graves': { row: 2 } /* v0.80 */, 'ancient-king': { row: 1 } };
+  V.PLACEMENT = { 'sellsword-crossbowman': { row: 2 }, 'camp-surgeon': { row: 2 }, 'dorran-halfpenny': { row: 2 }, 'silas-two-penny-graves': { row: 2 } /* v0.80 */, 'ancient-king': { row: 1 },
+    'elven-warden': { row: 1 } /* v0.196 (Q-366): a ranged Militia stands behind the front line, ahead of the Archers */ };
   // v0.24 magic schools: every school is cut by Magic Resist the same way. A magic attack or ability uses its unit's school: card or Leader first, then
   // subtype.
   V.SCHOOLS = ['Fire', 'Frost', 'Umbral', 'Light', 'Nature', 'Arcane'];
@@ -216,7 +219,6 @@
     'priestess-kari': { kind: 'healAll', amount: 10 },
     'eldewyhen': { kind: 'roots', slow: 0.15, duration: 4 }, // v0.82 (Q-270): 15% slower
     'forest-king-illendhevar': { kind: 'whirl', amount: 12 },
-    'lumidia-of-the-culling': { kind: 'twin' }, // v0.55 (Q-189, Q-192): Culling Edge, Forest King Illendhevar's next attack deals double damage
     'goldraham': { kind: 'armorAll', amount: 15 }, // v0.117 (Q-317 sidegrade with Gilded Runes): 15 Armor; v0.82 (Q-270): 25
     'gorblash-of-the-mountain': { kind: 'slam', amount: 15, stun: 1 }, // v0.166 (Q-349): Ground Slam deals 15
     'borguth': { kind: 'slam', amount: 8, stun: 1 }, // v0.104 Toll Stomp: the prologue's Ogre boss (Q-300)
@@ -303,7 +305,7 @@
     'kings-guard': { kind: 'guard', amount: 15 }, // v0.40: 15
     'clockwork-bodyguard': { kind: 'guard', amount: 10 }, 'ancient-kings-guard': { kind: 'guard', amount: 20 }, // v0.66 (Q-218 A): Oath of the Crypt shares 20 Armor
     'hired-sellsword': { kind: 'strike', amount: 12, target: 'mostAttack' }, 'snik-the-lookout': { kind: 'strike', amount: 8, target: 'lowest' } /* v0.104 Pot Shot (Borguth's Retainer) */, 'blightborne-crusader': { kind: 'strike', amount: 15, target: 'lowest' },
-    'blackpurse-knife': { kind: 'strike', amount: 10, target: 'lowest' }, 'grove-keeper': { kind: 'whirl', amount: 8, magic: true }, 'kingsblade': { kind: 'ambush', amount: 12 },
+    'blackpurse-knife': { kind: 'strike', amount: 10, target: 'lowest' }, 'grove-keeper': { kind: 'whirl', amount: 8, magic: true }, 'sword-captain-strongoak': { kind: 'taunt', duration: 2.5, radius: 1 } /* v0.196 (Q-366): Stand Like Oak, every adjacent enemy */,
     'mine-foreman': { kind: 'heal', amount: 12, targets: 1 }, 'orc-boss': { kind: 'song', haste: 0.25, radius: 2, duration: 4 },
     'dwarven-pathfinder': { kind: 'slam', amount: 6, stun: 1 },
     'aimless-retainer': { kind: 'guard', amount: 10 }, 'hill-troll': { kind: 'split', amount: 20 }, // v0.152 (Q-341): Sworn Shield, Boulder Slam
@@ -378,6 +380,9 @@
     // v0.95: the Pavise Guard starts each fight with 5 more Armor for each allied melee unit (range 1: Stacks, Leader, Hero, Tokens) on a hex next to
     // it, up to 10. Counted once, when the fight starts (battle.js).
     'pavise-guard': { pavise: { per: 5, max: 10 } },
+    // v0.196 (Q-366): a blade bound to its Leader. No Health and no hex; it strikes when its Leader strikes, copies the Leader's cast, and heals the
+    // Leader for this share of the damage it deals, in place of the rule's share (leaderRetainerHeal). battle.js boundTo.
+    'lumidia-of-the-culling': { bound: { heal: 0.5 } },
     'clockwork-bodyguard': { firstHitFree: true },
     'orc-berserker': { berserk: 0.1 },            // +10% Attack Speed per 25% Health lost
     'elven-hawkmaster': { startToken: 'hawk' },   // starts each fight with a Hawk
@@ -425,6 +430,7 @@
     'goblin-fusebearer': { deathBlast: { amount: 20, school: 'Fire', radius: 1 } },
     'saelith-twinfire': { weave: ['Fire', 'Light'] }, 'varethin-lionsbane': { trophies: { per: 1, max: 8 } },
   };
+  V.isBound = id => !!(V.UNIT_FX[id] || {}).bound; // a blade bound to its Leader (Q-366)
   // v0.73 (Q-238): every Orc unit, not the Goblins, gains Enrage at half Health or less.
   V.ORC_ENRAGE = ['orc-boss', 'orc-brawler', 'boar-raiding-party', 'blood-cleric', 'orc-berserker', 'orc-warrior', 'ogre-bruiser', 'hargra-ashtusk', 'orc-javelineer', 'orc-warlord', 'warboar-vanguard', 'krugg-and-mawl' /* v0.114 */, 'pit-champion' /* v0.152 (Q-341) */];
   V.ORC_ENRAGE.forEach(id => { V.UNIT_FX[id] = Object.assign({}, V.UNIT_FX[id], { enrage: 'half' }); });
@@ -544,7 +550,7 @@
     ['Bandit', 'A tag on top of a card\'s race, like Mercenary: a Blackpurse Knife is a Human Bandit Assassin. Race checks still see its race. The Blightborne Bandits field Bandit cards of any race.', 'v0.76, from Jacob, Dec 6 2026 (Q-244 A; tags from the loyalty Sheet: Blackpurse Knife, Cutthroat, Raider, Blightborne Mercenary)'],
     ['Magic schools', 'Magic damage is Fire (orange), Frost (ice blue), Umbral (violet), Light (pale gold), Nature (leaf green) or Arcane (pink); Physical is parchment, True damage white, healing mint green. Magic Resist cuts every school the same way. Light Flame (flame gold), the Order of the Gilded Flame\'s art, is Fire and Light as one and counts as both.', 'Schools from Jacob, Dec 2 2026 (v0.24); colours Claude\'s picks from his v0.32 report question 14 (Q-174); Light Flame from Jacob, Dec 10 2026 (Q-299 4 A), v0.114'],
     ['Volatile', 'When a Volatile unit\'s splash lands, roll a d6: on a 1 the blast also hits your own units next to its target for the splash amount. The Goblin Mortar, the Goblin Pyromancer and the Ashfang War Wagon are Volatile, and so is any Artillery that Blasting Powder arms. Rocket Barrage and Goblin Rocketry keep their own d4 misfires.', 'v0.67, from Jacob, Dec 5 2026 (Q-222 B: Orcs and Goblins that risk their own units hit harder)'],
-    ['Enrage', 'An Enraged unit deals 20% more damage and takes 10% more damage for the rest of the fight. Enrage does not stack. Its chip pulses red. Every Retainer gains Enrage if its Leader dies; every Orc unit (not the Goblins) gains Enrage at half Health.', 'Retainers v0.70, from Jacob, Dec 6 2026 (large patch); a keyword other cards can use since v0.71 (Q-237, wording approved by Jacob, Dec 6 2026); 10% more damage taken and the Orc units since v0.73, from Jacob, Dec 6 2026 (Q-238 ruled 1)'],
+    ['Enrage', 'An Enraged unit deals 20% more damage and takes 10% more damage for the rest of the fight. Enrage does not stack. Its chip pulses red. Every Retainer gains Enrage if its Leader dies (Lumidia, the Culling falls with its Leader instead); every Orc unit (not the Goblins) gains Enrage at half Health.', 'Retainers v0.70, from Jacob, Dec 6 2026 (large patch); a keyword other cards can use since v0.71 (Q-237, wording approved by Jacob, Dec 6 2026); 10% more damage taken and the Orc units since v0.73, from Jacob, Dec 6 2026 (Q-238 ruled 1)'],
     ['Hidden', 'Your rival cannot see this card in your Field of Play until combat starts; a set Reprisal card stays hidden until it goes off. Caltrops, Night Raid, Siege Tower, Moonlit Veil, Grave Chill and the Reprisal cards are Hidden.', 'v0.70, from Jacob, Dec 6 2026 (enemy Field of Play review, pick 3C; Q-233)'],
     ['Field limit', 'Field limit N: you may have at most N copies of this card on your Field of Play, in any number of Stacks. A play or an effect that would bring a copy past the limit is refused (Swamp Hag Srah stops at 3 Tarot Decks). Tarot Deck has Field limit 3; a Structure you may only have one of (Hall of Champions, Royal Mint, Moonmere Sanctum, Siege Foundry, Royal Stables, Elderwood Court, Deep Forge, Blood Pit, Almanac, Wall) has Field limit 1. Printed on the card like Max Stack.', 'v0.95, from Jacob, Dec 10 2026 (big update: "You may only play up to 3 Tarot Cards at any time"; doc question 4 ruled A: a printed keyword, also for the only-one Structures)'],
     ['Legendary', 'A Legendary card never Stacks: its Max Stack is 1, and a copy an effect makes starts a Stack of its own. One copy of each in a deck, up to 4 Legendaries.', 'v0.95, from Jacob, Dec 10 2026 (big update: "Legendary Cards may not stack"; doc question 5 ruled A: effect copies too). Deck limits v0.41 (scoping answer 3)'],
@@ -837,7 +843,7 @@
   const roleOfSubtype = st => (V.ROLE_OF || { Priest: 'healer', Cleric: 'healer' })[st] || (((V.SUBTYPES || {})[st] || {}).caster ? 'caster' : ((V.SUBTYPES || {})[st] || {}).range >= 4 ? 'ranged' : (V.SUBTYPES || {})[st] ? 'melee' : '');
   V.biomeFxWho = function (u, who) {
     if (who === 'all') return true;
-    if (BIOME_ROLES[who]) return roleOfSubtype(u.subtype) === BIOME_ROLES[who];
+    if (BIOME_ROLES[who]) { const r = roleOfSubtype(u.subtype); return (r === 'melee' && V.shoots(u.id) ? 'ranged' : r) === BIOME_ROLES[who]; } // the Role of the card (decks.js V.cardRole)
     if ((u.tags || []).includes(who)) return true;
     return V.hasRace(u, who) || u.subtype === who;
   };

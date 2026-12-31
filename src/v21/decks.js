@@ -131,7 +131,8 @@
     const t = (V.SUBTYPES || {})[subtype]; if (!t) return '';
     return t.caster ? 'caster' : t.range >= 4 ? 'ranged' : 'melee';
   };
-  V.cardRole = c => V.armyRole(c && c.subtype);
+  // v0.196 (Q-366): a card whose own reach is 3 hexes or more (V.RANGE) is Ranged, though its subtype fights in melee (the Elven Warden, a Militia bow).
+  V.cardRole = c => { const r = V.armyRole(c && c.subtype); return r === 'melee' && V.shoots(c.id) ? 'ranged' : r; };
   V.roleName = id => (V.ARMY_ROLES.find(r => r[0] === id) || [id, id])[1];
   V.cardMatches = function (c, f, q, inDeck) {
     f = f || {};

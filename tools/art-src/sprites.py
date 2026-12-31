@@ -1666,6 +1666,15 @@ def _(c, hx, hy, S):  # the Grove Keeper: a bark-brown hood crowned with golden 
     hood(c, hx, hy, S, S.get('skin', 'skin'), 2.4)
     for x, y in ((-1.8, -6), (-3.8, -3.8), (1.4, -4.2), (-5, -1), (3.4, -2)): c.put(c.disc(hx + x, hy + y, .8), 'gold', 3)
 
+@named(HATS, 'oakhelm')
+def _(c, hx, hy, S):  # Sword Captain Strongoak: an open steel helm with a cheek guard, a gold band and a gold oak leaf standing on the brow
+    m = c.part(c.ell(hx - .2, hy - 1.2, 4.9, 4.6) & (c.Y < hy - .4) | c.poly([(hx - 5, hy - 1.4), (hx - 2, hy - 1.4), (hx - 2.2, hy + 4.4), (hx - 4, hy + 3.6)]), 'steel', 2, hi=(hx - 2.8, hy - 3.6))
+    c.put(m & (np.abs(c.Y - (hy - 1)) < .5), 'gold', 3)
+    f = c.part(c.poly([(hx + 1, hy - 1.2), (hx - .4, hy - 2.4), (hx - .2, hy - 3.2), (hx - 1.4, hy - 4.4), (hx, hy - 5), (hx + 1, hy - 7), (hx + 2, hy - 5), (hx + 3.4, hy - 4.4), (hx + 2.2, hy - 3.2), (hx + 2.4, hy - 2.4)]), 'gold', 3)
+    c.put(f, 'gold', 3); c.put(f & (c.X > hx + 1.6), 'gold', 2)
+    c.put((c.X > hx - 1.2) & (c.X < hx + 3.2) & (c.Y > hy + .4) & (c.Y < hy + 3) & ~c.empty(), 'skin', 3); c.ink(c.dots([(hx + 1.8, hy + 1)]))
+    e = c.poly([(hx - 2, hy + 2.8), (hx - 6, hy - .8), (hx - 3.4, hy + 3)]); c.ink(grow(e, 1) & ~e & (c.X < hx - 4)); c.put(e, 'skin', 3)
+
 @named(HATS, 'baldpate')
 def _(c, hx, hy, S):  # Hesk: bald, a shine on the crown, a grey fringe and heavy grey brows
     c.put((c.X < hx - 2) & (c.Y > hy + .6) & (c.Y < hy + 2.2) & ~c.empty() & c.disc(hx, hy + 1, 3.3), 'stone', 2); c.put(c.dots([(hx - .8, hy - 1.4)]), 'skin', 4)
@@ -2318,8 +2327,8 @@ unit('sister-of-the-dawn', 'Sister of the Dawn', weapon='bare', form='robe', gow
      poses={'windup': dict(s=(10, 19.6)), 'strike': dict(s=(11, 20.6))})
 unit('grove-keeper', 'Grove Keeper', settle=True, weapon='sickle', body='horse', arm='horse', legs='wood', boots='wood', belt='green', build='slim', tall=.4, hat='leafhood', hc='darkwood', hc2='wood', ear_tip=True, mid=[thorns],
      poses={'windup': dict(h=(23.8, 12), t=(21.4, 5.6))})
-unit('kingsblade', 'Kingsblade', settle=True, weapon='leafblade', body='cloth', arm='cloth', legs='cloth', belt='violet', build='slim', tall=.8, hat='peak', hc='cloth', point=2.6, mask='violet', ear_tip=True, hilt='green',
-     behind=[lambda c: mantle(c, 'cloth', 1, short=2, ragged=True)])
+unit('sword-captain-strongoak', 'Sword Captain Strongoak', weapon='great', head='elf', body='green', mail=True, arm='steel', armw=3, hand='horse', legs='wood', legw=3, stance=(11, 17), boots='wood', belt='gold', build='broad', tall=.8, hat='oakhelm', bw=1.7,
+     big={'head': 1.08}, behind=[lambda c: mantle(c, 'green', 1, short=4)], arm_over=[lambda c: pauldron(c, 20.4 + c.l, 14.6 + c.b, 3, 'darkwood', trim='wood')], mid=[lambda c: pauldron(c, 10.4 + c.l, 14.8 + c.b, 2.6, 'darkwood')])
 unit('mine-foreman', 'Mine Foreman', weapon='pick', head='dwarf', body='wood', arm='wood', legs='cloth', legw=3, stance=(11, 17), build='dwarf', tall=-3, hat='brim', hc='horse', brim=6, beard='stone', beard_cut='long', beard_len=9,
      belt='gold', big={'head': 1.22}, mid=[eyeat(1, 0, 'skin', 2), eyeat(1, 1, 'skin', 2), eyeat(0, 0)],
      poses={'strike': dict(h=(22.6, 17.6), t=(27, 22.6), s=(20.6, 15.4), arc=(15, 16, 10, 16, -130, -12))})
@@ -2394,7 +2403,7 @@ unit('glade-archer', 'Glade Archer', weapon='bow', head='elf', body='green', leg
 unit('grove-cleric', 'Grove Cleric', weapon='cast', form='robe', head='elf', body='green', trim='gold', off='book', hat='hair', hc='horse', spell='necro')
 unit('elven-spearman', 'Elven Spearman', weapon='spear', head='elf', body='green', legs='wood', mail=True, hat='helm', hc='gold', off='round',
      shield=('green', 'gold'))
-unit('elven-warden', 'Elven Warden', weapon='sword', head='elf', body='wood', legs='green', cloak='green', hat='hood', hc='green', back='quiver',
+unit('elven-warden', 'Elven Warden', weapon='bow', head='elf', body='wood', legs='green', cloak='green', hat='hood', hc='green', back='quiver',
      quiver=('darkwood', None))
 unit('moonmere-priestess', 'Moonmere Priestess', weapon='staff', form='robe', head='elf', body='bone', trim='blue', hat='hood', hc='bone', hc2='blue',
      staffhead='moon', orb='holy', wrap=None)

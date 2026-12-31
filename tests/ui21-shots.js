@@ -120,12 +120,12 @@ async function playScreen(page) {
           if (ox > 1 + slack && oy > 1 + slack && !(Math.abs(a.left - b.left) < 1 && Math.abs(a.top - b.top) < 1)) over = Math.max(over, Math.round(Math.min(ox, oy) - slack));
         }
         if (over) bad.push(`units overlap by ${over}px`);
-        // UI pass (Dec 7 2026): no hand card name is cut (the coin sits on the art so the name has the whole bar), and a desktop
-        // rail never scrolls (it folds into two columns).
+        // UI pass (Dec 7 2026): no hand card name is cut (the coin sits on the art so the name has the whole bar), and the rail
+        // never scrolls (it folds into two columns on a desktop, and on a phone its icons move beside their numbers, v0.194).
         const cut = [...g.querySelectorAll('.hand21 .hc .nm')].filter(n => n.scrollWidth > n.clientWidth + 1 || n.scrollHeight > n.clientHeight + 1).map(n => n.textContent);
         if (cut.length) bad.push('hand names cut: ' + cut.join(', '));
         const rail = g.querySelector('.rail21');
-        if (innerWidth >= 900 && rail.scrollHeight > rail.clientHeight + 1) bad.push(`rail scrolls (${rail.scrollHeight} > ${rail.clientHeight})`);
+        if (rail.scrollHeight > rail.clientHeight + 1) bad.push(`rail scrolls (${rail.scrollHeight} > ${rail.clientHeight})`);
         // Desktop (from Jacob, Dec 3 2026): the battlefield centres on the window, as on a phone. Dec 16 2026 (from Jacob: "From bottom
         // to top vertically it should go: hand, field of play, Leader Exp, Caravan and Camp/Trading Post Life, Board, Enemy caravan or
         // camp/trading post health, enemy field of play, enemy hand ..., the top info bar"): each row sits above the one before it, the
@@ -579,7 +579,7 @@ async function playScreen(page) {
         a.inspect = was; a.rerender(); return { bad: bad.slice(0, 3).join('; '), kind: a.replay ? 'replay' : 'countdown', raised: a.s.players[0].lead.level !== me.lv }; });
       if (!r) return; tapped[r.kind]++; if (r.raised) tapped.raised++;
       if (r.bad) problems.push(`${name}, a tap in the ${r.kind}: ${r.bad}`); };
-    let placed3 = false, trained = false, extras = false, framed = 0, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false, askedMuster = false, catShown = false, promoShown = false, setShown = false, gearShown = false, growShown = false, repShown = false, shotLedger = false, raided = false, usedShown = false, disableShown = false, stackShown = false;
+    let placed3 = false, trained = false, extras = false, framed = 0, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false, askedMuster = false, catShown = false, promoShown = false, setShown = false, gearShown = false, growShown = false, repShown = false, shotLedger = false, raided = false, usedShown = false, disableShown = false, stackShown = false, downShown = false;
     const seen = new Set();
     for (let step = 0; step < 400; step++) {
       const st = await S();
@@ -652,6 +652,14 @@ async function playScreen(page) {
         await page.click(await page.$('[data-a=windfall][data-pick=search]') ? '[data-a=windfall][data-pick=search]' : '[data-a=windfall]'); continue;
       }
       if (await page.$('[data-a=keep]')) {
+        if (!shotMull) { // v0.194 (Q-363): once Windfall's choice is used there is no Mulligan: the choice says so first, then the button is greyed out with the reason
+          const [ask, used] = await page.evaluate(() => { const a = Merchant._app21, pl = a.s.players[0], h = pl.hand.slice(), text = () => document.querySelector('.ov21 .box').innerText.replace(/\s+/g, ' ');
+            pl.hand[0] = 'windfall'; a.rerender(); const ask = text(); pl.hand[0] = h[0]; pl.windfallDone = true; a.rerender(); const b = document.querySelector('.ov21 .btn.off21');
+            return [ask, text() + (b && b.disabled && !document.querySelector('[data-a=mulligan]') ? ' [greyed out]' : ' [' + (b ? 'live' : 'no button') + ']')]; });
+          if (!/After that there is no Mulligan\./.test(ask)) problems.push(name + ': Windfall in the opening hand does not say that its choice gives up the Mulligan: ' + ask);
+          if (!/You used Windfall, so there is no Mulligan\. Keep it\..*Windfall: none.*\[greyed out\]$/.test(used) && !/Noble Lineage/.test(used)) problems.push(name + ': after Windfall the Mulligan is not greyed out with the reason: ' + used);
+          await fits('opening hand after Windfall'); await shot('windfall-used');
+          await page.evaluate(() => { const a = Merchant._app21; delete a.s.players[0].windfallDone; a.rerender(); }); }
         // v0.63 (from Jacob, Dec 5 2026): the opening hand is 4 and a Mulligan is free. Take one: the hand stays 4, Gold does not move, the button names no price.
         if (!shotMull && await page.$('[data-a=mulligan]')) {
           const before = await page.evaluate(() => { const p = Merchant._app21.s.players[0]; return [p.hand.length, p.gold]; });
@@ -790,8 +798,40 @@ async function playScreen(page) {
         // A Stack on your Field of Play counts itself on its card: a full Stack of Terrace Farms reads 2/2 and a second Stack of 1 beside it reads 1/2 (the
         // card once showed the hand card's count, the Stack a next copy would join). And each Leader Chip on the board carries its level on a small plate:
         // yours the moment you Train, the rival's as the rival panel shows it. Every screen size, the smallest phone included. The game is put back afterwards.
+        // v0.195 (Q-365): a Trading Post at 0 or below plays the turn out. The Health bar shows the number below 0; the turn card, the Boon pick, the
+        // Upkeep screen and the result card say what still saves it: a heal, or the Infirmary's when no fight or Debt can undo it. Staged on turn 4, then the game is put back.
+        if (st.turn === 4 && !downShown) {
+          downShown = true;
+          await page.evaluate(() => { const a = Merchant._app21; a._keep = { s: JSON.parse(JSON.stringify(a.s)), actions: a.actions.slice(), shown: a.turnShown }; });
+          const pose = (hp, inf, what) => page.evaluate(([hp, inf, what]) => { const a = Merchant._app21; a.s = JSON.parse(JSON.stringify(a._keep.s)); a.result = null; a.turnShown = a._keep.shown; const s = a.s, pl = s.players[0]; pl.fort.hp = hp;
+            pl.field = pl.field.filter(f => f.id !== 'infirmary'); if (inf) pl.field.push({ uid: 'dn1', id: 'infirmary', n: 1, turn: 1, slot: null, bench: false });
+            if (what === 'turn') a.turnShown = 3; if (what === 'boon') { s.phase = 'boon'; pl.boonOffer = ['war-banner', 'treasury-seal', 'traveling-masons']; } if (what === 'upkeep') { s.phase = 'upkeep'; pl.gold = 0; pl.upkeepDone = false; }
+            if (what === 'result') { s.phase = 'boon'; pl.gold = 50; pl.boonOffer = ['war-banner']; s.players[1].fort.hp = -1; const L = n => ({ k: 'life', label: 'Trading Post takes ' + n + ' damage (lost the fight)', gold: 0 }), u = side => ({ key: 'k' + side, id: ['king-dom', 'corvin-blackpurse'][side], side, hp: side ? 20 : 0, max: 50, atk: 5, n: 1, leader: true });
+              a.result = { turn: s.turn, foe: 1, ledger: [[L(9)], [L(3)]], b: { kind: 'player', ps: [0, 1], result: { winner: 1, timedOut: false, survivors: [0, 1], kills: [0, 1], dealt: [50, 50], duration: 12, events: [], stats: [], start: [u(0), u(1)], end: { k0: u(0), k1: u(1) } } } }; }
+            a.rerender(); const b = document.querySelector('.ov21 .box'), bar = document.querySelector('.life21.bottom'); return { box: b ? b.innerText.replace(/\s+/g, ' ') : '', bar: bar ? bar.innerText.replace(/\s+/g, ' ') : '', down: !!bar && bar.classList.contains('down') }; }, [hp, inf, what]);
+          for (const [hp, inf, what, want] of [[-2, false, '', null], [-2, false, 'turn', /is at -2 Health\. Bring it above 0 before the turn ends, or you lose\./], [-2, true, 'boon', /is at -2 Health\. .*Your Infirmary heals 1 then\./], [0, true, 'turn', /saves it only if it takes no more damage/], [0, true, 'upkeep', /is at 0 Health\. Your Infirmary heals 1 at the end of the turn, but Debt would undo that/], [0, true, 'result', /is at 0 Health\. Your Infirmary heals 1 at the end of the turn, so it stands\..*At -1 Health: out when the turn ends, unless it heals/]]) {
+            const t = await pose(hp, inf, what);
+            if (want && !want.test(t.box)) problems.push(`${name}: a Trading Post at ${hp} is not explained on the ${what} card: ${t.box.slice(0, 400)}`);
+            if (!what && (!/-2\/\d+/.test(t.bar) || !t.down)) problems.push(`${name}: the Health bar of a Trading Post at -2 reads ${t.bar}`);
+            await fits('post down ' + (what || 'board')); await shot('post-down-' + (what || 'board') + (what === 'turn' && inf ? '-infirmary' : ''));
+          }
+          await page.evaluate(() => { const a = Merchant._app21; a.result = null; a.s = a._keep.s; a.actions = a._keep.actions; a.turnShown = a._keep.shown; delete a._keep; a.timerTurn = null; a.rerender(); });
+          continue;
+        }
         if (st.turn === 4 && !stackShown) {
           stackShown = true;
+          { // v0.194 (Q-363): the left rail at its fullest (a Resource, an encounter, Boons and Operations beside the six tiles it always has) never
+            // scrolls and cuts nothing, the smallest phone included.
+            await page.evaluate(() => { const a = Merchant._app21, s = a.s, pl = s.players[0]; a._rail = { s: JSON.parse(JSON.stringify(s)), actions: a.actions.slice() };
+              s.effect = 'ancient-battlefield'; pl.gold = -112; pl.boons = ['war-banner', 'trade-charter', 'treasury-seal']; pl.resources = { curseglass: 1 };
+              pl.field.push({ uid: 'rl1', id: 'hiring-hall', n: 1, turn: 1, slot: null, bench: false }); a.rerender(); });
+            await page.waitForTimeout(120);
+            const r = await page.evaluate(() => { const R = document.querySelector('.g21 .rail21'); return { over: R.scrollHeight - R.clientHeight, tiles: [...R.children].map(x => x.dataset.a).join(' '),
+              cut: [...R.querySelectorAll('small, b')].filter(x => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== 'inline').map(x => x.textContent), low: Math.min(...[...R.children].map(x => x.getBoundingClientRect().height)) }; });
+            for (const t of ['resources', 'effect', 'boons', 'ops']) if (!r.tiles.includes(t)) problems.push(`${name}: the full rail has no ${t} tile, so its check needs another pose (${r.tiles})`);
+            if (r.over > 1 || r.cut.length || r.low < 26) problems.push(`${name}: the full rail scrolls by ${r.over} px, cuts "${r.cut.join(', ')}" or has a tile ${r.low} px high`);
+            await shot('rail-full');
+            await page.evaluate(() => { const a = Merchant._app21; a.s = a._rail.s; a.actions = a._rail.actions; delete a._rail; a.rerender(); }); }
           const max = await page.evaluate(() => { const a = Merchant._app21, s = a.s, e = a.engine, max = e.stackMaxOf('terrace-farm'); a._keep = { s: JSON.parse(JSON.stringify(s)), actions: a.actions.slice(), view: a.view };
             a.view = JSON.parse(JSON.stringify(s)); // the rival's side as the Planning phase opened (app.view)
             s.players[0].field = s.players[0].field.filter(f => (e.def(f.id) || {}).type === 'Army').slice(0, 1); // a small Field so nothing folds behind +N
@@ -1740,6 +1780,12 @@ async function playScreen(page) {
           await page.keyboard.press('Escape'); { const t = await told(); if (t.card || t.note !== null || t.hash !== '#modes' || t.camp !== camp1) say('Escape did not close the dropped chapter\'s card, in place', t); }
           await toMenu(); { const r = await rows(); if (!/^Play ?Chapter 2: /.test(r.play) || !/^Continue ?Chapter 2: /.test(r[0])) say('after the dropped chapter\'s card the menus do not lead on to the chapter', [r.play, r[0]]); }
           await page.reload(); await page.waitForSelector('.menu21'); if ((await told()).card) say('the dropped chapter\'s card came back after it was closed', {}); });
+        // v0.194 (Q-363): and when only the table differs (here the Leader's XP), with the turn, Gold and Health all the same, it says so too
+        await tried('a chapter an update changed on the table alone', async () => {
+          const r = JSON.parse(k1.raw); if (!r.held) say('a saved game does not keep what the table holds', Object.keys(r)); r.rulesVersion = '0.150';
+          await wipe(); await plant(JSON.stringify(r)); await fresh('#play'); { const t = await told(); if (t.card || !t.game) say('a saved game that is the same under the new rules did not come back', t); }
+          r.held.players[0].lead.xp = (r.held.players[0].lead.xp || 0) + 1;
+          await wipe(); await plant(JSON.stringify(r)); await fresh('#play'); const t = await told(); if (t.card !== WORDS || t.game || t.save !== null) say('a saved game whose table changed came back without a word', t); });
         await tried('a dropped chapter on the game screen', async () => {
           await wipe(); await plant(lost()); await fresh('#play'); const t = await told(); if (t.card !== WORDS || t.game || t.hash === '#play' || !await page.$('.menu21')) say('a reload of the game screen with a dropped chapter is not the main menu with the card', t);
           await page.waitForTimeout(ASKED); await page.click('.dropped21 [data-a=droppedok]', quick); if ((await told()).card) say('OK did not close the dropped chapter\'s card', {}); });
