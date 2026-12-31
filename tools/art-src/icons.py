@@ -7230,6 +7230,54 @@ def iron_resource(ic):
     ic.shape(ore, 'red', 'dark', k=2)
     ic.paint(rect(47, 16, 48, 17) | rect(54, 20, 55, 21), ('stone', 3))
 
+@icon('tin', 'Neutral')
+def tin_resource(ic):
+    # Tin, which only the Exchange trades: a plain beaten tin cup, empty, its strap handle riveted on, among the black stones the metal is smelted from.
+    for x, y, r in ((8, 52, 6), (55, 52, 7)): ic.shape(ell(x, y, r, r * .85), 'cloth', 'round', k=1, tex=0.4); ic.paint(rect(x - 3, y - 3, x - 1, y - 2), ('steel', 3))
+    ic.shape((ell(47, 29, 13, 14) & ~ell(46, 29, 8, 9)) & (XX > 41), 'steel', 'round', k=2, tex=0)
+    cup = poly([(9, 12), (47, 12), (43, 53), (13, 53)]) | ell(28, 53, 15, 5)
+    ic.shape(cup, 'steel', 'flat', k=1, tex=0)
+    u = (XX - 28) / np.maximum(1, 19 - (YY - 12) * .1)
+    for lo, hi, tone in ((-1.1, -.8, 2), (-.8, -.56, 3), (-.56, -.34, 4), (-.34, .1, 3), (.1, .5, 2), (.5, .74, 1), (.74, 1.1, 2)): ic.paint(shrink(cup, 1) & (YY > 14) & (u >= lo) & (u < hi), ('steel', tone))
+    seam = shrink(cup, 1) & (np.abs(YY - 46 - 3 * np.sqrt(np.maximum(0, 1 - u * u))) < .6)
+    ic.paint(seam, ('steel', 1))
+    ic.shape(ell(28, 12, 21, 7), 'steel', 'flat', k=1, tex=0); ic.paint(shrink(ell(28, 12, 21, 7), 1), ('steel', 4))
+    ic.paint(ell(28, 12.5, 17, 4.6), ('steel', 1)); ic.paint(ell(29, 14, 15, 3.4) & ell(28, 12.5, 17, 4.6), ('steel', 0))
+    for y in (22, 38): ic.paint(ell(41, y, 1.6, 1.6), ('steel', 4)); ic.paint(rect(41, y + 1, 42, y + 1), ('steel', 0))
+    for x, y, r in ((17, 58, 5), (43, 58, 6)): ic.shape(ell(x, y, r, r * .8), 'cloth', 'round', k=1, tex=0.4); ic.paint(rect(x - 3, y - 2, x - 1, y - 2), ('steel', 3))
+
+@icon('bronze', 'Neutral')
+def bronze_resource(ic):
+    # Bronze, which only the Exchange trades: a cast urn with two ring handles, brown gold, green rust in the hollows.
+    for s in (-1, 1): ic.shape(ell(32 + s * 21, 27, 8, 9) & ~ell(32 + s * 21, 27, 4, 5), 'wood', 'round', k=1, tex=0)
+    ic.shape(poly([(22, 62), (42, 62), (39, 57), (35, 53), (29, 53), (25, 57)]), 'wood', 'round', k=2, tex=0)
+    body = (ell(32, 32, 22, 17) & (YY > 19)) | poly([(11, 34), (53, 34), (45, 47), (37, 55), (27, 55), (19, 47)])
+    ic.shape(body, 'wood', 'round', k=3, tex=0)
+    ic.shape(poly([(23, 8), (41, 8), (38, 13), (40, 21), (24, 21), (26, 13)]), 'wood', 'round', k=2, tex=0)
+    ic.shape(rect(20, 4, 44, 8), 'wood', 'round', k=1, tex=0)
+    neck = poly([(23, 8), (41, 8), (38, 13), (40, 21), (24, 21), (26, 13)]); foot = poly([(22, 62), (42, 62), (39, 57), (35, 53), (29, 53), (25, 57)])
+    def polish(m, half):  # hard upright bands of light: metal, not clay
+        u = (XX - 32) / half; m = shrink(m, 1)
+        for lo, hi, tone in ((-1, -.74, ('wood', 2)), (-.74, -.52, ('wood', 4)), (-.52, -.36, ('gold', 4)), (-.36, -.1, ('gold', 2)), (-.1, .35, ('wood', 3)), (.35, .7, ('wood', 2)), (.7, 1.1, ('wood', 1))): ic.paint(m & (u >= lo) & (u < hi), tone)
+    half = np.maximum(4, np.where(YY < 34, 21, 21 - (YY - 34) * .85))
+    polish(body, half); polish(neck, 8); polish(foot, 10); polish(rect(20, 4, 44, 8), 12)
+    inside = shrink(body, 1)
+    for y in (27, 35): ic.paint(inside & (YY == y), ('wood', 1))
+    for x in range(14, 54, 6): ic.paint(inside & (ell(x, 31, 1.5, 1.5)), ('wood', 1)); ic.paint(rect(x - 1, 30, x - 1, 30) & inside, ('gold', 4))
+    foot = shrink(foot, 1)
+    for m, pts in ((inside, ((15, 38, 3, 1.6), (19, 39.5, 1.8, 2.4), (43, 38, 4, 1.8), (45, 40, 2, 2.4))), (foot, ((28, 55, 3, 1.4), (38, 60, 3, 1.6)))):
+        for x, y, rx, ry in pts: ic.paint(m & ell(x, y, rx, ry), ('necro', 1))
+
+@icon('weapons', 'Neutral')
+def weapons_resource(ic):
+    # Weapons, which only the Exchange trades: a sword and a war axe crossed over a red round shield.
+    round_shield(ic, 32, 34, 21, face='red')
+    ic.shape(line([(55, 59), (17, 11)], 5), 'wood', 'round', k=1)
+    bl = poly([(27, 14), (24, 9), (22, 2), (13, 3), (6, 8), (3, 15), (3, 23), (7, 31), (11, 25), (15, 21), (20, 19)])
+    ic.shape(bl, 'steel', 'flat', k=1, tex=0); ic.paint(bl & ~shrink(bl, 1), ('steel', 1))
+    edge_ = bl & (np.hypot(XX - 26, YY - 26) > 20.5); ic.paint(edge_, ('steel', 4)); ic.paint(bl & ~edge_ & (np.hypot(XX - 26, YY - 26) > 18.6), ('steel', 1)); ic.paint(line([(22, 9), (15, 15)], 1) & bl, ('steel', 4))
+    sword(ic, (17, 50), (57, 6), w=6)
+
 @icon('amethyst', 'Neutral')
 def amethyst_resource(ic):
     # Resource Amethyst: a cluster of violet crystals growing out of a grey stone, glowing faintly.

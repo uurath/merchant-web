@@ -2,7 +2,7 @@
 
 From Jacob, Dec 29 2026: "Also create the crests for each of the cities, companies, etc. that are going to be traded on the
 stock exchange. I imagine a little logo next to each of the names in the Exchange interface". The listings are the draft board
-he approved on Dec 30 2026 and the 14 firms he named or approved on Dec 31 2026; its three bond papers have no name yet, so they
+he approved on Dec 30 2026 and the 22 firms he named or approved on Dec 31 2026; its three bond papers have no name yet, so they
 have no crest here (UNNAMED). Sarah has the last word on the look. Nothing in the game reads these files yet.
 
 Run from the repo root (needs numpy and Pillow):
@@ -17,7 +17,7 @@ The outline says what kind of listing it is before the picture does:
   shield  the Guilds' heater shield, already drawn at 64 px as art/cut/emblem-<guild>.png
   sign    a board hung from a beam: the tolls or caravans of a road
   tag     a pale bale tag with a picture or a mark on it: a private house, a firm or a trading concern, whatever its size
-  good    the bare object: a Resource, already drawn at 64 px as art/<resource>.png
+  good    the bare object: a Resource or a good only the Exchange trades (Tin, Bronze, Weapons), already drawn at 64 px as art/<id>.png
   banner  a hanging banner: a walk, for its index and its fund (five reuse a Faction's flag at 64 px)
 
 The painting is company.py's, so the light, the flat bevels, the one bottom-right shadow and the outline are the Company
@@ -598,6 +598,44 @@ def _willinghands(a):
         a.within(limb((31, y + .5, .5), (36, 31.5 + (y - 32) * .35, .5)), 'bone', 2)
     for y in (25, 30, 35, 40): a.within(box(21, y - 1, 21, y + 1) | box(29, y - 1, 29, y + 1), 'bone', 2)   # its joints
 
+@crest('cindertusk-smelting-company', 'The Cindertusk Smelting Company', 'A crucible Sable brimming with melt, on it two tusks Argent', 'tag')
+def _cindertusk(a):
+    a.field('parch', base=3)
+    a.part(box(18, 52, 23, 57) | box(40, 52, 45, 57), 'cloth', 1)
+    pot = blob((13, 28, 1), (50, 28, 1), (49, 42), (42, 54, 1), (21, 54, 1), (14, 42)); a.part(pot, 'cloth', 2, shade=3)
+    a.part(ell(31.5, 28, 19.5, 6), 'cloth', 3)
+    a.part(ell(31.5, 27.5, 15.5, 4) | blob((37, 28, 1), (47, 28, 1), (46, 33), (45, 38), (42.5, 42), (40, 38), (39.5, 33)), 'fire', 3, shade=1); a.within(ell(29, 26.5, 8, 1.6), 'fire', 4)   # the melt runs over the lip
+    for s in (0, 1):
+        m = limb((25.5, 49, 2.8), (20.5, 46, 2.6), (18, 40.5, 2), (18.8, 35, .8)); a.part(flip(m) if s else m, 'bone', 4, shade=1)
+    for x, y, r in ((24, 18, 1.5), (39, 16.5, 1.7), (33, 20, 1.2)): a.part(ell(x, y, r), 'fire', 2, shade=0)
+
+@crest('vane-and-daughters-swordsmiths', 'Vane & Daughters Swordsmiths', 'Three swords hung from a rail, the middle one the longest', 'tag')
+def _vane(a):
+    a.field('parch', base=3)
+    a.part(box(12, 14, 51, 17), 'wood', 3)
+    for x, y, tip, w, g, grip in ((17, 20, 45, 2, 3, 'blue'), (45, 20, 45, 2, 3, 'blue'), (31, 20, 58, 3, 6, 'red')):
+        a.part(poly((x - w, y + 9), (x + w + 1, y + 9), (x + w + 1, tip - 5), (x + .5, tip), (x - w, tip - 5)), 'steel', 3, shade=2); a.within(box(x, y + 12, x, tip - 6), 'steel', 1)
+        a.part(box(x - 1, y - 7, x + 2, y - 1), 'gold', 3, shade=1); a.part(box(x - 1, y, x + 2, y + 8), grip, 2); a.part(box(x - g, y + 8, x + g + 1, y + 10 + (w == 3)), 'gold', 2)
+
+@crest('oathanvil-arms', 'Oathanvil Arms', 'A gauntlet fesswise Argent laid upon an anvil Sable', 'tag')
+def _oathanvil(a):
+    a.field('parch', base=3)
+    a.part(blob((9.5, 41.5, 1), (19, 38, 1), (53, 38, 1), (53, 45, 1), (43, 48), (39, 51), (44, 58, 1), (19, 58, 1), (24, 51), (20.5, 47)), 'cloth', 2, shade=3); a.within(box(20, 38, 53, 39), 'cloth', 3)
+    a.part(limb((37, 25, 2.6), (32.5, 19.5, 2.4), (24, 17.5, 1.9)), 'steel', 3)
+    for y, t in ((23.5, 17), (27.7, 13.8), (31.9, 13.5), (36, 16)): a.part(limb((31, y, 2), (t, y, 1.8)), 'steel', 3); a.within(box(23, int(y - 1.5), 23, int(y + 1.5)), 'steel', 1)
+    a.part(blob((29, 22, 1), (36, 20.5), (43, 23, 1), (43, 36, 1), (36, 38), (29, 38, 1)), 'steel', 3, shade=2); a.within(box(33, 23, 33, 36), 'steel', 2)
+    a.part(blob((42, 23, 1), (51, 19.5, 1), (51, 39, 1), (42, 36, 1)), 'fire', 2, shade=1); a.within(box(47, 22, 47, 37), 'fire', 1)
+
+@crest('hawkfletch-bowyers', 'Hawkfletch Bowyers', "A bow Vert and a hawk's barred feather", 'tag')
+def _hawkfletch(a):
+    a.field('parch', base=3)
+    a.part(box(32, 15, 32, 56), 'wood', 1, shade=0)
+    a.part(limb((34, 14.5, 1.3), (27, 17, 1.9), (17.5, 25.5, 2.4), (14.5, 35.5, 3), (17.5, 46, 2.4), (27, 54.5, 1.9), (34, 57, 1.3)), 'green', 3, shade=1); a.within(box(10, 32, 19, 39), 'wood', 2)
+    a.part(limb((43, 57, .9), (44, 48, .9)), 'bone', 3, shade=0)
+    f = blob((45, 14, 1), (50.5, 21), (51.5, 34), (49, 46), (44, 51, 1), (39, 46), (37, 34), (39.5, 21)); a.part(f, 'horse', 4, shade=2)
+    for y in (22, 29, 36, 43): a.within(f & (np.abs(Y - y - np.abs(X - 44.5) * .5) < 1.6), 'horse', 2)
+    a.within(limb((45, 17, .5), (44, 49, .5)), 'bone', 4)
+
 # ---------------- the walks: a banner each, for its index and its fund ----------------
 def _bar(b):
     b.part(box(31, 1, 32, 6), 'darkwood', 2); b.part(poly((31.5, -1), (34, 2), (31.5, 5), (29, 2)), 'gold', 3)
@@ -645,22 +683,22 @@ def _walk_exchange(a):
 
 # ---------------- the board, in its order ----------------
 # id: (name, walk, kind, the 24 px field, the picture at 64 px where one was drawn before this set)
-_GOODS = 'Wheat Salt Fertilizer Truffles Iron Spices Silk Amber Amethyst Curseglass Starmetal Gold'.split()
+_GOODS = 'Wheat Salt Fertilizer Truffles Iron Tin Bronze Weapons Spices Silk Amber Amethyst Curseglass Starmetal Gold'.split()
 BOARD = {n.lower(): (n, 'goods', 'good', None, n.lower()) for n in _GOODS}
 def _new(walk, **rows):
     for k, field in rows.items(): i = k.replace('_', '-'); BOARD[i] = (CRESTS[i][0], walk, CRESTS[i][2], field, None)
 def _guild(walk, id_, name, field, rim='gold'): BOARD[id_] = (name, walk, 'shield', field, 'cut/emblem-' + id_); RIM[id_] = rim
 RIM = {'thrakmar': 'steel'}
 _new('the-crown', the_crowns_annuity=('red', 2))
-_new('crownlands', grand_harbor=('blue', 2), tollbridge=('green', 2), saffron_way=('gold', 2), guildhall_circuit=('blue', 2), gloriandum=('blue', 2), stonemason_company=('parch', 3), dom_holdings=('parch', 3))
+_new('crownlands', grand_harbor=('blue', 2), tollbridge=('green', 2), saffron_way=('gold', 2), guildhall_circuit=('blue', 2), gloriandum=('blue', 2), stonemason_company=('parch', 3), dom_holdings=('parch', 3), vane_and_daughters_swordsmiths=('parch', 3))
 _guild('crownlands', 'order-of-the-crown', 'Order of the Crown', ('blue', 2)); _guild('crownlands', 'church-of-light', 'Church of Light', ('gold', 2), 'steel')
 _new('taleson', taleson_tollroad=('green', 2), barkwright_and_sons_timber=('parch', 3), long_furrow_grain_and_barges=('parch', 3))
 _new('dimia', lanternfall_road=('violet', 1), rock_of_dimia=('violet', 1), dimia_sovereignty_fund=('violet', 2), lanternfall_glass_company=('parch', 3), lantern_library=('parch', 3))
-_guild('lightwood', 'sylvan-circle', 'Sylvan Circle', ('green', 2)); _new('lightwood', silverleaf_road=('parch', 3), illendhevars_court=('bone', 3), moonbloom_trading_company=('parch', 3))
-_guild('kheldrin', 'dwarven-mining-guild', 'Dwarven Mining Guild', ('fire', 2)); _new('kheldrin', amberdeep_pass=('cloth', 1), kharad_stoneway=('fire', 2), amberdeep=('cloth', 1), kharad_gate=('fire', 2), illibart_and_goldraham=('parch', 3), solace_peak_mining_company=('parch', 3))
+_guild('lightwood', 'sylvan-circle', 'Sylvan Circle', ('green', 2)); _new('lightwood', silverleaf_road=('parch', 3), illendhevars_court=('bone', 3), moonbloom_trading_company=('parch', 3), hawkfletch_bowyers=('parch', 3))
+_guild('kheldrin', 'dwarven-mining-guild', 'Dwarven Mining Guild', ('fire', 2)); _new('kheldrin', amberdeep_pass=('cloth', 1), kharad_stoneway=('fire', 2), amberdeep=('cloth', 1), kharad_gate=('fire', 2), illibart_and_goldraham=('parch', 3), solace_peak_mining_company=('parch', 3), oathanvil_arms=('parch', 3))
 _guild('florandum', 'merchant-guild', 'Merchant Guild', ('red', 2), 'iron'); _new('florandum', house_calendre=('parch', 3), saltcliff_crossing=('parch', 3), florandum=('red', 2), corvin_casinos=('parch', 3), thalassar_trading_company=('parch', 3), larkspur_and_co_raw_goods=('parch', 3))
 _guild('warclans', 'firebomb-guild', 'Firebomb Guild', ('blue', 2)); _guild('warclans', 'black-iron-raiders', 'Black Iron Raiders', ('bone', 3))
-_new('warclans', skullgate=('red', 1), thrakmar=('gold', 2), redwater_docks=('bone', 3), ashfang_safe_passage_company=('parch', 3))
+_new('warclans', skullgate=('red', 1), thrakmar=('gold', 2), redwater_docks=('bone', 3), ashfang_safe_passage_company=('parch', 3), cindertusk_smelting_company=('parch', 3))
 _new('mournwater', mournwater_causeway=('blue', 1), gravesalt_road=('ghoul', 2)); _guild('mournwater', 'ruined-kingdom', 'Ruined Kingdom', ('violet', 2)); _new('mournwater', greywater_salvage_and_trade=('parch', 3), kingsbarrow_estate=('parch', 3), willing_hands_company=('parch', 3))
 _new('frontier', wellsend=('blue', 3), sunscorch_trail=('fire', 2), cloudstep_road=('blue', 2), kept_sword_company=('parch', 3))
 # The lines of the board that carry a working label. Each gets its crest when it has a name.
