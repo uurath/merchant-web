@@ -2,7 +2,7 @@
 
 What the engine does with every Leader, card, Monster, Trade Route, roguelike effect, boon, Resource, Guild and keyword in the workbook, and whether a test proves it. Written by `node tests/cards.js --write` from `tests/card-specs.js`; CI runs `node tests/cards.js`, which fails on a BROKEN or UNTESTED slot or a stale copy of this file.
 
-438 live entries (17 retired), 1339 effect slots: 1339 tested, 0 broken, 0 not built, 0 untested. 1399 specs.
+438 live entries (17 retired), 1339 effect slots: 1339 tested, 0 broken, 0 not built, 0 untested. 1404 specs.
 
 A slot is one thing the workbook says the entry does: its printed Stats, that it can be played (Play), its Upkeep, and each effect column (Passive, On Play, Start of Turn, End Phase, Operation, Combat, On Death), its Ability and its Max Stack bonus. "also in v21.js" means tests/v21.js names the card too.
 

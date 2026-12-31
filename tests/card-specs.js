@@ -2293,6 +2293,14 @@ module.exports = function (T) {
     const four = endTurn(start(4)), five = endTurn(start(5)), fresh = play(hand(field(game({ leaders: ['king-dom', 'priestess-kari'] }), 0, []), 0, ['village-reeve']), 0);
     return all(is(folkN(fresh), ''), is(folkN(four), 'crofter5'), is(folkN(five), 'crofter5'), is(ledger(four, 0, /Crofter joins/).length, 1), is(ledger(five, 0, /Crofter joins/).length, 0));
   });
+  // v0.208 (Q-372): what a Civilian with an On Play effect gives back on the turn it is played, so its effect can't be bought back for free.
+  [['village-reeve', 2], ['tabby-cat', 2], ['tax-collector', 0], ['ragpicker', 0]].forEach(([id, half]) => spec(id, 'On Play', `sold the turn it is played it gives back half of what was paid (${half} Gold), all of it under Market Day, and nothing from the next turn; a copy that came free gives nothing`, () => {
+    const cost = db.cards[id].cost, up = s => pl(s, 0).field.find(f => f.id === id).uid, bring = more => { const s = Object.assign(hand(field(game({ leaders: ['goldraham', 'king-dom'] }), 0, []), 0, [id]), {}); Object.assign(pl(s, 0), { deck: ['wall', 'wall', 'wall', 'wall'] }, more); return play(s, 0); };
+    const s = bring(), done = pl(s, 0).scry ? e.apply(s, e.legalActions(s, 0).find(x => x.type === 'scry')) : s, g = pl(done, 0).gold, after = e.apply(done, { type: 'sell', p: 0, uid: up(done) }), day = bring({ marketDay: true });
+    const old = field(game(), 0, [[id, 1]]), free = field(game(), 0, [[id, 1, { paid: [{ turn: game().turn, cost: 0 }] }]]);
+    return all(is(e.salePrice(done, 0, up(done)), half), is(half, Math.floor(cost / 2)), is(pl(after, 0).gold - g, half), is(pl(after, 0).field.some(f => f.id === id), false), is(e.salePrice(day, 0, up(day)), cost), is(e.salePrice(old, 0, 'f00'), 0), is(e.salePrice(free, 0, 'f00'), 0));
+  }));
+  spec('lens-crafter', 'Start of Turn', 'a Civilian with no On Play effect still gives back all that was paid on the turn it is played (v0.95, Q-293)', () => { const s = play(hand(field(game({ leaders: ['king-dom', 'goldraham'] }), 0, []), 0, ['lens-crafter']), 0), f = pl(s, 0).field.find(x => x.id === 'lens-crafter'); return is(f && e.salePrice(s, 0, f.uid), 3); });
   FOLK.forEach(id => spec(id, 'Passive', 'counts as a Civilian and as Population, pays nothing, costs no Upkeep and never fights or musters; sold for 0 Gold it leaves the game; no deck holds it, no Stack of it splits and a campaign company leaves it behind', () => {
     const faction = Object.keys(V.FACTION_FOLK).find(k => V.FACTION_FOLK[k] === id), leader = Object.values(db.leaders).find(l => l.faction === faction && l.status !== 'Retired').id, o = { leaders: [leader, leader === 'king-dom' ? 'goldraham' : 'king-dom'] };
     const at = n => field(game(o), 0, n ? [[id, n]] : []), pay = s => e.economyOf(s, 0).other.filter(x => !/^Population/.test(x[0])).map(x => x.join(' ')).join('; '), c = db.cards[id];
