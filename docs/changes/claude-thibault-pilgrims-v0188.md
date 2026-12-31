@@ -1,6 +1,6 @@
-Version: 0.188
+Version: 0.191
 
-## v0.188 Five Pilgrims for Prince Thibault's Standard deck (Dec 30 2026, Q-362)
+## v0.191 Five Pilgrims for Prince Thibault's Standard deck (Dec 30 2026, Q-362)
 
 From Jacob, Dec 30 2026, his pick on the decision card "Put 5 Pilgrims in Prince Thibault's Standard deck?": "Yes, swap them in".
 
