@@ -2187,6 +2187,13 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.51: back-line Mercenaries carry their own row and range (Crossbowman 4, Surgeon 3, Dorran 4, Pikeman reach 2)', V.PLACEMENT['sellsword-crossbowman'].row === 2 && V.PLACEMENT['camp-surgeon'].row === 2 && V.PLACEMENT['dorran-halfpenny'].row === 2 && V.RANGE['sellsword-crossbowman'] === 4 && V.RANGE['camp-surgeon'] === 3 && V.RANGE['dorran-halfpenny'] === 4 && V.RANGE['free-company-pikeman'] === 2);
   const tk = new Set(), cs = V.defaultSlot('Mercenary', tk, 'sellsword-crossbowman'), ps = V.defaultSlot('Mercenary', tk, 'free-company-pikeman');
   check('v0.51: a Crossbowman is placed on the back row by default, a Pikeman on the front', cs.r === 2 && ps.r === 0, [cs, ps]);
+  // v0.192 (Q-364): the Ancient King starts behind his own line, the only Soldier Leader who does; a hex the player picks still wins.
+  {
+    const rowOf = (id, slot) => { const s = JSON.parse(JSON.stringify(e.newGame({ seed: 4, leaders: [id, 'king-dom'] }))); if (slot) s.players[0].lead.slot = slot;
+      const st = V.runBattle([e.buildSide(s, 0), e.buildSide(s, 1)], { seed: 9 }).start.find(u => u.key === 'p0:leader'); return [0, 1, 2, 3].find(r => V.hexRow(0, r) === st.r); };
+    const soldiers = Object.keys(db.leaders).filter(id => db.leaders[id].subtype === 'Soldier' && V.playableLeader(db.leaders[id]));
+    check('v0.192: the Ancient King starts a fight in the second row and every other Soldier Leader in the front row; dragged to the front, he stands there', soldiers.length === 7 && soldiers.every(id => rowOf(id) === (id === 'ancient-king' ? 1 : 0)) && rowOf('ancient-king', { c: 3, r: 0 }) === 0, soldiers.map(id => [id, rowOf(id)]));
+  }
   check('v0.51: the Mercenary keyword reminder exists and names the three Leaders who care', V.KEYWORDS.some(k => k[0] === 'Mercenary' && /Hiring Hall/.test(k[1]) && /Corvin/.test(k[1]) && /Theratrix/.test(k[1])));
   // Thibault's test deck: 55 cards (v0.69; was 50), legal, most of its Army cards Mercenaries.
   const td = e.deckFor('prince-thibault');
