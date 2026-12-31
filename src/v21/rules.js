@@ -181,7 +181,10 @@
   V.GOLD_EDGE = { 'merchant-king-farhollow': { atkPer: 5, atkMax: 10, dmgPer: 2, retainer: 'gilded-coinguard', retArmorPer: 10 } };
   // v0.84 Skreellem de Booma (Q-273): your Wizards start each fight with this share of their Focus.
   V.WIZARD_FOCUS = { 'skreellem-de-booma': 0.25 };
-  V.PLACEMENT = { 'sellsword-crossbowman': { row: 2 }, 'camp-surgeon': { row: 2 }, 'dorran-halfpenny': { row: 2 }, 'silas-two-penny-graves': { row: 2 } /* v0.80 */ };
+  // The starting row of a card or Leader that stands apart from its subtype's (0 front, 1 middle, 2 back), until the player drags it elsewhere.
+  // The Ancient King starts behind his own line (v0.192, Q-364): in the front row he fell before any ally had, so Raise the Fallen had nobody to
+  // bring back.
+  V.PLACEMENT = { 'sellsword-crossbowman': { row: 2 }, 'camp-surgeon': { row: 2 }, 'dorran-halfpenny': { row: 2 }, 'silas-two-penny-graves': { row: 2 } /* v0.80 */, 'ancient-king': { row: 1 } };
   // v0.24 magic schools: every school is cut by Magic Resist the same way. A magic attack or ability uses its unit's school: card or Leader first, then
   // subtype.
   V.SCHOOLS = ['Fire', 'Frost', 'Umbral', 'Light', 'Nature', 'Arcane'];
