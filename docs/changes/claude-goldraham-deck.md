@@ -18,7 +18,7 @@ With Clerics reaching 4 hexes (Q-374, on its way in v0.210) the gain holds, 416 
 
 Stone and Anvil's line in the workbook changes with its list: "Dwarven Miners hold the front in his gilded Armor, Clerics heal and Ballistas shoot from the back, while Ore Haulers pay for it all and join the Miners once five stand together." (was: "Wardens Taunt in front, Clerics heal and Ballistas shoot from the back while a full hall of Civilians pays for it all.")
 
-**Why he was low.** Not the Village Reeve (v0.207). On the same 416 games he wins 38.0% now, 38.1% when her token is an Ore Hauler again, 38.3% when that Ore Hauler cannot muster, and 37.6% with her old text in full. Her Ore Haulers rarely made a Stack of five before turn 12. The drop seen at v0.207 was mostly the spread between runs: the old list was already at about 41% on v0.200 (765 games).
+**Why he was low.** Not the Village Reeve (v0.207), as far as these games can tell. On the same 416 games he wins 38.0% now, 38.1% when her token is an Ore Hauler again, 38.3% when that Ore Hauler cannot muster, and 37.6% with her old text in full. Her Ore Haulers rarely made a Stack of five before turn 12. The ladder for v0.207 had read him 6 points lower (780 games a frame); these games do not show that drop (noise 5 points). The old list was the weak part: about 41% on v0.200 already (765 games).
 
 **Why this works.** Ten Rune Clerics make two full Stacks, and heals grow with the turn. Ballistas were his best damage in every trial, and five Miners in front are enough to cover them. Three more Ore Haulers in place of Clerks add 2 points: five of them become more Miners.
 
