@@ -533,7 +533,7 @@
     const front = rows.slice(F.r).concat(rows.slice(0, F.r)), back = rows.slice().reverse();
     const put = (u, order) => { for (const r of order) for (const c of cols) if (!taken.has(c + ',' + r)) { taken.add(c + ',' + r); out[u.key.replace(/^p\d+:/, '')] = { c, r }; return; } };
     const lead = units.find(u => u.isLeader), rest = units.filter(u => u !== lead);
-    const far = lead ? Math.min(B.depth, range(lead)) - 1 : 0, behind = back.filter(r => r <= far).concat(rows.filter(r => r > far));
+    const gap = B.rows - 2 * B.depth /* the Siege board's wall row */, far = lead ? Math.max(0, Math.min(B.depth, range(lead) - gap) - 1) : 0, behind = back.filter(r => r <= far).concat(rows.filter(r => r > far));
     if (lead && F.back) { if (range(lead) <= 1) return null; put(lead, behind); }
     const melee = rest.filter(u => range(u) <= 1).sort((a, b) => tough(b) - tough(a));
     if (lead && range(lead) <= 1) melee.splice(B.cols - 1, 0, lead); // never behind a full row (Q-373)

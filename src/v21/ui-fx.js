@@ -1,7 +1,7 @@
 // Combat animations. Screen only: no rule changes.
 //
 // plan() reads a fight's events once, when its replay starts, and returns cues sorted by the fight time they start at:
-//   bolt   a shot that flies from its attacker and lands on the hit's time (arrow, cannon shot, rocket, or a spell orb in its school's colour)
+//   bolt   a shot that flies from its attacker and lands on the hit's time (arrow, cannon shot, rocket, or an orb: a spell's in its school's colour, a staff's pale)
 //   lunge  a melee attacker leans toward its target, peaking as the hit lands (a charge leans further)
 //   jolt   the unit struck is knocked back a step and flashes (a crit knocks harder)
 //   slash  a melee hit's swipe; burst, an impact by school, a spark for Physical shots, a light flash for heals, a gold shield for Armor gained,
