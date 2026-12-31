@@ -30,8 +30,13 @@ check('every Leader has Attack and Health', Object.values(db.leaders).every(l =>
 check('Dec 7 2026 (from Jacob: "Heroes now have Factions"): every live Hero names a known Faction in the Cards tab', Object.values(db.cards).filter(c => c.type === 'Hero' && c.status !== 'Retired').every(c => c.faction && db.factions[c.faction]), Object.values(db.cards).filter(c => c.type === 'Hero' && !c.faction).map(c => c.id));
 check('every test deck card exists', Object.values(db.decks).every(d => Object.keys(d).every(id => db.cards[id])));
 check('v0.52: every Leader has a deck (a workbook Test Deck, else the free-for-all draft deck; v0.104: a boss-only Leader needs none)', Object.keys(db.leaders).filter(id => !db.leaders[id].bossOnly).every(id => db.decks[id] || db.leaderDecks[id]), Object.keys(db.leaders).filter(id => !db.leaders[id].bossOnly && !(db.decks[id] || db.leaderDecks[id])));
-// A Leader with both plays the workbook Test Deck; its draft rows in leader-decks.csv are then dead weight and should go.
-{ const both = Object.keys(db.leaders).filter(id => db.decks[id] && db.leaderDecks[id]); if (both.length) console.log('note: Test Deck and draft deck both exist for ' + both.join(', ') + ' (the Test Deck wins; drop the draft rows)'); }
+// Q-363: the deck tabs name a card by its display name and the exporter makes the id from it (tools/export_v21.py cid), so a deck row whose id is not
+// its card's name in kebab case would change on the next export.
+{ const kept = { 'lumidia-the-culling': 'lumidia-of-the-culling', 'the-kings-guard': 'kings-guard' }, cid = n => { const s = n.toLowerCase().replace(/'/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); return kept[s] || s; };
+  const odd = []; for (const set of [db.decks, db.leaderDecks]) for (const [who, d] of Object.entries(set)) for (const id of Object.keys(d)) if (!db.cards[id] || cid(db.cards[id].name) !== id) odd.push(who + ': ' + id);
+  check('Q-363: every Standard deck row comes back the same from the workbook, by the card\'s name', odd.length === 0, odd); }
+// A Leader with both plays the workbook Test Deck; its rows in the Leader Decks tab are then dead weight and should go.
+{ const both = Object.keys(db.leaders).filter(id => db.decks[id] && db.leaderDecks[id]); if (both.length) console.log('note: Test Deck and draft deck both exist for ' + both.join(', ') + ' (the Test Deck wins; drop the Leader Decks rows)'); }
 // Dec 11 2026 (Trade Route rework, Option B from Jacob, Dec 10 2026, data PR): a Trade Route is a road of 3 to 5 Legs, each a Biome;
 // Monsters are rolled by Biome. New rows ship as Status Proposed until the engine PR walks the Legs.
 { const live = Object.values(db.routes), proposed = Object.values(db.routesProposed), every = live.concat(proposed);

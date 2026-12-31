@@ -772,7 +772,7 @@
       if (cfg.heroMax && heroes > cfg.heroMax) P.push(heroes + ' Hero cards (max ' + cfg.heroMax + ')'); // v0.86 (Q-278 C)
       return P;
     }
-    // A Leader's deck: its workbook Test Deck, else its free-for-all draft deck (v0.52, data/v21/leader-decks.csv).
+    // A Leader's deck: its Test Deck, else its row block in the workbook's Leader Decks tab (v0.52, Q-363, data/v21/leader-decks.csv).
     // v0.85 (Q-274): a themed deck id picks one of the Leader's themed decks (data/v21/themed-decks.csv) instead. v0.175 (Q-355): so does the id of
     // its starter deck (data/v21/starter-decks.csv), for a Leader that has one.
     const themeOf = (leader, theme) => V.namedDeck(db, leader, theme);

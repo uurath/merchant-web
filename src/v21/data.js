@@ -66,7 +66,8 @@
     skins: { file: 'skins.csv', read: r => ({ kind: 'skin', skinKind: r['Kind'] || '', unlock: r['Unlock'] || '', look: r['Look'] || '' }) },
     glossary: { file: 'glossary.csv', read: r => ({ kind: 'term', type: 'Term', termKind: r['Kind'] || '', era: r['Era'] || '', paladin: r["In Paladin's day"] || '', merchant: r["In Merchant's day"] || '', canon: r['Canon'] || '' }) },
   };
-  // v0.52: leader-decks.csv holds Versus decks for Leaders with no Test Deck (not a workbook tab; same columns as test-decks.csv). v0.85 (Q-274):
+  // v0.52: leader-decks.csv holds the Standard deck of every Leader with no Test Deck (the workbook's Leader Decks tab since Q-363; same columns as
+  // test-decks.csv). v0.85 (Q-274):
   // themed-decks.csv holds the themed decks a player may pick (Deck, Leader, Card, Copies, Notes). v0.175 (Q-355): starter-decks.csv holds the starter
   // decks, one per Faction, in the same columns. scenes.csv holds every campaign line by id (not a workbook tab; tools/export_scenes.py); campaign.js
   // V.applyScenes puts the words in when the data loads.
