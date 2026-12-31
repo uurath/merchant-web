@@ -247,7 +247,7 @@
     'aldruin-the-sword-master': { kind: 'whirl', amount: 15 },             // v0.22 draft (Q-125): Bladestorm
     'morvane-the-pale-pact': { kind: 'drain', amount: 15, targets: 1 },
     'battle-mage': { kind: 'fireball', amount: 50, splash: 20 },            // v0.28 (Q-113/Q-147 draft): 50 and 20 (v0.24 25 and 10)
-    'tavern-bard': { kind: 'song', haste: 0.4, radius: 2, duration: 6 },    // v0.28: 40% for 6 s
+    'tavern-bard': { kind: 'song', haste: 0.4, radius: 3, duration: 6 },    // v0.28: 40% for 6 s; v0.215 (Q-377): 3 hexes, so from a caster's row it covers the front
     'goblin-sapper': { kind: 'summon', token: 'turret', count: 1 },
     // v0.33 (Q-159, Q-161, Q-163, Q-164): the Orc front line and Heroes for Elves, Dwarves and Orcs.
     'ogre-bruiser': { kind: 'whirl', amount: 6 },                             // Club Sweep

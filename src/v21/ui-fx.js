@@ -108,7 +108,7 @@
           else if (K === 'explode') { cue({ at: t, fx: 'ring', u: ev.u, look: 'fire', radius: ev.radius || 1 }); burst(t, ev.u, 'fire', 'big'); }
           else if (K === 'channel') cue({ at: t, fx: 'ring', u: ev.u, look: 'channel', radius: 0.6 });
           else if (K === 'burst') cue({ at: t, fx: 'board', u: ev.u, look: 'light' });
-          else if (K === 'song') cue({ at: t, fx: 'ring', u: ev.u, look: 'song', radius: 2 });
+          else if (K === 'song') cue({ at: t, fx: 'ring', u: ev.u, look: 'song', radius: ev.radius || 2 }); // the ring is as wide as the song reaches (v0.215, Q-377)
           else if (call || (u.sub === 'Bard' && (K === 'armorAll' || K === 'roots'))) { cue({ at: t, fx: 'ring', u: ev.u, look: 'song', radius: 3 }); // a horn, a drum, a dirge: it carries over the whole side
             if (K === 'roots') cue({ at: t, fx: 'foes', u: ev.u, look: 'umbral' }); } // the Grave Piper's dirge is no growing thing
           else if (K === 'roots') cue({ at: t, fx: 'foes', u: ev.u, look: 'nature' });
