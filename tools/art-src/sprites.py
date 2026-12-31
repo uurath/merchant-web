@@ -2336,7 +2336,7 @@ unit('sellsword', 'Sellsword', weapon='sword', body='wood', legs='darkwood', bel
 unit('free-company-pikeman', 'Free Company Pikeman', weapon='spear', body='red', legs='cloth', collar='bone', hat='cap', hc='wood', belt='darkwood')
 unit('sellsword-crossbowman', 'Sellsword Crossbowman', weapon='xbow', body='wood', legs='cloth', hat='helm', hc='steel', nasal=True,
      back='quiver', quiver=('darkwood', None), belt='darkwood')
-# Wellsend's people (approved at the look check, Dec 16 2026): the Strange Priest, an Elf passing as a Church of Light priest, and the desert town's folk.
+# Wellsend's people (approved at the look check, Dec 16 2026): the Strange Priest and the desert town's folk.
 unit('strange-priest', 'Strange Priest', weapon='sceptre', form='robe', body='bone', trim='gold', hat='hood', hc='bone', hc2='green', eyes='green',
      medal=True, pendant=('green', 'cloth'), off='purse', build='slim', tall=1)
 unit('well-priest', 'Well Priest', weapon='sceptre', form='robe', body='parch', trim='gold', sash='red', hat='turban', hc='bone', hc2='gold', skin='horse',

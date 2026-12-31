@@ -812,8 +812,8 @@ class Map:
             for dx, h in ((-6, 5), (-2, 3), (2, 6), (6, 2)):
                 for yy in range(h): self.px(x + dx, y - yy, ST[3] if yy % 2 else ST[2]); self.px(x + dx + 1, y - yy, INK)
             for xx in range(-8, 9): self.px(x + xx, y + 1, INK3) if xx % 2 else None
-        elif k == 'humming':   # ruins in the Hollowcrag (Jacob, Dec 11 2026; what lies under them is a secret the map never tells):
-            # a broken arch, fallen columns, a ring of stones, and one faint glint nobody explains
+        elif k == 'humming':   # ruins in the Hollowcrag (Jacob, Dec 11 2026):
+            # a broken arch, fallen columns, a ring of stones and one faint glint
             for dx, h in ((-7, 4), (-4, 6), (4, 6), (7, 3)):
                 for yy in range(h): self.px(x + dx - 1, y - yy, INK); self.px(x + dx, y - yy, B[4] if yy % 2 else B[3]); self.px(x + dx + 1, y - yy, ST[2]); self.px(x + dx + 2, y - yy, INK)
             for xx in range(-5, 8): self.px(x + xx, y - 8, INK); self.px(x + xx, y - 7, B[3] if xx < 1 else ST[2])   # the lintel, cracked in the middle
