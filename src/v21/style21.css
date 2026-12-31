@@ -65,6 +65,7 @@
 .g21 .life21.bottom { border: 1px solid var(--mine); } .g21 .life21.bottom .who { color: var(--mine); } .g21 .life21.bottom i s { background: linear-gradient(90deg, var(--gold-dark), var(--gold-light)); }
 .g21 .life21.wild { border: 1px solid var(--wild); justify-content: space-between; cursor: default; } .g21 .life21.wild .who { color: var(--wild); max-width: 70%; }
 .g21 .life21.shake { animation: shake .5s; }
+.g21 .life21.down b { color: var(--hp-light); } /* v0.195 (Q-365): at 0 or below, lost when the turn ends */
 @keyframes shake { 0%, 100% { transform: none; } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
 
 /* Units: gold ring yours, red the rival, amber wild monsters; Leaders a thick crowned ring, Retainers silver-blue, Heroes violet */
@@ -855,6 +856,18 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
   .g21 .route21 { padding: 2px; }
 }
 
+/* v0.194 (Q-363): a phone's rail never scrolls. When its tiles do not fit, railFit() puts each icon beside its number (snug); with every tile
+   open at once the Trade Route and the Resource keep their art and the encounter keeps its name (tight). A tap still opens each. */
+@media (max-width: 899px) {
+  .g21 .rail21.snug { gap: 3px; }
+  .g21 .rail21.snug .r21:not(.res21, .rfx21) { display: grid; grid-template-columns: auto auto; justify-content: center; align-content: center; align-items: center; column-gap: 1px; margin: 0; }
+  .g21 .rail21.snug .r21:not(.res21, .rfx21) small { grid-column: 1 / -1; justify-self: center; line-height: 1; }
+  .g21 .rail21.snug .r21:not(.res21, .rfx21) b { font-size: 13px; line-height: 16px; letter-spacing: -.03em; }
+  .g21 .r21.rfx21 small { font-size: 9px; letter-spacing: -.05em; }
+  .g21 .rail21.tight { gap: 2px; }
+  .g21 .rail21.tight .route21 span, .g21 .rail21.tight .res21 small, .g21 .rail21.tight .rfx21 i { display: none; }
+}
+
 /* v0.35: Operations list and the Armor float */
 .g21 .ops21 li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; align-items: center; }
 .g21 .ops21 li .btn.play { padding: 4px 10px; font-size: 13px; }
@@ -1004,6 +1017,7 @@ details.tiny { text-align: left; }
 .ledger21 .foot21 { background: linear-gradient(#e2d8bc00, #e2d8bc 14px); }
 .ledger21 .notes21 li { border: 0; background: #d9c79a66; border-radius: 6px; }
 .ledger21 .note21 { background: #d9c79a66; border-left-color: #78512e; }
+.down21 { margin: 8px 0; padding: 6px 8px; border-left: 3px solid var(--hp); background: #110c0e33; font-size: 13px; text-align: left; } .ledger21 .down21 { border-left-color: #a8320c; } /* v0.195 (Q-365) */
 .ledger21 .fxcard { background: #3a5fa822; border-color: #3a5fa8; color: #2c1a0c; } .ledger21 .fxcard b { color: #2c4888; }
 .ledger21 .btn { --gold: #d4af37; --gold-light: #f3d469; --parch: #fff9e8; --parch-2: #e2d8bc; }
 
@@ -2496,6 +2510,10 @@ p.biome.art21 small.bfx, .legs21 small.bfx { display: block; margin-top: 2px; co
 @keyframes sidle21 { from { transform: translateX(0); } to { transform: translateX(calc(var(--px) * var(--sw) * -2)); } }
 .g21 .u.spr.left .fr .sfig21 .swin { transform: scaleX(-1); }
 .g21 .u.spr .bars { top: calc(var(--px) * 34); bottom: auto; } /* under the base, not over it */
+/* v0.196 (Q-366): a bound blade has no slot, no bars and no base: it hangs in the air at its Leader's shoulder, over the figure, and only the blade itself takes a tap. */
+.g21 .u.bound21 { margin-left: calc(var(--hexw, 13.1%) * .42); margin-top: calc(var(--hexw, 13.1%) * -.3); z-index: 4; pointer-events: none; }
+.g21 .u.bound21 .sfig21 .swin { pointer-events: auto; }
+.g21 .u.spr.bound21 .fr .sfig21 :is(.sbase, .sshadow, .sglow) { display: none; }
 .g21 .u.spr.dead .fr .sfig21 .st { animation: none; transform: translateX(calc(var(--px) * var(--sw) * -5)); }
 .g21 .u.spr.big .fr .sfig21 img { transform: none; } /* a story scene's big unit keeps whole pixels (its frame is already drawn big) */
 .calm21 .u.spr .fr .sfig21 .st { animation: none; }

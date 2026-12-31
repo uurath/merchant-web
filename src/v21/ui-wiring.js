@@ -72,7 +72,7 @@
       if (el.dataset.f !== undefined) return fieldZoom(el.dataset.f);
       if (el.dataset.lf !== undefined) return zoom(entry(el.dataset.lf), '', el.dataset.lf === s.players[ME].leader ? [`Level ${myView().players[ME].lead.level}, ${myView().players[ME].lead.xp} XP. Leaders and Retainers can't be sold.`, gearWhy(myView(), ME, 'leader')].filter(Boolean).join(' ') : 'Retainer: never Stacks, costs no Upkeep, not a deck card.');
       if (el.dataset.u !== undefined) {
-        const key = el.dataset.u, mine = key.startsWith('p0:');
+        const key = el.dataset.u, mine = key.startsWith('p0:') && !V.isBound(key.split(':').pop()); // a bound blade has no hex to be moved from: a tap reads it (Q-366)
         const canMove = !app.replay && !app.countdown && s.phase === 'market' && !s.players[ME].ready && !app.finalBoard && !app.scenes.length; // v0.104: not while a trail scene plays
         if (canMove && mine && app.sel && app.sel !== key && !key.includes(':hawk')) {
           // Swap two of your units (v0.21).
@@ -166,7 +166,7 @@
       else if (a === 'popinfo') popInfo(); // v0.62: opens at any count, 0 included
       else if (a === 'ops') opsInfo();
       else if (a === 'tcs') tcsInfo(+el.dataset.p);
-      else if (a === 'lifeinfo') { const p = +el.dataset.p, pl = s.players[p]; popup(`<h2>${esc(leaderName(p))}</h2><p>${pl.fort ? (p === ME && campName() ? esc(campName()) + ': your Trading Post, ' : 'Trading Post ') + pl.fort.hp + '/' + pl.fort.max + '. Losing a player fight costs it 1 Health per surviving enemy unit, plus 1 for every 3 turns played.' : 'Caravan ' + pl.caravan.hp + '/' + pl.caravan.max + (app.engine.cfg.caravanTurns > 20 ? '. No Trading Post on this road: the Caravan is all you have.' : '. At the end of turn ' + app.engine.cfg.caravanTurns + ' your Trading Post is built with ' + app.engine.cfg.fortHealth + ' Health minus what the Caravan lost.')}</p><p>${esc(recordWords(pl.record))}.</p>${p === ME ? mendHTML() : ''}`); }
+      else if (a === 'lifeinfo') { const p = +el.dataset.p, pl = s.players[p]; popup(`<h2>${esc(leaderName(p))}</h2><p>${pl.fort ? (p === ME && campName() ? esc(campName()) + ': your Trading Post, ' : 'Trading Post ') + pl.fort.hp + '/' + pl.fort.max + '. Losing a player fight costs it 1 Health per surviving enemy unit, plus 1 for every 3 turns played. ' + (p === ME ? 'You lose if it is at 0 or less when the turn ends.' : isFFA() ? 'It falls if it is at 0 or less when the turn ends.' : 'It falls when it reaches 0.') : 'Caravan ' + pl.caravan.hp + '/' + pl.caravan.max + (app.engine.cfg.caravanTurns > 20 ? '. No Trading Post on this road: the Caravan is all you have' + (app.engine.cfg.loseOnCaravan ? ', and the chapter is lost if it is at 0 when a turn ends.' : '.') : '. At the end of turn ' + app.engine.cfg.caravanTurns + ' your Trading Post is built with ' + app.engine.cfg.fortHealth + ' Health minus what the Caravan lost.')}</p><p>${esc(recordWords(pl.record))}.</p>${p === ME ? mendHTML() : ''}`); }
       else if (a === 'mend') { closeZoom(); act({ type: 'mend', n: +el.dataset.n }); }
       else if (a === 'unitcard') zoom(entry(el.dataset.id));
       else if (a === 'unclose') { app.sel = null; app.inspect = null; render(); }
@@ -338,16 +338,18 @@
       if (tip) tip.style.transform = '';
       const u = unitsShown().find(x => x.key === el.dataset.u); if (!u) return;
       if (!tip) { tip = document.createElement('div'); tip.className = 'tip21'; document.body.appendChild(tip); }
-      tip.innerHTML = `<b>${esc(entry(u.id).name)}${u.n > 1 ? ' x' + u.n : ''}</b>${rankWords(u, entry(u.id)) ? ' · ' + esc(rankWords(u, entry(u.id))) : ''}<br>${ICON.atk} ${u.atk} ${ICON.spd} ${secs(u.spd)} s ${ICON.hp} ${Math.max(0, Math.round(u.hp))}/${u.max} ${ICON.armor} ${u.armor || 0} ${ICON.ward} ${u.ward || 0} ${ICON.range} ${u.range || 1}${u.magic ? '<br>' + esc(u.school || 'Magic') + ' damage' : ''}`;
+      tip.innerHTML = `<b>${esc(entry(u.id).name)}${u.n > 1 ? ' x' + u.n : ''}</b>${rankWords(u, entry(u.id)) ? ' · ' + esc(rankWords(u, entry(u.id))) : ''}<br>${ICON.atk} ${u.atk} ${ICON.spd} ${secs(u.spd)} s${u.bound ? '' : ` ${ICON.hp} ${Math.max(0, Math.round(u.hp))}/${u.max} ${ICON.armor} ${u.armor || 0} ${ICON.ward} ${u.ward || 0} ${ICON.range} ${u.range || 1}${u.magic ? '<br>' + esc(u.school || 'Magic') + ' damage' : ''}`}`;
       const b = el.getBoundingClientRect();
       tip.style.left = Math.min(innerWidth - 200, b.right + 6) + 'px'; tip.style.top = Math.max(4, b.top - 6) + 'px';
     }
 
     // UI pass: on a desktop the rail held 9 to 11 tiles and scrolled at 1280 x 800 (Ops and Resources sat below the fold).
-    // When it would scroll it folds into two columns, which the empty band left of the board has room for.
+    // When it would scroll it folds into two columns, which the empty band left of the board has room for. A phone has no such band (v0.194, Q-363):
+    // there each icon moves beside its number (snug), and with every tile open at once the captions its art already tells go too (tight).
     function railFit() {
-      const r = $('.g21 .rail21'); if (!r || innerWidth < 900) return;
-      if (r.scrollHeight > r.clientHeight + 1) r.classList.add('two');
+      const r = $('.g21 .rail21'), over = () => r.scrollHeight > r.clientHeight + 1; if (!r || !over()) return;
+      if (innerWidth >= 900) { r.classList.add('two'); return; }
+      r.classList.add('snug'); if (over()) r.classList.add('tight');
     }
     // The map's HTML names (briefing and loading screen): one the map window cuts, or the briefing's caption covers, is hidden (ui-loading.js fitMapNames).
     const fitNames = root => { if (M.LOADING && M.LOADING.fitMapNames && root) M.LOADING.fitMapNames(root); };

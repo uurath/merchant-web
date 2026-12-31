@@ -61,7 +61,7 @@
     // The pages. lit(turn, kind) says which cells of the track light up.
     const PAGES = [
       { title: 'One road, one winner', lit: () => true, body: c => `<p>You and 1 to ${V.FFA_MAX_SEATS - 1} AI merchants travel the same Trade Route, each with a Leader, a deck of ${c.deckSize} and a Trading Post to keep.</p>
-        <p>You spend Gold on cards, and your units fight on their own. A Trading Post at 0 Health is out. <b>The last merchant standing wins.</b></p>`, fig: legend },
+        <p>You spend Gold on cards, and your units fight on their own. End a turn with your Trading Post at 0 Health and you are out. <b>The last merchant standing wins.</b></p>`, fig: legend },
       { title: `Turns 1 to ${C().caravanTurns}: the Caravan`, lit: (t, k) => k === 'caravan', body: c => `<p>You arrive with a Caravan of ${c.caravanHealth} Health and no cards. On turn 1 your Leader and Retainer fight the road's Monsters alone; then you draw ${c.openingHand} cards and may Mulligan once, free.</p>
         <p>Each Caravan round you win pays ${c.caravanWin} Gold. After turn ${c.caravanTurns} your Trading Post is built with ${c.fortHealth} Health, less what the Caravan lost, and you choose a Boon: one choice for each Caravan round you won.</p>
         <p class="gnote21">${ICON.timer} In your first Versus game these turns have no Planning timer. It starts on turn ${c.timerGrace + 1}.</p>` },
@@ -76,7 +76,7 @@
       { title: 'Excursions and bosses', lit: (t, k) => k === 'excursion' || k === 'boss', body: c => `<p>Turns ${listOf(c.excursionTurns)} are Excursions: no rivals, and every merchant fights their own copy of the same Monsters, shown before you plan.</p>
         <p>Win and choose 1 of ${c.boonChoices} Boons that last the game; lose and you drop ${c.caravanLossGold} Gold and take damage. From turn ${c.bossFrom} they are bosses, and the first boss you beat completes the Trade Route: choose one of its Resources. After turn ${LAST} a boss returns every ${c.bossEvery} turns, stronger each time.</p>
         <p>The road moves to its next Leg on these turns, and before every ${ordinalWord(c.roguelikeEvery)} rival fight a Roguelike effect changes the rules for the whole table.</p>` },
-      { title: 'Last one standing', lit: t => t > C().caravanTurns, body: () => `<p>A Trading Post at 0 Health is out at once, and its place in the standings is final. Knocked out early, you can watch the AI finish the table.</p>
+      { title: 'Last one standing', lit: t => t > C().caravanTurns, body: () => `<p>A Trading Post still at 0 Health or less when the turn ends is out, and its place in the standings is final. Until then a Boon or a heal can bring it back. Knocked out early, you can watch the AI finish the table.</p>
         <p>Drawing from an empty deck costs 1 Health, then 2, then 3. Tap or hover anything in a game for its details; the Gold tile opens your Ledger, and Paused holds the table and this guide.</p>` },
     ];
     const listOf = a => a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];

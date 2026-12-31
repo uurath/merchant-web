@@ -68,7 +68,7 @@
     ['drain', 'Battle', 'A drain lands (Soul Drain, Soul Siphon, Soul Harvest, the Mire Leech)', 'Under 400 ms, plays with the Umbral hit and the heal.'],
     ['cast', 'Battle', 'A unit casts its Focus ability', 'Under 600 ms, a whoosh before the effect.'],
     ['cast-leader', 'Battle', 'A Leader casts its ability (in place of cast)', 'Under 600 ms, a deeper whoosh with a tonal tail.'],
-    ['buff', 'Battle', 'Allies gain Armor or Attack (Shield the King, Stone Oath, Pay Day, War Cry, Culling Edge)', 'Under 300 ms, a metal shimmer upward.'],
+    ['buff', 'Battle', 'Allies gain Armor or Attack (Shield the King, Stone Oath, Pay Day, War Cry)', 'Under 300 ms, a metal shimmer upward.'],
     ['debuff', 'Battle', 'Enemies are slowed, silenced or stopped (Entangling Roots, Bought Loyalty, Dirge, the Siren)', 'Under 400 ms, a downward smear.'],
     ['stun', 'Battle', 'Enemies are stunned (Pathbreaker, Ground Slam)', 'Under 300 ms, a stone crack and a ring.'],
     ['leap', 'Battle', 'An Assassin or Leader leaps to its target (Shadowstep, Ambush)', 'Under 300 ms, a cloth whoosh and a landing.'],
