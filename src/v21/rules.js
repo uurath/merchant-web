@@ -131,9 +131,10 @@
   V.SUBTYPES = {
     Soldier: { row: 0, range: 1 }, Militia: { row: 0, range: 1 }, Cavalry: { row: 0, range: 1, charge: true },
     Paladin: { row: 0, range: 1 }, Assassin: { row: 1, range: 1 },
-    Archer: { row: 2, range: 4 }, Wizard: { row: 2, range: 3, caster: true }, Summoner: { row: 2, range: 3, caster: true },
-    Warlock: { row: 2, range: 3, caster: true }, Priest: { row: 2, range: 3, caster: true }, Cleric: { row: 2, range: 3, caster: true },
-    Bard: { row: 2, range: 3, caster: true }, Engineer: { row: 2, range: 3, caster: true },
+    // v0.210 (Q-374): Wizards, Priests, Clerics and Bards reach 4 hexes, like an Archer; Warlocks, Summoners, Engineers and the Witch 3.
+    Archer: { row: 2, range: 4 }, Wizard: { row: 2, range: 4, caster: true }, Summoner: { row: 2, range: 3, caster: true },
+    Warlock: { row: 2, range: 3, caster: true }, Priest: { row: 2, range: 4, caster: true }, Cleric: { row: 2, range: 4, caster: true },
+    Bard: { row: 2, range: 4, caster: true }, Engineer: { row: 2, range: 3, caster: true },
     Witch: { row: 2, range: 3, caster: true }, // v0.91 (Q-289 2A): a new Army subtype, Magic, Umbral school (Swamp Hag Srah)
     // v0.46 (v0.32): Tank, a front line body built to be hit first; Artillery, long range from the back corners, never moves, and
     // cannot hit inside its dead zone (UNIT_FX minRange per card; splash or line hits there too).
@@ -144,9 +145,9 @@
   // v0.103 (Q-302): the subtypes that were folded, for old saves, replays and the tests. The engine never reads them.
   V.SUBTYPE_RENAMES = { Berserker: 'Soldier', Beastmaster: 'Archer', Caster: 'Wizard', Ranged: 'Archer' };
   V.newSubtype = st => V.SUBTYPE_RENAMES[st] || st;
-  // v0.24 hex ranges: melee 1, spears 2, casters 3, archers and ranged 4 (5 for some). Card overrides:
+  // v0.24 hex ranges: melee 1, spears 2, casters 3 or 4 by subtype (v0.210, Q-374), archers and ranged 4 (5 for some). Card overrides:
   V.RANGE = { 'royal-scout': 2, 'elven-spearman': 2, 'ballista': 5, // v0.46 Ballista (Q-178); v0.166 (Q-349): one hex short of the other Artillery
-    'free-company-pikeman': 2, 'sellsword-crossbowman': 4, 'camp-surgeon': 3, 'dorran-halfpenny': 4, // v0.51 Thibault's Mercenaries (Q-183)
+    'free-company-pikeman': 2, 'sellsword-crossbowman': 4, 'dorran-halfpenny': 4, // v0.51 Thibault's Mercenaries (Q-183)
     'silas-two-penny-graves': 4, // v0.80 Bandit Hero (Q-268)
     'morvane-the-pale-pact': 4, // v0.134: Morvane casts from 4 hexes, one more than a Warlock
     'orc-javelineer': 3, // v0.58 (Q-209): javelins, one hex short of a bow
