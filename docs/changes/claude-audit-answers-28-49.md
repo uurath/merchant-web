@@ -46,6 +46,12 @@ From Jacob, Dec 30 2026, his answers to questions 28, 29, 31 to 37, 39, 41, 42, 
 **The rivals.** They use a free first Operation in Debt too, and whenever it costs nothing. They skipped it when their Gold was below their Upkeep.
 
 **Numbers**
-- The numbers follow in this pull request.
+- Balance check, eco v eco, the guard decks, 300 games: King Dom wins 50% (before 49%), the average game ends on turn 16.0 (16.1). 11 games changed winner, 7 to King Dom and 4 to Theratrix. No clear swing.
+- Balance check, eco v rush, the Test Decks, 200 games: King Dom wins 43% (before 44%), turn 14.7 both times. 1 game changed winner. No clear swing. Balance check ok; no real swing is meant.
+- Summons (35 A). The Ancient King's Standard deck, with 5 Bone Callers, 364 games against every Leader: 41% before and after (147 to 215, then 147 to 214). With the boss's play he wins 48% (before 47%).
+- Blight Spectre (39 B). No Standard deck holds it. The same deck with 5 Blight Spectres for the 5 Bone Callers: 42% (154 to 210), before 38% (139 to 224). With the boss's play 49%, before 45%. The ranges overlap, so read it as a small gain.
+- The Hawk (39 B). No Standard deck holds the card. Eldewyhen with 5 Hawkmasters for 5 Spearmen: 41% (150 to 214), before 42% (153 to 211). With the boss's play 40%, before 42%. Inside luck.
+- Damage dealt in 400 random fights, before and after, by the size of the board. Blight Spectre: Standard 8,837 to 11,622, Large 7,301 to 9,143, Gauntlet 4,736 to 10,271, Siege 1,527 to 7,038 (it no longer gets stuck in front of a full line or a wall). Hawk: Standard 12,513 to 7,870, Large 12,866 to 5,895, Gauntlet 12,806 to 7,229, Siege 18,876 to 7,737 (it now crosses the board before it strikes). Siege fights that ran out of time: 5 of 100, before 2.
+- Eldewyhen's Standard deck: 58% before and after, game for game the same.
 
 **Tests.** New card specs for Blight Spectre and the Hawk (the pick, and flying over a line, a wall and a ring), the Templar, the tiebreak after empty decks, Fertilizer, Silk and three Mercenary cases (they replace the two on leaving unpaid). Five older checks in tests/v21.js held the old rules and were brought to the new ones: two on Blight Spectre's pick, one on the Templar as a Retainer, the "Are you sure?" list, and the benched Mercenary who is owed pay. The formation check in tests/bot.js now lets one of its six positions come out worse, because turn 3's Boon changed for one of them; over 21 more positions main has 1 worse and this branch 2, with the same mean gain (0.066). The Versus and phone suites play the new cases.
