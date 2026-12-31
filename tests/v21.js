@@ -3891,6 +3891,12 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     const loops = ['ui21.js', 'ui-cards.js', 'ui-board.js', 'ui-overlays.js', 'ui-wiring.js', 'ui-fx.js', 'ui-trail.js', 'ui-arrive.js'].reduce((n, x) => n + (src(x).match(/iterations: [^,}]*Infinity/g) || []).length, 0);
     check('effect sprites: an orb leaves nothing running behind it: its flicker is cancelled at the moment the orb leaves the board, and no other effect is endless',
       loops === 1 && gone.length === 1 && ends.length === 1 && ends[0] === gone[0] && gone[0] > 0, [loops, gone, ends]);
+    // The fight's clock over a list of looks [time, held?]: the lines of stepReplay from the hold to the clock, run alone.
+    const hold = /if \(fightHeld\(\)\) \{ R\.last[\s\S]*?\n\s*R\.last = now;\n/.exec(src('ui-board.js')), run = hold && new Function('R', 'now', 'held', `const FRAME_GAP = 5000, STEP_MAX = 100, fightHeld = () => held, stepIn = () => {}; ${hold[0]}`);
+    const playedMs = (R, looks) => { R = Object.assign({ t: 0, last: 1000, hold: 0, speed: 1 }, R); looks.forEach(([at, held]) => run && run(R, at, !!held)); return Math.round(R.t * 1000); };
+    const at = [playedMs({}, [[1020], [1040]]), playedMs({ speed: 4 }, [[1020, 1], [1120, 1], [1215], [1235]]), playedMs({ hold: 1100, speed: 2 }, [[1090], [1110]]), playedMs({ hold: 1100, speed: 4 }, [[1050], [1070]]), playedMs({ hold: 1100 }, [[1090], [7000], [7020]])];
+    check('fight clock: no held time is played: a pause at 4x adds nothing, a Leader splash gives the clock back from the moment it ends, one cut short by 4x adds nothing for it, and a device that slept through one goes on from where it stood',
+      at.join() === '40,80,20,80,20', at);
   }
   // Unit sprites pilot (Jacob's sprites study ruling 1 C, Dec 13 2026): tools/art-src/sprites.py draws five units, six frames each, shown only behind ?sprites=1.
   require('../src/v21/menu-sprites.js'); require('../src/v21/unit-sprites.js');

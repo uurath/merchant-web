@@ -203,7 +203,7 @@
   // the battlefield, the rivals panel and the fight replay (src/v21/ui-board.js), built after the menus below
   let BD, boardVars, pos, previewUnits, hpScaleNow, tileRect, fightOnScreen, rivalView, myView, shownLife, mendHTML, campName, lifeBar, boardHTML, fireMap,
     standingsInfo, gaugeHTML, hiddenNow, rivalItems, rchip, rivalHTML, fitFar, growPct, rivalCard, rivalSheet, rivalPile, xpHTML, infoStrip, rankWords, unitsShown,
-    startCountdown, stepReplay, meterHTML, LOGICON, fmtT, renderBoardOnly, fitTiles;
+    startCountdown, stepReplay, meterHTML, LOGICON, fmtT, renderBoardOnly, fitTiles, forgetSizes;
   // the overlays, the Ledger, results, scenes, settings and the first-game tips (src/v21/ui-overlays.js), built after the menus below
   let needsTurnCard, miniCard, roadNow, legDotsHTML, encounterScene, settingsHTML, game, saveCoach, coachDone, placeCoach, goldOut, kwTip,
     onKey, marketNudge;
@@ -809,7 +809,7 @@
   // the battlefield and the replay (src/v21/ui-board.js)
   ({ BD, boardVars, pos, previewUnits, hpScaleNow, tileRect, fightOnScreen, rivalView, myView, shownLife, mendHTML, campName, lifeBar, boardHTML, fireMap,
     standingsInfo, gaugeHTML, hiddenNow, rivalItems, rchip, rivalHTML, fitFar, growPct, rivalCard, rivalSheet, rivalPile, xpHTML, infoStrip, rankWords, unitsShown,
-    startCountdown, stepReplay, meterHTML, LOGICON, fmtT, renderBoardOnly, fitTiles } = M.ui21Board({ V, app, $, esc, ME, ENR_WHY, enrPct, enrTaken, FOE, dressCls,
+    startCountdown, stepReplay, meterHTML, LOGICON, fmtT, renderBoardOnly, fitTiles, forgetSizes } = M.ui21Board({ V, app, $, esc, ME, ENR_WHY, enrPct, enrTaken, FOE, dressCls,
     isFFA, FAST, REVEAL_PAUSE, unitSprite, spriteFig, ICON, calmNow, sfx, entry, art, isLeg, uniq, leaderName, shortName, lines, secs, zoom, popup,
     trail, arcanaRow, blocking, playerHeld, syncFopFx, combatSecs, miniCard: (...a) => miniCard(...a), encounterScene: (...a) => encounterScene(...a), offLeft,
     offWhy, gearWhy: (...a) => gearWhy(...a), render: (...a) => render(...a) }));
@@ -870,7 +870,7 @@
       let fopT = 0; window.addEventListener('resize', () => { clearTimeout(fopT); fopT = setTimeout(() => { const f = $('.g21 .bottom21 > .fop'); if (f && location.hash === '#play' && app.s) { app.fopW = 0; if (innerWidth >= 900) fitFop(true); else f.outerHTML = fieldHTML(); fitFar(true); } }, 150); });
       // v0.138 fix: the Biome or place skin, a tile map and a scene's text box are sized in pixels from the board's width when it is drawn
       // (skinStyle, tileRect, ui-trail.js say), so a resize patches the board at its new width and puts a prompt's card back beside its target.
-      let boardT = 0; window.addEventListener('resize', () => { clearTimeout(boardT); boardT = setTimeout(() => { if (location.hash !== '#play' || !app.s || !$('.g21 .board')) return; renderBoardOnly(); requestAnimationFrame(placeCoach); }, 150); });
+      let boardT = 0; window.addEventListener('resize', () => { clearTimeout(boardT); boardT = setTimeout(() => { if (location.hash !== '#play' || !app.s || !$('.g21 .board')) return; forgetSizes(); renderBoardOnly(); requestAnimationFrame(placeCoach); }, 150); });
       // Desktop: a hand too wide for its share of the bottom row scrolls sideways, so the mouse wheel over it scrolls the cards.
       document.addEventListener('wheel', ev => { const h = ev.target.closest && ev.target.closest('.g21 .hand21'); if (!h || innerWidth < 900 || ev.deltaX || h.scrollWidth <= h.clientWidth + 1) return; h.scrollLeft += ev.deltaY; ev.preventDefault(); }, { passive: false });
       window.addEventListener('hashchange', () => {

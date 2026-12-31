@@ -48,13 +48,16 @@
       const x = along(bw, w, cam[0], m.size[0]), y = along(bh, h, cam[1], m.size[1]);
       return { w, h, x: x / bw * 100, y: y / bh * 100, pw: w / bw * 100, ph: h / bh * 100, px: x, py: y, box: Math.round(bw) + 'x' + Math.round(bh), n };
     }
-    // A box's size on screen (the board's, the box it stands in), measured once and then kept by a ResizeObserver. Reading clientWidth after the page has
-    // changed makes the browser lay it out again on the spot, and a fight asks for these sizes at every blow.
-    const sizes = new WeakMap(), sizeWatch = typeof ResizeObserver === 'function' ? new ResizeObserver(L => L.forEach(x => sizes.set(x.target, { w: x.target.clientWidth, h: x.target.clientHeight }))) : null;
+    // A box's size on screen (the board's, the box it stands in). Reading clientWidth after the page has changed makes the browser lay it out again on the
+    // spot, and a fight asks for these sizes at every blow, so while one plays the size is measured once and then kept by a ResizeObserver. The observer
+    // speaks a frame after a change, too late for a redraw that follows one at once: so outside a fight the page is always asked, and a resized window
+    // makes a fight ask again too (forgetSizes, from ui21.js).
+    let sizes = new WeakMap(); const forgetSizes = () => { sizes = new WeakMap(); };
+    const sizeWatch = typeof ResizeObserver === 'function' ? new ResizeObserver(L => L.forEach(x => sizes.set(x.target, { w: x.target.clientWidth, h: x.target.clientHeight }))) : null;
     function sizeOf(el) {
-      let z = sizes.get(el); if (z) return z;
+      let z = app.replay && sizes.get(el); if (z) return z;
       z = { w: el.clientWidth, h: el.clientHeight };
-      if (sizeWatch) { sizes.set(el, z); sizeWatch.observe(el); }
+      if (sizeWatch && app.replay) { sizes.set(el, z); sizeWatch.observe(el); }
       return z;
     }
     // After a paint pass: when the town board's box is not the one its map was drawn for (the first frame after a map swap, a reload, a resize), draw it once more.
@@ -490,8 +493,11 @@
     function stepReplay(now) {
       const R = app.replay;
       if (!R || location.hash !== '#play') { if (R) R.running = false; return; }
-      if (fightHeld()) { R.last = now; stepIn(R, STEP_MAX); return; }
-      if (R.hold) { if (now < R.hold && R.speed <= 2) { R.last = now; stepIn(R, R.hold - now); return; } R.hold = 0; } // a Leader splash holds the clock
+      // A held fight is looked at a few times a second, so the time since the last look may be held time, and none of that is played: after a pause the
+      // clock starts from the first look, after a Leader splash from the moment the splash ends.
+      if (fightHeld()) { R.last = null; stepIn(R, STEP_MAX); return; }
+      if (R.hold) { if (now < R.hold && R.speed <= 2) { R.last = now; stepIn(R, R.hold - now); return; }
+        if (R.last !== null && now - R.last < FRAME_GAP) R.last = Math.max(R.last, Math.min(now, R.hold)); R.hold = 0; }
       if (R.last !== null && now - R.last < FRAME_GAP) R.t += (now - R.last) / 1000 * R.speed;
       R.last = now;
       while (R.sp && R.si < R.sp.length && R.sp[R.si].at <= R.t) { const c = R.sp[R.si++]; if (splashOn(R)) { R.t = c.at; R.hold = now + splashMs(R); break; } }
@@ -733,6 +739,6 @@
     }
     return { BD, boardVars, pos, previewUnits, hpScaleNow, tileRect, fightOnScreen, rivalView, myView, shownLife, mendHTML, campName, lifeBar, boardHTML,
       fireMap, standingsInfo, gaugeHTML, hiddenNow, rivalItems, rchip, rivalHTML, fitFar, growPct, rivalCard, rivalSheet, rivalPile, xpHTML,
-      infoStrip, rankWords, unitsShown, startCountdown, stepReplay, meterHTML, LOGICON, fmtT, renderBoardOnly, fitTiles };
+      infoStrip, rankWords, unitsShown, startCountdown, stepReplay, meterHTML, LOGICON, fmtT, renderBoardOnly, fitTiles, forgetSizes };
   };
 })(globalThis.Merchant = globalThis.Merchant || {});
