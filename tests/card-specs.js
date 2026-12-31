@@ -212,6 +212,21 @@ module.exports = function (T) {
     const tc = cast(r, k.key)[0].t, w = ev(r, 'hit', x => x.u === k.key && x.t === tc && x.dmg === 12 && x.ty === 'phys').map(x => x.to).sort();
     return all(is(w.join(), 'm,n'));
   });
+  // v0.202 (Q-370): Armor and Magic Resist from Whirling Blade. ring3 is three enemies, the third a step away, so all
+  // stand beside him by the time a slow swing fills his bar; bar() lists what he has after each change.
+  const ring3 = x => [front, front2, { slot: { c: 4, r: 0 } }].map((h, i) => D('nmo'[i], Object.assign({}, h, x || {})));
+  const bar = (r, k) => ev(r, 'armor', x => x.u === k.key).map(x => x.t + ':' + x.armor + '/' + x.ward);
+  spec('forest-king-illendhevar', 'Ability', 'each enemy Whirling Blade hits gives him 3 Armor and 3 Magic Resist for 3 s: 9 of each from three enemies, less damage taken meanwhile, back to his own after 3 s; the copy Lumidia makes adds nothing', () => {
+    const [k, l] = pair({ spd: 0.2, hp: 5000 }), r = fight([k, l], ring3({ atk: 100 }), Object.assign({}, QUICK, { fightCap: 9 })), [c1, c2] = cast(r, k.key).map(x => x.t), one = fight([k, l], ring3().slice(0, 1), QUICK), t1 = cast(one, k.key)[0].t;
+    const got = ev(r, 'armor', x => x.t === c1)[0] || {}, took = (a, b) => [...new Set(ev(r, 'hit', x => x.to === k.key && x.t > a && x.t <= b).map(x => x.dmg))].join();
+    return all(is(k.armor, 12), is(k.ward, 9), is(cast(r, l.key)[0].t, c1), is(c2 - c1 > 3.5, true, [c1, c2]), is(bar(r, k).slice(0, 2).join(), c1 + ':21/18,' + Math.round((c1 + 3.1) * 10) / 10 + ':12/9'), is((got.gain || []).join() + ' ' + got.secs, '9,9 3'),
+      is(took(c1, c1 + 3), '79'), is(took(c1 + 3.05, c2 - 0.05), '88'), is(bar(one, k)[0], t1 + ':15/12'));
+  });
+  spec('forest-king-illendhevar', 'Ability', 'casts add up, each for its own 3 s, and it all comes off again; an enemy the spin does no damage to (Spellguard, a first hit that does nothing) gives nothing; on Heatwave the Armor is halved, the Magic Resist is not', () => {
+    const [k, l] = pair({ spd: 0.5, hp: 5000 }), r = fight([k, l], ring3(), Object.assign({}, QUICK, { fightCap: 7 })), t0 = cast(r, k.key)[0].t, seen = bar(r, k).filter(x => parseFloat(x) < t0 + 4).map(x => x.split(':')[1]).join();
+    const [a, b, c] = ring3(), g = fight([k, l], [Object.assign(a, { fx: { spellguard: true } }), Object.assign(b, { fx: { firstHitFree: true } }), c], QUICK), hot = FXF('heatwave', [Object.assign({}, k, { spd: 0.2 }), l], ring3(), Object.assign({}, QUICK, { fightCap: 7 }));
+    return all(is(seen, '21/18,30/27,21/18'), is(bar(g, k)[0].split(':')[1], '15/12'), is(bar(hot, k).slice(0, 2).map(x => x.split(':')[1]).join(), '16/18,12/9'));
+  });
   spec('goldraham', 'Passive', 'Mountain Home: Dwarf units have 5 more Armor (a Dwarven Miner 7, Man-at-Arms stays 2) and it pays 2 Gold at Start of Turn', () => {
     const s = field(game({ leaders: ['goldraham', 'king-dom'] }), 0, [['mountain-home', 1], ['dwarven-miner', 1], ['man-at-arms', 1]]);
     const other = Object.fromEntries(e.economyOf(s, 0).other);

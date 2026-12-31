@@ -3,7 +3,7 @@
 // the tables below (ABILITIES, STACK_BONUS...) for the battle.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.200'; // set on main after each merge from the PR's docs/changes note (tools/changes.js fold); a PR never edits it. History: docs/CHANGELOG.md
+  V.RULES_VERSION = '0.202'; // set on main after each merge from the PR's docs/changes note (tools/changes.js fold); a PR never edits it. History: docs/CHANGELOG.md
   // v0.100: the Era column of the Luminara Lore Glossary (data/v21/glossary.csv = the Sheet); age names from the Chronicle of the Ages.
   V.ERAS = ['Fractured Age', 'Equilibrium', 'Curse', 'Age of the Order', 'Sundering', 'Long Quiet', 'Age of Coin', 'All ages'];
   const J = 'From Jacob, Dec 1 2026';
@@ -218,7 +218,7 @@
     'prince-thibault': { kind: 'loyalty', duration: 1 }, // v0.56 (Q-185): 1 s; with two Heroes the 3 s silence on an Assassin Leader won 94.5% v Theratrix
     'priestess-kari': { kind: 'healAll', amount: 5 },
     'eldewyhen': { kind: 'roots', slow: 0.15, duration: 4 }, // v0.82 (Q-270): 15% slower
-    'forest-king-illendhevar': { kind: 'whirl', amount: 12 },
+    'forest-king-illendhevar': { kind: 'whirl', amount: 12, brace: { amount: 3, duration: 3 } }, // v0.202 (Q-370): each enemy his own spin hits gives him this much Armor and Magic Resist for this many seconds
     'goldraham': { kind: 'armorAll', amount: 15 }, // v0.117 (Q-317 sidegrade with Gilded Runes): 15 Armor; v0.82 (Q-270): 25
     'gorblash-of-the-mountain': { kind: 'slam', amount: 15, stun: 1 }, // v0.166 (Q-349): Ground Slam deals 15
     'borguth': { kind: 'slam', amount: 8, stun: 1 }, // v0.104 Toll Stomp: the prologue's Ogre boss (Q-300)

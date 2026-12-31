@@ -151,6 +151,14 @@
       token: !!x.isToken, leader: !!x.isLeader, ret: !!x.isRetainer, hero: !!x.isHero, n: x.n || 1, focusMax: x.focusMax || 0, magic: x.magic, name: x.name, sub: x.subtype, range: x.range, school: x.magic ? x.school : null, lv: x.lv, ...(x.boundTo ? { bound: x.boundTo.key } : {}) /* the Leader a blade hangs beside, for the screen */ }));
     // v0.35 (the screen never showed King Dom's aura landing): every Armor gain is an event the screen can draw.
     const gainArmor = (o, n) => { o.armor += FX === 'heatwave' ? Math.floor(n / 2) : n; out.events.push({ t, k: 'armor', u: o.key, armor: o.armor }); };
+    // Armor and Magic Resist for a while (v0.202, Q-370: Whirling Blade). Every gain runs on its own clock, so a second one on top of the first adds to
+    // it, and what comes off is what went on (Heatwave halves the Armor it gives, as it halves every Armor gain in a fight).
+    let braces = [];
+    const brace = (o, n, secs) => { const was = o.armor; o.ward += n; gainArmor(o, n);
+      const got = o.armor - was; braces.push({ o, armor: got, ward: n, until: t + secs });
+      Object.assign(out.events[out.events.length - 1], { ward: o.ward, gain: [got, n], secs }); };
+    const unbrace = () => { braces = braces.filter(b => { if (b.until >= t - 1e-9) return true; // like every timed effect here, it still counts on the tick it ends
+      b.o.armor -= b.armor; b.o.ward -= b.ward; out.events.push({ t, k: 'armor', u: b.o.key, armor: b.o.armor, ward: b.o.ward }); return false; }); };
     // The free hex closest to a unit, or none on a full board.
     const nearestFree = at => { let best = null; for (let c = 0; c < B.cols; c++) for (let r = 0; r < B.rows; r++) if (!occupied(c, r) && (!best || dist({ c, r }, at) < dist(best, at))) best = { c, r }; return best; };
     function spawn(owner, tokenId, mult, near) {
@@ -399,8 +407,9 @@
       // v0.91 Evil Eye (Swamp Hag Srah, Q-289): Umbral damage to the enemy with the most Attack, which attacks slower for a while.
       else if (A.kind === 'hex' && foes.length) { const tg = foes.slice().sort((a, b) => b.atk - a.atk || a.order - b.order)[0]; damage(tg, amt(A.amount), x, 'magic', A.school); if (alive(tg) && !shrugs(tg)) { tg.slowUntil = t + A.duration * pw; tg.slow = A.slow; } }
       else if (A.kind === 'roots') foes.forEach(o => { if (shrugs(o)) return; o.slowUntil = t + A.duration * pw; o.slow = A.slow; });
-      else if (A.kind === 'whirl') { foes.filter(o => reachTo(x, o) <= (A.radius || 1)).forEach(o => { damage(o, amt(A.amount), x, A.magic ? 'magic' : 'phys', A.school);
+      else if (A.kind === 'whirl') { let struck = 0; foes.filter(o => reachTo(x, o) <= (A.radius || 1)).forEach(o => { if (damage(o, amt(A.amount), x, A.magic ? 'magic' : 'phys', A.school)) struck++;
           if (A.bleed && alive(o) && !shrugs(o)) { o.bleedLeft = amt(A.bleed.amount); o.bleedPer = o.bleedLeft / A.bleed.duration; o.bleedCd = 0; o.bleedFrom = x; } }); // v0.114 Splinter Spin: the splinters bleed (a new spin resets them)
+        if (A.brace && struck && alive(x) && !x.boundTo) brace(x, A.brace.amount * struck, A.brace.duration); // v0.202 (Q-370): only what his own spin hit; his blade's copy adds nothing
         if (A.selfHeal) heal(x, amt(A.selfHeal), x); } // v0.110: radius, school and selfHeal for Vorrakh's Blight Burst
       else if (A.kind === 'guard') { const ldr = allies.find(o => o.isLeader); [x].concat(ldr && ldr !== x ? [ldr] : []).forEach(o => gainArmor(o, Math.ceil(A.amount * pw))); }
       else if (A.kind === 'strike' && foes.length) {
@@ -543,6 +552,7 @@
       if (SV && svLead && !alive(svLead)) { out.surviveLost = true; break; }
       if (SV && !SV.done && t >= SV.secs - 1e-9) { SV.done = true; charge(); continue; }
       t = Math.round((i + 1) * B.tick * 10) / 10;
+      if (braces.length) unbrace();
       pulses.forEach(x => { if (alive(x) && t >= x.auraNext) {
         out.events.push({ t, k: 'aura', u: x.key, name: x.aura.name, amt: x.aura.armor || 0, atk: x.aura.attack || 0, heal: x.aura.heal || 0, dmg: x.aura.damage || 0 });
         alliesOf(x).filter(o => inAura(x, o)).forEach(o => { if (x.aura.armor) gainArmor(o, x.aura.armor); if (x.aura.attack) o.atk += x.aura.attack; if (x.aura.heal) heal(o, sc(x.aura.heal), x); });
