@@ -2209,23 +2209,29 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.51: back-line Mercenaries carry their own row and range (Crossbowman 4, Surgeon 3, Dorran 4, Pikeman reach 2)', V.PLACEMENT['sellsword-crossbowman'].row === 2 && V.PLACEMENT['camp-surgeon'].row === 2 && V.PLACEMENT['dorran-halfpenny'].row === 2 && V.RANGE['sellsword-crossbowman'] === 4 && V.RANGE['camp-surgeon'] === 3 && V.RANGE['dorran-halfpenny'] === 4 && V.RANGE['free-company-pikeman'] === 2);
   const tk = new Set(), cs = V.defaultSlot('Mercenary', tk, 'sellsword-crossbowman'), ps = V.defaultSlot('Mercenary', tk, 'free-company-pikeman');
   check('v0.51: a Crossbowman is placed on the back row by default, a Pikeman on the front', cs.r === 2 && ps.r === 0, [cs, ps]);
-  // v0.205 (Q-373): the Ancient King starts in the front row's sheltered corner, the only Leader who does; a hex the player picks still wins.
+  // v0.211 (Q-374): the Ancient King fights with a staff from right behind his line. A hex the player picks still wins.
   {
     const at = (id, side, slot, mates) => { const s = JSON.parse(JSON.stringify(e.newGame({ seed: 4, leaders: side ? ['king-dom', id] : [id, 'king-dom'] }))); if (slot) s.players[side].lead.slot = slot;
       const line = p => Array.from({ length: p === side ? mates || 0 : 0 }, (_, i) => ({ key: 'm' + i, id: 'man-at-arms', name: 'M', subtype: 'Soldier', atk: 5, hp: 50 }));
       const r = V.runBattle([e.buildSide(s, 0).concat(line(0)), e.buildSide(s, 1).concat(line(1))], { seed: 9 }), u = r.start.find(x => x.key === 'p' + side + ':leader'); return { c: u.c, r: [0, 1, 2, 3].find(q => V.hexRow(side, q) === u.r) }; };
     const spot = (...a) => { const h = at(...a); return h.c + ',' + h.r; }, soldiers = Object.keys(db.leaders).filter(id => db.leaders[id].subtype === 'Soldier' && V.playableLeader(db.leaders[id]));
-    check('v0.205: the Ancient King starts a fight in the front row\'s sheltered corner, on the left of side 0 and the right of side 1, and every other Soldier Leader in the middle of the front row; dragged elsewhere, he stands there',
-      soldiers.length === 7 && soldiers.every(id => [0, 1].every(side => spot(id, side) === (id !== 'ancient-king' ? '3,0' : side ? '6,0' : '0,0'))) && spot('ancient-king', 0, { c: 3, r: 1 }) === '3,1', soldiers.map(id => [id, spot(id, 0), spot(id, 1)]));
-    check('v0.205: the corner is his with a line of nine Soldiers beside him: it is taken first, and the line fills the rest of the row', spot('ancient-king', 0, null, 9) === '0,0' && spot('ancient-king', 1, null, 9) === '6,0');
-    // Sheltered means one: on every board and for both sides that corner touches one hex of the row ahead, and the other corner two.
-    const ahead = (B, side, c) => { const me = { c, r: V.hexRow(side, 0, B) }, next = me.r + (side ? 1 : -1); return Array.from({ length: B.cols }, (_, x) => x).filter(x => V.hexDist(me, { c: x, r: next }) === 1).length; };
-    const boards = Object.values(V.BOARDS).flatMap(B => [0, 1].map(side => { const o = V.shelterOrder(0, side, B); return [B.id, side, ahead(B, side, o[0]), ahead(B, side, o[1]), new Set(o).size === B.cols].join(); }));
-    check('v0.205: the sheltered corner touches one hex of the row ahead and the other corner two, for both sides on every board', boards.length === 8 && boards.every(x => /,1,2,true$/.test(x)), boards);
-    // The Planning phase pins a side where it shows (engine place), so moving another unit leaves him in his own corner, whichever seat he plays.
+    check('v0.211: the Ancient King starts a fight in the middle of the second row, and every other Soldier Leader in the middle of the front row, for either side; dragged elsewhere, he stands there',
+      soldiers.length === 7 && soldiers.every(id => [0, 1].every(side => spot(id, side) === (id === 'ancient-king' ? '3,1' : '3,0'))) && spot('ancient-king', 0, { c: 0, r: 0 }) === '0,0', soldiers.map(id => [id, spot(id, 0), spot(id, 1)]));
+    check('v0.211: his place is his with a line of nine Soldiers in front: it is taken first, and what the front row has no room for stands beside him', spot('ancient-king', 0, null, 9) === '3,1' && spot('ancient-king', 1, null, 9) === '3,1');
+    // The Planning phase pins a side where it shows (engine place), so moving another unit leaves him where he stands, whichever seat he plays.
     const pinned = [0, 1].map(side => { let s = e.newGame({ seed: 4, leaders: side ? ['king-dom', 'ancient-king'] : ['ancient-king', 'king-dom'] }); s = JSON.parse(JSON.stringify(s)); s.phase = 'market'; s.players.forEach(p => { p.ready = false; });
-      const t = e.apply(s, { type: 'place', p: side, key: 'ret:ancient-kings-guard', c: 2, r: 1 }).players[side]; return [t.lead.slot.c, t.lead.slot.r, t.retSlots['ancient-kings-guard'].c, t.retSlots['ancient-kings-guard'].r].join(); });
-    check('v0.205: moving his Guard in the Planning phase leaves the Ancient King in his corner, for either seat', pinned[0] === '0,0,2,1' && pinned[1] === '6,0,2,1', pinned);
+      const t = e.apply(s, { type: 'place', p: side, key: 'ret:ancient-kings-guard', c: 2, r: 0 }).players[side]; return [t.lead.slot.c, t.lead.slot.r, t.retSlots['ancient-kings-guard'].c, t.retSlots['ancient-kings-guard'].r].join(); });
+    check('v0.211: moving his Guard in the Planning phase leaves the Ancient King where he stands, for either seat', pinned.join(' ') === '3,1,2,0 3,1,2,0', pinned);
+    // His reach: a post that never moves, a set number of hexes from him. He strikes at 3 without a step and walks up from 4; the damage is Physical.
+    const post = (r, back) => { const s = e.newGame({ seed: 4, leaders: ['ancient-king', 'king-dom'] }), k = Object.assign({}, e.buildSide(s, 0).find(u => u.isLeader), { slot: { c: 3, r } });
+      const f = V.runBattle([[k], [{ key: 'post', id: 'x', name: 'Post', subtype: 'Soldier', atk: 0, hp: 9000, slot: { c: 3, r: back }, fx: { immobile: true } }]], { seed: 3, fightCap: 8 });
+      const u = f.start.find(x => x.leader), hit = f.events.findIndex(ev => ev.k === 'hit' && ev.u === u.key); return { far: V.hexDist(f.start[0], f.start[1]), range: u.range, steps: f.events.slice(0, hit).filter(ev => ev.k === 'move' && ev.u === u.key).length, ty: f.events[hit].ty }; };
+    const near = post(1, 1), far = post(1, 2), sheet = e.buildSide(e.newGame({ seed: 4, leaders: ['ancient-king', 'king-dom'] }), 0).find(u => u.isLeader);
+    check('v0.211: the Ancient King strikes from 3 hexes without a step and from 4 takes one; his attacks stay Physical; no other Leader has a reach apart from its subtype\'s',
+      near.far === 3 && near.range === 3 && near.steps === 0 && near.ty !== 'magic' && far.far === 4 && far.steps === 1 && sheet.range === 3
+      && Object.keys(db.leaders).filter(id => V.RANGE[id]).join() === 'ancient-king' && V.shoots('ancient-king'), [near, far, sheet.range]);
+    check('v0.211: the Ancient King has 16 Attack (Claude\'s draft from the ladder), and his Health, Armor, Magic Resist and Attack Speed stay 58, 8, 8 and 1.09',
+      ['attack', 'health', 'armor', 'ward', 'attackSec'].map(k => db.leaders['ancient-king'][k]).join() === '16,58,8,8,1.09', db.leaders['ancient-king']);
   }
   check('v0.51: the Mercenary keyword reminder exists and names the three Leaders who care', V.KEYWORDS.some(k => k[0] === 'Mercenary' && /Hiring Hall/.test(k[1]) && /Corvin/.test(k[1]) && /Theratrix/.test(k[1])));
   // Thibault's test deck: 55 cards (v0.69; was 50), legal, half of its Army cards Mercenaries.
@@ -3869,6 +3875,9 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   check('animations: an Artillery piece fires a cannon shot; a hit with no attacker (a road\'s rockslide) only bursts; a melee unit\'s hit from afar (a bleed) does not lunge',
     (at(3, 'bolt', { u: 'art' })[0] || {}).look === 'shot' && at(3.5, 'burst', { to: 'f1', look: 'crash' }).length === 1 && !at(3.5, 'bolt').length
     && !cues.some(c => c.fx === 'lunge' && c.to === 'f3') && at(3.6, 'burst', { to: 'f3' }).length === 1);
+  const sm = (id, side, c, r, range) => ({ key: id, id, name: id, c, r, side, range, magic: false, sub: 'Soldier', hp: 50, max: 50 }), kb = FX.plan([{ t: 1, k: 'hit', u: 'ancient-king', to: 'foe', dmg: 5, hp: 45, ty: 'physical', b: 1 }], [sm('ancient-king', 0, 3, 5, 3), sm('foe', 1, 3, 3, 1)]);
+  check('animations: the Ancient King\'s attack flies from his staff as a pale orb, not an arrow, and lands with the spark of a Physical hit (v0.211, Q-374)',
+    kb.filter(c => c.fx === 'bolt').map(c => c.look + ' ' + c.sc).join() === 'orb phys' && kb.some(c => c.fx === 'burst' && c.look === 'spark') && !kb.some(c => c.fx === 'lunge'), kb);
   check('animations: a blocked hit (0 damage) still shows its arrow but knocks nobody back', at(3.7, 'bolt', { u: 'a' }).length === 1 && !at(3.7, 'jolt').length);
   const rk = at(4, 'bolt', { u: 'w', look: 'rocket' });
   check('animations: rockets leave one after another and land together on the hit', rk.length === 3 && new Set(rk.map(c => c.at.toFixed(3))).size === 3 && rk.every(c => c.land === 4));

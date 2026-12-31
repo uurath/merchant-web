@@ -442,7 +442,7 @@
     function leaderUnit(pl, raw) {
       const d = L(pl), lv = pl.lead.level, g = leaderGrowth(lv);
       const u = { key: 'p' + pl.index + ':leader', id: pl.leader, name: d.name, subtype: d.subtype || 'Soldier', isLeader: true, race: pickedRace(pl) || (d.races || [])[0], races: pickedRace(pl) ? [pickedRace(pl)] : (d.races || []).slice() /* v0.124 (Q-321 item 4) */,
-        atk: Math.round((d.attack || 0) * g), hp: Math.round((d.health || 0) * g), armor: d.armor || 0, ward: d.ward || 0, spd: d.attackSpeed || 1, slot: pl.lead.slot,
+        atk: Math.round((d.attack || 0) * g), hp: Math.round((d.health || 0) * g), armor: d.armor || 0, ward: d.ward || 0, spd: d.attackSpeed || 1, range: V.RANGE[pl.leader] /* a Leader with a reach of its own (Q-374) */, slot: pl.lead.slot,
         lv }; // lv: the level this unit was built at, for the screen (a fight's snapshots carry it, so a Chip shows the level it fights at)
       if (raw) return u;
       const pw = lv >= cfg.auraPowerLevel ? 1.5 : 1;
@@ -2208,7 +2208,7 @@
       side.forEach(u => {
         if ((u.fx || {}).bound) return;
         let slot = u.slot && !used.has(u.slot.c + ',' + u.slot.r) ? u.slot : null;
-        if (!slot) { slot = V.defaultSlot(u.subtype, taken, u.id, B, a.p ? 1 : 0 /* the side the seat's fight is shown on */); taken.add(slot.c + ',' + slot.r); }
+        if (!slot) { slot = V.defaultSlot(u.subtype, taken, u.id, B); taken.add(slot.c + ',' + slot.r); }
         used.add(slot.c + ',' + slot.r);
         const k = u.key.replace(/^p\d+:/, '');
         if (k === 'leader') pl.lead.slot = slot; else if (k.startsWith('ret:')) pl.retSlots[k.slice(4)] = slot; else { const f = pl.field.find(x => x.uid === k); if (f) f.slot = slot; }

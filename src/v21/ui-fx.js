@@ -1,7 +1,7 @@
 // Combat animations. Screen only: no rule changes.
 //
 // plan() reads a fight's events once, when its replay starts, and returns cues sorted by the fight time they start at:
-//   bolt   a shot that flies from its attacker and lands on the hit's time (arrow, cannon shot, rocket, or a spell orb in its school's colour)
+//   bolt   a shot that flies from its attacker and lands on the hit's time (arrow, cannon shot, rocket, or an orb: a spell's in its school's colour, a staff's pale)
 //   lunge  a melee attacker leans toward its target, peaking as the hit lands (a charge leans further)
 //   jolt   the unit struck is knocked back a step and flashes (a crit knocks harder)
 //   slash  a melee hit's swipe; burst, an impact by school, a spark for Physical shots, a light flash for heals, a gold shield for Armor gained,
@@ -21,6 +21,8 @@
   const hitLook = ev => ev.ty === 'magic' ? look(ev.sc) : ev.ty === 'true' ? 'true' : 'phys';
   // Abilities whose hits fly from the caster to each target (Smite comes down from above as a beam instead).
   const SHOTS = { fireball: 1, random: 1, lowest: 1, multi: 1, drain: 1, hex: 1, strike: 1, bounty: 1, rockets: 1 };
+  // Leaders whose Physical attacks fly from a staff: a pale orb, where other ranged Physical attacks are arrows (v0.211, Q-374).
+  const STAVES = { 'ancient-king': 1 };
   // Flight time in fight seconds: a base, a little more for each hex, and a cap, so a shot reads as travel without lagging the fight.
   const FLIGHT = { arrow: [0.12, 0.04, 0.36], orb: [0.16, 0.05, 0.45], shot: [0.3, 0.04, 0.55], rocket: [0.34, 0.03, 0.6], purse: [0.3, 0.04, 0.55] };
   const flight = (lk, d) => { const F = FLIGHT[lk] || FLIGHT.orb; return Math.min(F[2], F[0] + F[1] * Math.max(1, d)); };
@@ -131,7 +133,7 @@
       if (ev.b) { // a basic attack (battle.js marks it): the attacker's own swing or shot
         src[k] = { kind: 'extra', n: 0, to: ev.to };
         if (u.range >= 2 && !u.magic && ((V().UNIT_FX || {})[u.id] || {}).flying) { cue({ at: t - DIVE_LEAD, fx: 'lunge', u: ev.u, to: ev.to, dive: true, land: t }); cue({ at: t, fx: 'slash', u: ev.u, to: ev.to, look: lk, crit: !!ev.crit }); } // a Hawk has an Archer's reach and no bow: it dives on its prey and flies back
-        else if (u.range >= 2) { const sh = u.magic ? 'orb' : /artillery/i.test(u.sub) ? 'shot' : 'arrow'; bolt(ev, sh, { sc: lk }); burst(t, ev.to, u.magic ? lk : sh === 'shot' ? 'crash' : 'spark', 'sm'); }
+        else if (u.range >= 2) { const sh = u.magic || STAVES[u.id] ? 'orb' : /artillery/i.test(u.sub) ? 'shot' : 'arrow'; bolt(ev, sh, { sc: lk }); burst(t, ev.to, u.magic ? lk : sh === 'shot' ? 'crash' : 'spark', 'sm'); }
         else if (near) melee(ev, ev.charge, ev.crit);
         else burst(t, ev.to, lk === 'phys' ? 'spark' : lk, 'sm');
         return;

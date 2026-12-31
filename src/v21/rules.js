@@ -150,8 +150,9 @@
     'silas-two-penny-graves': 4, // v0.80 Bandit Hero (Q-268)
     'morvane-the-pale-pact': 4, // v0.134: Morvane casts from 4 hexes, one more than a Warlock
     'orc-javelineer': 3, // v0.58 (Q-209): javelins, one hex short of a bow
-    'elven-warden': 3 }; // v0.196 (Q-366): a Militia bow, one hex short of an Archer's
-  V.shoots = id => (V.RANGE[id] || 0) >= 3; // a card with a bow's reach of its own, whatever its subtype (Q-366)
+    'elven-warden': 3, // v0.196 (Q-366): a Militia bow, one hex short of an Archer's
+    'ancient-king': 3 }; // v0.211 (Q-374): a Soldier who strikes with his staff from behind his line
+  V.shoots = id => (V.RANGE[id] || 0) >= 3; // a card or Leader with a bow's reach of its own, whatever its subtype (Q-366)
   // v0.51 (Q-183): a card's own battlefield row when it differs from its subtype's (Mercenaries that fire or heal from the back line).
   // v0.76 (Q-260, Q-244): Tags sit on top of race and subtype (Mercenary, Bandit).
   V.hasTag = (d, t) => !!d && Array.isArray(d.tags) && d.tags.includes(t);
@@ -184,10 +185,9 @@
   // v0.84 Skreellem de Booma (Q-273): your Wizards start each fight with this share of their Focus.
   V.WIZARD_FOCUS = { 'skreellem-de-booma': 0.25 };
   // The starting row of a card or Leader that stands apart from its subtype's (0 front, 1 middle, 2 back), until the player drags it elsewhere.
-  // shelter: in the corner of that row that touches one enemy hex (the other corner touches two, V.shelterOrder), not in the middle.
-  // The Ancient King holds the front row's sheltered corner (v0.205, Q-373): in the middle of the front row he fell before any ally had, so Raise the
-  // Fallen had nobody to bring back, and behind his line he had to walk round it to reach an enemy.
-  V.PLACEMENT = { 'sellsword-crossbowman': { row: 2 }, 'camp-surgeon': { row: 2 }, 'dorran-halfpenny': { row: 2 }, 'silas-two-penny-graves': { row: 2 } /* v0.80 */, 'ancient-king': { row: 0, shelter: true },
+  // The Ancient King stands right behind his line and strikes over it with his 3 hexes (v0.211, Q-374): in the front row he falls before any ally has,
+  // so Raise the Fallen has nobody to bring back.
+  V.PLACEMENT = { 'sellsword-crossbowman': { row: 2 }, 'camp-surgeon': { row: 2 }, 'dorran-halfpenny': { row: 2 }, 'silas-two-penny-graves': { row: 2 } /* v0.80 */, 'ancient-king': { row: 1 },
     'elven-warden': { row: 1 } /* v0.196 (Q-366): a ranged Militia stands behind the front line, ahead of the Archers */ };
   // v0.24 magic schools: every school is cut by Magic Resist the same way. A magic attack or ability uses its unit's school: card or Leader first, then
   // subtype.
