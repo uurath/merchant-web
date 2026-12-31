@@ -210,7 +210,7 @@ Nothing.
 - **Orc Javelineer** (Army / Archer, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Orc Warlord** (Army / Soldier, Orcs & Goblins, Epic): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok, Max Stack ok; also in v21.js
 - **Orc Warrior** (Army / Soldier, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
-- **Ore Hauler** (Civilian / Worker, Dwarf, Basic): Play ok, Upkeep ok, Passive ok, Max Stack ok
+- **Ore Hauler** (Civilian / Worker, Dwarf, Basic): Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Orla Kindlevow** (Hero / Paladin, Dwarf, Hero): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Ossuary Archive** (Structure / Library, Blightborne, Rare): Play ok, Upkeep ok, Start of Turn ok, Operation ok; also in v21.js
 - **Ossuary Seer** (Civilian / Artisan, Blightborne, Epic): Play ok, Upkeep ok, Passive ok, Start of Turn ok, Max Stack ok; also in v21.js
