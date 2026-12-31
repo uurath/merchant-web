@@ -2191,9 +2191,9 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   // Thibault's test deck: 55 cards (v0.69; was 50), legal, most of its Army cards Mercenaries.
   const td = e.deckFor('prince-thibault');
   check('v0.51: Prince Thibault has a 55-card test deck that is legal (v0.69)', td.length === 55 && e.deckProblems(td).length === 0, e.deckProblems(td));
-  // v0.173 (Q-353): 18 of his 30 Army cards are Mercenaries (was all 30; 19 of 32 since v0.185, Q-356): the Mercenaries have no damage caster, so Battle Mages, Bards and Dawn Marshals join them.
+  // v0.188 (Q-362): 19 of his 30 Army cards are Mercenaries. The Mercenaries have no damage caster, so Battle Mages and Dawn Marshals join them; 5 Pilgrims add free Population.
   { const army = td.filter(id => db.cards[id].type === 'Army'), hired = army.filter(id => V.hasTag(db.cards[id], 'Mercenary'));
-    check('v0.173: about three in five of the Army cards in his deck are Mercenaries (v0.185: 19 of 32), and both his Heroes are in it (v0.51)', army.length === 32 && hired.length === 19 && td.includes('captain-odile-varrow') && td.includes('dorran-halfpenny'), [army.length, hired.length]); }
+    check('v0.173: about three in five of the Army cards in his deck are Mercenaries (v0.188: 19 of 30), both his Heroes are in it (v0.51), and so is a full Stack of Pilgrims (Q-362)', army.length === 30 && hired.length === 19 && td.includes('captain-odile-varrow') && td.includes('dorran-halfpenny') && td.filter(id => id === 'pilgrim').length === 5, [army.length, hired.length]); }
   check('v0.51: Level 1 offers King Dom or Prince Thibault (Q-184)', JSON.stringify(V.campaignLevel('level-1').players) === JSON.stringify(['king-dom', 'prince-thibault']) && V.campaignLevel('level-1').player === 'king-dom');
   // Hiring Hall: placed when the Trading Post is built; 1 Gold per 2 Mercenary Stacks (max 3); Hire finds a Mercenary.
   const tg = V.botGame(e, 3, ['eco', 'eco'], 5, { leaders: ['prince-thibault', 'bandit-king-theratrix'] });
