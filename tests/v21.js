@@ -2228,17 +2228,17 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const hp = h.players[0]; hp.gold = 30; hp.hand = ['sellswords-contract'];
   hp.field = [{ uid: 'hh', id: 'hiring-hall', n: 1, turn: 4 }].concat(['raider', 'cutthroat', 'free-company-pikeman', 'pavise-guard', 'hired-lancer'].map((id, i) => ({ uid: 'm' + i, id, n: 1, turn: 4, bench: i > 3 })));
   hp.deck = ['sellsword-crossbowman', 'man-at-arms', 'camp-surgeon', 'market'].concat(hp.deck.filter(id => !V.hasTag(db.cards[id], 'Mercenary')));
-  check('v0.51 Hiring Hall: Income after Upkeep lists 2 Gold for 5 Mercenary Stacks (bench included), 3 for 6 or more', e.economyOf(h, 0).other.some(([nm, g]) => nm === 'Hiring Hall' && g === 2) && (() => { const t = clone(h); t.players[0].field.push({ uid: 'm9', id: 'raider', n: 2, turn: 4 }, { uid: 'm10', id: 'raider', n: 1, turn: 4 }); return e.economyOf(t, 0).other.some(([nm, g]) => nm === 'Hiring Hall' && g === 3); })(), e.economyOf(h, 0).other);
+  check('v0.51 Hiring Hall: Income after Upkeep lists 2 Gold for 4 different Mercenaries that fight and 1 benched, 3 for 6; a second Stack of one adds nothing (v0.197, Q-363)', e.economyOf(h, 0).other.some(([nm, g]) => nm === 'Hiring Hall' && g === 2) && (() => { const t = clone(h); const pay = (...ids) => { const u = clone(t); ids.forEach((id, i) => u.players[0].field.push({ uid: 'x' + i, id, n: 1, turn: 4 })); return (e.economyOf(u, 0).other.find(([nm]) => nm === 'Hiring Hall') || [])[1]; }; return pay('mercenary-knight', 'camp-surgeon') === 3 && pay('raider', 'raider') === 2; })(), e.economyOf(h, 0).other);
   const hire = e.operations(h, 0).find(o => o.id === 'hiring-hall');
   check('v0.51 Hire: an Operation that offers only the Mercenaries in the deck, first use free', hire && hire.ok && hire.cost === 0 && hire.name === 'Hire' && hire.picks.sort().join() === 'camp-surgeon,sellsword-crossbowman', hire);
   let h2 = e.apply(h, { type: 'operate', p: 0, uid: 'hh', id: 'camp-surgeon' });
   check('v0.51 Hire: the Mercenary goes to hand and leaves the deck', h2.players[0].hand.includes('camp-surgeon') && !h2.players[0].deck.includes('camp-surgeon') && h2.players[0].gold === 30);
   let h3 = clone(h2); h3.turn++; h3.players[0].field.find(f => f.uid === 'hh').opTurn = h2.turn;
   check('v0.51 Hire: 2 Gold after the first use', e.operations(h3, 0).find(o => o.id === 'hiring-hall').cost === 2);
-  // Sellsword's Contract: 1 Gold per Mercenary Stack, max 6, for 2 Gold.
+  // Sellsword's Contract: 1 Gold per different Mercenary, max 6, for 2 Gold.
   const ci = h2.players[0].hand.indexOf('sellswords-contract');
   const h4 = e.apply(h2, { type: 'play', p: 0, idx: ci });
-  check('v0.51 Sellsword\'s Contract: pays 1 Gold per fighting Mercenary Stack (5 here, 1 benched: 4 since v0.95, Q-294 A) for its 2 Gold', h4.players[0].gold === 30 - 2 + 4 && h4.players[0].discard.includes('sellswords-contract') && h4.log.some(l => /Sellsword's Contract: \+4 Gold/.test(l.text)), h4.players[0].gold);
+  check('v0.51 Sellsword\'s Contract: pays 1 Gold per different Mercenary that fights (5 here, 1 benched: 4 since v0.95, Q-294 A) for its 2 Gold', h4.players[0].gold === 30 - 2 + 4 && h4.players[0].discard.includes('sellswords-contract') && h4.log.some(l => /Sellsword's Contract: \+4 Gold/.test(l.text)), h4.players[0].gold);
   // Battle: Pay Day, Bounty Shot, the Lancer's Charge, the Surgeon's Max Stack.
   const U = (id, key, slot, extra) => { const d = db.cards[id]; return Object.assign({ key, id, name: d.name, subtype: d.subtype, tags: d.tags, atk: d.attack, hp: d.health, armor: 0, ward: 0, spd: d.attackSpeed, range: V.RANGE[id], slot, fx: Object.assign({}, V.UNIT_FX[id] || {}), bonus: {}, isHero: d.type === 'Hero' }, extra || {}); };
   const dummy = (key, slot, hp) => ({ key, id: 'man-at-arms', name: 'Dummy', subtype: 'Soldier', atk: 0, hp: hp || 400, armor: 0, ward: 0, spd: 1, slot, fx: {} });
@@ -2343,7 +2343,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.58: both Comeback cards count against the 2 a deck limit', e.deckProblems(e.deckFor('king-dom').slice(3).concat(['emergency-muster', 'royal-relief', 'night-raid'])).some(x => /Comeback cards \(max 2\)/.test(x)));
   // Tariff, Royal Mint, Hall of Champions.
   let tf = withHand(s2, 0, ['tariff']); tf.players[0].gold = 10; tf.players[0].field.push({ uid: 's1', id: 'market', n: 1, turn: 1 }, { uid: 's2', id: 'wall', n: 1, turn: 1 }, { uid: 's3', id: 'wall', n: 1, turn: 1 });
-  check('v0.58 Tariff: 1 Gold per Structure Stack (3 Stacks: +3 for 1 Gold)', e.apply(tf, { type: 'play', p: 0, idx: 0 }).players[0].gold === 12);
+  check('v0.58 Tariff: 1 Gold per different Structure (a Market and two Walls: +2 for 1 Gold; v0.197, Q-363)', e.apply(tf, { type: 'play', p: 0, idx: 0 }).players[0].gold === 11);
   let rm = clone(s2); rm.players[0].gold = 70; const i0 = e.incomeOf(rm, 0).interest; rm.players[0].field.push({ uid: 'rm', id: 'royal-mint', n: 1, turn: 1 });
   check('v0.58 Royal Mint: max interest 2 higher (v0.166: 5 becomes 7 at 70 Gold) and 1 Gold at Start of Turn', i0 === 5 && e.incomeOf(rm, 0).interest === 7 && V.CARD_FX['royal-mint'].sot.gold === 1 && db.cards['royal-mint'].rarity === 'Legendary', [i0, e.incomeOf(rm, 0).interest]);
   let hc = clone(s2); hc.turn = 30; hc.players[0].field.push({ uid: 'hc', id: 'hall-of-champions', n: 1, turn: 1 });
@@ -3925,7 +3925,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     check('walk-on: the board hides the opening Chips behind the cards, clips them while they walk and steps them (renderBoardOnly), and the bubble waits; every Chip stands on its walk hex; a walk strip strides when there is one',
       ui.includes("units = AR === 'hide' ? [] : withBlades(CB.result.start)") && ui.includes("${AR === 'walk' ? ' arrive21' : ''}") && ui.includes("if (!b || (app.arrive && !app.arrive.pending)) return '';")
       && ui.includes("rows: BD().rows, calm: calmNow(), fast: FAST, tick: () => { if (location.hash === '#play') renderBoardOnly(); }")
-      && ui.includes("aw ? 'a' : ''") && ui.includes('${aw ? aw.cls : \'\'}') && ui.includes('style="left:${q.x}%;top:${q.y}%${aw ? aw.style : \'\'}${opts.fig ? ') && ui.includes("spriteFig(sp, side, aw && M.UNIT_SPRITES['walk-' + u.id], opts.fig ? '' : rank || sp.g)")
+      && ui.includes("aw ? 'a' : ''") && ui.includes('${aw ? aw.cls : \'\'}') && ui.includes('walk = aw ? aw.style : \'\'') && ui.includes('style = `left:${left};top:${top}${walk}') && ui.includes("spriteFig(sp, side, aw && M.UNIT_SPRITES['walk-' + u.id], opts.fig ? '' : rank || sp.g)")
       && css.includes('.g21 .board.arrive21 { overflow: hidden; }') && css.includes('.st.stwalk21 { animation: swalk21 var(--ap) steps(4, end) infinite; }') && /\.g21 \.u \{[^}]*transition: left var\(--mv[^}]*top var\(--mv/.test(css));
     check('walk-on: a storied intro\'s show beat walks the Chips on (not on a tile map), stepped by the board redraw; the first scene on the board ends what is owed',
       trl.includes('M.ARRIVE.scene(app, went, { rows: V.boardOf(app.engine.boardId(app.s)).rows, calm: calm(), fast: FAST, tick: renderBoardOnly })') && trl.includes('!silent && went.length && !tileMap() && M.ARRIVE')
@@ -3941,9 +3941,9 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     schools.filter(sc => !SPR['burst-' + sc] || !SPR['orb-' + sc]));
   { // play() on a stand-in board: a drawn look is a window over its strip at whole pixels, a look with no strip keeps its CSS burst
     const node = tag => ({ tag, className: '', style: { setProperty(k, v) { this[k] = v; } }, kids: [], anims: [], appendChild(k) { this.kids.push(k); this.firstChild = this.kids[0]; return k; },
-      animate(kf, o) { this.anims.push([kf, o]); return {}; }, remove() {} });
-    const keep = { document: globalThis.document, CSS: globalThis.CSS };
-    globalThis.document = { createElement: node }; globalThis.CSS = { escape: x => x };
+      animate(kf, o) { this.anims.push([kf, o]); return { cancel() { ends.push(clock); } }; }, remove() { if (/^fx21 bolt21 orb/.test(this.className)) gone.push(clock); } });
+    const keep = { document: globalThis.document, CSS: globalThis.CSS, setTimeout: globalThis.setTimeout }, gone = [], ends = []; let clock = 0; // when an orb left the board, when an animation was cancelled
+    globalThis.document = { createElement: node }; globalThis.CSS = { escape: x => x }; globalThis.setTimeout = (fn, ms) => { clock = ms; fn(); clock = 0; };
     const units = { w: { c: 5, r: 6, hp: 10, side: 0 }, t: { c: 3, r: 3, hp: 10, side: 1 } };
     const shown = (W, cue) => { const B = node('div'); B.clientWidth = W; B.clientHeight = W; B.querySelectorAll = () => []; B.querySelector = () => null;
       FX.play(Object.assign({ at: 1 }, cue), { board: B, units, pos: (c, r) => ({ x: c * 13.3 + 3.1, y: r * 11.7 + 2.9 }), speed: 1, cols: 7, now: 1 }); return B.kids[0]; };
@@ -3959,7 +3959,26 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     check('effect sprites: a look with no strip keeps its CSS burst; a spell orb with a strip flickers between its frames without the glow; an arrow keeps its SVG',
       plain && plain.className.includes('burst21 b-no-strip-yet') && !plain.kids.length && orb && / spr$/.test(orb.className) && img(orb).src === o.src && img(orb).anims[0][1].iterations === Infinity
       && arrow && !/ spr/.test(arrow.className) && /<svg/.test(arrow.innerHTML || '') && css.includes('.g21 .bolt21.spr { filter: none; }'), [plain && plain.className, orb && orb.className]);
+    // An animation with no end goes on after its element has left the page, and the browser draws every frame for it until the page is closed.
+    const loops = ['ui21.js', 'ui-cards.js', 'ui-board.js', 'ui-overlays.js', 'ui-wiring.js', 'ui-fx.js', 'ui-trail.js', 'ui-arrive.js'].reduce((n, x) => n + (src(x).match(/iterations: [^,}]*Infinity/g) || []).length, 0);
+    check('effect sprites: an orb leaves nothing running behind it: its flicker is cancelled at the moment the orb leaves the board, and no other effect is endless',
+      loops === 1 && gone.length === 1 && ends.length === 1 && ends[0] === gone[0] && gone[0] > 0, [loops, gone, ends]);
+    // The fight's clock over a list of looks [time, held?]: the lines of stepReplay from the hold to the clock, run alone.
+    const hold = /if \(fightHeld\(\)\) \{ R\.last[\s\S]*?\n\s*R\.last = now;\n/.exec(src('ui-board.js')), run = hold && new Function('R', 'now', 'held', `const FRAME_GAP = 5000, STEP_MAX = 100, fightHeld = () => held, stepIn = () => {}; ${hold[0]}`);
+    const playedMs = (R, looks) => { R = Object.assign({ t: 0, last: 1000, hold: 0, speed: 1 }, R); looks.forEach(([at, held]) => run && run(R, at, !!held)); return Math.round(R.t * 1000); };
+    const at = [playedMs({}, [[1020], [1040]]), playedMs({ speed: 4 }, [[1020, 1], [1120, 1], [1215], [1235]]), playedMs({ hold: 1100, speed: 2 }, [[1090], [1110]]), playedMs({ hold: 1100, speed: 4 }, [[1050], [1070]]), playedMs({ hold: 1100 }, [[1090], [7000], [7020]])];
+    check('fight clock: no held time is played: a pause at 4x adds nothing, a Leader splash gives the clock back from the moment it ends, one cut short by 4x adds nothing for it, and a device that slept through one goes on from where it stood',
+      at.join() === '40,80,20,80,20', at);
   }
+  { // An animation with no end that moves a shadow, a background or a filter makes the browser paint the page again in every frame for as long as it is on
+    // screen; one that moves a transform or an opacity does not. Only marks that come and go may paint: a fight's Blazing and Enrage, a teaching tip's ring,
+    // the paused button, a Legendary card opened large.
+    const plain = css.replace(/\/\*[\s\S]*?\*\//g, ''), moves = {}, PAINT = ['blaze21', 'rage21', 'enr21', 'enrs21', 'coachring', 'pausepulse', 'shine'];
+    for (const m of plain.matchAll(/@keyframes\s+([\w-]+)\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)) moves[m[1]] = [...new Set([...m[2].matchAll(/([\w-]+)\s*:/g)].map(x => x[1]))];
+    const endless = [...new Set([...plain.matchAll(/animation:\s*([\w-]+)[^;}]*\binfinite\b/g)].map(m => m[1]))];
+    const bad = endless.filter(n => !PAINT.includes(n) && !(moves[n] && moves[n].every(k => k === 'transform' || k === 'opacity')));
+    check('nothing on the Planning screen keeps the page drawing: an endless animation moves only a transform or an opacity, except the few marks that come and go (the hand\'s gold pulse, a Legendary\'s light and the fog among them)',
+      endless.length > 12 && ['canbuy', 'shine21', 'fog21', 'sidle21', 'aura21'].every(n => endless.includes(n)) && !bad.length && moves.canbuy2.join() === 'opacity' && css.includes('html:not(.fr-cards) .g21 .hc.legendary .can21::before { content: none; }') && css.includes('.g21 .hand21 .hc.legendary::after { content: none; }'), [endless.length].concat(bad)); }
   // Unit sprites pilot (Jacob's sprites study ruling 1 C, Dec 13 2026): tools/art-src/sprites.py draws five units, six frames each, shown only behind ?sprites=1.
   require('../src/v21/menu-sprites.js'); require('../src/v21/unit-sprites.js');
   const US = M.UNIT_SPRITES || {}, pilot = ['man-at-arms', 'royal-longbowman', 'battle-mage', 'temple-priest', 'bandit-warrior'];
@@ -3979,7 +3998,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     && ui.includes("SPRITES21 = localStorage.getItem('merchant-sprites') !== '0';") && !/getItem\('sprites21'\)/.test(ui) && ui.includes("<span class=\"fr\">${sp ? spriteFig(sp, side, aw && M.UNIT_SPRITES['walk-' + u.id], opts.fig ? '' : rank || sp.g) : art(x, 64)}</span>")
     && /const unitSprite = \(id, force\) => \(SPRITES21 \|\| force\) && M\.UNIT_SPRITES/.test(ui) && css.includes('.g21 .u.spr.left .fr .sfig21 .swin { transform: scaleX(-1); }') && css.includes('.g21 .u.spr.dead .fr .sfig21 .st { animation: none;'));
   { // pose(): a swing plays the wind-up then the strike, a hit the flinch, on the figure's strip only
-    const mk = () => ({ anims: [], animate(kf, o) { this.anims.push([kf, o]); return {}; }, offsetHeight: 32 });
+    const mk = () => ({ anims: [], animate(kf, o) { this.anims.push([kf, o]); return {}; }, dataset: { n: '6' } }), fr6 = f => `translateX(${-100 * f / 6}%)`; // frame f of a strip of six
     const st = mk(), fr = mk(), keep = { CSS: globalThis.CSS }; globalThis.CSS = { escape: x => x };
     const B = { clientWidth: 360, clientHeight: 360, querySelectorAll: () => [], querySelector: q => q.includes('.u.spr') && q.endsWith('.st') ? st : q.endsWith('.fr') ? fr : null, appendChild() {} };
     const ctx = { board: B, units: { a: { c: 1, r: 1, hp: 5, side: 0 }, b: { c: 2, r: 1, hp: 5, side: 1 } }, pos: (c, r) => ({ x: c * 10, y: r * 10 }), speed: 1, cols: 7, now: 1 };
@@ -3987,8 +4006,8 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     FX.play({ at: 1, fx: 'jolt', u: 'a', to: 'b' }, ctx); const flinch = st.anims[1];
     Object.assign(globalThis, keep);
     check('unit sprites: a melee swing poses the attacker\'s strip at the wind-up then the strike frame, a hit poses the target at the flinch frame, each held frame by frame',
-      swing && swing[0][0].transform === 'translateX(-64px)' && swing[0][1].transform === 'translateX(-96px)' && swing[0].every(k => !k.easing || k.easing === 'steps(1, end)')
-      && flinch && flinch[0][0].transform === 'translateX(-128px)', [swing && swing[0], flinch && flinch[0]]);
+      swing && swing[0][0].transform === fr6(2) && swing[0][1].transform === fr6(3) && swing[0].every(k => !k.easing || k.easing === 'steps(1, end)')
+      && flinch && flinch[0][0].transform === fr6(4), [swing && swing[0], flinch && flinch[0]]);
   }
   { // every ability moves its caster (from Jacob, Dec 29 2026: "make sprites and animations for anything else that needs it"): healers, drummers, horn blowers and
     // summoners used to stand still while they cast, because only a ring or a shot posed the figure
@@ -4066,17 +4085,35 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     /M\.UNIT_SPRITES\[id\]\.n >= 6 \?/.test(ui) && ui.includes('--sn:${sp.n};--sw:${sp.w};--sh:${sp.h}') && ui.includes("U['glow-' + aura]") && ui.includes('data-n="${sp.n}"')
     && css.includes('left: calc((var(--fw) - var(--px) * var(--sw)) / 2); bottom: 0;') && css.includes('.g21 .u.spr.big .fr .sfig21 img { transform: none; }')
     && !/@keyframes sidle21[^\n]*var\(--fw\)/.test(css));
-  { // a Leader or Hero casts with its cast frames, anyone else with the wind-up and strike; a 48 px wide frame steps 48 px
-    const mk = (n, w, h) => ({ anims: [], animate(kf, o) { this.anims.push([kf, o]); return {}; }, offsetHeight: h, offsetWidth: n * w, dataset: { n: String(n) } });
+  { // a Leader or Hero casts with its cast frames, anyone else with the wind-up and strike; frame f of n stands f/n of the strip along, whatever a frame's width
+    const mk = n => ({ anims: [], animate(kf, o) { this.anims.push([kf, o]); return {}; }, dataset: { n: String(n) } }), at = (n, ...f) => f.map(x => `translateX(${-100 * x / n}%)`).join();
     const keep = { CSS: globalThis.CSS }; globalThis.CSS = { escape: x => x };
     const run = (st, cue) => { const B = { clientWidth: 360, clientHeight: 360, querySelectorAll: () => [], querySelector: q => q.endsWith('.st') ? st : null, appendChild() {} };
       FX.pose(B, 'a', cue, 400); return st.anims[0] && st.anims[0][0].map(k => k.transform); };
-    const lead = run(mk(8, 40, 40), 'cast'), unit = run(mk(6, 32, 32), 'cast'), wide = run(mk(6, 48, 40), [[3, 0]]), splash = run(mk(6, 32, 32), 'splash');
+    const lead = run(mk(8), 'cast'), unit = run(mk(6), 'cast'), one = run(mk(6), [[3, 0]]), splash = run(mk(6), 'splash');
     Object.assign(globalThis, keep);
-    check('unit sprites, campaign set: a Leader\'s cast plays its cast frames 7 and 8, a 32 px unit\'s cast its wind-up and strike, a 48x40 frame steps by its width, and the splash poses only an 8-frame strip',
-      String(lead) === 'translateX(-240px),translateX(-280px),translateX(-280px)' && String(unit) === 'translateX(-64px),translateX(-96px),translateX(-96px)'
-      && String(wide) === 'translateX(-144px),translateX(-144px)' && splash === undefined, [lead, unit, wide, splash]);
+    check('unit sprites, campaign set: a Leader\'s cast plays its cast frames 7 and 8, anyone else\'s cast its wind-up and strike, a frame is found in percent of the strip so no size is read from the page, and the splash poses only an 8-frame strip',
+      String(lead) === at(8, 6, 7, 7) && String(unit) === at(6, 2, 3, 3)
+      && String(one) === at(6, 3, 3) && splash === undefined, [lead, unit, one, splash]);
   }
+}
+
+// ---------- A new state shares the last fights and the log with the one before (engine.js nextOf) ----------
+{
+  // A table of four plays six turns twice over: once from the states as they come, once with every state copied whole before each action. The two must
+  // read the same to the letter, so nothing writes to what is shared, and the fights and the log lines of one state are the very objects of the last.
+  const T = V.createEngine(db, V.ffaConfig({ difficulty: 'normal' })), lead = ['king-dom', 'priestess-kari', 'corvin-blackpurse', 'skreellem-de-booma'], whole = x => JSON.parse(JSON.stringify(x));
+  let a = T.newGame({ seed: 77, leaders: lead }), b = whole(a), rnd = V.seededRandom(5), n = 0, same = true, shared = 0, fights = 0;
+  for (; n < 600 && a.turn < 7 && a.phase !== 'over' && same; n++) {
+    const p = a.players.find(x => T.legalActions(a, x.index).length); if (!p) break;
+    const act = V.botMove(T, a, p.index, 'greedy', rnd), before = JSON.stringify(a), next = T.apply(a, act);
+    b = whole(T.apply(b, act)); same = JSON.stringify(next) === JSON.stringify(b) && JSON.stringify(a) === before;
+    if (next.battleTurn === a.battleTurn && a.battles.length) { fights++; const again = T.apply(next, T.legalActions(next, (next.players.find(x => T.legalActions(next, x.index).length) || p).index)[0] || act);
+      if (again.battleTurn === next.battleTurn && again.battles.every((x, i) => x === next.battles[i]) && again.log[0] === next.log[0]) shared++; }
+    a = next;
+  }
+  check('state copies: an action shares the last fights and the log with the state before it instead of copying them, and a game played so is the same to the letter as one copied whole at every action',
+    same && n > 60 && fights > 30 && shared > fights * 0.7, [same, n, fights, shared]);
 }
 
 // ---------- Leader splash and the Leaders' own animations (Dec 13 2026, PR 2 of Jacob's go-ahead "animations and the leader splash is a go"; screen only) ----------
@@ -4795,7 +4832,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     /d === 'roam'/.test(tr) && /\(!roaming\(\) \|\| FAST\)/.test(tr) && /if \(!sc\.wait \|\| sc\.wait === 'roam'\) return;/.test(tr) && /fig: !!TMap/.test(ui) && /u\.face \? \(u\.face === 'left' \? ' left' : ''\)/.test(ui)
     && /\.g21 \.board\.tiles21\.roam21 \.u \{ --mv: \.19s;/.test(css) && /\.calm21 \.g21 \.talk21 \{ animation: none; \}/.test(css));
   check('v0.144: on a tile map a figure takes the map\'s own pixel size (--tpx from tileStyle), the nearer row stands in front, and the text box, marks, Skip and the door sit above every row',
-    /--tpx:\$\{\(R\.w \/ \(m\.size\[0\] \* m\.tile\)\)\.toFixed\(4\)\}px/.test(ui) && /opts\.fig \? ';z-index:' \+ \(2 \+ \(u\.r \| 0\)\)/.test(ui) && /o\.style\.zIndex = n\.style\.zIndex/.test(ui)
+    /--tpx:\$\{\(R\.w \/ \(m\.size\[0\] \* m\.tile\)\)\.toFixed\(4\)\}px/.test(ui) && /z = opts\.fig \? String\(2 \+ \(u\.r \| 0\)\)/.test(ui) && ui.includes("${z ? ';z-index:' + z : ''}") && /o\.style\.zIndex = n\.style\.zIndex/.test(ui)
     && /\.g21 \.board\.tiles21 \.u\.spr \{ --px: var\(--tpx, 1px\); --fw: calc\(var\(--tpx, 1px\) \* 32\);/.test(css) && /\.g21 \.board\.tiles21 \.say21 \{ z-index: 47; \}/.test(css)
     && /\.g21 \.board\.tiles21 \.skip21, \.g21 \.board\.tiles21 \.door21 \{ z-index: 48; \}/.test(css) && /top:max\(2px, calc\(\$\{p\.y\}% - var\(--tpx, 1px\) \* 22 - 14px\)\)/.test(ro));
   check('v0.144: the Innkeeper has his own portrait and town figure (art/innkeeper.png, a 6-frame strip) and the level draws him from it', fs.existsSync(path.join(__dirname, '..', 'art', 'innkeeper.png')) && L.npcs.innkeeper.id === 'innkeeper'
@@ -4993,6 +5030,17 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     ['hk-2', 'hk-3', 'hk-4', 'hk-5'].every(id => new RegExp(',Road stop,Ch ' + id.slice(3) + ',' + id + '\\.road\\n').test(scenes)) && /class="rdopt21 shut"/.test(road) && /disabled aria-disabled="true"/.test(road)
     && /roadUI\.waits\(V\.chapterRoad\(app\.db, app\.camp, el\.dataset\.level\)\)/.test(wire) && /a === 'roadpick'\) \{ if \(el\.disabled\) return;/.test(wire) && /\.rd21 \.rdopt21\.shut \{/.test(css) && /\.rd21 \.rdfoot21 \.btn\.primary:disabled \{/.test(css)
     && /rd\.offered\.some\(x => x\.id === id\) \? id : rd\.offered\[0\]\.id/.test(sims));
+  // A card that comes up over the game is seen once: the card that follows it keeps the dark ground up, a repaint of the same card plays no entrance again,
+  // and the curtain covers the screen from its first frame (a sweep that starts clear shows the new screen, hides it and shows it again).
+  { const end = (/a === 'closeResult'\) \{[\s\S]*?a === 'turnok'/.exec(wire) || [''])[0], name = /const cardName = (el => [^\n]*);\n/.exec(wire), up = /const cardUp = (\(\) => [^\n]*);\n/.exec(wire), follow = /(function followCard\(was\) \{[^\n]*\})\n/.exec(wire);
+    const card = (cls, title) => { const c = { className: cls, querySelector: () => title === null ? null : { textContent: title } }; c.classList = { add: k => { c.className += ' ' + k; } }; return c; };
+    const paint = name && up && follow ? (a, b) => { let on = a; const [cardUp, followCard] = new Function('$', `const cardName = ${name[1]}, cardUp = ${up[1]}; ${follow[1]} return [cardUp, followCard];`)(() => on); const was = cardUp(); on = b; followCard(was); return b && b.className; } : () => '';
+    const led = () => card('ov21 scene21 turncard', 'Turn 5');
+    const got = [paint(card('ov21', 'Victory'), led()), paint(led(), led()), paint(card('ov21 scene21 turncard next21', 'Turn 5'), led()), paint(null, led()), paint(card('ov21', 'Victory'), null)];
+    check('a card over the game is seen once: one that follows a card keeps its ground (next21), the same one painted again stands still (still21), one on its own fades in; the curtain starts over the whole screen, comes only as a card goes and never sweeps the end card',
+      got.join('|') === 'ov21 scene21 turncard next21|ov21 scene21 turncard still21|ov21 scene21 turncard still21|ov21 scene21 turncard|' && /const was = cardUp\(\);\s*root\.innerHTML = game\(\);\s*followCard\(was\);/.test(wire)
+      && /\.scene21\.next21, \.scene21\.still21, \.scene21\.still21 \.box, \.still21 \.landed \{ animation: none; \}/.test(css) && /@keyframes curtain \{ from \{ transform: translateX\(-33\.3333%\); \} to \{ transform: none; opacity: 0; \} \}/.test(css)
+      && /\.curtain21::before \{[^}]*width: 300%;/.test(css) && /\.calm21 \.curtain21 \{ display: none; \}/.test(css) && end.includes('playOut()') && !end.includes('transition()') && /app\.scenes\.shift\(\); if \(el\.closest\('\.ov21'\)\) transition\(\); render\(\);/.test(wire), got); }
   // Q-346 4 B: the lone open choice is shown with the shut ones and waits for a tap like any other
   const K = { V, app: { db, camp: c4n, settings: {}, leaderPick: null }, art: (x, px) => `<img width="${px}" src="art/${x.id}.png">`, esc: s => String(s == null ? '' : s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]), ICON: { gold: '<img class="ui16">' }, render: () => {}, sfx: () => {}, params: new URLSearchParams(''), FAST: true, calm: () => false };
   const UI = M.ui21Road(K); UI.road('human-kingdoms', 'hk-4', { w: 390, h: 844, dpr: 3 }); UI.tap();
@@ -5151,7 +5199,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     ui.includes("const u = unitsShown().find(x => x.key === key);") && ui.includes("const u = unitsShown().find(x => x.key === el.dataset.u); if (!u) return;")
     && ui.includes("return app.replay ? Object.values(app.replay.units) : b ? withBlades(b.result.start) : end ? Object.values(end) : previewUnits().units;") && ui.includes("app.countdown ? app.countdown.b : app.pendingReplay || encounterScene(), end = "));
   check('v0.196 (Q-366): a blade bound to its Leader is drawn at his shoulder with no bars, base or aim, moves and falls with him, and its panel and hover tip name its Attack and pace alone',
-    ui.includes("${u.bound ? ' bound21' : ''}") && ui.includes("<div class=\"bars\">${u.bound ? '' : `") && ui.includes('if (tg && !u.bound && ') && (ui.match(/follow\(R\.units, u\)/g) || []).length === 3
+    ui.includes("${u.bound ? ' bound21' : ''}") && ui.includes("const bars = u.bound ? '' : `<i class=\"hp") && ui.includes('<div class="bars">${bars}</div>') && ui.includes('if (tg && !u.bound && ') && (ui.match(/follow\(R\.units, u\)/g) || []).length === 3
     && ui.includes('const st = u.bound ? [`${ICON.atk} ${u.atk}`, `${ICON.spd} ${secs(u.spd)} s`] : [') && ui.includes("${secs(u.spd)} s${u.bound ? '' : ` ${ICON.hp} ")
     && /\.g21 \.u\.bound21 \{[^}]*pointer-events: none/.test(css) && css.includes('.g21 .u.spr.bound21 .fr .sfig21 :is(.sbase, .sshadow, .sglow) { display: none; }'));
   check('the panel a tap opens and the hover tip name the rank the board no longer writes: Leader with the level, Retainer or Hero',
@@ -5194,7 +5242,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   // the bot's Tabby Cat pick follows where each Civilian would land
   { const bot = (field, picks) => { const t = at(field); t.players[0].deck = picks.concat(t.players[0].deck); t.players[0].tutor = { by: 'tabby-cat', picks }; return (V.botMove(e, t, 0, 'eco', V.seededRandom(1)) || {}).pick; };
     const b1 = bot([stack('a', 'peasant', 3), stack('b', 'crown-factor', 1)], ['peasant', 'crown-factor']), b2 = bot([stack('a', 'peasant', 3)], ['peasant', 'crown-factor']), b3 = bot([stack('a', 'peasant', e.stackMaxOf('peasant')), stack('b', 'crown-factor', 1)], ['peasant', 'crown-factor']);
-    check('v0.168 (Q-350 B): the bot\'s Tabby Cat pick reads the same rule: a Civilian that would start a new Stack first (one with no Stack, or only full ones), else the one that joins the smallest Stack', b1 === 'crown-factor' && b2 === 'crown-factor' && b3 === 'peasant', [b1, b2, b3]); }
+    check('v0.168 (Q-350 B): the bot\'s Tabby Cat pick takes a Civilian card not on the Field yet first (another Gold a turn from the Cat, v0.197, Q-363), else the one that lands in the smallest Stack, a new one before any', b1 === 'crown-factor' && b2 === 'crown-factor' && b3 === 'peasant', [b1, b2, b3]); }
   { const fs = require('fs'), path = require('path'), ui = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8'), css = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'style21.css'), 'utf8');
     check('v0.168 (Q-350 B): the Tabby Cat\'s pick card says where each Civilian lands (the Stack it joins, counted, or New Stack) from the engine\'s rule, and a pick that fills a mustering Stack asks "Are you sure?" like a play from hand',
       ui.includes("const lands = id => { const f = e.effectStack(s, ME, id), mu = f && e.musterOnPlay(s, ME, id, f.uid), n = f ? f.n + 1 : 1;") && ui.includes("chip: f ? 'Stack ' + f.n + ' → ' + n : 'New Stack'")

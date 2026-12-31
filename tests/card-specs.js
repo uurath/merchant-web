@@ -34,6 +34,8 @@ module.exports = function (T) {
   const canPlay = (s, p, idx) => e.legalActions(s, p).some(a => a.type === 'play' && a.idx === (idx || 0));
   const unit = (s, p, id) => e.buildSide(s, p).find(u => u.id === id);
   const pl = (s, p) => s.players[p];
+  // Eight different Mercenary Army cards, for the cards that count them.
+  const MERCS = ['raider', 'cutthroat', 'free-company-pikeman', 'pavise-guard', 'hired-lancer', 'mercenary-knight', 'sellsword-crossbowman', 'camp-surgeon'];
   const ledger = (s, p, re) => pl(s, p).ledger.filter(l => re.test(l.label));
   // Both players ready, then the End Phase settled with the first choice (boons, Upkeep), back to a Planning phase.
   function endTurn(s) {
@@ -1088,10 +1090,10 @@ module.exports = function (T) {
     return all(is([T.by, T.from, (T.picks || []).slice().sort().join()].join(), 'ragpicker,discard,fire-tome,whetstone'), is(pl(b, 0).hand.includes('whetstone'), true), is(pl(b, 0).tutor, null), is(!!pl(none, 0).tutor, false),
       is(pl(tax, 0).hand.includes('tax-office'), true), is(pl(tax, 0).deck.includes('tax-office'), false), is(pl(pil, 0).hand.includes('temple-priest'), true, pl(pil, 0).hand.join()));
   });
-  spec('tabby-cat', 'Start of Turn', '1 Gold per Civilian Stack you control, the Cat counted, up to 4: alone 1, with 2 Peasant Stacks and a Crown Factor 4, with 5 other Civilian Stacks still 4 (split Stacks count, Q-292, hence the cap)', () => {
-    const g = n => Object.fromEntries(e.economyOf(field(game(), 0, [['tabby-cat', 1]].concat(Array.from({ length: n }, (_, i) => [i % 2 ? 'crown-factor' : 'peasant', 1]))), 0).other)['Tabby Cat'];
+  spec('tabby-cat', 'Start of Turn', '1 Gold per different Civilian card you control, the Cat counted, up to 4: alone 1, with 3 others 4, with 5 others still 4; 2 Peasant Stacks and a Crown Factor make 3 (v0.197, Q-363)', () => {
+    const C = ['peasant', 'crown-factor', 'tax-collector', 'pilgrim', 'village-reeve'], g = n => Object.fromEntries(e.economyOf(field(game(), 0, [['tabby-cat', 1]].concat(C.slice(0, n).map(id => [id, 1]))), 0).other)['Tabby Cat'];
     let s = field(game(), 0, [['tabby-cat', 1], ['peasant', 2], ['peasant', 1], ['crown-factor', 1]]); const g0 = pl(s, 0).gold; s = endTurn(s);
-    return all(is(g(0), 1), is(g(3), 4), is(g(5), 4), is(ledger(s, 0, /^Tabby Cat/).reduce((a, l) => a + l.gold, 0), 4));
+    return all(is(g(0), 1), is(g(3), 4), is(g(5), 4), is(ledger(s, 0, /^Tabby Cat/).reduce((a, l) => a + l.gold, 0), 3));
   });
   // v0.120 The Deadheader (Q-319, Claude's draft numbers on Jacob's ask of Dec 13 2026: "5 yes, a legendary card").
   spec('the-deadheader', 'Passive', 'its bearer gets 4 more Attack (other units none); in a fight against any Blightborne unit, a Monster too, 4 more again and the bearer glows; no glow against other races, nor from a Mercenary Knight\'s every-race bonus, nor without the card; a Stack may carry it (v0.184)', () => {
@@ -1140,18 +1142,18 @@ module.exports = function (T) {
     const go = stacks => { let s = hand(field(game(), 0, stacks), 0, ['tabby-cat']); pl(s, 0).deck = ['man-at-arms', 'village-reeve', 'peasant']; s = play(s, 0); return pl(s, 0).tutor.picks.join(); };
     return all(is(go([['village-reeve', 1]]), 'peasant'), is(go([]), 'village-reeve,peasant'));
   });
-  spec('hiring-hall', 'Start of Turn', 'Contracts: 1 Gold per 2 Mercenary Stacks (5 Stacks: 2), max 3', () => {
-    const o = n => Object.fromEntries(e.economyOf(field(game({ leaders: ['prince-thibault', 'king-dom'] }), 0, [['hiring-hall', 1]].concat(Array(n).fill(['raider', 1]))), 0).other)['Hiring Hall'];
-    return all(is(o(5), 2), is(o(8), 3), is(o(1), undefined));
+  spec('hiring-hall', 'Start of Turn', 'Contracts: 1 Gold per 2 different Mercenary Army cards (5: 2), max 3; a second Stack of one card adds nothing (v0.197, Q-363)', () => {
+    const o = ids => Object.fromEntries(e.economyOf(field(game({ leaders: ['prince-thibault', 'king-dom'] }), 0, [['hiring-hall', 1]].concat(ids.map(id => [id, 1]))), 0).other)['Hiring Hall'];
+    return all(is(o(MERCS.slice(0, 5)), 2), is(o(MERCS), 3), is(o(['raider']), undefined), is(o(Array(5).fill('raider')), undefined), is(o(Array(5).fill('raider').concat('cutthroat')), 1));
   }, { keywords: ['Mercenary'] });
   spec('hiring-hall', 'Operation', 'Hire: a Mercenary from the deck to hand, free the first time, then 2 Gold', () => {
     let s = field(game({ leaders: ['prince-thibault', 'king-dom'] }), 0, [['hiring-hall', 1]]); pl(s, 0).deck = ['man-at-arms', 'raider', 'cutthroat'];
     const picks = e.operations(s, 0)[0].picks.sort().join(); s = e.apply(s, { type: 'operate', p: 0, uid: 'f00', id: 'raider' }); const g = pl(s, 0).gold; s.turn++; pl(s, 0).field[0].opTurn = 0;
     return all(is(picks, 'cutthroat,raider'), is(pl(s, 0).hand.includes('raider'), true), is(g, 60), is(e.operations(s, 0)[0].cost, 2));
   }, { keywords: ['Operation', 'Mercenary'] });
-  spec('sellswords-contract', 'On Play', '1 Gold per Mercenary Stack (max 6); Population adds nothing (v0.185, Q-356)', () => {
-    const run = (n, civ) => { const s = play(hand(field(game({ gold: 2 }), 0, Array(n).fill(['raider', 1]).concat(civ ? [['peasant', civ]] : [])), 0, ['sellswords-contract']), 0); return pl(s, 0).gold; };
-    return all(is(run(3), 3), is(run(8), 6), is(run(8, 2), 6), is(run(1, 5), 1));
+  spec('sellswords-contract', 'On Play', '1 Gold per different Mercenary Army card (max 6); a second Stack of one card adds nothing (v0.197, Q-363), nor does Population (v0.185, Q-356)', () => {
+    const run = (ids, civ) => { const s = play(hand(field(game({ gold: 2 }), 0, ids.map(id => [id, 1]).concat(civ ? [['peasant', civ]] : [])), 0, ['sellswords-contract']), 0); return pl(s, 0).gold; };
+    return all(is(run(MERCS.slice(0, 3)), 3), is(run(MERCS), 6), is(run(MERCS, 2), 6), is(run(['raider'], 5), 1), is(run(['raider', 'raider', 'raider', 'cutthroat']), 2));
   }, { keywords: ['Mercenary'] });
 
   // ========== v0.58: the card pool audit (from Jacob, Dec 4 2026: "I want some new cards in the game!"; every card is Claude's draft, Q-209 to Q-211) ==========
@@ -1243,9 +1245,9 @@ module.exports = function (T) {
     const s = field(game(), 0, [['barbed-arrows', 1], ['elven-hawkmaster', 3]]);
     return all(is(db.cards['elven-hawkmaster'].subtype, 'Archer'), is(db.cards.hawk.subtype, 'Archer'), is(unit(s, 0, 'elven-hawkmaster').atk, db.cards['elven-hawkmaster'].attack * 3 + 3), is(V.UNIT_FX['elven-hawkmaster'].startToken, 'hawk'));
   });
-  spec('tariff', 'On Play', '1 Gold per Structure Stack (3 Stacks: +3; 7 Stacks: +5, the cap); an Army Stack does not count, nor does Population (v0.185, Q-356)', () => {
-    const run = (n, civ) => { const s = play(hand(field(game({ gold: 1 }), 0, Array(n).fill(['wall', 1]).concat([['man-at-arms', 1]]).concat(civ ? [['peasant', civ]] : [])), 0, ['tariff']), 0); return pl(s, 0).gold; };
-    return all(is(run(3), 3), is(run(7), 5), is(run(7, 4), 5), is(run(1, 4), 1));
+  spec('tariff', 'On Play', '1 Gold per different Structure (3: +3; 7: +5, the cap); a second Stack of one adds nothing (v0.197, Q-363), nor does an Army Stack or Population (v0.185, Q-356)', () => {
+    const B = ['wall', 'barracks', 'market', 'workshop', 'outpost', 'stables', 'infirmary'], run = (ids, civ) => { const s = play(hand(field(game({ gold: 1 }), 0, ids.map(id => [id, 1]).concat([['man-at-arms', 1]]).concat(civ ? [['peasant', civ]] : [])), 0, ['tariff']), 0); return pl(s, 0).gold; };
+    return all(is(run(B.slice(0, 3)), 3), is(run(B), 5), is(run(B, 4), 5), is(run(['wall'], 4), 1), is(run(['wall', 'wall', 'wall', 'market']), 2));
   });
   // The two new Legendary Structures (one Stack each).
   spec('royal-mint', 'Passive', 'max Interest 2 higher (5 becomes 7 at 70 Gold); only one Mint', () => {
@@ -1359,10 +1361,11 @@ module.exports = function (T) {
     const s = field(game(), 0, [['elderwood-court', 1], ['town-militia', 5], ['man-at-arms', 5]]);
     return all(is(unit(s, 0, 'town-militia').atk, 10 + 5), is(unit(s, 0, 'man-at-arms').atk, 25), onlyOne('elderwood-court'));
   });
-  spec('elderwood-court', 'Start of Turn', '1 Gold per 2 Militia Stacks (5 Stacks: 2; 8: 3, the cap; 1: nothing); a Soldier Stack does not count', () => {
-    const o = (n, extra) => Object.fromEntries(e.economyOf(field(game(), 0, [['elderwood-court', 1]].concat(Array(n).fill(['town-militia', 1])).concat(extra || [])), 0).other)['Elderwood Court'];
-    let s = field(game(), 0, [['elderwood-court', 1], ['town-militia', 1], ['town-militia', 1]]); s = endTurn(s);
-    return all(is(o(5), 2), is(o(8), 3), is(o(1), undefined), is(o(1, [['man-at-arms', 1]]), undefined), is(ledger(s, 0, /^Elderwood Court$/)[0].gold, 1));
+  spec('elderwood-court', 'Start of Turn', '1 Gold per different Militia card (1: 1; 2: 2; 3 and 4: 3, the cap; none: nothing); a second Stack of one card adds nothing (v0.197, Q-363), nor does a Soldier Stack', () => {
+    const M = ['elven-spearman', 'elven-warden', 'grove-keeper', 'town-militia'];
+    const o = ids => Object.fromEntries(e.economyOf(field(game(), 0, [['elderwood-court', 1]].concat(ids.map(id => [id, 1]))), 0).other)['Elderwood Court'];
+    let s = field(game(), 0, [['elderwood-court', 1], ['town-militia', 1], ['elven-spearman', 1]]); s = endTurn(s);
+    return all(is(o(M.slice(0, 1)), 1), is(o(M.slice(0, 2)), 2), is(o(M.slice(0, 3)), 3), is(o(M), 3), is(o(['man-at-arms']), undefined), is(o(['town-militia', 'man-at-arms']), 1), is(o(Array(5).fill('town-militia')), 1), is(ledger(s, 0, /^Elderwood Court$/)[0].gold, 2));
   });
   spec('deep-forge', 'Passive', 'every Army unit starts each fight with 3 more Armor (5 Men-at-Arms: 10 + 3; a Longbowman too); the Leader and a Hero do not; only one Forge', () => {
     const s = field(game(), 0, [['deep-forge', 1], ['man-at-arms', 5], ['royal-longbowman', 1], ['aldric-the-lightsworn', 1]]);
@@ -1716,12 +1719,13 @@ module.exports = function (T) {
     let t = field(game(), 0, [['silverleaf-broker', 4]]); t = endTurn(t);
     return all(is(!!pl(s, 0).scry, true), is(pl(s, 0).scry.card, top), is(pl(s, 0).scry.left, 1), is(pl(t, 0).scry, null));
   }, { keywords: ['Max Stack', 'Scry'] });
-  spec('ironvault-assayer', 'Start of Turn', '1 Gold per 2 Structure Stacks, up to every Assayer you control, paid once (v0.95, Q-292 A; was per Stack): 5 Structure Stacks: a Stack of 3 pays 2, a Stack of 1 pays 1, a Stack of 3 beside a Stack of 1 pays 2 once (singles no longer multiply it); 8 Structure Stacks with 3 + 1 Assayers pay 4', () => {
-    const S = [['barracks', 1], ['wall', 1], ['market', 1], ['market', 1], ['workshop', 2]], S8 = S.concat([['wall', 1], ['wall', 1], ['market', 1]]);
+  spec('ironvault-assayer', 'Start of Turn', '1 Gold per 2 different Structures, up to every Assayer you control, paid once (v0.95, Q-292 A): 5 different Structures: a Stack of 3 pays 2, a Stack of 1 pays 1, a Stack of 3 beside a Stack of 1 pays 2 once; 8 with 3 + 1 Assayers pay 4; a second Stack of one Structure adds nothing (v0.197, Q-363)', () => {
+    const S = [['barracks', 1], ['wall', 1], ['market', 1], ['outpost', 1], ['workshop', 2]], S8 = S.concat([['stables', 1], ['infirmary', 1], ['blacksmith', 1]]);
     const o = (list, st) => Object.fromEntries(e.economyOf(field(game(), 0, list.concat(st || S)), 0).other);
     let s = field(game(), 0, [['ironvault-assayer', 3], ['ironvault-assayer', 1]].concat(S)); s = endTurn(s);
     return all(is(o([['ironvault-assayer', 3]])['Ironvault Assayer x3'], 2), is(o([['ironvault-assayer', 1]])['Ironvault Assayer'], 1), is(ledger(s, 0, /^Ironvault Assayer/).map(l => l.gold).join(), '2'),
-      is(o([['ironvault-assayer', 1], ['ironvault-assayer', 1], ['ironvault-assayer', 1]])['Ironvault Assayer x3'], 2), is(o([['ironvault-assayer', 3], ['ironvault-assayer', 1]], S8)['Ironvault Assayer x4'], 4));
+      is(o([['ironvault-assayer', 1], ['ironvault-assayer', 1], ['ironvault-assayer', 1]])['Ironvault Assayer x3'], 2), is(o([['ironvault-assayer', 3], ['ironvault-assayer', 1]], S8)['Ironvault Assayer x4'], 4),
+      is(o([['ironvault-assayer', 3]], [['wall', 1], ['wall', 1], ['wall', 1], ['market', 1]])['Ironvault Assayer x3'], 1));
   });
   spec('ironvault-assayer', 'On Play', 'draws 1 card (v0.82, Q-270, from Jacob Dec 6 2026)', () => { let s = hand(game(), 0, ['ironvault-assayer']); const d = pl(s, 0).deck.length; s = play(s, 0); return all(is(pl(s, 0).deck.length, d - 1), is(pl(s, 0).hand.length, 1)); });
   spec('ironvault-assayer', 'Max Stack', 'a full Stack of 5 makes Structures cost 1 less Gold (Market 7 to 6 since v0.95, Church stays 0, Armies unchanged; 4: no discount)', () => {

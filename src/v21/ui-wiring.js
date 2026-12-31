@@ -136,7 +136,7 @@
         const rb = app.result && app.result.b; app.result = null; app.timerTurn = null;
         if (trail.live()) trail.afterResult(rb); // v0.104: a won trail fight queues its outro and the next fight's intro; render's tick plays them or presses Ready; v0.105: a storied chapter's outro
         if (s.phase !== 'market') app.hold = null; // the End Phase needs you: show real Gold
-        if (isFFA() && s.players[ME].out && s.phase !== 'over') { playOut(); transition(); } // v0.52: knocked out, so the AI finish the table
+        if (isFFA() && s.players[ME].out && s.phase !== 'over') playOut(); // v0.52: knocked out, so the AI finish the table; the last card takes this one's place
         render();
       } else if (a === 'turnok') { app.turnShown = s.turn; app.hold = null; app.timerTurn = null;
         if (trail.live()) trail.turnStart(); // v0.105: a storied chapter's intro for this turn plays now, on the board
@@ -147,7 +147,7 @@
           app.paused = true; app.left = app.engine.timerFor(s) || null; app.timerTurn = s.turn;
         }
         transition(); render(); marketNudge(); }
-      else if (a === 'sceneok') { if (el.closest('.routesc')) sfx('route-pick'); app.scenes.shift(); transition(); render(); }
+      else if (a === 'sceneok') { if (el.closest('.routesc')) sfx('route-pick'); app.scenes.shift(); if (el.closest('.ov21')) transition(); render(); } // the threat bubble (Begin combat) stands on the open board: no card goes, so no curtain
       else if (a === 'trailnext') trail.next('tap'); else if (a === 'trailok') trail.next('ok'); else if (a === 'trailskip') trail.next('skip'); // v0.104 trail scenes
       else if (a === 'trailchoose') trail.choose(+el.dataset.i); // v0.108 a scene's choice (the toll post)
       else if (a === 'paytoll') act({ type: 'payToll' }); // v0.108 the toll post's button on the Monster panel
@@ -278,7 +278,13 @@
     // v0.98: Back goes up one screen: a chapter briefing to its chapter list; New Game, the chapter list and Versus to the Play screen that opens
     // them; any other sub-screen to the main menu.
     function goBack() { const h = location.hash || '#', m = /^#(?:campaigns|road)\/([^/]+)\/./.exec(h); location.hash = m ? '#campaigns/' + m[1] : /^#deck\//.test(h) ? '#gallery/decks' : /^#(newgame|campaigns|map|versus|ffa)\b/.test(h) ? '#modes' : '#'; } // v0.101: a deck screen goes back to the Decks tab
-    // A short curtain sweep between scenes.
+    // The card over the game screen (a result, the Start of Turn, a boon, a scene) before a paint and after it. A paint builds the screen anew, so a card
+    // that fades in shows the bright board for a moment first: right on its own, a flash when it takes the place of another card. A card that follows
+    // one keeps its dark ground up and only its box comes in (.next21); the same card painted again stands still (.still21).
+    const cardName = el => el.className.replace(/ (next|still)21/g, '') + '|' + ((el.querySelector('h2') || {}).textContent || '');
+    const cardUp = () => { const el = $('#app .ov21'); return el ? cardName(el) : null; };
+    function followCard(was) { const el = was !== null && $('#app .ov21'); if (el) el.classList.add(cardName(el) === was ? 'still21' : 'next21'); }
+    // A short curtain sweep between scenes. It covers the whole screen as the card goes and draws away to one side, so what is under it is seen once.
     function transition() {
       if (FAST) return;
       const c = document.createElement('div'); c.className = 'curtain21'; document.body.appendChild(c); setTimeout(() => c.remove(), 700);
@@ -379,7 +385,9 @@
         if (isFFA() && app.s.players[ME].out && app.s.phase !== 'over' && !app.result && !app.pendingReplay && !app.replay && !app.countdown) playOut();
         trail.prime(); // a chapter's title card or loading screen is in the first paint (ui-trail.js)
         const onLeave = app.overlayOpen === 'leave' && !!document.activeElement && document.activeElement.dataset.a === 'leavego';
+        const was = cardUp();
         root.innerHTML = game();
+        followCard(was);
         // v0.161 (Q-347 item 5): the question on leaving a Versus game keeps the keyboard through every repaint under it (the walk-on's end, a
         // rival's thinking beat): on Keep playing when it comes, and on Leave once the player moved there. A keyboard outside the game's own page part
         // (the developer console's line) stays where it is.

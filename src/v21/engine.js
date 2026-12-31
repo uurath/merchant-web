@@ -51,6 +51,14 @@
     const hireEv = s => CHAPTER ? (cfg.events || []).find(ev => ev.hire && s.turn >= (ev.turn || 1)) || null : null;
     const quietNow = s => isQuiet(s.turn);
     const clone = x => JSON.parse(JSON.stringify(x));
+    // The copy an action works on. The turn's fights and the log are most of a late game's size (a table of eight: 300 of 400 KB) and are only ever added
+    // to, never changed, so a new state shares them with the one before: a fight is copied once, when the first action after it is taken.
+    const kept = new WeakMap(), keep = b => { let c = kept.get(b); if (!c) { c = clone(b); kept.set(b, c); kept.set(c, c); } return c; };
+    function nextOf(s0) {
+      const s = clone(Object.assign({}, s0, { battles: null, log: null }));
+      s.battles = s0.battles.map(keep); s.log = s0.log.slice();
+      return s;
+    }
     const def = id => db.cards[id] || db.leaders[id] || db.monsters[id] || null;
     const notBuilt = new Set();
 
@@ -113,8 +121,11 @@
     // v0.86 (Q-277): the Population part pays once in total, on the first Farm Stack in the Field of Play.
     const firstOf = (pl, key) => pl.field.find(x => (V.CARD_FX[x.id] || {})[key]);
     const farmGold = (pl, f) => { const F = (V.CARD_FX[f.id] || {}).farm; return F ? F.gold * f.n + (firstOf(pl, 'farm') === f ? Math.floor(population(pl) / F.popPer) : 0) : 0; };
-    // v0.96 Tabby Cat (Q-296): Gold per Civilian Stack, capped (the Dwarven Mountain Vault has no cap).
-    const civStackGold = (pl, fx) => Math.min(fx.perCivilianStackMax || 99, pl.field.filter(x => (def(x.id) || {}).type === 'Civilian').length) * fx.perCivilianStack;
+    // v0.197 (Q-363): how many different cards of a kind are on the Field, however many Stacks of each: what pays Gold per card of a kind counts these,
+    // so splitting a card over several Stacks pays nothing extra.
+    const kindsOf = (pl, is) => new Set(pl.field.filter(f => is(def(f.id) || {}, f)).map(f => f.id)).size;
+    // v0.96 Tabby Cat (Q-296): Gold per different Civilian card, capped.
+    const civKindGold = (pl, fx) => Math.min(fx.perCivilianMax || 99, kindsOf(pl, d => d.type === 'Civilian')) * fx.perCivilian;
     const civGold = (pl, f) => { const fx = V.CARD_FX[f.id] || {};
       if (fx.civGold) return Math.min(fx.civGold.max || 99, Math.floor(f.n / fx.civGold.per) * fx.civGold.gold);
       if (fx.perTwoCivilians) return firstOf(pl, 'perTwoCivilians') === f ? Math.floor(population(pl) / 2) * fx.perTwoCivilians : 0; // v0.86 (Q-277): only one Tax Office pays
@@ -138,18 +149,18 @@
     const disableTargets = pl => pl.field.filter(f => { const d = def(f.id) || {}; return (d.type === 'Structure' && V.OPERATIONS[f.id]) || (d.type === 'Technology' && V.isHeld(f.id)); })
       .sort((a, b) => ((def(a.id) || {}).type === 'Structure' ? 0 : 1) - ((def(b.id) || {}).type === 'Structure' ? 0 : 1) || ((def(b.id) || {}).cost || 0) - ((def(a.id) || {}).cost || 0));
     const aimable = pl => disableTargets(pl).filter(f => !(V.HIDDEN || []).includes(f.id)); // you can only aim at what you can see (Hidden, Q-233)
-    // v0.51 (Q-183): Mercenary Army Stacks in the Field of Play (bench included), for the Hiring Hall and Sellsword's Contract.
-    const mercStacks = pl => pl.field.filter(f => { const d = def(f.id) || {}; return d.type === 'Army' && !f.bench && V.hasTag(d, 'Mercenary'); }).length; // v0.95 (Q-294 A): fighting Stacks only // v0.76: Mercenary is a tag (Q-260 T1)
-    const mercGold = (pl, sot) => Math.min(sot.mercGoldMax || 99, Math.floor(mercStacks(pl) / sot.mercGoldPer));
-    // v0.64 Elderwood Court (Q-214): the Hiring Hall's Contracts for any subtype, 1 Gold per sot.stackGoldPer Stacks of sot.stackSubtype, max
-    // sot.stackGoldMax.
-    const subtypeStacks = (pl, st) => pl.field.filter(f => { const d = def(f.id) || {}; return d.type === 'Army' && !f.bench && d.subtype === st; }).length; // v0.95 (Q-294 A): fighting Stacks only
-    const stackGold = (pl, sot) => Math.min(sot.stackGoldMax || 99, Math.floor(subtypeStacks(pl, sot.stackSubtype) / sot.stackGoldPer));
-    // v0.68 Ironvault Assayer (Q-223): 1 Gold per sot.structureGoldPer Structure Stacks, up to 1 per card in the Stack.
+    // v0.51 (Q-183): different Mercenary Army cards in the Field of Play, for the Hiring Hall and Sellsword's Contract. v0.95 (Q-294 A): Stacks that
+    // fight only, so not the bench. v0.76 (Q-260 T1): Mercenary is a tag.
+    const mercKinds = pl => kindsOf(pl, (d, f) => d.type === 'Army' && !f.bench && V.hasTag(d, 'Mercenary'));
+    const mercGold = (pl, sot) => Math.min(sot.mercGoldMax || 99, Math.floor(mercKinds(pl) / sot.mercGoldPer));
+    // v0.64 Elderwood Court (Q-214): the Hiring Hall's Contracts for any subtype, 1 Gold per sot.kindGoldPer different cards of sot.kindSubtype, max
+    // sot.kindGoldMax. v0.95 (Q-294 A): Stacks that fight only.
+    const kindGold = (pl, sot) => Math.min(sot.kindGoldMax || 99, Math.floor(kindsOf(pl, (d, f) => d.type === 'Army' && !f.bench && d.subtype === sot.kindSubtype) / sot.kindGoldPer));
+    // v0.68 Ironvault Assayer (Q-223): 1 Gold per sot.structureGoldPer different Structures, up to 1 per Assayer.
     const heldGold = (g, sot) => Math.min(sot.heldMax || 99, Math.floor(Math.max(0, g || 0) / sot.heldPer)); // v0.84 Gilded Strongroom (Q-273)
     // v0.95 (Q-292 A): the cap counts every Assayer you control and only the first Stack pays, like Farms since Q-277.
     const assayerGold = (pl, f) => { const all = pl.field.filter(x => x.id === f.id); if (all[0] !== f) return 0;
-      return Math.min(all.reduce((a, x) => a + x.n, 0), Math.floor(pl.field.filter(x => (def(x.id) || {}).type === 'Structure').length / V.CARD_FX[f.id].sot.structureGoldPer)); };
+      return Math.min(all.reduce((a, x) => a + x.n, 0), Math.floor(kindsOf(pl, d => d.type === 'Structure') / V.CARD_FX[f.id].sot.structureGoldPer)); };
     const assayerLabel = (pl, f) => { const k = pl.field.filter(x => x.id === f.id).reduce((a, x) => a + x.n, 0); return (def(f.id) || {}).name + (k > 1 ? ' x' + k : ''); };
     const startStructures = pl => L(pl).startingCards ? L(pl).startingCards.filter(r => (def(r.id) || {}).type === 'Structure').map(r => r.id) : [];
     const armyStacks = pl => pl.field.filter(f => (def(f.id) || {}).type === 'Army');
@@ -1059,12 +1070,12 @@
           const fx = V.CARD_FX[f.id] || {}, nm = (def(f.id) || {}).name;
           if (fx.sot && fx.sot.gold && sotReady(pl, fx.sot)) add(fx.sot.gold * f.n, 'structure', nm); // v0.60: the Steam Drill pays only while a Gold Mine or Mountain Home stands (Q-200)
           if (fx.sot && fx.sot.mercGoldPer && mercGold(pl, fx.sot)) add(mercGold(pl, fx.sot), 'structure', nm); // v0.51 Hiring Hall
-          if (fx.sot && fx.sot.stackGoldPer && stackGold(pl, fx.sot)) add(stackGold(pl, fx.sot), 'structure', nm); // v0.64 Elderwood Court (Q-214)
+          if (fx.sot && fx.sot.kindGoldPer && kindGold(pl, fx.sot)) add(kindGold(pl, fx.sot), 'structure', nm); // v0.64 Elderwood Court (Q-214)
           if (fx.sot && fx.sot.structureGoldPer) add(assayerGold(pl, f), 'civilian', assayerLabel(pl, f)); // v0.68 Ironvault Assayer (Q-223); v0.95 (Q-292 A): one Stack pays, capped by every Assayer
           if (fx.sot && fx.sot.heldPer && heldGold(pl.held0, fx.sot)) add(heldGold(pl.held0, fx.sot), 'structure', nm); // v0.84 Gilded Strongroom (Q-273)
           if (fx.sot && fx.sot.draw) draw(s, p, fx.sot.draw * f.n, nm);
           if (fx.popGoldPer) add(Math.floor(population(pl) / fx.popGoldPer), 'structure', nm); // v0.95 (Q-292 A): Dwarven Mountain Vault, 1 Gold per 2 Population
-          if (fx.perCivilianStack) add(civStackGold(pl, fx), (def(f.id) || {}).type === 'Civilian' ? 'civilian' : 'structure', nm); // v0.96: capped for the Tabby Cat (perCivilianStackMax)
+          if (fx.perCivilian) add(civKindGold(pl, fx), (def(f.id) || {}).type === 'Civilian' ? 'civilian' : 'structure', nm); // v0.96: capped for the Tabby Cat (perCivilianMax)
           if (civGold(pl, f)) add(civGold(pl, f), 'civilian', nm + (f.n > 1 ? ' x' + f.n : ''));
           if (farmGold(pl, f)) add(farmGold(pl, f), 'structure', nm + (f.n > 1 ? ' x' + f.n : '')); // v0.46 Farms
           const b = f.n >= stackMaxOf(f.id) ? V.STACK_BONUS[f.id] || {} : {};
@@ -1838,8 +1849,8 @@
       if (fx.play === 'gold') { pl.gold += fx.amount; ledger(pl, 'play', d.name, fx.amount); }
       if (fx.play === 'income') { pl.incomeBonus = (pl.incomeBonus || 0) + fx.amount; log(s, d.name + ': Base Income is ' + fx.amount + ' higher for the rest of the game', p); } // v0.64 Crown Charter (Q-214)
       // v0.51 Sellsword's Contract (Q-183): 1 Gold per Mercenary Stack in the Field of Play, max 6.
-      if (fx.play === 'contract') { const g = Math.min(fx.max, mercStacks(pl) * fx.per); pl.gold += g; ledger(pl, 'reward', d.name, g); log(s, d.name + ': +' + g + ' Gold for ' + mercStacks(pl) + ' Mercenary Stack' + (mercStacks(pl) === 1 ? '' : 's'), p); }
-      if (fx.play === 'structureGold') { const k = pl.field.filter(f => (def(f.id) || {}).type === 'Structure').length, g = Math.min(fx.max, k * fx.per); pl.gold += g; ledger(pl, 'reward', d.name, g); log(s, d.name + ': +' + g + ' Gold for ' + k + ' Structure Stack' + (k === 1 ? '' : 's'), p); }
+      if (fx.play === 'contract') { const k = mercKinds(pl), g = Math.min(fx.max, k * fx.per); pl.gold += g; ledger(pl, 'reward', d.name, g); log(s, d.name + ': +' + g + ' Gold for ' + k + (k === 1 ? '' : ' different') + ' Mercenary card' + (k === 1 ? '' : 's'), p); }
+      if (fx.play === 'structureGold') { const k = kindsOf(pl, q => q.type === 'Structure'), g = Math.min(fx.max, k * fx.per); pl.gold += g; ledger(pl, 'reward', d.name, g); log(s, d.name + ': +' + g + ' Gold for ' + k + (k === 1 ? '' : ' different') + ' Structure' + (k === 1 ? '' : 's'), p); }
       if (fx.play === 'nightRaid') { const r = nightRaid(s, p); if (r.total[0] === r.total[1]) {
         // v0.24: a tie places Night Raid in the Field of Play; pay 5 + its cost to raid once more, then discard it.
         pl.field.push({ uid: 'u' + (s.nextUid++), id, n: 1, turn: s.turn, slot: null, bench: false, raid: true }); log(s, 'Night Raid ties: it waits in the Field of Play', p); log(s, 'Played ' + d.name, p); return; } }
@@ -1954,7 +1965,7 @@
         if (P.sotGold) out.push([nm, P.sotGold * n]);
         if (P.popGoldPer) { const g = Math.floor(population(pl) / P.popGoldPer) * n; if (g) out.push([nm, g]); }
         if (P.heldGoldPer) { const g = Math.floor(Math.max(0, held === undefined ? pl.gold : held) / P.heldGoldPer) * n; if (g) out.push([nm, g]); }
-        if (P.merchantStackGold) { const k = new Set(pl.field.map(f => f.id).filter(x => { const d = def(x) || {}; return d.type === 'Civilian' && d.subtype === 'Merchant'; })).size, g = k * P.merchantStackGold * n; if (g) out.push([nm, g]); } });
+        if (P.merchantStackGold) { const k = kindsOf(pl, d => d.type === 'Civilian' && d.subtype === 'Merchant'), g = k * P.merchantStackGold * n; if (g) out.push([nm, g]); } });
       return out;
     }
     // What the screen shows for each Resource a player holds: copies, whether its active is still unused and usable now.
@@ -2019,7 +2030,7 @@
       if (a.type === 'place') return place(s0, a);
       if (a.type === 'forfeit') {
         if (s0.phase === 'over') throw new Error('the game is over');
-        const s = clone(s0); s.forfeit = a.p;
+        const s = nextOf(s0); s.forfeit = a.p;
         if (s.players.length > 2) { // v0.52: at a bigger table a forfeit is a knockout; the others play on
           if (isOut(s.players[a.p])) throw new Error('already out');
           dropOut(s, a.p, 'forfeit');
@@ -2032,7 +2043,7 @@
       const legal = legalActions(s0, a.p).some(b => b.type === a.type && ['idx', 'into', 'uid', 'pick', 'id'].every(k => b[k] === a[k]));
       // 'owe' in the Upkeep step is also "done selling": it ends the step even when the Gold now covers Upkeep.
       if (!legal) throw new Error('illegal action ' + JSON.stringify(a) + ' in phase ' + s0.phase);
-      const s = clone(s0), pl = s.players[a.p];
+      const s = nextOf(s0), pl = s.players[a.p];
       if (a.type === 'keep') {
         pl.kept = true;
         const cm = pl.hand.findIndex(opener);
@@ -2183,7 +2194,7 @@
       if (s0.phase !== 'market' || s0.players[a.p].ready) throw new Error('can only set the formation in the Planning phase');
       const B = V.boardOf(boardId(s0)); // v0.104: the game's board
       if (!(a.c >= 0 && a.c < B.cols && a.r >= 0 && a.r < B.depth)) throw new Error('slot off the board');
-      const s = clone(s0), pl = s.players[a.p];
+      const s = nextOf(s0), pl = s.players[a.p];
       // Pin every unit to the hex it shows on now, so moving onto a unit in its default place swaps the two (v0.21).
       const side = buildSide(s, a.p, true), taken = new Set(), used = new Set();
       side.forEach(u => { if (u.slot) taken.add(u.slot.c + ',' + u.slot.r); });
@@ -2229,11 +2240,11 @@
         const fx = V.CARD_FX[f.id] || {}, nm = (def(f.id) || {}).name;
         if (fx.sot && fx.sot.gold && sotReady(pl, fx.sot)) other.push([nm, fx.sot.gold * f.n]); // v0.60 Steam Drill (Q-200)
         if (fx.sot && fx.sot.mercGoldPer && mercGold(pl, fx.sot)) other.push([nm, mercGold(pl, fx.sot)]); // v0.51 Hiring Hall
-        if (fx.sot && fx.sot.stackGoldPer && stackGold(pl, fx.sot)) other.push([nm, stackGold(pl, fx.sot)]); // v0.64 Elderwood Court (Q-214)
+        if (fx.sot && fx.sot.kindGoldPer && kindGold(pl, fx.sot)) other.push([nm, kindGold(pl, fx.sot)]); // v0.64 Elderwood Court (Q-214)
         if (fx.sot && fx.sot.structureGoldPer && assayerGold(pl, f)) other.push([assayerLabel(pl, f), assayerGold(pl, f)]); // v0.68 (Q-223); v0.95 (Q-292 A)
         if (fx.sot && fx.sot.heldPer && heldGold(pl.gold, fx.sot)) other.push([nm, heldGold(pl.gold, fx.sot)]); // v0.84 Gilded Strongroom (Q-273)
         if (fx.popGoldPer && Math.floor(population(pl) / fx.popGoldPer)) other.push([nm, Math.floor(population(pl) / fx.popGoldPer)]); // v0.95 (Q-292 A)
-        if (fx.perCivilianStack) other.push([nm, civStackGold(pl, fx)]); // v0.96: capped for the Tabby Cat
+        if (fx.perCivilian) other.push([nm, civKindGold(pl, fx)]); // v0.96: capped for the Tabby Cat
         if (civGold(pl, f)) other.push([nm + (f.n > 1 ? ' x' + f.n : ''), civGold(pl, f)]);
         if (farmGold(pl, f)) other.push([nm + (f.n > 1 ? ' x' + f.n : ''), farmGold(pl, f)]); // v0.46 Farms
         // v0.28: Max Stack Gold (Workshops, Dwarven Miner) shows in Income after Upkeep too.

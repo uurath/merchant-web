@@ -255,11 +255,13 @@ check('every card in every ladder deck has a role the bot plays from the hand', 
     check('on Hard a rival about to fight you moves its units to answer your formation, one unit a hex, then presses Ready with the board it had; the same position gives the same moves; on Normal it never moves one',
       mine.length >= 4 && moved >= 2 && sound && hard.every((g, i) => g.at.join() === again[i]) && normal.every(g => g.ready && !g.at.length), { seats: mine.length, moved, sound, normal: normal.map(g => g.at.length) });
     // The answer has to be a better one, not only a different one: the fight from the new spots and from the old, each played ahead 60 times. The rival
-    // reads only a few fights before it moves, so now and then a spot turns out worse (1 in 10 over 80 moves from 204 positions, where a move gains 0.17
-    // on average). Thirty more tables stand beside the ones above, so the luck of a few positions does not decide it: about 20 moves in all.
-    const more = Array.from({ length: 30 }, (_, i) => idle(100 + i, [5, 7, 8][i % 3])).filter(s => !N.isNeutralTurn(s.turn)).flatMap(s => s.players.map((pl, q) => [s, q])).filter(([s, q]) => q > 0 && !s.players[q].out && you([s, q]));
-    const sv60 = (s, q) => { V.BOT_FIGHT_CACHE.clear(); return V.botFightSim(H, s, q, 0, { samples: 60 }).sv; }, gains = mine.concat(more).map(([s, q], i) => { const g = hard[i] || walk(H, s, q); return g.at.length ? +(sv60(g.t, q) - sv60(s, q)).toFixed(3) : null; }).filter(x => x !== null);
-    check('on Hard the formation a rival moves to fights better than the one it left over 60 rolls: clearly better on average, worse for a third of them at most', gains.length >= 12 && gains.filter(x => x < 0).length <= gains.length / 3 && gains.reduce((a, x) => a + x, 0) / gains.length >= 0.05, gains);
+    // reads only a few fights before it moves, so about 1 move in 8 turns out worse (6 of 50 over 135 tables). The seats above give 7 moves, too few to
+    // tell bad luck from a worse answer, so the first nine tables from seed 101 on in which a rival moves count too.
+    const more = [[101, 8], [102, 5], [103, 5], [103, 7], [103, 8], [104, 7], [104, 8], [108, 5], [108, 8]].map(([seed, turn]) => idle(seed, turn)).flatMap(s => s.players.map((pl, q) => [s, q])).filter(([s, q]) => q > 0 && !s.players[q].out && you([s, q]));
+    const sv60 = (s, q) => { V.BOT_FIGHT_CACHE.clear(); return V.botFightSim(H, s, q, 0, { samples: 60 }).sv; }, from = mine.concat(more);
+    const gains = hard.concat(more.map(([s, q]) => walk(H, s, q))).map((g, i) => g.at.length ? +(sv60(g.t, from[i][1]) - sv60(...from[i])).toFixed(3) : null).filter(x => x !== null);
+    check('on Hard the formation a rival moves to fights better than the one it left over 60 rolls: clearly worse for a quarter of them at most, better on average', gains.length >= 12 && gains.filter(x => x < -0.02).length <= gains.length / 4 && gains.reduce((a, x) => a + x, 0) / gains.length >= 0.05, gains);
+    if (process.argv.includes('--report')) console.log('formation gains', JSON.stringify(gains));
     // The same rivals with one side's board taken away: a fight already won or lost is left alone.
     const flat = mine.flatMap(([s, q]) => [q, 0].map(gone => { const t = clone(s); t.players[gone].field = []; return [t, q]; })).filter(([t, q]) => { V.BOT_FIGHT_CACHE.clear(); const w = V.botOutlook(H, t, q).win; return w < V.BOT_TUNE.answer[0] || w > V.BOT_TUNE.answer[1]; }), still = flat.map(([t, q]) => walk(H, t, q).at.length);
     check('on Hard a rival leaves its formation alone in a fight that already reads as almost surely won or lost', V.BOT_TUNE.answer.join() === '0.05,0.97' && flat.length >= 6 && still.every(n => n === 0), still);

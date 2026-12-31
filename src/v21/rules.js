@@ -3,7 +3,7 @@
 // the tables below (ABILITIES, STACK_BONUS...) for the battle.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.196'; // set on main after each merge from the PR's docs/changes note (tools/changes.js fold); a PR never edits it. History: docs/CHANGELOG.md
+  V.RULES_VERSION = '0.197'; // set on main after each merge from the PR's docs/changes note (tools/changes.js fold); a PR never edits it. History: docs/CHANGELOG.md
   // v0.100: the Era column of the Luminara Lore Glossary (data/v21/glossary.csv = the Sheet); age names from the Chronicle of the Ages.
   V.ERAS = ['Fractured Age', 'Equilibrium', 'Curse', 'Age of the Order', 'Sundering', 'Long Quiet', 'Age of Coin', 'All ages'];
   const J = 'From Jacob, Dec 1 2026';
@@ -531,7 +531,7 @@
     ['Charge', 'Every Cavalry unit has it, and so does the Hired Lancer: its first attack each fight deals double damage.', 'From Jacob (Q-34, Q-83); glossary entry added Dec 6 2026 (batch 4)'],
     ['Oathmark', 'A passive aura on every Paladin: the Paladin and allied Human, Elf and Dwarf units within 2 hexes receive 5 more from every heal. It does not stack across Paladins.', 'v0.49, from Jacob, Dec 4 2026 (Q-170); named Seal of Light until v0.81 (renamed from Jacob, Dec 6 2026)'],
     ['One per deck', 'A deck may hold only one copy of this card, whatever its rarity would allow.', 'v0.50, from Jacob, Dec 4 2026 (Q-181)'],
-    ['Mercenary', 'A hired blade: a tag on top of the card\'s role (a Free Company Pikeman is a Mercenary Soldier). Most Mercenaries are Neutral cards any Leader can run. Prince Thibault\'s Hiring Hall pays 1 Gold a turn per 2 Mercenary Stacks and hires one from the deck; Corvin Blackpurse\'s Mercenaries cost 1 less; Bandit King Theratrix\'s Blightborne Mercenaries get +1 Attack.', 'v0.51, Claude\'s draft (Q-183) from Jacob\'s v0.32 report wishlist; a tag since v0.76 (from Jacob, Dec 6 2026, Q-260, doc 5a row T1; was an Army subtype)'],
+    ['Mercenary', 'A hired blade: a tag on top of the card\'s role (a Free Company Pikeman is a Mercenary Soldier). Most Mercenaries are Neutral cards any Leader can run. Prince Thibault\'s Hiring Hall pays 1 Gold a turn per 2 different Mercenary Army cards and hires one from the deck; Corvin Blackpurse\'s Mercenaries cost 1 less; Bandit King Theratrix\'s Blightborne Mercenaries get +1 Attack.', 'v0.51, Claude\'s draft (Q-183) from Jacob\'s v0.32 report wishlist; a tag since v0.76 (from Jacob, Dec 6 2026, Q-260, doc 5a row T1; was an Army subtype)'],
     ['Faction', 'The banner a Leader marches under: Human Kingdoms, Drowned Kingdoms, Dwarven Mountain Guilds, Elven Forest Kingdoms, Orc & Goblin Warclans or Blightborne Bandits. It sets which cards the deck may run: Neutral cards, its core race and the Leader\'s own race, plus cards with the Faction\'s tags (Bandit and Mercenary for the Blightborne Bandits, Bandit for the Warclans, Corrupted for the Drowned Kingdoms). A card marked for one Leader, such as the Blightborne Mercenary, goes only in that Leader\'s decks. Your battlefield chips take your Faction\'s colour.', 'v0.77, from Jacob, Dec 6 2026 (doc 5c, Q-241 to Q-247, Q-266, Q-267); v0.172: Leader-only cards (Q-352, from Jacob, Dec 24 2026); v0.185: the Cathedral is no deck card (Q-356)'],
     ['Blessed', 'A tag for cards of the Light faith: the Church of Light\'s Church and Cathedral, Tithe, Dawn Blessing, Templars, the Light Paladins and Human Priests. The Blightborne Bandits can\'t run Blessed cards.', 'v0.77, from Jacob, Dec 6 2026 (his note on Q-266: the faithful wouldn\'t follow a Bandit King); v0.104: the tag was Holy; when the Holy school became Light the tag took its own word (naming ruling 6 A from Jacob, Dec 10 2026: a school is never also a tag; the word Blessed is Claude\'s draft, Q-306)'],
     ['Vampire', 'A tag for the vampires of Luminara and the cards that hunt them. No card is a Vampire yet and nothing reads the tag; it waits for the vampires.', 'v0.114, from Jacob, Dec 10 2026 (Q-299 10 B: add a Vampire tag now; big update wishlist item 9, vampires as a race and Faction, held for after 1.0)'],
@@ -697,15 +697,15 @@
     'almanac': { farmTutor: true, oneStack: true },
     'rally': { play: 'rally', count: 2, subtype: 'Militia' },
     'cathedral': { titheEvery: 1, token: 'templar', tokenEvery: 1 },
-    // v0.51 Prince Thibault's Mercenary force (v0.32, Q-183): the Hiring Hall pays 1 Gold at the Start of Turn per 2 Mercenary Stacks in the
-    // Field of Play (max 3); Sellsword's Contract pays 1 Gold per Mercenary Stack on play (max 6).
+    // v0.51 Prince Thibault's Mercenary force (v0.32, Q-183): the Hiring Hall pays 1 Gold at the Start of Turn per 2 different Mercenary Army cards in the
+    // Field of Play (max 3); Sellsword's Contract pays 1 Gold for each on play (max 6). v0.197 (Q-363): two Stacks of one card count once.
     'hiring-hall': { sot: { mercGoldPer: 2, mercGoldMax: 3 } },
     'sellswords-contract': { play: 'contract', per: 1, max: 6 },
     'night-raid': { play: 'nightRaid', reuse: 5 },   // v0.24: a tie places it in the Field of Play; pay 5 + its cost to raid once more
     'dwarven-mountain-vault': { popGoldPer: 2 }, // v0.95 (Q-292 A): 1 Gold per 2 Population at the Start of Turn)
-    // v0.96 Tabby Cat (Q-296): Start of Turn 1 Gold per Civilian Stack, itself included, up to 4 (the cap guards Q-292 Stack splitting); On Play search the
+    // v0.96 Tabby Cat (Q-296): Start of Turn 1 Gold per different Civilian card, itself included, up to 4 (v0.197, Q-363); On Play search the
     // deck for up to one Civilian, played free (you may take none), then shuffle and draw 1.
-    'tabby-cat': { perCivilianStack: 1, perCivilianStackMax: 4, civilianTutor: true },
+    'tabby-cat': { perCivilian: 1, perCivilianMax: 4, civilianTutor: true },
     'caravan-master': { openingFree: true, killGold: 1 }, // v0.24: 1 Gold per kill. Race versions below.
     'glade-wayfinder': { openingFree: true, killGold: 1 }, 'deep-road-trader': { openingFree: true, killGold: 1 },
     'warband-haulmaster': { openingFree: true, killGold: 1 }, 'bone-cart-driver': { openingFree: true, killGold: 1 },
@@ -762,23 +762,23 @@
       { use: 'enemyAttack', amount: 2, text: 'Enemy Armies have 2 less Attack' }] },
     // v0.180 Ragpicker (Q-359): On Play, one card of these types from your Discard Pile into your hand.
     'ragpicker': { discardTutor: ['Technology', 'Magic'] },
-    'tariff': { play: 'structureGold', per: 1, max: 5 }, // Economy (Q-211): 1 Gold per Structure Stack
+    'tariff': { play: 'structureGold', per: 1, max: 5 }, // Economy (Q-211): 1 Gold per different Structure (v0.197, Q-363)
     'royal-mint': { sot: { gold: 1 }, interestMax: 2, oneStack: true },                  // Legendary Structure (Q-211)
     'hall-of-champions': { heroSlot: 1, oneStack: true },                                 // Legendary Structure (Q-211): +1 Hero slot from the turn it is built (v0.95)
     // v0.64 Legendary and Epic cards (Q-214). subtypeAttack and subtypeArmor are per card in the Stack; armyArmor is flat Armor for every Army; raceAttack
-    // is subtypeAttack for a race; sot.stackGoldPer pays 1 Gold per that many Stacks of a subtype; play income raises Base Income for the game.
+    // is subtypeAttack for a race; sot.kindGoldPer pays 1 Gold per that many different cards of a subtype (v0.197, Q-363); play income raises Base Income for the game.
     'crown-vanguard': { subtypeArmor: ['Soldier', 3] },                                     // Royal Standard (an Army card with a field passive, like a Technology)
     'moonmere-sanctum': { sot: { draw: 1 }, scry: 1, subtypeArmor: ['Militia', 5], oneStack: true },
     'crown-charter': { play: 'income', amount: 1, exhaust: true },
     'siege-foundry': { subtypeAttack: ['Artillery', 2], subtypeArmor: ['Artillery', 5], oneStack: true },
     'tome-of-many-roads': { play: 'draw', amount: 3 },
     'royal-stables': { subtypeAttack: ['Cavalry', 1], subtypeArmor: ['Cavalry', 3], oneStack: true },
-    'elderwood-court': { subtypeAttack: ['Militia', 1], sot: { stackGoldPer: 2, stackSubtype: 'Militia', stackGoldMax: 3 }, oneStack: true },
+    'elderwood-court': { subtypeAttack: ['Militia', 1], sot: { kindGoldPer: 1, kindSubtype: 'Militia', kindGoldMax: 3 }, oneStack: true },
     'deep-forge': { armyArmor: 3, oneStack: true },
     'blood-pit': { raceAttack: ['Orcs & Goblins', 1], oneStack: true },
     // v0.68 Merchants (Q-223): Max Stack 5, every Stack pays on its own and counts its own cards. interestBonusPer: whenever you earn Interest, 1 more per
     // that many cards, above the cap; drawCutPer: each bought draw this turn costs 1 less per that many cards; sot.structureGoldPer: 1 Gold per that many
-    // Structure Stacks, up to 1 per card; fightWinGold: 1 Gold per card each fight won; fightDeathGold: 1 Gold per unit of yours that died in a fight
+    // different Structures, up to 1 per card (v0.197, Q-363); fightWinGold: 1 Gold per card each fight won; fightDeathGold: 1 Gold per unit of yours that died in a fight
     // (Tokens count, the Leader does not), up to 1 per card. Max Stack bonuses are in V.STACK_BONUS.
     'crown-factor': { interestBonusPer: 2 },
     'silverleaf-broker': { drawCutPer: 2 },
