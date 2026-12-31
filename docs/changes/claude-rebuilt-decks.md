@@ -58,4 +58,4 @@ The band for a themed deck is 40 to 60% (Q-354). Three stand on its lower edge a
 - eco v eco, the frozen guard decks, 300 games: King Dom 50%, before 50%; the average game ends on turn 15.9, before 15.9.
 - eco v rush, the workbook Test Decks, 200 games: King Dom 49% against Theratrix, before 48%; turn 15.3, before 14.5.
 
-**Tests.** The checks that named the old lists follow the new ones (Hero searches, Thibault's Mercenaries, Goldraham's line, the cards each themed deck must hold, 38 lists). Three fixed games in tests/v21.js dealt other hands: one takes another seed, one gives the rival only the Gold it owes, and Lay on Hands counts as a heal. docs/CARD-COVERAGE.md follows the decks.
+**Tests.** The checks that named the old lists follow the new ones (Hero searches, Thibault's Mercenaries, Goldraham's line, the cards each themed deck must hold, 38 lists). Fixed games in tests/v21.js deal other hands now: one takes another seed, one gives the rival only the Gold it owes, Lay on Hands counts as a heal, and the Resources step is read against the same board without its Resources instead of another game. docs/CARD-COVERAGE.md follows the decks.

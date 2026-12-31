@@ -1381,7 +1381,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   // Game states: g0 at turn 1 in the Planning phase; g4 played by the eco bot to turn 4 (Armies on the field), with the actives untouched.
   const g0 = keepBoth(e.newGame({ seed: 11, resources: [{ gold: 2, iron: 3, bogus: 1 }, {}] }));
   const toTurn = (res, turn, seed) => { let t = e.newGame({ seed: seed || 11, resources: res }); for (let i = 0; i < 900 && t.turn < turn; i++) { const p = e.actor(t); if (p === null) break; t = e.apply(t, V.botMove(e, t, p, 'eco', V.seededRandom(i + 1))); } return t; };
-  const g4 = toTurn([{ gold: 2, iron: 3 }, {}], 4), p4 = toTurn(undefined, 4);
+  const g4 = toTurn([{ gold: 2, iron: 3 }, {}], 4);
   check('v0.43: Resources come into the game per player, uncapped since v0.46 (Q-173 ruling), unknown ids dropped', g0.players[0].resources.gold === 2 && g0.players[0].resources.iron === 3 && e.newGame({ seed: 11, resources: [{ iron: 9 }, {}] }).players[0].resources.iron === 9 && !g0.players[0].resources.bogus && !Object.keys(g0.players[1].resources).length);
   const plain = keepBoth(e.newGame({ seed: 11 }));
   check('v0.43 Gold: +1 Gold each Start of Turn per copy, itemised', g0.turn === plain.turn && g0.players[0].gold === plain.players[0].gold + 2 * g0.turn && g0.players[0].ledger.some(l => l.label === 'Gold (Resource)' && l.gold === 2) && e.economyOf(g0, 0).other.some(o => o[0] === 'Gold (Resource)' && o[1] === 2));
@@ -1392,7 +1392,8 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('v0.43 Iron: Army units have +5 Armor per copy (3 copies: +15); the Leader does not (v0.109: King Dom\'s Soldiers add the Order of the Crown\'s 5, Q-311)', g4.turn === 4 && army.length > 0 && army.every((u, i) => u.armor === noIron[i].armor + 15 && (u.id === 'harrow-knight' || u.armor === rawArmy[i].armor + 15 + (u.subtype === 'Soldier' ? 5 : 0))) && side(0)[0].armor === e.buildSide(g4, 0, true)[0].armor, [g4.turn, army.length]);
   const am = e.newGame({ seed: 11, resources: [{ amethyst: 1, wheat: 2 }, {}] }), amS = e.buildSide(am, 0, false), amR = e.buildSide(am, 0, true);
   check('v0.43 Amethyst: every unit has +5 Magic Resist per copy; Wheat: Army units +3 Health per copy', amS.every((u, i) => u.ward === amR[i].ward + 5) && amS.filter(u => !u.isLeader && !u.isRetainer && !u.isHero).every(u => u.hp === amR.find(r => r.key === u.key).hp + 6 * (u.n || 1)));
-  check('v0.43: the TCS breakdown has a Resources step', e.tcsBreakdown(g4, 0).lines.some(l => l.name === 'Resources' && l.add >= 0) && e.tcsBreakdown(g4, 0).lines.filter(l => !/^Biome: /.test(l.name)).slice(-1)[0].name === 'Resources' /* v0.124: a Biome line may follow (Q-321 item 5) */ && e.tcsOf(g4, 0) >= e.tcsOf(p4, 0)); // v0.46: the step can round to +0 with a tiny army
+  const bare4 = JSON.parse(JSON.stringify(g4)); bare4.players[0].resources = {}; // the same board without its Resources, not another game played without them
+  check('v0.43: the TCS breakdown has a Resources step', e.tcsBreakdown(g4, 0).lines.some(l => l.name === 'Resources' && l.add >= 0) && e.tcsBreakdown(g4, 0).lines.filter(l => !/^Biome: /.test(l.name)).slice(-1)[0].name === 'Resources' /* v0.124: a Biome line may follow (Q-321 item 5) */ && e.tcsOf(g4, 0) >= e.tcsOf(bare4, 0)); // v0.46: the step can round to +0 with a tiny army
   // Actives: once a game, in the Planning phase, scaling with copies.
   const acts = e.legalActions(g0, 0).filter(a => a.type === 'resource').map(a => a.id).sort();
   check('v0.43: each held Resource offers its active in the Planning phase', JSON.stringify(acts) === JSON.stringify(['gold', 'iron']));
