@@ -75,6 +75,9 @@ check("an anchored name's edge is on the far side of its edge from its mark (l r
 // Answer 2a: a campaign still in draft (hidden) keeps its chapter pins in the data but off the campaign render; a playable campaign is never hidden.
 check('a hidden campaign on the map is not a live campaign in the game', map.campaigns.filter(c => c.hidden).every(c => !(V.CAMPAIGNS || []).some(x => x.id === c.id && x.status === 'live')),
   map.campaigns.filter(c => c.hidden).map(c => c.id));
+// A named forest is two rows: the place (kind wood or severed: its name and lore) and the trees, a forest entry whose "place" is that id.
+const groves = map.forests.filter(f => f.place).map(f => f.place), woods = map.places.filter(p => ['wood', 'severed'].includes(p.kind)).map(p => p.id);
+check('every named forest has its trees, every tree entry with a place names a forest, and each has lore on the Regions tab', woods.length >= 3 && [...groves].sort().join() === [...woods].sort().join() && woods.every(id => sheet[id] && sheet[id].Lore), [groves, woods]);
 // The renders exist at the data's size
 const png = require('../tools/png.js');
 for (const f of ['luminara.png', 'luminara-campaign.png', 'luminara-base.png']) {
