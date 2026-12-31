@@ -1,5 +1,5 @@
 Deck,Leader,Card,Copies,Notes
-Crown and Shield,King Dom,town-militia,10,"For a first game. Fill the front with cheap Town Militia, put Battle Mages behind them and let King Dom's Armor aura hold the line. v0.201 (from Jacob, Dec 31 2026: ""yes lift the starter decks. i want all decks lifted with the new information we have""): 25 Army and 22 Civilians, as the Standard decks are built since v0.200, without the Tabby Cat, which stays the first card to add (Q-355). Against the Standard decks the old list won 17%, this one 42% (416 games each). First drafted in v0.175 (Claude's draft, Q-355)."
+Crown and Shield,King Dom,town-militia,10,"For a first game. Fill the front with cheap Town Militia, put Battle Mages behind them and let King Dom's Armor aura hold the line. v0.206 (from Jacob, Dec 31 2026: ""yes lift the starter decks. i want all decks lifted with the new information we have""): 25 Army and 22 Civilians, as the Standard decks are built since v0.200, without the Tabby Cat, which stays the first card to add (Q-355). Against the Standard decks the old list won 17%, this one 42% (416 games each). First drafted in v0.175 (Claude's draft, Q-355)."
 Crown and Shield,King Dom,battle-mage,8,
 Crown and Shield,King Dom,temple-priest,7,
 Crown and Shield,King Dom,aldruin-the-sword-master,1,
@@ -13,7 +13,7 @@ Crown and Shield,King Dom,farmland,2,
 Crown and Shield,King Dom,almanac,1,
 Crown and Shield,King Dom,windfall,1,
 Crown and Shield,King Dom,royal-summons,2,
-Grove and Spear,Eldewyhen,elven-warden,10,"For a big, cheap army; the most forgiving of the six. Field deep Stacks of Wardens and Spearmen, which cost no Upkeep and get +1 Attack and +1 Health from her Grove, and keep them healed. v0.201 (from Jacob, Dec 31 2026: ""yes lift the starter decks. i want all decks lifted with the new information we have""): 25 Army and 22 Civilians, as the Standard decks are built since v0.200, without the Tabby Cat, which stays the first card to add (Q-355). Against the Standard decks the old list won 21%, this one 37% (416 games each). First drafted in v0.175 (Claude's draft, Q-355)."
+Grove and Spear,Eldewyhen,elven-warden,10,"For a big, cheap army; the most forgiving of the six. Field deep Stacks of Wardens and Spearmen, which cost no Upkeep and get +1 Attack and +1 Health from her Grove, and keep them healed. v0.206 (from Jacob, Dec 31 2026: ""yes lift the starter decks. i want all decks lifted with the new information we have""): 25 Army and 22 Civilians, as the Standard decks are built since v0.200, without the Tabby Cat, which stays the first card to add (Q-355). Against the Standard decks the old list won 21%, this one 37% (416 games each). First drafted in v0.175 (Claude's draft, Q-355)."
 Grove and Spear,Eldewyhen,elven-spearman,7,
 Grove and Spear,Eldewyhen,grove-cleric,8,
 Grove and Spear,Eldewyhen,saelith-twinfire,1,
@@ -27,7 +27,7 @@ Grove and Spear,Eldewyhen,glade-farm,2,
 Grove and Spear,Eldewyhen,almanac,1,
 Grove and Spear,Eldewyhen,windfall,1,
 Grove and Spear,Eldewyhen,elders-call,2,
-Stone and Anvil,Goldraham,rune-cleric,8,"For a patient builder. Wardens Taunt in front, Clerics heal and Ballistas shoot from the back while a full hall of Civilians pays for it all. v0.201 (from Jacob, Dec 31 2026: ""yes lift the starter decks. i want all decks lifted with the new information we have""): 25 Army and 22 Civilians, as the Standard decks are built since v0.200, without the Tabby Cat, which stays the first card to add (Q-355). Against the Standard decks the old list won 21%, this one 42% (416 games each). First drafted in v0.175 (Claude's draft, Q-355)."
+Stone and Anvil,Goldraham,rune-cleric,8,"For a patient builder. Wardens Taunt in front, Clerics heal and Ballistas shoot from the back while a full hall of Civilians pays for it all. v0.206 (from Jacob, Dec 31 2026: ""yes lift the starter decks. i want all decks lifted with the new information we have""): 25 Army and 22 Civilians, as the Standard decks are built since v0.200, without the Tabby Cat, which stays the first card to add (Q-355). Against the Standard decks the old list won 21%, this one 42% (416 games each). First drafted in v0.175 (Claude's draft, Q-355)."
 Stone and Anvil,Goldraham,ballista,7,
 Stone and Anvil,Goldraham,anvilguard-warden,5,
 Stone and Anvil,Goldraham,dwarven-miner,5,
@@ -42,7 +42,7 @@ Stone and Anvil,Goldraham,terrace-farm,2,
 Stone and Anvil,Goldraham,almanac,1,
 Stone and Anvil,Goldraham,windfall,1,
 Stone and Anvil,Goldraham,oathstone-horn,2,
-Tusk and Axe,Gorblash of the Mountain,orc-warrior,7,"For hitting hard up close. Stack Orc Warriors and Pit Champions, which Enrage at half Health, keep them alive with Blood Clerics and let Goblin Pyromancers burn the rest. v0.201 (from Jacob, Dec 31 2026: ""yes lift the starter decks. i want all decks lifted with the new information we have""): 25 Army and 22 Civilians, as the Standard decks are built since v0.200, without the Tabby Cat, which stays the first card to add (Q-355). Against the Standard decks the old list won 19%, this one 46% (416 games each). First drafted in v0.175 (Claude's draft, Q-355)."
+Tusk and Axe,Gorblash of the Mountain,orc-warrior,7,"For hitting hard up close. Stack Orc Warriors and Pit Champions, which Enrage at half Health, keep them alive with Blood Clerics and let Goblin Pyromancers burn the rest. v0.206 (from Jacob, Dec 31 2026: ""yes lift the starter decks. i want all decks lifted with the new information we have""): 25 Army and 22 Civilians, as the Standard decks are built since v0.200, without the Tabby Cat, which stays the first card to add (Q-355). Against the Standard decks the old list won 19%, this one 46% (416 games each). First drafted in v0.175 (Claude's draft, Q-355)."
 Tusk and Axe,Gorblash of the Mountain,pit-champion,4,
 Tusk and Axe,Gorblash of the Mountain,blood-cleric,8,
 Tusk and Axe,Gorblash of the Mountain,goblin-pyromancer,6,
@@ -57,7 +57,7 @@ Tusk and Axe,Gorblash of the Mountain,boar-farm,2,
 Tusk and Axe,Gorblash of the Mountain,almanac,1,
 Tusk and Axe,Gorblash of the Mountain,windfall,1,
 Tusk and Axe,Gorblash of the Mountain,warchiefs-drum,2,
-Grave and Bone,Ancient King,bone-hulk,8,"For outlasting everybody. A wall of Bone Hulks in front, and Liches behind that drain life from the weakest enemies. v0.201 (from Jacob, Dec 31 2026: ""yes lift the starter decks. i want all decks lifted with the new information we have""): 25 Army and 22 Civilians, as the Standard decks are built since v0.200, without the Tabby Cat, which stays the first card to add (Q-355). Against the Standard decks the old list won 27%, this one 43% (416 games each). First drafted in v0.175 (Claude's draft, Q-355)."
+Grave and Bone,Ancient King,bone-hulk,8,"For outlasting everybody. A wall of Bone Hulks in front, and Liches behind that drain life from the weakest enemies. v0.206 (from Jacob, Dec 31 2026: ""yes lift the starter decks. i want all decks lifted with the new information we have""): 25 Army and 22 Civilians, as the Standard decks are built since v0.200, without the Tabby Cat, which stays the first card to add (Q-355). Against the Standard decks the old list won 27%, this one 43% (416 games each). First drafted in v0.175 (Claude's draft, Q-355)."
 Grave and Bone,Ancient King,lich-acolyte,7,
 Grave and Bone,Ancient King,crypt-lich,4,
 Grave and Bone,Ancient King,grave-priest,6,
@@ -72,7 +72,7 @@ Grave and Bone,Ancient King,blight-farm,2,
 Grave and Bone,Ancient King,almanac,1,
 Grave and Bone,Ancient King,windfall,1,
 Grave and Bone,Ancient King,grave-summons,2,
-Coin and Dagger,Corvin Blackpurse,sellsword,8,"For money tricks. Hire Mercenaries at 1 Gold off, hold with Sellswords and Pikemen, finish the wounded with Cutthroats and take 1 Gold from each rival you beat. v0.201 (from Jacob, Dec 31 2026: ""yes lift the starter decks. i want all decks lifted with the new information we have""): 25 Army and 22 Civilians, as the Standard decks are built since v0.200, without the Tabby Cat, which stays the first card to add (Q-355). Against the Standard decks the old list won 33%, this one 49% (416 games each). First drafted in v0.175 (Claude's draft, Q-355)."
+Coin and Dagger,Corvin Blackpurse,sellsword,8,"For money tricks. Hire Mercenaries at 1 Gold off, hold with Sellswords and Pikemen, finish the wounded with Cutthroats and take 1 Gold from each rival you beat. v0.206 (from Jacob, Dec 31 2026: ""yes lift the starter decks. i want all decks lifted with the new information we have""): 25 Army and 22 Civilians, as the Standard decks are built since v0.200, without the Tabby Cat, which stays the first card to add (Q-355). Against the Standard decks the old list won 33%, this one 49% (416 games each). First drafted in v0.175 (Claude's draft, Q-355)."
 Coin and Dagger,Corvin Blackpurse,free-company-pikeman,3,
 Coin and Dagger,Corvin Blackpurse,cutthroat,4,
 Coin and Dagger,Corvin Blackpurse,camp-surgeon,4,

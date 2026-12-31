@@ -167,7 +167,7 @@
   };
 
   // ---------- the totals sheet (Ledger rows behind the 41 of 55 count) ----------
-  // The shape every Standard and starter deck keeps (v0.200, v0.201), as [least, most] for 55 cards: about 25 Army in deep Stacks, 22 Civilians, 4 economy
+  // The shape every Standard and starter deck keeps (v0.200, v0.206), as [least, most] for 55 cards: about 25 Army in deep Stacks, 22 Civilians, 4 economy
   // cards (2 Farms, the Almanac, Windfall) and 2 Heroes with 2 searches for them. The Civilians pay for the Upkeep, so a deck can run up to 7 Gold a turn by
   // turn 8 and 8 by turn 12. Cards seen by those turns (16.5 and 24.5 of 55) are measured averages.
   V.DECK_SHAPE = { army: [24, 26], healers: [4, 10], civilians: [21, 22], economy: [4, 4], spice: [0, 1], hero: [4, 4], cost: [1.6, 2.4], upkeep8: 7, upkeep12: 8 };

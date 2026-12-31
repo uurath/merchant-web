@@ -35,7 +35,7 @@ const simsDone = (() => {
 const FLOOR = { 'hk-1': 0.9, 'hk-2': 0.9, 'hk-3': 0.9, 'hk-4': 0.85, 'hk-5': 0.9, 'hk-6': 0.85, 'hk-7': 0.2, 'hk-8': 0.3 }; // v0.108: chapters 5 and 6 (Claude's draft floors, Q-309); v0.110: 7 and 8 (Q-312: eco 73% and 75% over 40 seeds, the finale's floors below); v0.126 (Q-322 item 1 A, Q-324): chapter 8 retuned to about 60% first try with the party, so its floor drops to 50% (eco 19/30 on its own)
 // v0.131 (Q-328): a chapter on its own (no picks, no Resources, the expect stand-in) is only a guard against a wall or an error now; the chained bands
 // below are the tuning target. Chapter 8 on its own: about 37% (x1.85 rounds, tuned for the party a campaign played in order brings).
-// v0.201 (Q-369): chapter 7 on its own is about 44%, since Corvin's deck was lifted for the company a campaign played in order brings.
+// v0.206 (Q-369): chapter 7 on its own is about 44%, since Corvin's deck was lifted for the company a campaign played in order brings.
 
 check('the storied chapters are hk-1 to hk-8', levels.map(L => L.id).join(',') === 'hk-1,hk-2,hk-3,hk-4,hk-5,hk-6,hk-7,hk-8', levels.map(L => L.id).join(','));
 // The deck that grows (Q-208 C): cumulative steps, every card a live card, chapter 1 starts at 20 and no step shrinks.
@@ -72,7 +72,7 @@ for (const L of levels) {
 // and a ceiling where the pacing wants a fight that pushes back, so a chapter drifting too easy fails as well. fight: the band is for that fight
 // never being lost in the chapter's first try, not for the chapter.
 const CHAIN = { 'hk-1': [0.95, 1], 'hk-2': [0.95, 1], 'hk-3': [0.95, 1], 'hk-4': [0.9, 1, "Corvin's assault", 0.55, 0.85], 'hk-5': [0.9, 1],
-  'hk-6': [0.85, 1, 'The Lakebog rises', 0.7, 0.95], 'hk-7': [0.7, 0.93], 'hk-8': [0.4, 0.8] }; // v0.201 (Q-369): chapter 7 pushes back again, 88% first try with Corvin's lifted deck (it had drifted to 100%), so its ceiling is back
+  'hk-6': [0.85, 1, 'The Lakebog rises', 0.7, 0.95], 'hk-7': [0.7, 0.93], 'hk-8': [0.4, 0.8] }; // v0.206 (Q-369): chapter 7 pushes back again, 88% first try with Corvin's lifted deck (it had drifted to 100%), so its ceiling is back
 // The floors.
 const storyHeld = []; // v0.130 (Q-327 item 4): a chapter never offers a story Resource (the Starmetal); since v0.141 (item 4 B) the carried one is fed, so a side holds one only when the campaign carried it in
 simsDone.then(parts => {

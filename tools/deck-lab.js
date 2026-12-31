@@ -1,4 +1,4 @@
-// The deck lab (v0.201): one place to check a deck's shape, size it against the Standard decks and look for better swaps, so a new deck starts from
+// The deck lab (v0.206): one place to check a deck's shape, size it against the Standard decks and look for better swaps, so a new deck starts from
 // what the last ones taught (docs/DESIGN-RULES.md, Cards and decks).
 //   node tools/deck-lab.js shape [deck ...]      each deck beside the shape every Standard deck keeps (V.DECK_SHAPE); no name = every built deck
 //   node tools/deck-lab.js sim <deck ...>        win rate against the other Leaders' Standard decks: both seats, eco bots and boss bots

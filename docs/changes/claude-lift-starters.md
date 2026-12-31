@@ -1,6 +1,6 @@
-Version: 0.201
+Version: 0.206
 
-## v0.201 The six starter decks lifted to the Standard shape, three themed decks, Rockbomb's Standard deck and Corvin's campaign deck with them (Dec 31 2026, Q-369)
+## v0.206 The six starter decks lifted to the Standard shape, three themed decks, Rockbomb's Standard deck and Corvin's campaign deck with them (Dec 31 2026, Q-369)
 
 From Jacob, Dec 31 2026: "yes lift the starter decks. i want all decks lifted with the new information we have. update any skills accordingly or things that help you make better decks consistently"; and his pick on the decision card "Should Corvin's deck in campaign chapter 7 be lifted too?": "Lift Corvin's deck" (Q-369 A). The card picks are Claude's. No card or rule changes here.
 
