@@ -890,6 +890,11 @@ html:not(.fr-cards) .g21 .hc.legendary .can21::before { content: none; } /* at r
 .g21 .ops21 li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; align-items: center; }
 .g21 .ops21 li .btn.play { padding: 4px 10px; font-size: 13px; }
 .g21 .float.armor { color: #aabdc4; }
+/* v0.202 (Q-370): Armor and Magic Resist for a while: under the unit's bars (34 sprite pixels below the top of its figure), so the cast's name and the
+   damage numbers over its head leave it readable */
+.g21 .float.gain21 { --px: 1px; top: calc(var(--y) + var(--px) * 27); transform: translate(-50%, 0); display: flex; align-items: center; gap: 1px; white-space: nowrap; z-index: 4; animation: gain21 1.5s ease-out forwards; }
+@container (min-width: 584px) { .g21 .float.gain21 { --px: 2px; font-size: 18px; } }
+@keyframes gain21 { 0% { opacity: 0; transform: translate(-50%, 6px); } 12%, 75% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, 0); } }
 
 /* v0.35 screen fixes from Jacob's v0.32 report */
 /* The selected unit's panel: art and name first; the card text shows only beside the board on desktop */
