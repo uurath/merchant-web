@@ -656,7 +656,7 @@
     'caltrops': { use: 'enemyAttack', amount: 2 },                   // v0.28 (Q-135 4th card): the enemy team's Armies -2 Attack
     'market-rumors': { play: 'draw', amount: 1 },                     // v0.28 (Q-135)
     'royal-summons': { play: 'heroTutor' }, 'elders-call': { play: 'heroTutor' }, 'oathstone-horn': { play: 'heroTutor' }, 'warchiefs-drum': { play: 'heroTutor' }, 'grave-summons': { play: 'heroTutor' },
-    'tithe': { play: 'tithe', base: 2, per: 2 }, // v0.185 (Q-356): Population pays nothing here, nor on Tariff and Sellsword's Contract
+    'tithe': { play: 'tithe', base: 2, per: 1 }, // per: for each Church or Cathedral (v0.186, Q-361). v0.185 (Q-356): Population pays nothing here, nor on Tariff and Sellsword's Contract
     'bank-loan': { play: 'gold', amount: 11, turns: 5 }, // v0.88: 11 Gold; the repayment stays 2 Upkeep for 5 turns
     'windfall': { play: 'gold', amount: 20, exhaust: true, opening: 'caravanSearch' }, // v0.41: in the opening hand, find Caravan Master and play it free (Windfall to the bottom of the deck) or shuffle it back and draw 2; 20 Gold when played later
     'market': { sot: { gold: 3 } },
