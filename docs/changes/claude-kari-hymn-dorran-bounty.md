@@ -17,7 +17,8 @@ From Jacob, Dec 30 2026, his pick on the decision card "Weaken Priestess Kari's 
 - That Kari list against the 13 other Standard decks: 82% to 71% (312 games).
 - Kari's Standard deck: 52% to 45% (312 games). King Dom's: 43% to 39% (312). Prince Thibault's: 48% to 46% (310).
 - One cut alone is not enough: with only Dorran's Gold cut the Kari list falls from 86% to 83% against the Standard decks (156 games, other seeds), with only the Hymn cut from 79% to 70% against equals (168 games).
-- The pull request's balance check, King Dom against Theratrix: with the frozen guard decks every one of 300 games came out the same (King Dom 50%, turn 16.0); eco against rush, 200 games with the Test Decks, King Dom 43% to 39%, turn 14.7 to 14.6. It calls that a real swing, 8 more games to Theratrix. It is meant: Dorran is King Dom's second Hero.
+- These six lines were measured on v0.193, before every unit attacked 15% slower; the shape of the result holds, the last point may move.
+- The pull request's balance check on v0.198, King Dom against Theratrix: with the frozen guard decks every one of 300 games came out the same (King Dom 50%, turn 15.9); eco against rush, 200 games with the Test Decks, King Dom 48% to 40%, turn 14.5 to 14.7. It calls that a real swing, 17 more games to Theratrix. It is meant: Dorran is King Dom's second Hero, and the rebuilt decks, their own pull request, bring King Dom back to the middle.
 
 **Decks.** No list changed here. Dorran is in King Dom's and Prince Thibault's Standard decks and in the King Dom starter deck Crown and Shield.
 
