@@ -51,6 +51,12 @@ check('every live chapter\'s loading screen lore is in scenes.csv', [...chapterR
 const post7 = ((db.scenes['hk-7.t1.in13'] || '').match(/Trading Post \((\d+) Health/) || [])[1], boss7 = V.campaignConfig(V.campaignLevel('hk-7')).players[1].fortHealth;
 check('hk-7.t1.in13 names the Health Corvin\'s Trading Post has in chapter 7', !!boss7 && Number(post7) === boss7, [post7, boss7]);
 
+// v0.203 (Q-371): so do the two lessons that print your own Trading Post's, the Infirmary and the Traveling Masons (rules.js fortHealth).
+const own = V.defaultConfig().fortHealth, printed = { 'hk-1.t4.in01': [db.scenes['hk-1.t4.in01'], /with (\d+) Health/], 'hk-2.shamblers.in02': [db.scenes['hk-2.shamblers.in02'], /Trading Post, (\d+) Health/],
+  infirmary: [Object.values(db.cards.infirmary.effects).join(' '), /never above (\d+)/], 'traveling-masons': [db.effects['traveling-masons'].text, /never above (\d+)/] };
+const wrong = Object.entries(printed).filter(([, [t, re]]) => Number(((t || '').match(re) || [])[1]) !== own).map(([k, [t]]) => [k, t]);
+check('every text that prints your Trading Post\'s full Health prints the rule\'s number', own > 0 && !wrong.length, [own, wrong]);
+
 // The words stay replaceable: loading another scenes.csv swaps them again, and the original words come back.
 const L1 = V.campaignLevel('hk-1'), b = L1.towns.wellsend.people.innkeeper.talks[0].beats.find(x => x.say && V.sceneIdOf(x.say, 1) === 'hk-1.goons.in03'); // v0.144: the tavern is the Innkeeper's talk in the walkable town
 const swapped = texts.scenes.replace(/^(.*),hk-1\.goons\.in03$/m, 'Innkeeper,"Starmetal? Never, Highness.",Dialogue,Ch 1,hk-1.goons.in03');
