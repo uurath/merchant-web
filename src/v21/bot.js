@@ -186,9 +186,6 @@
           return H.filter(a => price(a) >= short).sort((a, b) => price(a) - price(b) || unit(a) - unit(b))[0] || H.sort((a, b) => price(b) - price(a) || unit(a) - unit(b))[0];
       }
       if (owe && (style === 'rush' || short < 10)) return owe;
-      // v0.70 (Q-227): short by 10 or more with Mercenaries fielded, the bot lets them go rather than sell the rest of its board.
-      const release = A.find(a => a.type === 'release');
-      if (release) return release;
       const worth = a => { const f = pl.field.find(x => x.uid === a.uid); return engine.salePrice(s, p, a.uid) + (def(f.id).type === 'Army' ? 5 : 0); }; // v0.95 (Q-293): what this copy sells for now
       return A.filter(a => a.type === 'sell').sort((a, b) => worth(a) - worth(b))[0] || owe;
     }
@@ -308,7 +305,7 @@
       return same.find(a => a.into === V.botBearer(engine, s, p, id, same.map(x => x.into))) || g; }
     // Operations (v0.22), by kind (V.BOT_OPERATIONS): heal (Repair) once the Trading Post is missing what one use heals, tutor (Requisition, Kindle, Hire,
     // Forge, Remount, Temper) when the use is free or the hand runs thin (v0.51), armyAttack (Sharpen) before a player fight that is close.
-    const ops = engine.operations(s, p).filter(o => o.ok && V.BOT_OPERATIONS[V.OPERATIONS[o.id].kind] && pl.gold - o.cost >= eco.upkeep + reserve);
+    const ops = engine.operations(s, p).filter(o => o.ok && V.BOT_OPERATIONS[V.OPERATIONS[o.id].kind] && (o.cost === 0 || pl.gold - o.cost >= eco.upkeep + reserve)); // v0.193 (Q-363): a free use costs no reserve, in Debt too
     const life0 = pl.fort || pl.caravan, opKind = o => V.OPERATIONS[o.id].kind, close = O && !O.neutral && O.win > 0.2 && O.win < 0.8;
     const op = ops.find(o => opKind(o) === 'heal' && life0.max - life0.hp >= V.OPERATIONS[o.id].amount) || ops.find(o => ['tutor', 'exhume'].includes(opKind(o)) && (o.cost === 0 || pl.hand.length < 4))
       || ((style === 'rush' || close) && !engine.isNeutralTurn(s.turn) && ops.find(o => opKind(o) === 'armyAttack'));
@@ -348,7 +345,7 @@
     const stacksOf = q => q === null || q === undefined ? 0 : s.players[q].field.filter(f => def(f.id).type === 'Army' && !f.bench).length;
     if (use && use.pick !== undefined) { const mine = stacksOf(p), theirs = big && hasFoe && !engine.isNeutralTurn(s.turn) ? stacksOf(foeQ) : 0, pick = Math.max(mine, theirs) < 2 ? 1 : theirs > mine ? 2 : 0; return A.find(a => a.type === 'use' && a.uid === use.uid && a.pick === pick) || use; }
     if (use) return use;
-    // A benched Army Stack goes back in when a fight slot is open (a new Leader level, a Stack sold or let go) and its Upkeep fits, the strongest
+    // A benched Army Stack goes back in when a fight slot is open (a new Leader level, a Stack sold) and its Upkeep fits, the strongest
     // first; before, it stayed on the bench all game (about 1 Planning phase in 40 for the boss).
     if (eco.fighting < eco.unitCap) {
       const upOf = (a, last) => { try { return Math.max(0, engine.upkeepLines(engine.apply(s, a), p, last).total - eco.upkeep + (last ? eco.leaving : 0)); } catch (err) { return Infinity; } };

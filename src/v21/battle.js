@@ -142,11 +142,13 @@
       token: !!x.isToken, leader: !!x.isLeader, ret: !!x.isRetainer, hero: !!x.isHero, n: x.n || 1, focusMax: x.focusMax || 0, magic: x.magic, name: x.name, sub: x.subtype, range: x.range, school: x.magic ? x.school : null, lv: x.lv }));
     // v0.35 (the screen never showed King Dom's aura landing): every Armor gain is an event the screen can draw.
     const gainArmor = (o, n) => { o.armor += FX === 'heatwave' ? Math.floor(n / 2) : n; out.events.push({ t, k: 'armor', u: o.key, armor: o.armor }); };
+    // The free hex closest to a unit, or none on a full board.
+    const nearestFree = at => { let best = null; for (let c = 0; c < B.cols; c++) for (let r = 0; r < B.rows; r++) if (!occupied(c, r) && (!best || dist({ c, r }, at) < dist(best, at))) best = { c, r }; return best; };
     function spawn(owner, tokenId, mult, near) {
       const T = (opts.tokens || {})[tokenId];
       if (!T) return null;
       const at = near || owner; // v0.40: Raise Bonebound puts its Tokens next to the Bone Caller's target
-      const spot = neighbors(at.c, at.r).filter(h => !occupied(h.c, h.r)).sort((a, b) => a.c - b.c || a.r - b.r)[0];
+      const spot = neighbors(at.c, at.r).filter(h => !occupied(h.c, h.r)).sort((a, b) => a.c - b.c || a.r - b.r)[0] || (near && nearestFree(at)); // v0.193 (Q-363): crowded target, nearest free hex to it
       if (!spot) return null;
       const m = mult || 1;
       const u = add(Object.assign({}, T, { key: owner.key + ':' + tokenId + (++tokenN), isToken: true, atk: T.atk * m, hp: T.hp * m }), owner.side, spot, 1000 + tokenN);
@@ -277,10 +279,13 @@
     // v0.67 Volatile (Q-222 B): when a Volatile unit's splash lands, roll its die (d6); on a 1 the blast also hits its own side's units next to
     // the target for the splash amount. Only Volatile units roll, so every other fight replays as before.
     const volatile = (x, tg, dmg, ty) => { if (!x.fx.volatile || Math.floor(rand() * x.fx.volatile) + 1 !== 1) return; out.events.push({ t, k: 'volatile', u: x.key }); alliesOf(x).filter(o => o !== tg && dist(o, tg) <= 1).forEach(o => damage(o, dmg, x, ty)); };
+    const deep = o => (o.side === 0 ? o.r : -o.r);
     function pick(x, foes) {
       const d = o => dist(x, o);
       const closest = list => list.slice().sort((a, b) => d(a) - d(b) || a.order - b.order)[0];
-      if (x.fx.flying) { const back = Math.max(...foes.map(o => o.row)); return closest(foes.filter(o => o.row === back)); }
+      // v0.193 (Q-363): a flying unit goes for the enemy standing furthest back, on the row nearest that side's own edge of the board (a line of units
+      // that has walked up is read where it stands now); of several on that row, the closest.
+      if (x.fx.flying) { const back = Math.max(...foes.map(deep)); return closest(foes.filter(o => deep(o) === back)); }
       if (x.subtype === 'Assassin' && FX !== 'thick-fog') {
         const weakest = foes.slice().sort((a, b) => a.hp - b.hp || d(a) - d(b) || a.order - b.order)[0];
         const casters = foes.filter(o => o.caster && o.hp < x.hp);
@@ -290,16 +295,15 @@
       return closest(foes);
     }
     // v0.167: how many steps x must walk before it can hit an enemy. A breadth-first search out from x over the ground pathStep walks (free hexes;
-    // a flying unit passes over others and over walls, but its first step and the hex it stops on must be free). 0 for an enemy already in
-    // reach, Infinity when no free hex in reach of it can be got to. For a walking unit the count is pathStep's own; for a flying unit it can
-    // read one step over when the only free hex beside it leads away (the search never flies back over the hex it set off from).
+    // a flying unit passes over others and over walls, but the hex it stops on must be free). 0 for an enemy already in reach, Infinity when no
+    // free hex in reach of it can be got to. The count is pathStep's own.
     function walkTo(x) {
       const key = (c, r) => c * 16 + r, occ = new Set(units.filter(o => o !== x && alive(o)).map(o => key(o.c, o.r)));
       const free = (c, r) => !V.walled(B, c, r) && !occ.has(key(c, r));
       const far = new Map([[key(x.c, x.r), 0]]), queue = [{ c: x.c, r: x.r }], open = [{ c: x.c, r: x.r, d: 0 }];
       for (let i = 0; i < queue.length; i++) {
         const h = queue[i], d = far.get(key(h.c, h.r));
-        neighbors(h.c, h.r).forEach(n => { const k = key(n.c, n.r); if (far.has(k)) return; const f = free(n.c, n.r); if (!f && !(x.fx.flying && d > 0)) return;
+        neighbors(h.c, h.r).forEach(n => { const k = key(n.c, n.r); if (far.has(k)) return; const f = free(n.c, n.r); if (!f && !x.fx.flying) return;
           far.set(k, d + 1); queue.push(n); if (f) open.push({ c: n.c, r: n.r, d: d + 1 }); });
       }
       return o => open.reduce((m, h) => h.d < m && dist(h, o) <= x.range ? h.d : m, Infinity);
@@ -334,7 +338,9 @@
       else if (P.kind === 'silence') { const n = foes.slice().sort((a, b) => dist(x, a) - dist(x, b) || a.order - b.order)[0]; n.silentUntil = t + P.duration; }
     }
     // Pathing (v0.22, v0.21). Breadth-first search back from every free hex in range of the target, through free hexes
-    // only, then take the neighbour with the shortest path. Flying units pass over others but still can't stop on them.
+    // only, then take the neighbour with the shortest path. Flying units pass over others but still can't stop on them, so a flying unit takes the
+    // free hex on its way that it can come down on first (v0.193, Q-363): the next one, or past a line, a full ring or a Siege wall the first one
+    // behind it, n hexes on. Every hop brings it closer, so it never goes back and forth in front of what it could fly over. n is 1 for any other.
     function pathStep(x, tg) {
       const key = (c, r) => c * 16 + r, far = new Map(), queue = [];
       const free = (c, r) => !V.walled(B, c, r) && !units.some(o => o !== x && alive(o) && o.c === c && o.r === r); // v0.104: walls block the path (flying units cross them below)
@@ -345,8 +351,13 @@
         const h = queue[i], d = far.get(key(h.c, h.r));
         neighbors(h.c, h.r).forEach(n => { if (!far.has(key(n.c, n.r)) && (free(n.c, n.r) || x.fx.flying)) { far.set(key(n.c, n.r), d + 1); queue.push(n); } });
       }
-      return neighbors(x.c, x.r).filter(h => free(h.c, h.r) && far.has(key(h.c, h.r))).map(h => ({ h, d: far.get(key(h.c, h.r)) }))
-        .sort((a, b) => a.d - b.d || dist(a.h, tg) - dist(b.h, tg) || Math.abs(a.h.c - tg.c) - Math.abs(b.h.c - tg.c) || a.h.c - b.h.c)[0];
+      const land = [], seen = new Set([key(x.c, x.r)]);
+      for (let ring = [{ c: x.c, r: x.r }], n = 1; ring.length; n++) {
+        const over = [];
+        ring.forEach(at => neighbors(at.c, at.r).forEach(h => { const k = key(h.c, h.r); if (seen.has(k)) return; seen.add(k); if (!free(h.c, h.r)) over.push(h); else if (far.has(k)) land.push({ h, n, d: n + far.get(k) }); }));
+        ring = x.fx.flying ? over : [];
+      }
+      return land.sort((a, b) => a.d - b.d || a.n - b.n || dist(a.h, tg) - dist(b.h, tg) || Math.abs(a.h.c - tg.c) - Math.abs(b.h.c - tg.c) || a.h.c - b.h.c)[0];
     }
     const mostWounded = (list, n) => list.filter(o => o.hp < o.maxHp).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp || a.order - b.order).slice(0, n);
     // Q-234: a full Smite bar with no enemy within its radius waits; the caster walks until one is that close.
@@ -407,8 +418,10 @@
       } else if (A.kind === 'raise') {
         const fallen = units.filter(o => o.side === x.side && o !== x && !alive(o) && o.died !== null && !o.isToken && !o.staked /* Stake and Silver: it can't rise again */).sort((a, b) => a.died - b.died || a.order - b.order)[0];
         if (fallen) {
+          // It rises beside the caster to guard him, not where it fell (v0.193, Q-363); with every hex beside him taken, on the free hex closest to him.
+          const s = neighbors(x.c, x.r).find(h => !occupied(h.c, h.r)) || nearestFree(x) || fallen;
+          fallen.c = s.c; fallen.r = s.r;
           fallen.hp = Math.max(1, Math.ceil(fallen.maxHp * Math.min(1, 0.5 * pw))); fallen.died = null;
-          if (occupied(fallen.c, fallen.r)) { const s = neighbors(x.c, x.r).find(h => !occupied(h.c, h.r)); if (s) { fallen.c = s.c; fallen.r = s.r; } }
           out.events.push({ t, k: 'revive', u: fallen.key, c: fallen.c, r: fallen.r, hp: fallen.hp });
         }
       } else if (A.kind === 'wall') {
@@ -575,8 +588,9 @@
         else if (!x.target || !alive(x.target) || x.target.hiddenUntil >= t || (MR && dist(x, x.target) < MR)) x.target = choose(x, reach);
         else if (reachTo(x, x.target) > x.range) {
           const near = reach.slice().sort(byDist)[0];
-          // v0.152 (Q-341): a drifting unit (Blight Spectre) passes through the front line to its own pick instead of turning on a unit in reach.
-          if (reachTo(x, near) <= x.range && !x.fx.drift) x.target = near;
+          // v0.152 (Q-341), v0.193 (Q-363): a drifting or flying unit (Blight Spectre, the Hawk) passes the front line on its way to its own pick instead
+          // of turning on a unit in reach.
+          if (reachTo(x, near) <= x.range && !(x.fx.drift || x.fx.flying)) x.target = near;
           // A unit that cannot move has no walk to weigh: it still turns on a strictly nearer enemy tick by tick, as before v0.167 (a fixed piece's
           // cast lands on its target whatever the range, so the target must stay fresh).
           else if (x.fx.immobile) { if (!(x.subtype === 'Assassin' || x.fx.flying) && dist(x, near) < dist(x, x.target)) x.target = near; }
@@ -617,12 +631,15 @@
           // wasted one; the targeting above leaves none, and the tests hold it there.
           const had = !TB && !hold && !x.fx.drift && !x.fx.flying && reach.some(o => reachTo(x, o) <= x.range);
           let step = pathStep(x, tg);
-          // No way to reach it (its ring is full): walk at the enemy that can be reached in the fewest steps instead of standing still (v0.167).
+          // No way to reach it (its ring is full): a flying unit strikes the closest enemy it can hit from where it is (v0.193, Q-363), and any other
+          // walks at the enemy that can be reached in the fewest steps instead of standing still (v0.167).
+          const beside = !step && x.fx.flying ? reach.slice().sort(byDist).find(o => reachTo(x, o) <= x.range) : null;
+          if (beside) { x.target = tg = beside; x.blocked = false; return; }
           if (!step) { const steps = walkTo(x), o = foes.filter(f => f !== tg).map(f => ({ o: f, s: steps(f) })).filter(f => f.s < Infinity).sort((a, b) => a.s - b.s || byDist(a.o, b.o))[0];
             if (o) { const s2 = pathStep(x, o.o); if (s2) { step = s2; tg = x.target = o.o; } } }
-          if (step) { if (x.landAt && landed(x) && t - x.landAt < B.tick - 1e-9) { x.leftAt = t; x.from = { c: x.c, r: x.r }; } x.c = step.h.c; x.r = step.h.r; x.landAt = t + moveTime; x.blocked = false; x.steps = (x.steps || 0) + 1; if (had) x.wasted = (x.wasted || 0) + 1; out.events.push({ t, k: 'move', u: x.key, c: x.c, r: x.r }); }
+          if (step) { if (x.landAt && landed(x) && t - x.landAt < B.tick - 1e-9) { x.leftAt = t; x.from = { c: x.c, r: x.r }; } x.c = step.h.c; x.r = step.h.r; x.landAt = t + moveTime * step.n; x.blocked = false; x.steps = (x.steps || 0) + 1; if (had) x.wasted = (x.wasted || 0) + 1; out.events.push(Object.assign({ t, k: 'move', u: x.key, c: x.c, r: x.r }, step.n > 1 ? { n: step.n } : {})); }
           else { x.blocked = true; x.target = null; }
-          x.moveCd = moveTime;
+          x.moveCd = moveTime * (step ? step.n : 1);
         }
         if (reachTo(x, tg) > x.range) { if (x.blocked) x.tStuck = (x.tStuck || 0) + B.tick; else x.tWalk = (x.tWalk || 0) + B.tick; }
       });

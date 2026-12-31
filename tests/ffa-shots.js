@@ -582,6 +582,10 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     { const d = await page.evaluate(() => ({ n: Merchant._app21.s.players.length, strip: !!document.querySelector('.table21'), head: (document.querySelector('.over21 h2') || {}).textContent, pick: !!document.querySelector('.over21 [data-go="#versus"]'), rows: document.querySelectorAll('.standings21.final li').length }));
       if (d.n !== 2 || d.strip || !/^(Victory|Defeat|A draw)$/.test(d.head || '') || !d.pick || d.rows !== 2) problems.push(name + ': the one-rival game is off ' + JSON.stringify(d)); }
     await shot('over-duel');
+    // v0.193 (Q-363): a table of two whose Trading Posts fall together names what settled it, for the winner and the loser, in Gold and in Debt.
+    for (const [w, tie, gold, want] of [[0, 'gold', [12, 5], 'The last Trading Posts fell together, and you held more Gold.'], [1, 'gold', [-9, -2], 'The last Trading Posts fell together, and Thibault owed less Gold.'], [0, 'life', [5, 5], 'The last Trading Posts fell together, and you started the turn with more Trading Post Health.']]) {
+      const t = await page.evaluate(([w, tie, gold]) => { const a = Merchant._app21; a.s = JSON.parse(JSON.stringify(a.s)); a.s.winner = w; a.s.tiebreak = tie; a.s.forfeit = null; a.s.players.forEach((P, p) => { P.gold = gold[p]; if (P.fort) P.fort.hp = 0; }); a.rerender(); const b = document.querySelector('.over21'); return b ? b.querySelector('h2').textContent + ' | ' + b.querySelector('p').textContent : ''; }, [w, tie, gold]);
+      if (!t.startsWith((w ? 'Defeat' : 'Victory') + ' | ' + want)) problems.push(name + ': the tiebreak end card reads: ' + t.slice(0, 200)); if (tie === 'gold') await shot('over-tiebreak' + (w ? '-lost' : '')); }
     await page.close();
   }
   // v0.161 (Q-347 item 2 A, every card over the board). A hold is read from the page (a card is on screen or it is not), so it cannot outlive its

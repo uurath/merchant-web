@@ -556,7 +556,7 @@
   // (a fights-only chapter; engine.js trailTurn). v0.110 (Q-312): flags are the save's flags at the start; a grant or event with if: <flag> is kept
   // only when the save has it, unless: <flag> only when it does not.
   V.campaignConfig = function (level, base, flags, purse, road) {
-    const cfg = Object.assign(V.defaultConfig(), base || {}, { mode: 'campaign' }, level.config || {});
+    const cfg = Object.assign(V.defaultConfig(), base || {}, { mode: 'campaign', campaign: level.id }, level.config || {});
     cfg.players = [Object.assign({}, level.playerConfig || {}), Object.assign({}, level.overrides)];
     // v0.137 (Q-333): the Purse carried in (V.chapterPurse) is the seat's starting Gold, and its rows (a camp struck, the purse taken or capped) open
     // turn 1's Ledger (engine.js startTurn)
