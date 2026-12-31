@@ -218,7 +218,7 @@
     'prince-thibault': { kind: 'loyalty', duration: 1 }, // v0.56 (Q-185): 1 s; with two Heroes the 3 s silence on an Assassin Leader won 94.5% v Theratrix
     'priestess-kari': { kind: 'healAll', amount: 5 },
     'eldewyhen': { kind: 'roots', slow: 0.15, duration: 4 }, // v0.82 (Q-270): 15% slower
-    'forest-king-illendhevar': { kind: 'whirl', amount: 12 },
+    'forest-king-illendhevar': { kind: 'whirl', amount: 12, brace: { amount: 3, duration: 3 } }, // v0.202 (Q-370): each enemy his own spin hits gives him this much Armor and Magic Resist for this many seconds
     'goldraham': { kind: 'armorAll', amount: 15 }, // v0.117 (Q-317 sidegrade with Gilded Runes): 15 Armor; v0.82 (Q-270): 25
     'gorblash-of-the-mountain': { kind: 'slam', amount: 15, stun: 1 }, // v0.166 (Q-349): Ground Slam deals 15
     'borguth': { kind: 'slam', amount: 8, stun: 1 }, // v0.104 Toll Stomp: the prologue's Ogre boss (Q-300)

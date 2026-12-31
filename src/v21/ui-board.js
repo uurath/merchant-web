@@ -383,7 +383,7 @@
       <div class="xpb"><small>Leader XP <b>${x.top ? x.xp : x.xp + ' / ' + x.next}</b></small><i class="xbar"><s style="width:${pct}%"></s></i></div>${btn}</div>`;
     }
     // v0.69: each source that changes a unit's stats, found by adding the engine's buff categories one at a time (as the TCS breakdown does), largest change
-    // first. In a fight it adds what changed since the fight began (Armor gained, Enrage, Blazing).
+    // first. In a fight it adds what changed since the fight began (Armor and Magic Resist gained, Enrage, Blazing).
     const BUFF_STEPS = [['Its own card and Stack', []], ['Leader passive', ['leader']], ['Field of Play', ['field']], ['Trade Route', ['route']], ['Cards used for this fight', ['used']], ['Boons', ['boons']], ['Resources', ['resources']]]; // v0.99: boss hardening retired
     function buffsOf(u) {
       const m = /^p(\d+):/.exec(u.key || ''), s = app.s, e = app.engine;
@@ -436,7 +436,8 @@
       let buffs = fightOnScreen() ? [] : buffsOf(u).map(b => ({ name: b.name, text: b.parts.map(part).join(', '), neg: b.parts.every(q => q[0] < 0) }));
       if (R) { // in a fight: what it went in with (over its printed card), then what changed since the fight began
         const st = (R.b.result.start || []).find(q => q.key === u.key);
-        if (st && st.armor !== undefined && (u.armor || 0) !== (st.armor || 0)) buffs.push({ name: 'This fight', text: sign((u.armor || 0) - (st.armor || 0)) + ' Armor' });
+        const grew = st && st.armor !== undefined ? [[(u.armor || 0) - (st.armor || 0), ' Armor'], [(u.ward || 0) - (st.ward || 0), ' Magic Resist']].filter(q => q[0]) : [];
+        if (grew.length) buffs.push({ name: 'This fight', text: grew.map(part).join(', ') });
         if (u.enr) buffs.push({ name: 'Enraged (' + ENR_WHY[u.enr] + ')', text: '+' + enrPct() + '% damage dealt' + (enrTaken() ? ', +' + enrTaken() + '% taken' : '') }); // v0.71 Enrage keyword (Q-237); v0.73 damage taken (Q-238)
         const fz = fireMap(R)[u.key]; if (fz) { const M = R.meter[u.key], side = Object.entries(R.meter).filter(([k]) => (R.units[k] || {}).side === u.side).reduce((a, [, mm]) => a + mm.dealt, 0); buffs.push({ name: 'Blazing', text: Math.round(100 * M.dealt / side) + '% of its side\'s damage' }); }
       }
@@ -517,7 +518,10 @@
           if (ev.crit && ev.dmg) feed(R, 'crit', ev.t, `${nameOf(ev.u)} crits ${nameOf(ev.to)} for ${ev.dmg}`, schoolCls(ev)); } // v0.44: crits pop and go in the log
         // v0.166 (Q-349): a Leader's share of its Retainers' damage (ev.share) lands a point or two a hit, so its number gathers (floated below the loop).
         else if (ev.k === 'heal' && tg) { tg.hp = ev.hp; meterAdd(R, ev); if (ev.share) tg.shareSum = (tg.shareSum || 0) + ev.amt; else floatAt(board, tg, '+' + ev.amt, 'heal'); }
-        else if (ev.k === 'armor' && u) { const gain = ev.armor - (u.armor || 0); u.armor = ev.armor; if (gain > 0) floatAt(board, u, '+' + gain + ' ' + 'Armor', 'armor'); }
+        else if (ev.k === 'armor' && u) { const gain = ev.armor - (u.armor || 0); u.armor = ev.armor; if (ev.ward !== undefined) u.ward = ev.ward;
+          // v0.202 (Q-370): Armor and Magic Resist for a while. The gain is named with how long it lasts; the event that ends it only sets the numbers back.
+          if (ev.gain) { const [a, w] = ev.gain, words = a === w ? `+${a} Armor and Magic Resist` : `${a ? '+' + a + ' Armor, ' : ''}+${w} Magic Resist`; gainAt(board, u, a, w); feed(R, 'ability', ev.t, `${nameOf(ev.u)}: ${words} for ${ev.secs} s`); }
+          else if (gain > 0) floatAt(board, u, '+' + gain + ' ' + 'Armor', 'armor'); }
         else if (ev.k === 'die' && u) { u.hp = 0; u.tgt = null; Object.values(R.units).forEach(o => { if (o.tgt === ev.u) o.tgt = null; }); follow(R.units, u); skullAt(board, u); feed(R, 'death', ev.t, `${nameOf(ev.u)} falls${ev.by ? ' to ' + nameOf(ev.by) : ''}`); }
         else if (ev.k === 'revive' && u) { // on another hex it stands up there: the old Chip goes, so nothing slides across the board
           if (ev.c !== u.c || ev.r !== u.r) { const old = board && [...board.querySelectorAll('.u')].find(n => n.dataset.u === ev.u); if (old) old.remove(); }
@@ -657,6 +661,15 @@
       const p = pos(u.c, u.r), f = document.createElement('div');
       f.className = 'float ' + cls; f.textContent = text; f.style.left = p.x + '%'; f.style.top = 'calc(' + p.y + '% - ' + (n * 14) + 'px)';
       board.appendChild(f); setTimeout(() => { f.remove(); live[k] = Math.max(0, (live[k] || 1) - 1); }, 900);
+    }
+    // v0.202 (Q-370): Armor and Magic Resist gained for a while, as numbers beside the two stats' icons. It stands under the unit's bars, since the
+    // ability's name and the damage numbers of the same moment rise over its head.
+    function gainAt(board, u, armor, ward) {
+      if (!board || app.replay.speed > 2) return;
+      const p = pos(u.c, u.r), f = document.createElement('div');
+      f.className = 'float armor gain21'; f.innerHTML = armor === ward ? `+${armor}${ICON.armor}${ICON.ward}` : `${armor ? '+' + armor + ICON.armor : ''}+${ward}${ICON.ward}`;
+      f.style.left = p.x + '%'; f.style.setProperty('--y', p.y + '%');
+      board.appendChild(f); setTimeout(() => f.remove(), 1500);
     }
     // Combat animations (ui-fx.js): each cue plays when the fight's clock reaches it. Calm motion skips them all (calmNow: the setting, or the device's
     // reduce-motion setting unless the player chose full motion).
