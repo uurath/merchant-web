@@ -6,6 +6,40 @@ Since Dec 13 2026 a PR never edits this file: it adds docs/changes/<branch>.md, 
 puts that entry on top with the merge date and PR number (tools/changes.js fold; docs/changes/README.md). One entry per PR:
 what changed, the source ("from Jacob, <date>" or the Q number).
 
+## The Standard Leader decks are in the workbook (Dec 30 2026, Q-363)
+
+_Merged Dec 31 2026, PR #355._
+
+From Jacob, Dec 30 2026, his answer to question 47 of the December audit, "Should the standard Leader decks live in the workbook?": A, "yes, a Leader Decks tab that the export reads".
+
+- The Merchant Workbook has a new tab, Leader Decks, right after Test Decks. It holds the Standard decks of the 11 Leaders that had theirs only in this repository, one row a card: Deck, Card, Copies, Notes. King Dom, Theratrix and Prince Thibault stay in the Test Decks tab.
+- Was: `data/v21/leader-decks.csv` was the only copy, so those decks could not be seen or changed in the workbook. Now: `tools/export_v21.py` writes that file from the tab, as it does for every other data tab.
+- A Total column beside each deck adds up its copies, so a change that leaves 54 or 56 cards shows at once. It stays in the sheet.
+- No deck changes. The tab was filled from the file, and an export of the live workbook gives the same file back, byte for byte.
+- tests/data.js checks that every Standard deck row comes back the same by its card's name.
+
+## Draft notes of an unbuilt campaign stay in the private sheets (Dec 30 2026)
+
+_Merged Dec 31 2026, PR #354._
+
+From Jacob, Dec 30 2026 ("Yes", to moving two more story notes out of the public files). The same move as the lore notes of claude/notes-to-sheets:
+the words are kept whole in the Secret column of the Merchant Workbook (now on the Chapters and Trade Routes tabs as well as Regions) and of the
+Lore Glossary, and what they said is not repeated here. No rule, card or number changes, so no version.
+
+- glossary.csv, trade-routes.csv: five cells lose a clause; the rest of each cell stands as it was.
+- The Blightborne Bandits, Coming soon: the eight chapter rows stay in chapters.csv with their places and briefs empty; world-map.json and the
+  Campaign chapters column of regions.csv no longer list them. The campaign was already hidden on the drawn map, so no map picture changes.
+- On screen: on the Campaigns screen its chapter 8 reads "Not written yet", like chapters 1 to 7. The line it had is Jacob's and waits in the
+  Merchant Scenes Sheet, held back with `cut` in New text.
+- A typed address to one of its locked chapters (no button leads there) now shows a chapter with no place set, where it showed the place.
+- tests/map.js: a new check fails when a Coming soon campaign fills any chapter column but its name, number and status, or when a Region or the map
+  lists its chapters. It names the file and the column, not the text. It fails on the data as it was before this change.
+- docs/CHAPTERS.md and CLAUDE.md say where an unbuilt campaign's story notes live. Four old lines of docs/CHANGELOG.md, one of docs/code-history/campaign.md
+  and one comment in tools/art-src/scenes.py lose the same details; comments in map.py and tests/map.js follow the new rule. No art changes.
+
+Checked: the workbook exported with main's exporter gives the same chapters.csv, trade-routes.csv and regions.csv, and every phrase taken out here
+was found again, word for word, in a Secret cell.
+
 ## v0.191 Five Pilgrims for Prince Thibault's Standard deck (Dec 30 2026, Q-362)
 
 _Merged Dec 31 2026, PR #347._
