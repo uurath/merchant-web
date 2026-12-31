@@ -3,7 +3,7 @@
 // the tables below (ABILITIES, STACK_BONUS...) for the battle.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.202'; // set on main after each merge from the PR's docs/changes note (tools/changes.js fold); a PR never edits it. History: docs/CHANGELOG.md
+  V.RULES_VERSION = '0.205'; // set on main after each merge from the PR's docs/changes note (tools/changes.js fold); a PR never edits it. History: docs/CHANGELOG.md
   // v0.100: the Era column of the Luminara Lore Glossary (data/v21/glossary.csv = the Sheet); age names from the Chronicle of the Ages.
   V.ERAS = ['Fractured Age', 'Equilibrium', 'Curse', 'Age of the Order', 'Sundering', 'Long Quiet', 'Age of Coin', 'All ages'];
   const J = 'From Jacob, Dec 1 2026';
@@ -27,7 +27,7 @@
     ['populationGoldPer', 2, 'Population: +1 Gold each Start of Turn per this many Civilians you control, rounded down, on top of what Civilians, Farms, the Tax Office and Resources pay', 'v0.62 (from Jacob, Dec 5 2026: "You now natively gain 1 gold per 2 population in addition to its other features"). Rounding down is Claude\'s reading (Q-213)'],
     ['interestMax', 5, 'Interest cap a turn (Counting House raises it)', 'v0.166 (from Jacob, Dec 23 2026: "Max Interest is increased to 5 (so 50g nets 5g interest)"). Was 3 (' + J6 + ': Base Interest 3, was 5 in Rules v0.21). Interest still pays 1 per 10 held, so the cap is reached at 50 Gold'],
     ['caravanHealth', 20, 'Caravan Health, turns 1 to 3 (v0.166)', J],
-    ['fortHealth', 60, 'Trading Post Health, built at the end of turn 3, minus Caravan losses (v0.166)', J],
+    ['fortHealth', 50, 'Trading Post Health, built at the end of turn 3, minus Caravan losses (v0.203)', J],
     ['roadRestHealth', 10, 'Rest on the road between chapters (the Road screen\'s camp choice): the Trading Post ahead stands with this much more Health', 'v0.144 (Q-336, Claude\'s draft; travel answer 3: a stop on the road only where the story fits)'],
     ['roadRestCaravan', 3, 'Rest on the road into a chapter the Caravan crosses whole (no Trading Post ever stands there): the Caravan sets out with this much more Health', 'v0.157 (campaign audit answer 8, from Jacob, Dec 16 2026; Q-344, the number Claude\'s draft)'],
     ['roadRecruitCopies', 1, 'Recruit on the road: this many more copies of the company\'s largest Army Stack march on (Sworn in a muster)', 'v0.144 (Q-336, Claude\'s draft)'],
@@ -184,9 +184,10 @@
   // v0.84 Skreellem de Booma (Q-273): your Wizards start each fight with this share of their Focus.
   V.WIZARD_FOCUS = { 'skreellem-de-booma': 0.25 };
   // The starting row of a card or Leader that stands apart from its subtype's (0 front, 1 middle, 2 back), until the player drags it elsewhere.
-  // The Ancient King starts behind his own line (v0.192, Q-364): in the front row he fell before any ally had, so Raise the Fallen had nobody to
-  // bring back.
-  V.PLACEMENT = { 'sellsword-crossbowman': { row: 2 }, 'camp-surgeon': { row: 2 }, 'dorran-halfpenny': { row: 2 }, 'silas-two-penny-graves': { row: 2 } /* v0.80 */, 'ancient-king': { row: 1 },
+  // shelter: in the corner of that row that touches one enemy hex (the other corner touches two, V.shelterOrder), not in the middle.
+  // The Ancient King holds the front row's sheltered corner (v0.205, Q-373): in the middle of the front row he fell before any ally had, so Raise the
+  // Fallen had nobody to bring back, and behind his line he had to walk round it to reach an enemy.
+  V.PLACEMENT = { 'sellsword-crossbowman': { row: 2 }, 'camp-surgeon': { row: 2 }, 'dorran-halfpenny': { row: 2 }, 'silas-two-penny-graves': { row: 2 } /* v0.80 */, 'ancient-king': { row: 0, shelter: true },
     'elven-warden': { row: 1 } /* v0.196 (Q-366): a ranged Militia stands behind the front line, ahead of the Archers */ };
   // v0.24 magic schools: every school is cut by Magic Resist the same way. A magic attack or ability uses its unit's school: card or Leader first, then
   // subtype.

@@ -2201,7 +2201,7 @@
       side.forEach(u => {
         if ((u.fx || {}).bound) return;
         let slot = u.slot && !used.has(u.slot.c + ',' + u.slot.r) ? u.slot : null;
-        if (!slot) { slot = V.defaultSlot(u.subtype, taken, u.id, B); taken.add(slot.c + ',' + slot.r); }
+        if (!slot) { slot = V.defaultSlot(u.subtype, taken, u.id, B, a.p ? 1 : 0 /* the side the seat's fight is shown on */); taken.add(slot.c + ',' + slot.r); }
         used.add(slot.c + ',' + slot.r);
         const k = u.key.replace(/^p\d+:/, '');
         if (k === 'leader') pl.lead.slot = slot; else if (k.startsWith('ret:')) pl.retSlots[k.slice(4)] = slot; else { const f = pl.field.find(x => x.uid === k); if (f) f.slot = slot; }
