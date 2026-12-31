@@ -6892,7 +6892,7 @@ def shift_right(m):
     return np.roll(m, 1, axis=1)
 
 def draw_mending(ic, x0, y0, w, h, style='round', scheme='a'):
-    """The Cult of Mending's shield: a dead tree whose split trunk is sewn back together (the oath to heal what was left); rim Or."""
+    """The Cult of Mending's shield: a dead tree whose split trunk is sewn back together; rim Or."""
     m = shield_mask(x0, y0, w, h); k = 2 if w > 30 else 1; cx = x0 + w / 2
     field, ramp, fim, stitch = MENDING[scheme]
     if field == 'pale2':
@@ -6917,25 +6917,22 @@ def draw_mending(ic, x0, y0, w, h, style='round', scheme='a'):
 
 @icon('emblem-cult-of-mending', 'Neutral')
 def _cult_of_mending(ic):
-    # The Cult of Mending's arms (from Jacob, Dec 16 2026: "Develop the symbol/heraldry for this cult as it will come up later in the story";
-    # his look-check note the same day: "black and red, and purple with a dead tree on it"). A dead tree whose split trunk is sewn back
-    # together (the oath to heal what was left). Colouring B from the look check (Jacob, Dec 16 2026): purpure, the dead tree sable, a
-    # bordure compony sable and gules. Never named in player text until the story reveals it.
+    # The Cult of Mending's arms (from Jacob, Dec 16 2026; his look-check note the same day: "black and red, and purple with a dead tree on
+    # it"). A dead tree whose split trunk is sewn back together. Colouring B from the look check (Jacob, Dec 16 2026): purpure, the dead
+    # tree sable, a bordure compony sable and gules.
     draw_mending(ic, 10, 6, 44, 52, scheme='b')
 
 @icon('strange-priest', 'Human')
 def strange_priest(ic):
-    # The Strange Priest at Wellsend's well (from Jacob, Dec 16 2026): an Elf of the Cult of Mending passing as a Church of Light priest to gather
-    # tithes. Approved at the look check: the Church's white veil and gold edging, its red sun on gold at her breast; the tells are visual only: a long,
-    # fair face too still for the desert, pale green eyes, the veil lined green (no ear shows: Jacob's note, "just the hood is fine"), and the
-    # cult's mended branch on a black-and-green token half under the robe.
+    # The Strange Priest at Wellsend's well (from Jacob, Dec 16 2026). Approved at the look check: the Church's white veil and gold edging, its
+    # red sun on gold at her breast; a long, fair face, pale green eyes, the veil lined green, and a black-and-green token half under the robe.
     bust(ic, 'bone')
     ic.paint(rect(29, 46, 34, 63), ('gold', 2)); ic.paint(rect(29, 46, 29, 63), ('gold', 3))  # the stole's gold edge down the front
     veil = (ell(31, 25, 17, 19) & (YY < 28)) | poly([(14, 27), (48, 27), (51, 52), (40, 47), (31, 45), (22, 47), (11, 52)])
     ic.shape(veil, 'bone', 'round', k=3, tex=0.4)
     ic.paint(line([(17, 14), (31, 8), (45, 14)], 2) & veil, ('gold', 2))  # the Church's gold band over the brow
     opening = ell(31, 31, 10, 14) & veil
-    ic.paint(opening, ('green', 0)); ic.paint(edge(opening) & opening & (XX > 31), ('green', 1))  # lined green, where a true priest's is plain
+    ic.paint(opening, ('green', 0)); ic.paint(edge(opening) & opening & (XX > 31), ('green', 1))  # the green lining
     hd = head(ic, 'skin', cx=31, cy=31, rx=8, ry=12, chin=44, jaw=0.85, tex=0, soft=True)
     ic.paint(rect(24, 34, 25, 35) | rect(37, 34, 38, 35), ('skin', 1))  # high cheekbones' shadow
     face_eyes(ic, y=30, xs=(26, 33), white=('bone', 4), pupil=('green', 3))
