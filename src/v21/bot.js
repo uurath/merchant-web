@@ -17,7 +17,7 @@
     economy: ['sot', 'workshop', 'farm', 'farmTutor', 'upkeepCut', 'fullUpkeepCut', 'interestMax', 'perTwoCivilians', 'popGoldPer', 'perCivilian',
       'harbor', 'titheEvery', 'mineTutor', 'handTutor', 'civilianTutor', 'scry', 'otherGold', 'civGold', 'playDraw', 'interestBonusPer', 'drawCutPer',
       'fightWinGold', 'fightDeathGold', 'fightKillGold', 'killGold', 'winStealPer', 'openingFree', 'keepGold',
-      'upkeepPerTwo', 'sotXp', 'structureCutPer', 'workerToken', 'handTutorTag', 'techCutPer', // v0.152 (Q-341)
+      'upkeepPerTwo', 'sotXp', 'structureCutPer', 'folkEvery', 'handTutorTag', 'techCutPer', // v0.152 (Q-341)
       'commission'], // v0.184 (Q-360): Gold or XP once its task is done
     // support: a field passive or token for the army already fielded; bought after units, and a subtype or race buff waits for a Stack it serves
     support: ['fortGuard', 'armyAttack', 'armyArmor', 'subtypeAttack', 'subtypeArmor', 'otherSubtypeAttack', 'otherFocus', 'raceAttack', 'token', 'endHeal',
@@ -34,7 +34,7 @@
     play: ['play'],
     // detail: a number or switch that qualifies another key, no role of its own
     detail: ['amount', 'per', 'max', 'base', 'handTutorNot', 'turns', 'exhaust', 'opening', 'count', 'subtype', 'reuse', 'reversed', 'shotTarget', 'misfire',
-      'oneStack', 'perCivilianMax', 'scryPerStack', 'tokenEvery', 'muster', 'playScry', 'playDrawWith', 'choices', 'discardTutor'],
+      'oneStack', 'perCivilianMax', 'scryPerStack', 'tokenEvery', 'muster', 'playScry', 'scryDraw', 'playDrawWith', 'choices', 'discardTutor'],
   };
   // free: an Economy card whose On Play pays now (played once it nets Gold, or at once when it raises Base Income); loan: Gold now against Upkeep later
   // (play 'gold' with turns); dig: draws and searches; comeback: only while behind on Trading Post Health (the Comeback type says so too).
@@ -140,7 +140,7 @@
       if (c.type === 'Comeback') return life(p) < foeLife(p);
       if ((c.cost || 0) > pl.gold + 8) return false;
       if (c.type === 'Hero') return pl.field.filter(f => def(f.id).type === 'Hero').length < engine.heroSlots(s, pl);
-      if (c.type === 'Civilian' && (c.rarity !== 'Legendary' || (V.CARD_FX[id] || {}).workerToken)) return s.turn <= 10 || pl.field.some(f => f.id === id && f.n < engine.stackMaxOf(id));
+      if (c.type === 'Civilian' && (c.rarity !== 'Legendary' || (V.CARD_FX[id] || {}).folkEvery)) return s.turn <= 10 || pl.field.some(f => f.id === id && f.n < engine.stackMaxOf(id));
       if (c.type === 'Structure') return s.turn <= 9 && !pl.field.some(f => f.id === id && f.n >= engine.stackMaxOf(id));
       if (c.type === 'Economy') return s.turn <= 9;
       return true;

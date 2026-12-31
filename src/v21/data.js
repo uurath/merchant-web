@@ -29,7 +29,8 @@
       V.EFFECT_LABELS.forEach(l => { if (r[l]) effects[l] = r[l]; });
       // v0.76 (Q-260 T7): a Field Token (Barracks Recruit, Templar) prints Type Token but plays as Army; typeLabel is what the card shows.
       const fieldToken = r['Type'] === 'Token' && (V.FIELD_TOKENS || []).includes(r['ID']);
-      return { kind: 'card', type: fieldToken ? 'Army' : r['Type'], typeLabel: r['Type'], subtype: r['Subtype'] || '', tags: list(r['Tags'] || ''), cost: num(r['Gold Cost']), upkeep: num(r['Upkeep']),
+      const folk = r['Type'] === 'Token' && Object.values(V.FACTION_FOLK || {}).includes(r['ID']); // v0.207 (Q-372): a Faction's Civilian token counts as a Civilian
+      return { kind: 'card', type: fieldToken ? 'Army' : folk ? 'Civilian' : r['Type'], typeLabel: r['Type'], subtype: r['Subtype'] || '', tags: list(r['Tags'] || ''), cost: num(r['Gold Cost']), upkeep: num(r['Upkeep']),
         upkeepBasis: r['Upkeep Basis'] || '', attack: num(r['Attack']), health: num(r['Health']), armor: num(r['Armor']) || 0, ward: num(r['Ward']) || 0,
         rarity: r['Rarity'] || '', stackMax: num(r['Stack Max']), fieldLimit: num(r['Field Limit']) /* v0.95 Field limit keyword */, leader: r['Leader'] || '', guild: r['Guild'] || '', factionNames: list(r['Faction'] || ''),
         ...speed(r), focus: num(r['Focus']), ability: r['Ability'] || '', maxStackBonus: r['Max Stack Bonus'] || '', details: r['Details'] || '', effects }; // Details: the long rules text, shown on the zoomed card only

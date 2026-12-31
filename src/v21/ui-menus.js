@@ -391,12 +391,12 @@
         ${roadPickHTML()}
         <div class="foot21"><div class="btnrow"><button class="btn alt" data-a="vsclose">Back</button><button class="btn" data-a="ffastart" data-id="${esc(l.id)}">Set out</button></div></div></div></div>`;
     }
-    // One Filter button with a count. Hero, Retainer and Token are kinds of card, not rarities, so they sit in the Kind row only. Token finds Barracks
-    // Recruit and Templar too (Army by type, Token by rarity); Army leaves out the Retainers and those two.
+    // One Filter button with a count. Hero, Retainer and Token are kinds of card, not rarities, so they sit in the Kind row only. Token finds
+    // Barracks Recruit, Templar and the Village Reeve's Civilian tokens too (Army or Civilian by type, Token by rarity); Army and Civilian leave them out.
     const FILTERS = { race: ['Human', 'Elf', 'Dwarf', 'Orcs & Goblins', 'Blightborne', 'Neutral'], kind: ['Army', 'Hero', 'Retainer', 'Token', 'Civilian', 'Structure', 'Technology', 'Economy', 'Magic', 'Comeback'], rarity: ['Basic', 'Rare', 'Epic', 'Legendary'] };
     const FILTER_NAMES = { race: 'race', kind: 'kind', rarity: 'rarity' };
     const isKind = (c, v) => v === 'Hero' ? c.type === 'Hero' || c.rarity === 'Hero' : v === 'Token' ? c.type === 'Token' || c.rarity === 'Token'
-      : v === 'Retainer' ? c.rarity === 'Retainer' : v === 'Army' ? c.type === 'Army' && !['Retainer', 'Token', 'Hero'].includes(c.rarity) : c.type === v;
+      : v === 'Retainer' ? c.rarity === 'Retainer' : ['Army', 'Civilian'].includes(v) ? c.type === v && !['Retainer', 'Token', 'Hero'].includes(c.rarity) : c.type === v;
     app.gf = { race: '', kind: '', rarity: '' };
     // v0.69: every tab sorts A to Z; the cards tab can switch to Cost.
     const byName = (a, b) => String(a.name).localeCompare(String(b.name));

@@ -105,7 +105,7 @@
       }
       // v0.28 Scry (Lens Crafter; Q-129): look at the top card, keep it or bottom it.
       if (s.phase === 'market' && pl.scry && !pl.ready) {
-        return `<div class="ov21"><div class="box"><h2>${ICON.scry} Scry${pl.scry.left > 1 ? ' (' + pl.scry.left + ' left)' : ''}</h2><p>Look at the top card of your deck. Keep it on top for your next draw, or put it on the bottom.${pl.scry.left > 1 ? ' You have ' + pl.scry.left + ' looks, one after the other.' : ''}</p>
+        return `<div class="ov21"><div class="box"><h2>${ICON.scry} Scry${pl.scry.left > 1 ? ' (' + pl.scry.left + ' left)' : ''}</h2><p>Look at the top card of your deck. ${pl.scry.draw ? 'Keep it on top or put it on the bottom. Then you draw ' + pl.scry.draw + ' card' + (pl.scry.draw > 1 ? 's' : '') + '.' : 'Keep it on top for your next draw, or put it on the bottom.'}${pl.scry.left > 1 ? ' You have ' + pl.scry.left + ' looks, one after the other.' : ''}</p>
         <div class="cards21"><div style="width:130px">${cardHTML(entry(pl.scry.card), { px: 64 })}</div></div>
         <div class="btnrow foot21"><button class="btn" data-a="scry" data-i="0">Keep on top</button><button class="btn alt" data-a="scry" data-i="1">Put on bottom</button></div></div></div>`;
       }
