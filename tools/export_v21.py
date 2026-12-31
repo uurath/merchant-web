@@ -36,6 +36,9 @@ for tab, fname in TABS.items():
     hdr = rows[0]
     while hdr and not hdr[-1]: hdr = hdr[:-1]
     body = [r[:len(hdr)] + [''] * (len(hdr) - len(r)) for r in rows[1:]]
+    if 'Secret' in hdr:  # secret lore stays in the sheet: this repository is public, and tests/data.js fails when a secret comes back
+        keep = [i for i, h in enumerate(hdr) if h != 'Secret']
+        hdr = [hdr[i] for i in keep]; body = [[r[i] for i in keep] for r in body]
     if tab == 'Cards' and 'ID' not in hdr:
         hdr = hdr + ['ID']; body = [r + [cid(r[0])] for r in body]
     if tab == 'Cards':

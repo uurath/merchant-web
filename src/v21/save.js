@@ -69,7 +69,10 @@
     'heraldry-blightborn-bandits-bandit-gang': 'heraldry-blightborne-bandits-bandit-gang', 'heraldry-blightborn-bandits-ruined-kingdom': 'heraldry-blightborne-bandits-ruined-kingdom', 'heraldry-bandit-kings-bandit-gang': 'heraldry-blightborne-bandits-bandit-gang',
     'heraldry-bandit-kings-ruined-kingdom': 'heraldry-blightborne-bandits-ruined-kingdom', 'emblem-church-of-the-dawnbell': 'emblem-church-of-light',
     'heraldry-human-kingdoms-church-of-the-dawnbell': 'heraldry-human-kingdoms-church-of-light',
-    'saltwind-crossing': 'saltcliff-crossing' /* The Trade Route is named for the Saltcliff Isles */ };
+    'saltwind-crossing': 'saltcliff-crossing' /* The Trade Route is named for the Saltcliff Isles */,
+    // v0.189: the Guild Tinkers' Consortium is the Firebomb Guild; its emblem and Heraldry art ids follow.
+    'tinkers-consortium': 'firebomb-guild', 'emblem-tinkers-consortium': 'emblem-firebomb-guild',
+    'heraldry-orc-goblin-warclans-tinkers-consortium': 'heraldry-orc-goblin-warclans-firebomb-guild' };
   V.newId = id => (typeof id === 'string' && V.ID_RENAMES[id]) || id;
   V.renameOldIds = function (x) { // in place, deep: strings and object keys; returns x
     if (Array.isArray(x)) { x.forEach((v, i) => { x[i] = typeof v === 'object' && v ? V.renameOldIds(v) : V.newId(v); }); return x; }

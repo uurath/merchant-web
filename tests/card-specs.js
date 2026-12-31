@@ -1576,7 +1576,7 @@ module.exports = function (T) {
     spec('black-iron-raiders', 'Passive', 'units in a Stack of 5 get 1 more Attack a card (+5); a Stack of 4 does not', () => {
       const on = field(P(['gorblash-of-the-mountain']), 0, [['man-at-arms', 5], ['town-militia', 4]]), off = field(game(), 0, [['man-at-arms', 5], ['town-militia', 4]]);
       return all(is(unit(on, 0, 'man-at-arms').atk - unit(off, 0, 'man-at-arms').atk, 5), is(unit(on, 0, 'town-militia').atk, unit(off, 0, 'town-militia').atk)); });
-    spec('tinkers-consortium', 'Passive', 'the first Technology card each turn costs 1 less Gold; the second costs full', () => {
+    spec('firebomb-guild', 'Passive', 'the first Technology card each turn costs 1 less Gold; the second costs full', () => {
       const tech = Object.values(db.cards).find(c => c.type === 'Technology' && c.cost >= 2 && c.status !== 'Retired' && (c.races || []).includes('Neutral'));
       let s = hand(P(['rockbomb-the-mad']), 0, [tech.id, tech.id]); const c1 = e.costOf(s, 0, tech.id); s = play(s, 0, 0); const c2 = e.costOf(s, 0, tech.id);
       return all(is(c1, tech.cost - 1, tech.id), is(c2, tech.cost), is(e.costOf(game(), 0, tech.id), tech.cost)); });

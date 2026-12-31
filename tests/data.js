@@ -71,6 +71,12 @@ check('v0.52: every Leader has a deck (a workbook Test Deck, else the free-for-a
   const live = Object.values(db.cards).concat(Object.values(db.leaders));
   check('v0.100: no live Faction or Guild cell still says The Bandit Kings or Church of the Dawnbell', !live.some(x => /The Bandit Kings|Church of the Dawnbell/.test([x.factionName, (x.factionNames || []).join(';'), x.guild].join('|'))) && db.factions['blightborne-bandits'] && db.guilds['church-of-light'] && !db.factions['bandit-kings'] && !db.guilds['church-of-the-dawnbell']);
 }
+// Secret lore stays in the private sheets (their Secret column, which tools/export_v21.py drops): this repository and the game's page are public.
+// Every secret there opens with the marker below, so a copy of one is caught by its marker or by its column.
+{ const fs = require('fs'), dir = require('path').join(__dirname, '..', 'data', 'v21');
+  const found = fs.readdirSync(dir).flatMap(f => fs.readFileSync(require('path').join(dir, f), 'utf8').split('\n')
+    .map((l, i) => (/\bSECRET\b|never in player text/.test(l) || (i === 0 && f.endsWith('.csv') && l.trim().split(',').includes('Secret')) ? f + ' line ' + (i + 1) : null)).filter(Boolean));
+  check('no secret lore in data/v21: no Secret column and no cell with a secret\'s marker (it belongs in the sheet\'s Secret column)', found.length === 0, found); }
 // v0.107 (from Jacob, Dec 11 2026, Q-300 B): the Order of the Gilded Flame is a tenth Guild, Human, with no Leader yet; the Gilded Flame Paladin is its card.
 {
   const G = db.guilds['order-of-the-gilded-flame'], fs = require('fs'), pth = require('path');

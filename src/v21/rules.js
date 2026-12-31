@@ -3,7 +3,7 @@
 // the tables below (ABILITIES, STACK_BONUS...) for the battle.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.186'; // set on main after each merge from the PR's docs/changes note (tools/changes.js fold); a PR never edits it. History: docs/CHANGELOG.md
+  V.RULES_VERSION = '0.189'; // set on main after each merge from the PR's docs/changes note (tools/changes.js fold); a PR never edits it. History: docs/CHANGELOG.md
   // v0.100: the Era column of the Luminara Lore Glossary (data/v21/glossary.csv = the Sheet); age names from the Chronicle of the Ages.
   V.ERAS = ['Fractured Age', 'Equilibrium', 'Curse', 'Age of the Order', 'Sundering', 'Long Quiet', 'Age of Coin', 'All ages'];
   const J = 'From Jacob, Dec 1 2026';
@@ -930,7 +930,7 @@
     'Sylvan Circle': { name: 'Noble Lineage', openingHand: 1, noMulligan: true },
     'Dwarven Mining Guild': { mineGold: 1 },
     'Black Iron Raiders': { fullStackAtk: 1 },
-    "Tinkers' Consortium": { techCut: 1 },
+    'Firebomb Guild': { techCut: 1 },
     'Ruined Kingdom': { avenge: 2 },
     'Bandit Gang': { tagAtk: ['Mercenary', 1] },
     'Order of the Gilded Flame': { ward: ['Paladin', 5] },

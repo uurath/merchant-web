@@ -286,12 +286,12 @@
    "big": 17
   },
   {
-   "id": "tinkers-consortium",
-   "name": "Tinkers' Consortium",
+   "id": "firebomb-guild",
+   "name": "Firebomb Guild",
    "walk": "warclans",
    "kind": "shield",
    "small": 35,
-   "art": "cut/emblem-tinkers-consortium"
+   "art": "cut/emblem-firebomb-guild"
   },
   {
    "id": "black-iron-raiders",

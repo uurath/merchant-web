@@ -212,7 +212,7 @@ Nothing.
 - **Pavise Guard** (Army / Tank, Neutral, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Paymaster Hesk** (Army / Priest, Human, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Peasant** (Civilian / Worker, Human, Basic): Play ok, Upkeep ok, Passive ok, On Play ok, Max Stack ok; also in v21.js
-- **Pilgrim** (Civilian / Worker, Human, Rare): Play ok, Upkeep ok, On Play ok, Max Stack ok; also in v21.js
+- **Pilgrim** (Civilian / Worker, Human, Epic): Play ok, Upkeep ok, On Play ok, Max Stack ok; also in v21.js
 - **Pit Champion** (Army / Soldier, Orcs & Goblins, Rare): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok
 - **Poet** (Civilian / Artisan, Elf, Rare): Play ok, Upkeep ok, Start of Turn ok, Max Stack ok
 - **Quartermaster's Crate** (Technology / Supply, Neutral, Basic): Play ok, Upkeep ok, Combat ok
@@ -425,12 +425,12 @@ Guilds are tags apart from the Sylvan Circle perk (Q-48); the others are listed 
 - **Black Iron Raiders** (Guild): Passive ok; also in v21.js
 - **Church of Light** (Guild): Passive ok; also in v21.js
 - **Dwarven Mining Guild** (Guild): Passive ok
+- **Firebomb Guild** (Guild): Passive ok; also in v21.js
 - **Merchant Guild** (Guild): Passive ok; also in v21.js
 - **Order of the Crown** (Guild): Passive ok
 - **Order of the Gilded Flame** (Guild): Passive ok
 - **Ruined Kingdom** (Guild): Passive ok
 - **Sylvan Circle** (Guild): Passive ok
-- **Tinkers' Consortium** (Guild): Passive ok
 
 ## Keywords (46)
 
