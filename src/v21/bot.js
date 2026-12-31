@@ -519,10 +519,12 @@
     C.set(key, out); if (out) C.set(phase + '|last' + tag, out);
     return out;
   };
-  // The formations a seat tries before a rival: the hex its front line gathers round (r 0 is the front row), and back, the Leader behind it.
+  // The formations a seat tries before a rival: the hex its front line gathers round (r 0 is the front row), and back, the Leader behind it, which only
+  // a Leader with reach takes (v0.205, Q-373): from the back row one who fights hand to hand walks round its own army before it can strike.
   V.BOT_FORMATIONS = [{ c: 0, r: 0 }, { c: 6, r: 0 }, { c: 3, r: 1 }, { c: 3, r: 0, back: true }];
   // Where every unit stands in a formation, by place key: units that fight hand to hand go to the front, the toughest nearest the gathering hex, and
-  // units with range to the back rows, the longest range furthest back. A unit that finds no free hex keeps the one it has.
+  // units with range to the back rows, the longest range furthest back. A unit that finds no free hex keeps the one it has. Null for a formation the
+  // Leader does not take.
   V.botLayout = function (engine, s, p, F) {
     const B = V.boardOf(engine.boardId ? engine.boardId(s) : undefined), units = engine.buildSide(s, p, true).filter(u => !u.isToken && !(u.fx || {}).bound /* a bound blade has no hex (Q-366) */), taken = new Set(), out = {};
     const range = u => u.range || (V.SUBTYPES[u.subtype] || {}).range || 1, tough = u => u.hp * (1 + ((u.armor || 0) + (u.ward || 0)) / 200);
@@ -530,7 +532,7 @@
     const front = rows.slice(F.r).concat(rows.slice(0, F.r)), back = rows.slice().reverse();
     const put = (u, order) => { for (const r of order) for (const c of cols) if (!taken.has(c + ',' + r)) { taken.add(c + ',' + r); out[u.key.replace(/^p\d+:/, '')] = { c, r }; return; } };
     const lead = units.find(u => u.isLeader), rest = units.filter(u => u !== lead);
-    if (lead && F.back) put(lead, back);
+    if (lead && F.back) { if (range(lead) <= 1) return null; put(lead, back); }
     rest.filter(u => range(u) <= 1).sort((a, b) => tough(b) - tough(a)).forEach(u => put(u, front));
     if (lead && !F.back) put(lead, range(lead) > 1 ? back : front);
     rest.filter(u => range(u) > 1).sort((a, b) => range(b) - range(a)).forEach(u => put(u, back));
@@ -549,7 +551,7 @@
       const read = (L, from, n) => playAhead(engine, s, p, from, n, L ? t => stand(t.players[p], L) : null).map(svOf);
       const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
       // One fight each, then a second for the board as it stands and the two best answers.
-      const tries = [null].concat(V.BOT_FORMATIONS.map(F => V.botLayout(engine, s, p, F))).map(L => ({ L, sv: read(L, 0, 1) })).filter(x => x.sv.length);
+      const tries = [null].concat(V.BOT_FORMATIONS.map(F => V.botLayout(engine, s, p, F)).filter(Boolean)).map(L => ({ L, sv: read(L, 0, 1) })).filter(x => x.sv.length);
       const now = tries.find(x => !x.L), best = tries.filter(x => x.L).sort((a, b) => b.sv[0] - a.sv[0]).slice(0, 2);
       let pick = null;
       if (now && best.length) {

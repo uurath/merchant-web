@@ -39,11 +39,14 @@
     for (let i = d; i < d + n; i++) { const f = i / d, cu = cubeRound([p[0] + (q[0] - p[0]) * f + 1e-6, p[1] + (q[1] - p[1]) * f - 1e-6, p[2] + (q[2] - p[2]) * f]); out.push({ c: cu[0] + (cu[2] - (cu[2] & 1)) / 2, r: cu[2] }); }
     return out; };
   V.hexRow = (side, r, B) => { B = B || HEX; return side === 0 ? B.rows - B.depth + r : B.depth - 1 - r; };
-  // Default formation slot: the subtype's row, centre out. v0.104: on the board given (the Standard board when none is).
-  V.defaultSlot = function (subtype, taken, id, B) {
+  // The corner of a side's row that only one hex of the next row forward touches, then the other corner and inward (v0.205, Q-373). Odd rows sit half a
+  // hex to the right, so the corner is the left one on an even board row and the right one on an odd one, and the two sides get opposite corners.
+  V.shelterOrder = (r, side, B) => { const o = cornersOrder(B.cols); return V.hexRow(side, r, B) & 1 ? o.map(c => B.cols - 1 - c) : o; };
+  // Default formation slot: the subtype's row, centre out. v0.104: on the board given (the Standard board when none is). side: 0 or 1, 0 when none is.
+  V.defaultSlot = function (subtype, taken, id, B, side) {
     B = B || HEX;
     const st = Object.assign({}, V.SUBTYPES[subtype] || V.SUBTYPES.Soldier, (V.PLACEMENT || {})[id] || {}); // v0.51: a card's own row (V.PLACEMENT)
-    const order = st.corner ? cornersOrder(B.cols) : centreOrder(B.cols); // v0.46 Artillery sits in the back corners
+    const order = st.shelter ? V.shelterOrder(st.row, side || 0, B) : st.corner ? cornersOrder(B.cols) : centreOrder(B.cols); // v0.46 Artillery sits in the back corners
     for (let dr = 0; dr < B.depth; dr++) {
       const r = (st.row + dr) % B.depth;
       for (const c of order) if (!taken.has(c + ',' + r)) return { c, r };
@@ -129,7 +132,7 @@
       side.forEach((u, i) => {
         if (u.fx && u.fx.bound) { add(u, si, { c: 0, r: 0 }, i); return; } // it takes no hex: it goes where its Leader stands (whereIs)
         let slot = u.slot && !used.has(u.slot.c + ',' + u.slot.r) ? u.slot : null;
-        if (!slot) { slot = V.defaultSlot(u.subtype, taken, u.id, B); taken.add(slot.c + ',' + slot.r); }
+        if (!slot) { slot = V.defaultSlot(u.subtype, taken, u.id, B, si); taken.add(slot.c + ',' + slot.r); }
         used.add(slot.c + ',' + slot.r);
         add(u, si, { c: slot.c, r: V.hexRow(si, slot.r, B) }, i);
       });

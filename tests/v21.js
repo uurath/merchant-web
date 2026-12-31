@@ -2209,12 +2209,23 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.51: back-line Mercenaries carry their own row and range (Crossbowman 4, Surgeon 3, Dorran 4, Pikeman reach 2)', V.PLACEMENT['sellsword-crossbowman'].row === 2 && V.PLACEMENT['camp-surgeon'].row === 2 && V.PLACEMENT['dorran-halfpenny'].row === 2 && V.RANGE['sellsword-crossbowman'] === 4 && V.RANGE['camp-surgeon'] === 3 && V.RANGE['dorran-halfpenny'] === 4 && V.RANGE['free-company-pikeman'] === 2);
   const tk = new Set(), cs = V.defaultSlot('Mercenary', tk, 'sellsword-crossbowman'), ps = V.defaultSlot('Mercenary', tk, 'free-company-pikeman');
   check('v0.51: a Crossbowman is placed on the back row by default, a Pikeman on the front', cs.r === 2 && ps.r === 0, [cs, ps]);
-  // v0.192 (Q-364): the Ancient King starts behind his own line, the only Soldier Leader who does; a hex the player picks still wins.
+  // v0.205 (Q-373): the Ancient King starts in the front row's sheltered corner, the only Leader who does; a hex the player picks still wins.
   {
-    const rowOf = (id, slot) => { const s = JSON.parse(JSON.stringify(e.newGame({ seed: 4, leaders: [id, 'king-dom'] }))); if (slot) s.players[0].lead.slot = slot;
-      const st = V.runBattle([e.buildSide(s, 0), e.buildSide(s, 1)], { seed: 9 }).start.find(u => u.key === 'p0:leader'); return [0, 1, 2, 3].find(r => V.hexRow(0, r) === st.r); };
-    const soldiers = Object.keys(db.leaders).filter(id => db.leaders[id].subtype === 'Soldier' && V.playableLeader(db.leaders[id]));
-    check('v0.192: the Ancient King starts a fight in the second row and every other Soldier Leader in the front row; dragged to the front, he stands there', soldiers.length === 7 && soldiers.every(id => rowOf(id) === (id === 'ancient-king' ? 1 : 0)) && rowOf('ancient-king', { c: 3, r: 0 }) === 0, soldiers.map(id => [id, rowOf(id)]));
+    const at = (id, side, slot, mates) => { const s = JSON.parse(JSON.stringify(e.newGame({ seed: 4, leaders: side ? ['king-dom', id] : [id, 'king-dom'] }))); if (slot) s.players[side].lead.slot = slot;
+      const line = p => Array.from({ length: p === side ? mates || 0 : 0 }, (_, i) => ({ key: 'm' + i, id: 'man-at-arms', name: 'M', subtype: 'Soldier', atk: 5, hp: 50 }));
+      const r = V.runBattle([e.buildSide(s, 0).concat(line(0)), e.buildSide(s, 1).concat(line(1))], { seed: 9 }), u = r.start.find(x => x.key === 'p' + side + ':leader'); return { c: u.c, r: [0, 1, 2, 3].find(q => V.hexRow(side, q) === u.r) }; };
+    const spot = (...a) => { const h = at(...a); return h.c + ',' + h.r; }, soldiers = Object.keys(db.leaders).filter(id => db.leaders[id].subtype === 'Soldier' && V.playableLeader(db.leaders[id]));
+    check('v0.205: the Ancient King starts a fight in the front row\'s sheltered corner, on the left of side 0 and the right of side 1, and every other Soldier Leader in the middle of the front row; dragged elsewhere, he stands there',
+      soldiers.length === 7 && soldiers.every(id => [0, 1].every(side => spot(id, side) === (id !== 'ancient-king' ? '3,0' : side ? '6,0' : '0,0'))) && spot('ancient-king', 0, { c: 3, r: 1 }) === '3,1', soldiers.map(id => [id, spot(id, 0), spot(id, 1)]));
+    check('v0.205: the corner is his with a line of nine Soldiers beside him: it is taken first, and the line fills the rest of the row', spot('ancient-king', 0, null, 9) === '0,0' && spot('ancient-king', 1, null, 9) === '6,0');
+    // Sheltered means one: on every board and for both sides that corner touches one hex of the row ahead, and the other corner two.
+    const ahead = (B, side, c) => { const me = { c, r: V.hexRow(side, 0, B) }, next = me.r + (side ? 1 : -1); return Array.from({ length: B.cols }, (_, x) => x).filter(x => V.hexDist(me, { c: x, r: next }) === 1).length; };
+    const boards = Object.values(V.BOARDS).flatMap(B => [0, 1].map(side => { const o = V.shelterOrder(0, side, B); return [B.id, side, ahead(B, side, o[0]), ahead(B, side, o[1]), new Set(o).size === B.cols].join(); }));
+    check('v0.205: the sheltered corner touches one hex of the row ahead and the other corner two, for both sides on every board', boards.length === 8 && boards.every(x => /,1,2,true$/.test(x)), boards);
+    // The Planning phase pins a side where it shows (engine place), so moving another unit leaves him in his own corner, whichever seat he plays.
+    const pinned = [0, 1].map(side => { let s = e.newGame({ seed: 4, leaders: side ? ['king-dom', 'ancient-king'] : ['ancient-king', 'king-dom'] }); s = JSON.parse(JSON.stringify(s)); s.phase = 'market'; s.players.forEach(p => { p.ready = false; });
+      const t = e.apply(s, { type: 'place', p: side, key: 'ret:ancient-kings-guard', c: 2, r: 1 }).players[side]; return [t.lead.slot.c, t.lead.slot.r, t.retSlots['ancient-kings-guard'].c, t.retSlots['ancient-kings-guard'].r].join(); });
+    check('v0.205: moving his Guard in the Planning phase leaves the Ancient King in his corner, for either seat', pinned[0] === '0,0,2,1' && pinned[1] === '6,0,2,1', pinned);
   }
   check('v0.51: the Mercenary keyword reminder exists and names the three Leaders who care', V.KEYWORDS.some(k => k[0] === 'Mercenary' && /Hiring Hall/.test(k[1]) && /Corvin/.test(k[1]) && /Theratrix/.test(k[1])));
   // Thibault's test deck: 55 cards (v0.69; was 50), legal, half of its Army cards Mercenaries.
