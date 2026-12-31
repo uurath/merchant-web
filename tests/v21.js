@@ -3896,7 +3896,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     const endless = [...new Set([...plain.matchAll(/animation:\s*([\w-]+)[^;}]*\binfinite\b/g)].map(m => m[1]))];
     const bad = endless.filter(n => !PAINT.includes(n) && !(moves[n] && moves[n].every(k => k === 'transform' || k === 'opacity')));
     check('nothing on the Planning screen keeps the page drawing: an endless animation moves only a transform or an opacity, except the few marks that come and go (the hand\'s gold pulse, a Legendary\'s light and the fog among them)',
-      endless.length > 12 && ['canbuy', 'shine21', 'fog21', 'sidle21', 'aura21'].every(n => endless.includes(n)) && !bad.length && moves.canbuy2.join() === 'opacity' && css.includes('.g21 .hand21 .hc.legendary::after { content: none; }'), [endless.length].concat(bad)); }
+      endless.length > 12 && ['canbuy', 'shine21', 'fog21', 'sidle21', 'aura21'].every(n => endless.includes(n)) && !bad.length && moves.canbuy2.join() === 'opacity' && css.includes('html:not(.fr-cards) .g21 .hc.legendary .can21::before { content: none; }') && css.includes('.g21 .hand21 .hc.legendary::after { content: none; }'), [endless.length].concat(bad)); }
   // Unit sprites pilot (Jacob's sprites study ruling 1 C, Dec 13 2026): tools/art-src/sprites.py draws five units, six frames each, shown only behind ?sprites=1.
   require('../src/v21/menu-sprites.js'); require('../src/v21/unit-sprites.js');
   const US = M.UNIT_SPRITES || {}, pilot = ['man-at-arms', 'royal-longbowman', 'battle-mage', 'temple-priest', 'bandit-warrior'];

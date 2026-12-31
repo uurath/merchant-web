@@ -638,6 +638,7 @@ html:not(.fr-cards) .g21 .hc.ok .top { border-radius: 6px 6px 0 0; } /* the card
 .g21 .hc .can21::before, .g21 .hc .can21::after { content: ''; inset: 0; animation: canbuy 2.4s ease-in-out infinite; }
 .g21 .hc .can21::before { box-shadow: 0 0 0 2px #d4af3766; }
 .g21 .hc .can21::after { box-shadow: 0 0 0 2px #d4af37aa, 0 0 12px #d4af37; opacity: 0; animation-name: canbuy2; }
+html:not(.fr-cards) .g21 .hc.legendary .can21::before { content: none; } /* at rest a Legendary shows its own amber light, not the quiet ring */
 @keyframes canbuy { 50% { opacity: 0; } }
 @keyframes canbuy2 { 50% { opacity: 1; } }
 /* A slim deck chip gives the hand room for a third card; Ready says what's left (Q5) */
