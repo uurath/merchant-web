@@ -2,7 +2,7 @@ Version: 0.196
 
 ## v0.196 Illendhevar's enchanted blade, a ranged Elven Warden and Sword Captain Strongoak (Dec 30 2026, Q-366)
 
-From Jacob, Dec 30 2026: "Forest King Illendhevar gets additional health and armor. Also his sword Retainer Lumidia the Culling no longer has health or an ability, instead it gains a passive that heals Illendhevar for half of the damage it deals and dies when Illendhevar dies. It also mirrors Illendhevars attacks, including his ability and always attacks the same target as Illendhevar." And: "the Elven Warden shows a ranged weapon yet it's a melee unit. But I actually like the idea of a militia that is a ranged unit. ... the Elven frontline is a bit weak so let's change Illendhevars other Retainer to a strong Tank Elven Swordsman, maybe something like Sword Captain Strong oak, idk." On whether Lumidia hits for his Attack or for its own: "Your pick". Every number, the card texts, the name's spelling and Strongoak's ability are Claude's draft, for Jacob to change.
+From Jacob, Dec 30 2026: "Forest King Illendhevar gets additional health and armor. Also his sword Retainer Lumidia the Culling no longer has health or an ability, instead it gains a passive that heals Illendhevar for half of the damage it deals and dies when Illendhevar dies. It also mirrors Illendhevars attacks, including his ability and always attacks the same target as Illendhevar." And: "the Elven Warden shows a ranged weapon yet it's a melee unit. But I actually like the idea of a militia that is a ranged unit. ... the Elven frontline is a bit weak so let's change Illendhevars other Retainer to a strong Tank Elven Swordsman, maybe something like Sword Captain Strong oak, idk." On whether Lumidia hits for his Attack or for its own: "Your pick". Jacob then chose "your pick for all" (Dec 30 2026): the Retainer is Sword Captain Strongoak, Lumidia doesn't count as a survivor and the Elven Warden counts as Ranged. The numbers, the card texts and Strongoak's ability are Claude's draft.
 
 **Cards, old and new**
 - Forest King Illendhevar. Was: 78 Health, Armor 9, Passive "Lumidia, the Culling, his enchanted blade, fights beside him as a second Retainer." Now: 88 Health, Armor 12, Passive "Lumidia, the Culling, his enchanted blade, mirrors his attacks and heals him." Attack 22, Magic Resist 9, 1.3 s and Whirling Blade stay.
@@ -17,11 +17,11 @@ From Jacob, Dec 30 2026: "Forest King Illendhevar gets additional health and arm
 - When he casts Whirling Blade it casts it too: 12 more damage to every enemy next to him.
 - He heals for half of what gets through Armor and Magic Resist, in place of the 10% a Leader gets from any other Retainer. Overtime, Foul Water, Wither and whatever else cuts a heal cut this one.
 - What raises the Attack of every unit or every Retainer before a fight raises the blade's too.
-- It is not a survivor, so a win with him deals the damage of one unit less to the rival's Trading Post. The Retainer limit, Total Combat Strength and the damage meter count it.
+- It is not a survivor (Jacob, Q-366 3 A), so a win with him deals the damage of one unit less to the rival's Trading Post. The Retainer limit, Total Combat Strength and the damage meter count it.
 
-**Readings that are Claude's, for Jacob to change**
+**Readings**
 - "Dies when Illendhevar dies" ends the Enrage that every other Retainer has.
-- The Elven Warden stays Militia, so Eldewyhen's Grove still feeds it, and it now counts as Ranged where a rule or a filter asks: Canopy Volley (one free attack when a player fight starts), the Steppe and Ashlands lines, and the Ranged filter in the deck builder. The rule is general: a card with a reach of its own of 3 hexes or more is Ranged.
+- The Elven Warden stays Militia, so Eldewyhen's Grove still feeds it, and it now counts as Ranged where a rule or a filter asks (Jacob, Q-366 4 A): Canopy Volley (one free attack when a player fight starts), the Steppe and Ashlands lines, and the Ranged filter in the deck builder. The rule is general: a card with a reach of its own of 3 hexes or more is Ranged.
 - Taunt has pulled one enemy, the target, on every card until now. Stand Like Oak pulls every enemy next to him, and Leaders can't be taunted, as before.
 
 **On screen.** Lumidia floats at Illendhevar's shoulder, moves with him and has no Health bar; its card shows Attack alone. Its hits and its copy of Whirling Blade are in the fight's log and on the damage meter under its own name. The Elven Warden's battle figure holds the bow its portrait always had.
