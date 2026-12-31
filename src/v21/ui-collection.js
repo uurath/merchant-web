@@ -113,7 +113,7 @@
       const poolRow = `<div class="filt"><span class="flbl">Pool</span><button class="fchip${!S.every ? ' on' : ''}" data-a="dk" data-k="every" data-v="">${esc(L(d.leader).short || L(d.leader).name)}'s</button><button class="fchip${S.every ? ' on' : ''}" data-a="dk" data-k="every" data-v="1">Every card</button></div>`;
       // Roles: four role chips stand in for the 18 Army subtype chips; a role's own subtypes show one level down.
       const roles = V.ARMY_ROLES.filter(([k]) => pool.some(c => V.cardRole(c) === k));
-      const subRow = f.role ? row('subtype', V.roleName(f.role), subtypes.filter(v => V.armyRole(v) === f.role)) : '';
+      const subRow = f.role ? row('subtype', V.roleName(f.role), subtypes.filter(v => pool.some(c => c.subtype === v && V.cardRole(c) === f.role))) : '';
       const more = S.fmore ? row('guild', 'Guild', present('guild')) + row('keyword', 'Keyword', keywords) : '';
       const moreOn = (f.guild ? 1 : 0) + (f.keyword ? 1 : 0);
       return `<div class="filters21 dkfilters21">${sortRow}${poolRow}

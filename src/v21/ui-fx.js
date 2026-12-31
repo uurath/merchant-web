@@ -33,7 +33,7 @@
   function plan(events, start, end) {
     const hd = V().hexDist || ((a, b) => Math.abs(a.c - b.c) + Math.abs(a.r - b.r));
     const U = {}, cues = [], src = {}, rest = {};
-    const known = {}, meet = u => ({ c: u.c, r: u.r, side: u.side, range: u.range || 1, magic: !!u.magic, sub: u.sub || '', school: u.school, armor: u.armor || 0,
+    const known = {}, meet = u => ({ key: u.key, bound: u.bound, c: u.c, r: u.r, side: u.side, range: u.range || 1, magic: !!u.magic, sub: u.sub || '', school: u.school, armor: u.armor || 0,
       leader: !!u.leader, id: u.id, name: u.name });
     (end || []).forEach(u => { known[u.key] = meet(u); });
     (start || []).forEach(u => { known[u.key] = U[u.key] = meet(u); });
@@ -76,7 +76,7 @@
       tag = src[k] && src[k].cast && (ev.k === 'hit' || ev.k === 'move' || ev.k === 'heal' || ev.k === 'armor') ? src[k].cast : null;
       switch (ev.k) {
         case 'move': if (u) { const C = tag; if (C && C.kind === 'ambush' && C.from && ev.leap) { cue({ at: t, fx: 'dash', u: ev.u, from: C.from, hex: { c: ev.c, r: ev.r }, look: C.id === 'merchant-king-farhollow' ? 'gold' : 'umbral' }); C.from = null; }
-          u.c = ev.c; u.r = ev.r; } return;
+          u.c = ev.c; u.r = ev.r; if (u.leader) Object.values(U).forEach(b => { if (b.bound === u.key) { b.c = u.c; b.r = u.r; } }); } return; // a bound blade goes with its Leader (Q-366)
         case 'revive': if (u) { u.c = ev.c; u.r = ev.r; } if (raised && raised.t === t) { tag = raised; cue({ at: t, fx: 'pillar', to: ev.u, look: 'grave' }); raised = null; } burst(t, ev.u, 'raise'); return;
         case 'spawn': U[ev.u] = Object.assign({ range: 1, magic: false, sub: '' }, known[ev.u], { c: ev.c, r: ev.r, side: ev.side, armor: ev.armor || 0, leader: false }); burst(t, ev.u, 'dust'); return;
         case 'aura': if (u && u.leader) { const C = leaderCast(ev, u); tag = C; src[k] = { kind: 'aura', n: 0, cast: C }; // King Dom's Royal Aura
@@ -112,7 +112,6 @@
           else if (K === 'roots') cue({ at: t, fx: 'foes', u: ev.u, look: 'nature' });
           else if (K === 'wall') cue({ at: t, fx: 'ring', u: ev.u, look: 'shield', radius: 2 });
           else if (K === 'smoke') burst(t, ev.u, 'smoke', 'big');
-          else if (K === 'twin') burst(t, ev.u, 'glint');
           else if (K === 'loyalty' || K === 'silence') cue({ at: t, fx: 'ring', u: ev.u, look: 'hush', radius: 1 });
           else if (K === 'taunt') cue({ at: t, fx: 'ring', u: ev.u, look: 'taunt', radius: 1 });
           else if (K === 'deflect') burst(t, ev.u, 'shield');

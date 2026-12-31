@@ -16,6 +16,11 @@
     const barOf = B => +((B.cols + 0.5) / ((B.rows * 0.75 + 0.25) / 0.868)).toFixed(4); // --bar, the board's aspect ratio
     const boardVars = () => { const B = BD(); return `--bar:${barOf(B).toFixed(4)};--hexw:${(13.1 * 7.5 / (B.cols + 0.5)).toFixed(3)}%;--uw:${(10 * 7.5 / (B.cols + 0.5)).toFixed(3)}%;--mid:${(100 * ((B.rows - B.depth) * 0.75 + 0.125) / (B.rows * 0.75 + 0.25)).toFixed(3)}%`; };
     const pos = (c, r) => { const B = BD(); return { x: (c + (r & 1) * 0.5 + 0.5) / (B.cols + 0.5) * 100, y: (r * 0.75 + 0.5) / (B.rows * 0.75 + 0.25) * 100 }; };
+    // v0.196 (Q-366): a blade bound to its Leader (battle.js boundTo) has no Health and no hex of its own. On screen it stands while its Leader does
+    // (hp 1, or 0 once the Leader has fallen; no bar, no plate, no base) and hangs at the Leader's shoulder (style21.css .bound21). follow keeps it
+    // there while a fight plays.
+    const withBlades = list => list.map(u => { if (!u.bound) return u; const L = list.find(x => x.key === u.bound); return Object.assign({}, u, { hp: L && L.hp > 0 ? 1 : 0 }); });
+    const follow = (units, L) => Object.values(units).forEach(b => { if (b.bound === L.key) { b.c = L.c; b.r = L.r; b.hp = L.hp > 0 ? 1 : 0; if (!b.hp) b.tgt = null; } });
     function previewUnits() {
       const s = app.s, e = app.engine, me = e.buildSide(s, ME), pl = s.players[ME];
       let foe = [], veil = null, wild = false;
@@ -25,7 +30,7 @@
       } else foe = e.buildSide(rivalView(), FOE());
       const r = V.runBattle([me, foe], { fightCap: 0.01, tokens: {}, hpScale: hpScaleNow(), speedScale: e.cfg.speedScale, board: e.boardId(s), // v0.104: on the game's board
         biomeFx: (V.BIOME_FX || {})[e.biomeOf(s)] || null }); // The Leg's Biome line too, so a unit's numbers in the Planning phase are the ones it fights
-      return { units: r.start, veil, wild };
+      return { units: withBlades(r.start), veil, wild };
     }
     const hpScaleNow = () => Math.round(app.engine.cfg.healthScale * (1 + app.engine.cfg.healthGrowth * ((app.engine.trail && app.s.trail ? app.s.trail.fight + 1 : app.s.turn) - 1)) * 1000) / 1000; // v0.104: a trail fight's pacing follows its place in the list
     // A tile map sits on the board at the largest whole number of device pixels per map pixel (never smoothed) that shows its window (`view`
@@ -100,26 +105,26 @@
       const aw = M.ARRIVE && !opts.R ? M.ARRIVE.css(app, u, pos) : null, q = aw ? aw.at : p; // the walk-on: a Chip on its way in, hex by hex from past the board's edge (ui-arrive.js)
       // What hangs on a Chip (a rank's badge, a Leader's level, a Stack's count, your pennant) shows only while you plan (opts.tags). In a fight and in a
       // story scene the figures stand bare: the aura says who leads, the base whose side they are on, and a tap gives the rest.
-      const tags = !!opts.tags, lv = tags && u.leader && u.lv ? u.lv : 0; // the level a Leader's unit was built at (engine.js leaderUnit)
+      const tags = !!opts.tags && !u.bound, lv = tags && u.leader && u.lv ? u.lv : 0; // the level a Leader's unit was built at (engine.js leaderUnit)
       const crowd = opts.crowd && opts.crowd.has(u.key), sig = [u.id, u.n, side, role, u.enr ? 'enr' : '', crowd ? 'c' : '', aw ? 'a' : '', tags ? 't' : '', lv || ''].join('|'); // what the Chip's picture shows; bars, aim and position patch in place (renderBoardOnly)
       // v0.69: a small arrow on each Chip points at its target; the Health bar turns amber, then red, as Health runs low; Focus has its own gold bar.
       const R = opts.R, tg = R && u.tgt && R.units[u.tgt];
       let aim = '';
-      if (tg && u.hp > 0 && tg.hp > 0) { const a = pos(tg.c, tg.r), b = pos(u.c, u.r); aim = `<i class="aim" style="--a:${Math.round(Math.atan2((a.y - b.y) * 0.96, a.x - b.x) * 180 / Math.PI)}deg"></i>`; }
+      if (tg && !u.bound && u.hp > 0 && tg.hp > 0) { const a = pos(tg.c, tg.r), b = pos(u.c, u.r); aim = `<i class="aim" style="--a:${Math.round(Math.atan2((a.y - b.y) * 0.96, a.x - b.x) * 180 / Math.PI)}deg"></i>`; }
       // Blazing marks the top damage dealer, but only on the Field of Play card (a flame on the chip could pass for a fire spell); see fopFx below.
       // v0.29: sides read by shape, not only colour: yours rounded (with a gold pennant while you plan), a rival cut corners, wild Monsters a hexagon; crown,
       // star and shield badges for Leader, Hero and Retainer. Frame colour by side (style21.css --side-me, --side-foe).
       const badge = tags && rank ? { leader: ICON.crown, retainer: ICON.ret, hero: ICON.star }[rank] : '';
       // Sprites pilot (6 A): a figure faces its target; with none it faces across the board (yours look right, the rest left).
       const sp = unitSprite(u.id, opts.fig), face = !sp ? '' : u.face ? (u.face === 'left' ? ' left' : '') : tg && u.hp > 0 ? ((tg.at || pos(tg.c, tg.r)).x < p.x - 0.5 ? ' left' : '') : side === 'mine' ? '' : ' left';
-      const cls = `u ${side}${role}${sp ? ' spr' + face : ''}${isLeg(x) ? ' legendary' : ''}${sel ? ' sel' : ''}${u.hp <= 0 ? ' dead' : ''}${u.enr ? ' enraged' : ''}${crowd ? ' crowd' : ''}${opts.big && opts.big.has(u.key) ? ' big' : ''}${opts.trail ? trail.unitCls(u) : ''}${aw ? aw.cls : ''}`;
+      const cls = `u ${side}${role}${sp ? ' spr' + face : ''}${u.bound ? ' bound21' : ''}${isLeg(x) ? ' legendary' : ''}${sel ? ' sel' : ''}${u.hp <= 0 ? ' dead' : ''}${u.enr ? ' enraged' : ''}${crowd ? ' crowd' : ''}${opts.big && opts.big.has(u.key) ? ' big' : ''}${opts.trail ? trail.unitCls(u) : ''}${aw ? aw.cls : ''}`;
       const left = q.x + '%', top = q.y + '%', walk = aw ? aw.style : '', z = opts.fig ? String(2 + (u.r | 0)) : '', hop = u.hop > 1 && opts.mv ? opts.mv * u.hop + 's' : '';
       const style = `left:${left};top:${top}${walk}${z ? ';z-index:' + z : ''}${hop ? ';--mv:' + hop : ''}`;
-      const bars = `<i class="hp${hpw <= 25 ? ' low' : hpw <= 50 ? ' mid' : ''}"><s style="width:${hpw}%"></s></i>${u.focusMax ? `<i class="fo"><s style="width:${fo}%"></s></i>` : ''}`;
+      const bars = u.bound ? '' : `<i class="hp${hpw <= 25 ? ' low' : hpw <= 50 ? ' mid' : ''}"><s style="width:${hpw}%"></s></i>${u.focusMax ? `<i class="fo"><s style="width:${fo}%"></s></i>` : ''}`;
       const html = () => `<div class="${cls}" data-u="${esc(u.key)}" data-sig="${esc(sig)}" style="${style}">
       <span class="fr">${sp ? spriteFig(sp, side, aw && M.UNIT_SPRITES['walk-' + u.id], opts.fig ? '' : rank || sp.g) : art(x, 64)}</span>${tags && side === 'mine' ? '<i class="pen"></i>' : ''}${tags && u.n > 1 ? `<span class="n">x${u.n}</span>` : ''}${badge ? `<span class="lead">${badge}</span>` : ''}${lv ? `<b class="lvl21" aria-label="Leader level ${lv}">${lv}</b>` : ''}
       <div class="bars">${bars}</div>
-      <span class="aimw">${aim}</span><span class="np">${esc(u.label || x.name || u.name || u.id)}</span></div>`;
+      <span class="aimw">${aim}</span>${u.bound ? '' : `<span class="np">${esc(u.label || x.name || u.name || u.id)}</span>`}</div>`;
       return { key: u.key, sig, cls, left, top, walk, z, hop, bars, aim, html };
     }
     const fightOnScreen = () => !!(app.replay || app.countdown || app.pendingReplay);
@@ -154,7 +159,7 @@
       if (ghost) return `<div class="life21 top ghost21" data-a="lifeinfo" data-p="${p}"><span class="who">${esc(label)}</span><i><s style="width:${w}%"></s></i><b>A ghost: its owner takes no damage</b></div>`;
       // v0.109 Church of Light (Q-311): while Gold can heal your Trading Post this turn, the bar carries a small Heal mark that opens the same popup.
       const mend = p === ME && app.engine.mendRoom(s, p) > 0 ? '<em class="mend21">+ Heal</em>' : '';
-      return `<div class="life21 ${p ? 'top' : 'bottom'}${shake ? ' shake' : ''}" data-a="lifeinfo" data-p="${p}"><span class="who">${esc(label)}</span><i><s style="width:${w}%"></s></i><b>${L.fort ? (p === ME && campName()) || 'Trading Post' : 'Caravan'} ${Math.max(0, L.hp)}/${L.max}</b>${mend}</div>`;
+      return `<div class="life21 ${p ? 'top' : 'bottom'}${shake ? ' shake' : ''}${L.hp <= 0 && (L.fort || (p === ME && app.engine.cfg.loseOnCaravan)) ? ' down' : ''}" data-a="lifeinfo" data-p="${p}"><span class="who">${esc(label)}</span><i><s style="width:${w}%"></s></i><b>${L.fort ? (p === ME && campName()) || 'Trading Post' : 'Caravan'} ${L.hp}/${L.max}</b>${mend}</div>`;
     }
     // The board in pieces: its opening tag, its hexes, what lies under and over the Chips, and each Chip (unitBits). boardHTML is all of it as one string.
     function boardBits() {
@@ -178,7 +183,7 @@
       const ST = trail.staging(); // v0.104: a trail scene draws its cast where the script has them (ui-trail.js)
       if (ST) { units = trail.stageUnits(); wild = true; }
       else if (R) { units = Object.values(R.units); wild = R.b.kind !== 'player'; }
-      else if (CB) { units = AR === 'hide' ? [] : CB.result.start; wild = CB.kind !== 'player'; }
+      else if (CB) { units = AR === 'hide' ? [] : withBlades(CB.result.start); wild = CB.kind !== 'player'; }
       else if (after) { units = Object.values(after); wild = app.result.b.kind !== 'player'; }
       else { const pv = previewUnits(); units = pv.units; veil = pv.veil; wild = pv.wild; tags = !trail.on() || e.trailPlace(s); } // a trail fight with no formation to set goes from its scene to the countdown: no badges in between
       if (trail.on() && !ST) units = units.concat(trail.standing()); // v0.104: a trail fight's bystanders stand by through it
@@ -193,7 +198,7 @@
       const fog = plan && !wild && !FB && s.phase === 'market' && !app.finalBoard && !s.players[ME].ready ? '<div class="fog21" aria-hidden="true"><span>Hidden until combat</span></div>' : '';
       // A nameplate would cover the art of a unit diagonally above it on a crowded board; those plates wait for a tap or hover (style21.css).
       const crowd = new Set();
-      if (plan) units.forEach(a => { if (units.some(b => b.side === a.side && b.r === a.r - 1 && Math.abs(pos(b.c, b.r).x - pos(a.c, a.r).x) < 100 / (B.cols + 0.5))) crowd.add(a.key); });
+      if (plan) units.forEach(a => { if (units.some(b => !b.bound && b.side === a.side && b.r === a.r - 1 && Math.abs(pos(b.c, b.r).x - pos(a.c, a.r).x) < 100 / (B.cols + 0.5))) crowd.add(a.key); });
       const BIO = biome && !TMap && app.db.biomes[biome], tint = trail.tint(), place = !TMap && tint && (V.PLACE_SKINS || {})[tint]; // v0.116 (Q-316): the Biome skin, and its Combat chip (top left; a tap opens the line)
       const skin = place ? 'places/' + place : BIO && !tint ? biome : ''; // a story place's own skin wins over the Leg's Biome
       const bchip = BIO && BIO.combat ? `<button class="bfx21" data-card="${esc(biome)}" aria-label="${esc(BIO.name + '. ' + BIO.combat)}">${art(BIO, 32)}<span>${esc(BIO.name)}</span></button>` : '';
@@ -411,7 +416,7 @@
     // countdown (the engine has settled the fight and rolled the next one by then), its last frame under the result card, else the side you plan with.
     function unitsShown() {
       const b = app.replay ? null : app.countdown ? app.countdown.b : app.pendingReplay || encounterScene(), end = !app.replay && !b ? lastFrame() : null;
-      return app.replay ? Object.values(app.replay.units) : b ? b.result.start : end ? Object.values(end) : previewUnits().units;
+      return app.replay ? Object.values(app.replay.units) : b ? withBlades(b.result.start) : end ? Object.values(end) : previewUnits().units;
     }
     function infoStrip() {
       const key = app.sel || app.inspect;
@@ -420,7 +425,7 @@
       if (!u) return '';
       const x = entry(u.id), mine = u.side === ME;
       const ab = x.ability ? `<div class="ab">${ICON.focus} ${esc(x.ability)}</div>` : '';
-      const st = [`${ICON.atk} ${u.atk}`, `${ICON.spd} ${secs(u.spd)} s`, `${ICON.hp} ${Math.max(0, Math.round(u.hp))}/${u.max}`, `${ICON.armor} ${u.armor || 0} Armor`, `${ICON.ward} ${u.ward || 0} Magic Resist`, `${ICON.range} Range ${u.range || 1}`];
+      const st = u.bound ? [`${ICON.atk} ${u.atk}`, `${ICON.spd} ${secs(u.spd)} s`] : [`${ICON.atk} ${u.atk}`, `${ICON.spd} ${secs(u.spd)} s`, `${ICON.hp} ${Math.max(0, Math.round(u.hp))}/${u.max}`, `${ICON.armor} ${u.armor || 0} Armor`, `${ICON.ward} ${u.ward || 0} Magic Resist`, `${ICON.range} Range ${u.range || 1}`];
       const hint = mine && app.sel && !fightOnScreen() ? 'Tap a gold hex to move it, or another of your units to swap.' : '';
       // v0.35 screen fixes (v0.32): the unit's art and name lead; on desktop the panel stands beside the board on the left, with the
       // card's text, like the rival panel on the right.
@@ -474,7 +479,7 @@
     }
     function startReplay(b) {
       const units = {};
-      b.result.start.forEach(u => { units[u.key] = Object.assign({ fo: 0 }, u); });
+      withBlades(b.result.start).forEach(u => { units[u.key] = Object.assign({ fo: 0 }, u); });
       const turn = app.s.battleTurn;
       // A short buffer before anyone moves (0.5 to 1 s after START).
       app.replay = { b, turn, units, t: FAST ? 0 : -0.75, ev: 0, speed: app.settings.speed || 1, last: null, banner: null, feed: [], ot: app.engine.cfg.overtime };
@@ -507,17 +512,18 @@
         const ev = evs[R.ev++], u = R.units[ev.u], tg = R.units[ev.to];
         changed = true; done.push(ev);
         battleSound(ev);
-        if (ev.k === 'move' && u) { u.c = ev.c; u.r = ev.r; u.hop = ev.n || 1; } // hop: hexes a flying unit crosses at once, at a step's pace each (v0.193, Q-363)
+        if (ev.k === 'move' && u) { u.c = ev.c; u.r = ev.r; u.hop = ev.n || 1; follow(R.units, u); } // hop: hexes a flying unit crosses at once, at a step's pace each (v0.193, Q-363)
         else if (ev.k === 'hit' && tg) { tg.hp = ev.hp; if (u && u !== tg) u.tgt = ev.to; if (u && ev.fo !== undefined) u.fo = ev.fo; if (ev.tfo !== undefined) tg.fo = ev.tfo; floatAt(board, tg, ev.dmg ? '-' + ev.dmg + (ev.crit ? '!' : '') : ev.im ? 'Immune' : 'Blocked', schoolCls(ev) + (ev.crit ? ' crit' : '')); meterAdd(R, ev); // v0.166 (Q-349): im = a hit on a unit mid-leap
           if (ev.crit && ev.dmg) feed(R, 'crit', ev.t, `${nameOf(ev.u)} crits ${nameOf(ev.to)} for ${ev.dmg}`, schoolCls(ev)); } // v0.44: crits pop and go in the log
         // v0.166 (Q-349): a Leader's share of its Retainers' damage (ev.share) lands a point or two a hit, so its number gathers (floated below the loop).
         else if (ev.k === 'heal' && tg) { tg.hp = ev.hp; meterAdd(R, ev); if (ev.share) tg.shareSum = (tg.shareSum || 0) + ev.amt; else floatAt(board, tg, '+' + ev.amt, 'heal'); }
         else if (ev.k === 'armor' && u) { const gain = ev.armor - (u.armor || 0); u.armor = ev.armor; if (gain > 0) floatAt(board, u, '+' + gain + ' ' + 'Armor', 'armor'); }
-        else if (ev.k === 'die' && u) { u.hp = 0; u.tgt = null; Object.values(R.units).forEach(o => { if (o.tgt === ev.u) o.tgt = null; }); skullAt(board, u); feed(R, 'death', ev.t, `${nameOf(ev.u)} falls${ev.by ? ' to ' + nameOf(ev.by) : ''}`); }
+        else if (ev.k === 'die' && u) { u.hp = 0; u.tgt = null; Object.values(R.units).forEach(o => { if (o.tgt === ev.u) o.tgt = null; }); follow(R.units, u); skullAt(board, u); feed(R, 'death', ev.t, `${nameOf(ev.u)} falls${ev.by ? ' to ' + nameOf(ev.by) : ''}`); }
         else if (ev.k === 'revive' && u) { // on another hex it stands up there: the old Chip goes, so nothing slides across the board
           if (ev.c !== u.c || ev.r !== u.r) { const old = board && [...board.querySelectorAll('.u')].find(n => n.dataset.u === ev.u); if (old) old.remove(); }
-          u.hp = ev.hp; u.c = ev.c; u.r = ev.r; feed(R, 'ability', ev.t, `${nameOf(ev.u)} rises again${ev.why ? ' (' + ev.why + ')' : ''}`); }
+          u.hp = ev.hp; u.c = ev.c; u.r = ev.r; follow(R.units, u); feed(R, 'ability', ev.t, `${nameOf(ev.u)} rises again${ev.why ? ' (' + ev.why + ')' : ''}`); }
         else if (ev.k === 'spawn') { R.units[ev.u] = { key: ev.u, id: ev.id, side: ev.side, c: ev.c, r: ev.r, hp: ev.hp, max: ev.max, armor: ev.armor, ward: ev.ward, atk: ev.atk, n: 1, token: !ev.ally, hero: !!ev.ally }; feed(R, 'ability', ev.t, `${entry(ev.id).name} joins the fight`); } // v0.108: a survive round's ally is a Hero, not a Token
+        else if (ev.k === 'ability' && u && u.bound) feed(R, 'ability', ev.t, `${nameOf(ev.u)} copies ${ev.name}`); // its Leader's own cast calls the name out (Q-366)
         else if (ev.k === 'ability' && u) { u.fo = 0; pulse(board, u, ev.name, u.magic ? 'sc-' + String(u.school || 'arcane').toLowerCase().replace(/\s+/g, '') : ''); feed(R, 'ability', ev.t, `${nameOf(ev.u)} casts ${ev.name}`, u.magic ? 'sc-' + String(u.school || 'arcane').toLowerCase() : ''); }
         else if (ev.k === 'aura' && u) { pulse(board, u, null, 'aura'); feed(R, 'ability', ev.t, `${nameOf(ev.u)}'s ${ev.name || 'aura'}: ${[ev.amt ? '+' + ev.amt + ' Armor' : '', ev.atk ? '+' + ev.atk + ' Attack' : '', ev.heal ? 'heals ' + ev.heal : ''].filter(Boolean).join(', ') || 'pulses'}`); }
         else if (ev.k === 'effect') feed(R, 'ability', ev.t, `${entry(ev.id).name} strikes`);
@@ -579,13 +585,14 @@
     // v0.69: the ability's kind (from battle.js) picks the extra sound; a Leader's cast and a Bard's song replace the whoosh.
     // v0.167: an Ambush-kind cast has no extra sound of its own; the leap sound plays on the leap's move event (below), so a cast that strikes
     // from where the caster stands, or in Thick Fog, plays no leap.
-    const KIND_SOUND = { guard: 'buff', armorAll: 'buff', payday: 'buff', twin: 'buff', song: 'buff', loyalty: 'debuff', roots: 'debuff', silence: 'debuff', slam: 'stun', wall: 'shield', smoke: 'shield', drain: 'drain' };
+    const KIND_SOUND = { guard: 'buff', armorAll: 'buff', payday: 'buff', song: 'buff', loyalty: 'debuff', roots: 'debuff', silence: 'debuff', slam: 'stun', wall: 'shield', smoke: 'shield', drain: 'drain' };
     // v0.84: Wild Card faces 1 Bad Hand, 3 Fast Hands, 4 full Focus, 5 Marked Coin, 6 Jackpot.
     const WILD_SOUND = { 1: 'debuff', 3: 'buff', 4: 'buff', 5: 'gold-gain', 6: 'stack-max' };
     function battleSound(ev) {
       const R = app.replay, u = R && R.units[ev.u];
       if (ev.k === 'hit') { sfx(!ev.dmg ? 'hit-blocked' : ev.ty === 'magic' ? HIT[ev.sc] || 'hit-arcane' : 'hit-physical'); if (ev.crit && ev.dmg) sfx('hit-crit'); if (ev.charge && ev.dmg) sfx('charge'); }
       else if (ev.k === 'ability') {
+        if (u && u.bound) return; // a bound blade's copy sounds with its Leader's cast
         if (ev.kind === 'taunt') return; // the taunt event that follows carries the sound (silent when it fizzles on a Leader)
         // every Bard sings in place of the whoosh (Shield Beat, War Horn and Dirge played cast)
         sfx(u && u.leader ? 'cast-leader' : u && u.sub === 'Bard' ? 'bard-song' : 'cast');
