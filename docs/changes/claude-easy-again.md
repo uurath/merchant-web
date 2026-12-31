@@ -27,7 +27,7 @@ A game still takes about 20 turns.
 
 By Leader the careless player still ranges widely on a Standard deck, from Eldewyhen (14%) and Corvin (18%) to Gorblash (48%); in v0.175 it was 18 to 38%. The sit-outs cannot fix that, it is how their Standard decks do at a table of five.
 
-The five new Resources (v0.213) will move these numbers a little; they are read again once those are in.
+The five new Resources (v0.213) and the Tavern Bard's longer song (v0.215) do not move it: 29% first with and without them, on the same 1,152 games. A route's Resource comes at turn 14, when most of the game is over.
 
 **Build.** V.DIFFICULTIES: Easy's sitOut is now a number of Planning phases in 100 (it was "one in that many"), and V.botSitsOut reads it so. The difficulty row on the Rules screen's Numbers list says the same.
 
