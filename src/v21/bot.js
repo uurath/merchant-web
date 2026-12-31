@@ -14,7 +14,7 @@
   // hero, dig, unit, support, Operations, hold, then Train and bought draws.
   V.BOT_ROLE_KEYS = {
     // economy: pays Gold or cards each turn, or cuts a running cost; the eco and boss styles buy these before units
-    economy: ['sot', 'workshop', 'farm', 'farmTutor', 'upkeepCut', 'fullUpkeepCut', 'interestMax', 'perTwoCivilians', 'popGoldPer', 'perCivilianStack',
+    economy: ['sot', 'workshop', 'farm', 'farmTutor', 'upkeepCut', 'fullUpkeepCut', 'interestMax', 'perTwoCivilians', 'popGoldPer', 'perCivilian',
       'harbor', 'titheEvery', 'mineTutor', 'handTutor', 'civilianTutor', 'scry', 'otherGold', 'civGold', 'playDraw', 'interestBonusPer', 'drawCutPer',
       'fightWinGold', 'fightDeathGold', 'fightKillGold', 'killGold', 'winStealPer', 'openingFree', 'keepGold',
       'upkeepPerTwo', 'sotXp', 'structureCutPer', 'workerToken', 'handTutorTag', 'techCutPer', // v0.152 (Q-341)
@@ -34,7 +34,7 @@
     play: ['play'],
     // detail: a number or switch that qualifies another key, no role of its own
     detail: ['amount', 'per', 'max', 'base', 'handTutorNot', 'turns', 'exhaust', 'opening', 'count', 'subtype', 'reuse', 'reversed', 'shotTarget', 'misfire',
-      'oneStack', 'perCivilianStackMax', 'scryPerStack', 'tokenEvery', 'muster', 'playScry', 'playDrawWith', 'choices', 'discardTutor'],
+      'oneStack', 'perCivilianMax', 'scryPerStack', 'tokenEvery', 'muster', 'playScry', 'playDrawWith', 'choices', 'discardTutor'],
   };
   // free: an Economy card whose On Play pays now (played once it nets Gold, or at once when it raises Base Income); loan: Gold now against Upkeep later
   // (play 'gold' with turns); dig: draws and searches; comeback: only while behind on Trading Post Health (the Comeback type says so too).
@@ -149,14 +149,14 @@
     if (scry.length) return scry[wanted(pl.scry.card) ? 0 : 1];
     // v0.113 Amber's Resin Seal (Q-313): take the dearest card back from the Discard Pile each time.
     if (pl.tutor && pl.tutor.from === 'discard') { const back = A.filter(a => a.type === 'tutor' && a.pick).sort((a, b) => (def(b.pick).cost || 0) - (def(a.pick).cost || 0) || (a.pick < b.pick ? -1 : 1))[0]; return back || A.find(a => a.type === 'tutor'); }
-    // v0.96 Tabby Cat's search (Q-296): take the Civilian that starts a new Stack (another Stack is another Gold a turn from the Cat), else the one
-    // that joins the smallest Stack; never none while a Civilian is there. v0.168 (Q-350 B): a pick joins the fullest Stack of its card with
-    // room, so only a card with no such Stack starts a new one.
+    // v0.96 Tabby Cat's search (Q-296): take a Civilian card not on the Field yet (another different one is another Gold a turn from the Cat, v0.197,
+    // Q-363), else the one that lands in the smallest Stack, a new one first; never none while a Civilian is there. v0.168 (Q-350 B): a pick joins
+    // the fullest Stack of its card with room, so only a card with no such Stack starts a new one.
     const tut = A.filter(a => a.type === 'tutor' && a.pick);
     if (tut.length) {
-      const joins = a => engine.effectStack(s, p, a.pick), fresh = tut.find(a => !joins(a));
+      const joins = a => (engine.effectStack(s, p, a.pick) || { n: 0 }).n, fresh = tut.find(a => !pl.field.some(f => f.id === a.pick));
       if (fresh) return fresh;
-      return tut.slice().sort((a, b) => joins(a).n - joins(b).n)[0];
+      return tut.slice().sort((a, b) => joins(a) - joins(b))[0];
     }
     // v0.78 Royal Decree (Human Kingdoms): Tax when it pays 2 or more, Levy with an affordable Army card in hand, else Muster.
     const dec = A.filter(a => a.type === 'decree');
