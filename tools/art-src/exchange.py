@@ -2,8 +2,8 @@
 
 From Jacob, Dec 29 2026: "Also create the crests for each of the cities, companies, etc. that are going to be traded on the
 stock exchange. I imagine a little logo next to each of the names in the Exchange interface". The listings are the draft board
-he approved on Dec 30 2026; its six lines with working labels have no name yet, so they have no crest here (UNNAMED).
-He passed the set on Dec 30 2026; Sarah has the last word on the look. Nothing in the game reads these files yet.
+he approved on Dec 30 2026 and the 14 firms he named or approved on Dec 31 2026; its three bond papers have no name yet, so they
+have no crest here (UNNAMED). Sarah has the last word on the look. Nothing in the game reads these files yet.
 
 Run from the repo root (needs numpy and Pillow):
   python3 tools/art-src/exchange.py                write art/exchange: crests-64.png (the listings that had no picture), crests-24.png
@@ -12,10 +12,11 @@ Run from the repo root (needs numpy and Pillow):
   python3 tools/art-src/exchange.py --sheet FILE [ID ...]   a review sheet at 2x, both sizes (keep it outside docs/)
 
 The outline says what kind of listing it is before the picture does:
-  seal    a round seal with a cabled rim: a city, a hold, a town (the Crown's annuity is a smaller seal on its ribbon)
+  seal    a round seal with a cabled rim: a city, a hold, a town. A smaller seal on a ribbon is a realm's own purse: the Crown's
+          annuity, the Dimia Sovereignty Fund
   shield  the Guilds' heater shield, already drawn at 64 px as art/cut/emblem-<guild>.png
   sign    a board hung from a beam: the tolls or caravans of a road
-  tag     a pale bale tag with a mark of straight strokes: a private house or a trading concern
+  tag     a pale bale tag with a picture or a mark on it: a private house, a firm or a trading concern, whatever its size
   good    the bare object: a Resource, already drawn at 64 px as art/<resource>.png
   banner  a hanging banner: a walk, for its index and its fund (five reuse a Faction's flag at 64 px)
 
@@ -124,10 +125,10 @@ def beam(b):
     b.part(box(3, 3, 60, 8), 'wood', 2); b.within(box(4, 6, 58, 6), 'wood', 1); b.part(box(2, 2, 5, 9) | box(58, 2, 61, 9), 'iron', 3, sep=True)
 
 # ---------------- the Crown ----------------
-def _ribbon(b):
+def _ribbon(b, ramp='blue', stripe=('gold', 2)):
     for s in (0, 1):
-        m = poly((17, 40), (30, 44), (26, 62), (20.5, 56.5), (12, 59)); m = flip(m) if s else m; b.part(m, 'blue', 2, shade=2)
-        n = poly((21, 40), (25.5, 42), (21.5, 60), (17, 58)); b.within(flip(n) if s else n, 'gold', 2)
+        m = poly((17, 40), (30, 44), (26, 62), (20.5, 56.5), (12, 59)); m = flip(m) if s else m; b.part(m, ramp, 2, shade=2)
+        n = poly((21, 40), (25.5, 42), (21.5, 60), (17, 58)); b.within(flip(n) if s else n, *stripe)
 @crest('the-crowns-annuity', "The Crown's annuity", 'Gules, a coffer Or, a crown above, on a ribbon Azure', 'seal', shape=SMALL_SEAL, behind=_ribbon)
 def _annuity(a):
     a.field('red')
@@ -407,6 +408,147 @@ def _cloudstep(a):
     for x, y, k in ((22, 40, .62), (15, 49, .82), (24, 58, 1.1)):  # each step a cloud with a flat foot
         m = ell(x - 6 * k, y - 1, 4 * k, 3.4 * k) | ell(x, y - 3 * k, 5 * k) | ell(x + 6 * k, y - 1.6 * k, 4 * k, 3.6 * k) | ell(x, y + .5, 11 * k, 3 * k); a.part(m & (Y <= y + 2 * k), 'bone', 4, shade=2)
 
+# ---------------- the firms: a tag each, whatever their size ----------------
+def slab(x, y, w, h, deg):
+    """A box of w by h about (x, y), turned."""
+    c, v = cos(np.radians(deg)), sin(np.radians(deg)); return poly(*[(round(x + i * w / 2 * c - j * h / 2 * v, 2), round(y + i * w / 2 * v + j * h / 2 * c, 2)) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+@crest('stonemason-company', 'The Stonemason Company', 'A block of dressed stone, a chisel on it and the mallet that drives it', 'tag')
+def _stonemason(a):
+    a.field('parch', base=3)
+    a.part(poly((12.5, 42), (19, 36), (51.5, 36), (45, 42)), 'stone', 4, shade=0); a.part(poly((45, 42), (51.5, 36), (51.5, 50), (45, 56.5)), 'stone', 1)
+    a.part(box(12, 42, 44, 56), 'stone', 3, shade=2)
+    for x, y in ((16, 47), (22, 45), (29, 48), (36, 46), (18, 52), (26, 53), (34, 51), (40, 53)): a.within(limb((x, y, .5), (x + 2, y + 2, .5)), 'stone', 2)
+    a.part(poly((22, 27), (28, 27), (28, 34), (26, 40), (24, 40), (22, 34)), 'steel', 2, shade=2); a.part(box(21, 25, 29, 28), 'steel', 3)
+    a.part(limb((30, 20, 1.9), (51, 16, 1.9)), 'wood', 2, shade=2); a.part(slab(24.5, 19, 15, 13, -11), 'wood', 3, shade=2); a.within(slab(24.5, 19, 15, 13, -11) & ~slab(24.5, 17, 15, 13, -11), 'wood', 1)
+
+@crest('illibart-and-goldraham', 'Illibart & Goldraham', 'A ring Or, its one stone per pale amethyst and amber', 'tag')
+def _illibart(a):
+    a.field('parch', base=3)
+    a.part(ell(31.5, 43, 14.5, 13.5) & ~ell(31.5, 43, 9.8, 9), 'gold', 2, shade=2)
+    a.part(poly((19, 26), (44, 26), (40, 34), (35, 37), (28, 37), (23, 34)), 'gold', 3, shade=2)
+    gem = poly((25, 13.5), (38, 13.5), (45, 19), (45, 24), (37, 32), (26, 32), (18, 24), (18, 19)); a.part(gem, 'violet', 2, shade=0, lit=False); a.put(gem & (X >= 32), 'fire', 2)
+    for r, m in (('violet', X < 32), ('fire', X >= 32)):   # the facets: the table, the lit edge above it, the dark one below
+        a.within(gem & m & (Y < 18), r, 4 if r == 'violet' else 3); a.within(poly((26, 18), (37, 18), (40, 21), (36, 27), (27, 27), (23, 21)) & m, r, 3); a.within(gem & m & (Y > 27), r, 1)
+    a.within(poly((26, 18), (30, 18), (26, 22), (23, 21)), 'violet', 4); a.within(poly((33, 18), (37, 18), (39, 20), (33, 20)), 'fire', 4)
+
+@crest('dom-holdings', 'Dom Holdings & Co.', 'A key of iron crowned Or', 'tag')
+def _dom(a):
+    a.field('parch', base=3)
+    a.part(box(32, 44, 43, 46) | box(32, 50, 41, 52), 'iron', 3, shade=1); a.part(box(28, 36, 32, 56), 'iron', 2, shade=2)
+    a.part(ell(30, 31, 10, 7.6) & ~ell(30, 31, 5.8, 3.8), 'iron', 2, shade=2); a.part(box(26, 38, 34, 40), 'iron', 3)
+    crown(a, 30, 25, 22, 12); a.within(dots((29, 23), (30, 23)), 'red', 2); a.within(dots((23, 23), (24, 23), (35, 23), (36, 23)), 'blue', 2)
+
+def _elven(b): _ribbon(b, 'violet', ('bone', 3))
+@crest('dimia-sovereignty-fund', 'The Dimia Sovereignty Fund', 'Per pale Purpure and Vert, a coin Or, on it a leaf of both, on a ribbon', 'seal', shape=SMALL_SEAL, behind=_elven)
+def _sovereignty(a):
+    a.field('violet', base=2); a.field('green', X >= 32, own=True)
+    a.part(ell(31.5, 26, 16.5), 'gold', 3, shade=3); a.within(ell(31.5, 26, 14) & ~ell(31.5, 26, 13), 'gold', 1)
+    turn = lambda *p: [(round(31.5 + (x + y) * .7071, 2), round(26 + (y - x) * .7071, 2), *s) for x, y, *s in p]   # along the leaf: x to its tip, y across
+    m = blob(*turn((12.5, 0, 1), (4, -8), (-4, -7.5), (-9, 0, 1), (-4, 7.5), (4, 8))); a.part(m | limb((*turn((-8, 0))[0], 1), (*turn((-13, 0))[0], 1.1)), 'green', 2, shade=2)
+    a.within(m & (X + Y > 57.5), 'violet', 2); a.ink(limb((*turn((-8, 0))[0], .5), (*turn((9, 0))[0], .5)))
+    for x in (-3, 3): a.ink(limb((*turn((x - 2.5, 0))[0], .4), (*turn((x + 1, -5))[0], .4)) | limb((*turn((x - 2.5, 0))[0], .4), (*turn((x + 1, 5))[0], .4)))
+
+@crest('corvin-casinos', 'Corvin Casinos Incorporated', 'A purse Sable tied Gules, two dice before it', 'tag')
+def _corvin(a):
+    a.field('parch', base=3)
+    a.part(blob((20, 17), (24, 14), (28, 17), (32, 14.5), (36, 17), (41, 14.5), (42.5, 18), (37, 25), (25, 25)), 'cloth', 2)
+    for x in (27, 34): a.within(limb((x, 18, .6), (x + (31.5 - x) * .3, 23, .6)), 'cloth', 1)
+    a.part(blob((25, 25), (36, 25), (44, 33), (47.5, 43), (43, 52), (31, 54.5), (18, 52), (13, 43), (17, 33)), 'cloth', 2, shade=3)
+    a.within(limb((21, 33, .8), (18, 42, 1)) | limb((29, 30, .7), (28, 36, .7)) | limb((37, 30, .6), (39, 35, .6)), 'cloth', 3)
+    a.part(box(23, 23, 38, 26), 'red', 2); a.part(limb((37, 26, 1.1), (42, 31, 1.1)) | limb((36, 26, 1), (38, 33, 1)), 'red', 2)
+    for x, y, pips in ((36, 38, ((3, 3), (6, 6), (9, 9), (9, 3), (3, 9))), (19, 42, ((3, 3), (9, 9)))):   # five and two
+        a.part(box(x, y, x + 13, y + 13) & ~dots((x, y), (x + 13, y), (x, y + 13), (x + 13, y + 13)), 'bone', 4, shade=2)
+        for i, j in pips: a.ink(box(x + i, y + j, x + i + 1, y + j + 1))
+
+@crest('lanternfall-glass-company', 'The Lanternfall Glass Company', 'A pointed window of coloured glass, a lantern hung in it', 'tag')
+def _glass(a):
+    a.field('parch', base=3)
+    def pane(g): return box(16 + g, 32, 47 - g, 57 - g) | (ell(47, 33, 31 - g) & ell(16, 33, 31 - g) & (Y <= 33))
+    a.part(pane(0) & (Y >= 13), 'stone', 2, shade=2); a.ink(pane(4) & (Y >= 16)); g = pane(5) & (Y >= 17); p, q = (X + Y - 1) // 8, (X - Y + 64) // 8
+    a.put(g, 'blue', 2); a.put(g & ((p + q) % 2 == 1), 'blue', 3); a.put(g & (p % 3 == 0), 'violet', 2); a.put(g & (p % 3 == 0) & (q % 2 == 1), 'violet', 3); a.ink(g & (((X + Y - 1) % 8 == 0) | ((X - Y + 64) % 8 == 0)))
+    a.part(box(31, 18, 32, 27), 'gold', 2); a.part(ell(31.5, 29, 3.4, 3) & ~ell(31.5, 29.5, 1.4, 1.2), 'gold', 3)
+    a.part(blob((26, 35, 1), (24, 41), (27, 48, 1), (36, 48, 1), (39, 41), (37, 35, 1)), 'holy', 3, shade=0); a.within(ell(31.5, 42, 3, 5) | poly((29, 40), (31.5, 35), (34, 40)), 'fire', 3); a.within(ell(31.5, 43.5, 1.4, 2.6), 'holy', 4)
+    a.part(poly((23, 35), (40, 35), (35, 31), (28, 31)), 'gold', 2); a.part(box(25, 48, 38, 50), 'gold', 2)
+
+@crest('barkwright-and-sons-timber', 'Barkwright & Sons Timber', 'An axe in a stump, two saplings beside it', 'tag')
+def _barkwright(a):
+    a.field('parch', base=3)
+    for x in (17, 47):
+        a.part(limb((x, 57, .9), (x, 46, .8)), 'green', 1)
+        for y, d in ((51, -150), (51, -30), (47, -90)): a.part(leaf_(x, y, d, 7, 4.6), 'green', 3)
+    a.part(blob((20, 38, 1), (44, 38, 1), (43, 49), (49, 57.5, 1), (15, 57.5, 1), (21, 49)), 'wood', 2, shade=3)
+    for x in (25, 30, 36, 40): a.within(limb((x, 45, .6), (x + (x - 32) * .15, 56, .6)), 'wood', 1)
+    a.part(ell(32, 38.5, 12.5, 5), 'wood', 4, shade=0); a.within(ell(32, 38.5, 8.5, 3.2) & ~ell(32, 38.5, 7, 2.2), 'wood', 3); a.within(ell(32, 38.5, 3.6, 1.2), 'wood', 3)
+    a.part(limb((29, 30, 1.9), (39, 22, 1.9), (47, 16, 2.1)), 'darkwood', 3)
+    a.part(blob((34, 21, 1), (37, 27, 1), (32, 34), (29.5, 41, 1), (23, 36), (18.5, 29, 1), (27, 27)), 'steel', 3, shade=2); a.within(limb((19.5, 30.5, .8), (24, 36, .8), (28.5, 39.5, .8)), 'steel', 4)
+
+@crest('solace-peak-mining-company', 'The Solace Peak Mining Company', 'A volcano Sable, burning, a pick before it', 'tag')
+def _solace(a):
+    a.field('parch', base=3)
+    a.part(ell(32, 17.5, 4.5, 3.2) | ell(27, 20, 4, 3) | ell(38.5, 15.4, 3, 2.4), 'stone', 2)
+    cone = blob((20, 26, 1), (35, 26, 1), (40, 35), (46, 44), (53.5, 56.5, 1), (9, 56.5, 1), (15, 43), (18, 35)); a.part(cone, 'cloth', 2, shade=3)
+    m = poly((20, 26), (35, 26), (38, 32), (38, 36), (34, 32), (30, 36), (26, 31), (23, 34), (22, 46), (17, 53), (17, 42), (18, 34)); a.within(m & cone, 'fire', 2)
+    a.within(poly((21, 27), (34, 27), (34, 30), (28, 32), (20, 31)) & cone, 'fire', 3); a.part(ell(27.5, 26, 8, 2.4), 'fire', 3, shade=0)
+    a.part(blob((25, 32.5, 1), (34, 31.5), (41, 34), (46, 39), (48.5, 46), (47.5, 55, 1), (44, 47), (40.5, 42), (37.5, 39.5), (33, 35.5)), 'steel', 3, shade=2)
+    a.part(limb((24, 55, 1.7), (46, 33, 1.9)), 'wood', 3); a.part(slab(41.5, 37.5, 6.5, 6.5, 45), 'steel', 2, shade=2)
+
+@crest('thalassar-trading-company', 'The Thalassar Trading Company', 'The sea moon Azure, on it an anchor Or', 'tag')
+def _thalassar(a):
+    a.field('parch', base=3)
+    a.part(ell(31.5, 36, 19), 'blue', 2, shade=3)
+    for y, x0, x1 in ((27, 15, 25), (27, 38, 46), (34, 13, 24), (34, 39, 49), (41, 14, 22), (41, 42, 48)): a.within((np.abs(Y - y - .8 * sin(X / 1.9)) < .7) & (X >= x0) & (X <= x1), 'blue', 3)
+    a.part(ell(31.5, 20, 4.6) & ~ell(31.5, 20, 2), 'gold', 3)
+    a.part(limb((19, 41, 1.2), (22, 47.5, 2), (31.5, 52, 2.4), (41, 47.5, 2), (44, 41, 1.2)) | poly((15.5, 43.5), (19, 36.5), (24, 42.5)) | poly((47.5, 43.5), (44, 36.5), (39, 42.5)), 'gold', 2, shade=1)
+    a.part(box(30, 24, 33, 51), 'gold', 2); a.part(box(23, 27, 40, 30), 'gold', 3)
+
+@crest('moonbloom-trading-company', 'The Moonbloom Trading Company', 'A moonbloom Purpure, its heart Or', 'tag')
+def _moonbloom(a):
+    a.field('parch', base=3)
+    a.part(limb((31.5, 36, 1.4), (32.5, 47, 1.4), (31, 58, 1.5)), 'green', 2)
+    for d in (-155, -25): a.part(leaf_(32, 56, d, 17, 8), 'green', 2)
+    at = lambda q, t: (round(31.5 + t * cos(np.radians(q)), 2), round(32 + t * sin(np.radians(q)), 2))
+    for k in (1, 4, 2, 3, 0):
+        q = -90 + 72 * k; a.part(blob((*at(q, 1), 1), at(q - 34, 9), (*at(q, 19), 1), at(q + 34, 9)), 'violet', 2, shade=2); a.within(limb((*at(q, 5), .8), (*at(q, 14), .5)), 'violet', 3)
+    a.part(ell(31.5, 32, 4), 'gold', 3)
+
+@crest('greywater-salvage-and-trade', 'Greywater Salvage & Trade', 'Two shards of Curseglass hauled from grey water on a hook', 'tag')
+def _greywater(a):
+    a.field('parch', base=3)
+    t = poly((30, 44), (32, 31), (36, 25), (38, 33), (36.5, 44)); a.part(t, 'necro', 1, shade=2); a.within(poly((32, 44), (33.5, 32), (36, 27), (34.5, 34), (34, 44)), 'necro', 2)
+    s = poly((21, 44), (21, 27), (27, 15), (33, 27), (33, 44)); a.part(s, 'necro', 2, shade=0); a.within(poly((21, 44), (21, 27), (27, 15), (25, 28), (25, 44)) & s, 'necro', 3); a.within(poly((27, 15), (33, 27), (33, 44), (30, 44), (30, 28)) & s, 'necro', 1)
+    a.within(box(22, 29, 22, 40), 'necro', 4); a.within(box(31, 30, 31, 39), 'violet', 3)
+    a.part(limb((44, 25, 1.9), (44, 36, 2.4), (37.5, 44.5, 2.8), (26, 44.5, 2.6), (17.5, 38, 2), (15, 33, 1.5), (14.5, 27, .6)), 'steel', 2, shade=2)
+    a.part(ell(44, 20.5, 5.4) & ~ell(44, 20.5, 2.3), 'steel', 3, shade=2)
+    m = (Y >= 51 + 1.2 * sin((X + 1) / 2.4)) & a.inner; a.part(m, 'steel', 1, shade=0)
+    for k, y in enumerate((53.5, 57)): a.within((np.abs(Y - y - .8 * sin((X + 3 * k) / 2.4)) < .6) & ((X + 5 * k) % 11 < 7), 'steel', 2)
+
+@crest('long-furrow-grain-and-barges', 'Long Furrow Grain & Barges', 'A river barge laden with wheat and sacks', 'tag')
+def _longfurrow(a):
+    a.field('parch', base=3)
+    ear(a, 29, 44, 18, 20, n=4); ear(a, 34, 44, 45, 20, n=4); ear(a, 31.5, 44, 31.5, 14, n=5)
+    for x in (18.5, 44.5): a.part(blob((x - 2, 32, 1), (x + 2, 32, 1), (x + 1.5, 35), (x + 6, 39), (x + 5, 46), (x - 5, 46), (x - 6, 39), (x - 1.5, 35)), 'bone', 2, shade=2); a.within(box(int(x - 1), 35, int(x + 1.5), 35), 'red', 2)
+    a.part(blob((10.5, 39, 1), (15, 42.5), (31.5, 44), (48, 42.5), (52.5, 39, 1), (50, 48), (45, 53, 1), (18, 53, 1), (13, 48)), 'wood', 2, shade=2); a.within(box(14, 47, 49, 47), 'wood', 1)
+    w = 56 + 1.3 * sin(X / 2.2); a.put((np.abs(Y - w) < 1.1) & (X > 12) & (X < 51), 'blue', 2)
+
+@crest('kept-sword-company', 'The Kept Sword Company', 'A sword, the torn sash of a lost lord still on its hilt', 'tag')
+def _keptsword(a):
+    a.field('parch', base=3)
+    a.part(limb((29, 38, 1.9), (33, 44, 2.6), (40, 45, 3), (46, 49, 2.6)) | poly((43, 46), (51.5, 47), (47, 50.5), (50, 55), (42, 53)), 'blue', 2, shade=2)
+    a.part(limb((28, 40, 1.9), (30, 48, 2.6), (35, 53, 2.4)) | poly((32, 50), (39, 52), (36, 54), (37.5, 57), (30, 55)), 'blue', 1, shade=2)
+    a.part(poly((23, 36), (27, 40), (46, 21), (48, 14), (41, 16.5)), 'steel', 3, shade=2); a.within(limb((26, 37, .6), (43, 20, .6)), 'steel', 1)
+    a.part(limb((22, 41, 2), (15, 48, 2)), 'darkwood', 3); a.part(ell(14, 49.5, 2.8), 'gold', 3)
+    a.part(limb((28, 46, 1.8), (22.8, 40.6, 1.9), (17, 35.5, 1.8)), 'gold', 2); a.part(slab(25.5, 38, 6, 3.6, 45), 'blue', 3)
+
+@crest('lantern-library', 'The Lantern Library', 'An open book Azure, a lantern Or lit above it', 'tag')
+def _library(a):
+    a.field('parch', base=3)
+    a.part(poly((10.5, 38), (31.5, 42), (52.5, 38), (52.5, 55), (31.5, 58.5), (10.5, 55)), 'blue', 2, shade=2)
+    for s in (0, 1):
+        m = blob((31.5, 40, 1), (26, 36), (19, 35), (13, 36, 1), (13, 52, 1), (20, 51), (26, 52.5), (31.5, 56, 1)); m = flip(m) if s else m; a.part(m, 'bone', 4, shade=1)
+        for y in (40, 44, 48): t = limb((16, y, .5), (21, y - .5, .5), (28, y + 2.5, .5)); a.within(flip(t) if s else t, 'bone', 1)
+    a.part(blob((25, 21, 1), (24, 26), (26, 32, 1), (37, 32, 1), (39, 26), (38, 21, 1)), 'holy', 3, shade=1); a.within(ell(31.5, 27, 2.4, 3.6), 'fire', 3); a.within(box(27, 22, 27, 32) | box(36, 22, 36, 32), 'gold', 1)
+    a.part(poly((22, 21), (41, 21), (35, 15.5), (28, 15.5)), 'gold', 2); a.part(box(25, 32, 38, 34), 'gold', 2)
+
 # ---------------- the walks: a banner each, for its index and its fund ----------------
 def _bar(b):
     b.part(box(31, 1, 32, 6), 'darkwood', 2); b.part(poly((31.5, -1), (34, 2), (31.5, 5), (29, 2)), 'gold', 3)
@@ -461,19 +603,19 @@ def _new(walk, **rows):
 def _guild(walk, id_, name, field, rim='gold'): BOARD[id_] = (name, walk, 'shield', field, 'cut/emblem-' + id_); RIM[id_] = rim
 RIM = {'thrakmar': 'steel'}
 _new('the-crown', the_crowns_annuity=('red', 2))
-_new('crownlands', grand_harbor=('blue', 2), tollbridge=('green', 2), saffron_way=('gold', 2), guildhall_circuit=('blue', 2), gloriandum=('blue', 2))
+_new('crownlands', grand_harbor=('blue', 2), tollbridge=('green', 2), saffron_way=('gold', 2), guildhall_circuit=('blue', 2), gloriandum=('blue', 2), stonemason_company=('parch', 3), dom_holdings=('parch', 3))
 _guild('crownlands', 'order-of-the-crown', 'Order of the Crown', ('blue', 2)); _guild('crownlands', 'church-of-light', 'Church of Light', ('gold', 2), 'steel')
-_new('taleson', taleson_tollroad=('green', 2))
-_new('dimia', lanternfall_road=('violet', 1), rock_of_dimia=('violet', 1))
-_guild('lightwood', 'sylvan-circle', 'Sylvan Circle', ('green', 2)); _new('lightwood', silverleaf_road=('parch', 3), illendhevars_court=('bone', 3))
-_guild('kheldrin', 'dwarven-mining-guild', 'Dwarven Mining Guild', ('fire', 2)); _new('kheldrin', amberdeep_pass=('cloth', 1), kharad_stoneway=('fire', 2), amberdeep=('cloth', 1), kharad_gate=('fire', 2))
-_guild('florandum', 'merchant-guild', 'Merchant Guild', ('red', 2), 'iron'); _new('florandum', house_calendre=('parch', 3), saltcliff_crossing=('parch', 3), florandum=('red', 2))
+_new('taleson', taleson_tollroad=('green', 2), barkwright_and_sons_timber=('parch', 3), long_furrow_grain_and_barges=('parch', 3))
+_new('dimia', lanternfall_road=('violet', 1), rock_of_dimia=('violet', 1), dimia_sovereignty_fund=('violet', 2), lanternfall_glass_company=('parch', 3), lantern_library=('parch', 3))
+_guild('lightwood', 'sylvan-circle', 'Sylvan Circle', ('green', 2)); _new('lightwood', silverleaf_road=('parch', 3), illendhevars_court=('bone', 3), moonbloom_trading_company=('parch', 3))
+_guild('kheldrin', 'dwarven-mining-guild', 'Dwarven Mining Guild', ('fire', 2)); _new('kheldrin', amberdeep_pass=('cloth', 1), kharad_stoneway=('fire', 2), amberdeep=('cloth', 1), kharad_gate=('fire', 2), illibart_and_goldraham=('parch', 3), solace_peak_mining_company=('parch', 3))
+_guild('florandum', 'merchant-guild', 'Merchant Guild', ('red', 2), 'iron'); _new('florandum', house_calendre=('parch', 3), saltcliff_crossing=('parch', 3), florandum=('red', 2), corvin_casinos=('parch', 3), thalassar_trading_company=('parch', 3))
 _guild('warclans', 'firebomb-guild', 'Firebomb Guild', ('blue', 2)); _guild('warclans', 'black-iron-raiders', 'Black Iron Raiders', ('bone', 3))
 _new('warclans', skullgate=('red', 1), thrakmar=('gold', 2), redwater_docks=('bone', 3))
-_new('mournwater', mournwater_causeway=('blue', 1), gravesalt_road=('ghoul', 2)); _guild('mournwater', 'ruined-kingdom', 'Ruined Kingdom', ('violet', 2))
-_new('frontier', wellsend=('blue', 3), sunscorch_trail=('fire', 2), cloudstep_road=('blue', 2))
-# The six lines of the board that carry a working label. Each gets its crest when it has a name.
-UNNAMED = ['a grain barge concern on the Anvaril', "Taleson's paper", 'a Dimian house of learning', "the court's paper (Dimia)", "the Mountain Guilds' vault paper", 'a free company of sellswords']
+_new('mournwater', mournwater_causeway=('blue', 1), gravesalt_road=('ghoul', 2)); _guild('mournwater', 'ruined-kingdom', 'Ruined Kingdom', ('violet', 2)); _new('mournwater', greywater_salvage_and_trade=('parch', 3))
+_new('frontier', wellsend=('blue', 3), sunscorch_trail=('fire', 2), cloudstep_road=('blue', 2), kept_sword_company=('parch', 3))
+# The lines of the board that carry a working label. Each gets its crest when it has a name.
+UNNAMED = ["Taleson's paper", "the court's paper (Dimia)", "the Mountain Guilds' vault paper"]
 # The walks' banners, for the index and the fund of each: (name, foot, the 24 px field, bordure, the Faction flag it reuses at 64 px)
 WALKS = {
     'crownlands-walk': ('The Crownlands walk', 'point', ('blue', 2), (('red', 2), ('gold', 2)), 'cut/flag-human-kingdoms'),
@@ -499,11 +641,13 @@ def rows2(y0, rows):
     for k, i in enumerate(rows): m[y0 + k, 1 + i:23 - i] = True
     return m
 FOOT = {'point': [2] * 16 + [3, 5, 7, 9], 'round': [2] * 15 + [3, 3, 4, 6], 'square': [2] * 19, 'taper': [2] * 12 + [3, 4, 5, 6, 7, 8, 9, 9], 'swallow': [2] * 20, 'tongues': [2] * 20}
+RIBBON = {'the-crowns-annuity': (('blue', 2), ('gold', 2)), 'dimia-sovereignty-fund': (('violet', 2), ('bone', 3))}  # a realm's own purse: a smaller seal on its ribbon
 def frame2(kind, id_=None, foot=None):
     """(the crest's shape, what is drawn behind it as [(mask, colour)])."""
-    if id_ == 'the-crowns-annuity':
+    if id_ in RIBBON:
+        cloth_, stripe = (RAMPS[r][i] for r, i in RIBBON[id_])
         s = (y2 - 14) // 2; l = (y2 >= 15) & (y2 <= 22) & (x2 >= 7 - s) & (x2 <= 11 - s) & ~((y2 == 22) & (x2 == 5)); r = l[:, ::-1]
-        return d2(11.5, 9.5, 9.1), [(l | r, RAMPS['blue'][2]), ((y2 >= 15) & (y2 <= 21) & ((x2 == 9 - s) | (x2 == 14 + s)), RAMPS['gold'][2])]
+        return d2(11.5, 9.5, 9.1), [(l | r, cloth_), ((y2 >= 15) & (y2 <= 21) & ((x2 == 9 - s) | (x2 == 14 + s)), stripe)]
     if kind == 'seal': return d2(11.5, 11.5, 10.7), []
     if kind == 'shield': return rows2(1, [1] * 11 + [1, 1, 2, 2, 3, 4, 5, 6, 7, 9, 10]), []
     if kind == 'sign': return b2(2, 5, 21, 22) & ~((x2 % 19 == 2) & (y2 % 17 == 5)), [(b2(1, 1, 22, 2), RAMPS['wood'][2]), (b2(1, 1, 22, 1), RAMPS['wood'][3]), (b2(5, 3, 5, 4) | b2(18, 3, 18, 4), RAMPS['steel'][3])]
