@@ -40,7 +40,7 @@
   // (play 'gold' with turns); dig: draws and searches; comeback: only while behind on Trading Post Health (the Comeback type says so too).
   V.BOT_PLAY_ROLES = { tithe: 'free', gold: 'free', income: 'free', contract: 'free', structureGold: 'free', draw: 'dig', heroTutor: 'dig', rally: 'dig', nightRaid: 'comeback' };
   // Resource actives (the keys of V.RESOURCES[id].active): fight buffs wait for the first player fight (turn 4); the rest are used as soon as they are legal.
-  V.BOT_RESOURCE_ACTIVES = { fight: ['armor', 'focusShare', 'bigHealth', 'shatter', 'shatterCost'], now: ['gold', 'popGold', 'grow', 'heal', 'marketDay', 'draw', 'fromDiscard'] }; // v0.113: the four new Resources (Q-313); Starmetal has no active (v0.148, Q-327 item 2 C)
+  V.BOT_RESOURCE_ACTIVES = { fight: ['armor', 'focusShare', 'bigHealth', 'shatter', 'shatterCost', 'speed'], now: ['gold', 'popGold', 'grow', 'heal', 'marketDay', 'draw', 'fromDiscard', 'interest', 'structureGold', 'structureMax', 'richNow', 'postMax'] }; // v0.113: the four new Resources (Q-313); Starmetal has no active (v0.148, Q-327 item 2 C)
   // Operation kinds (V.OPERATIONS[id].kind) the bot uses: heal when the Trading Post is missing what one use heals, tutor when the use is free or the hand
   // runs thin, exhume (a card back from the Discard Pile) when the hand runs thin, armyAttack (Sharpen) by the rush style before a player fight; drawCut (Haggle) and upgrade (Raise Cathedral) are known and left alone.
   V.BOT_OPERATIONS = { heal: true, tutor: true, exhume: true, armyAttack: true, drawCut: false, upgrade: false };
@@ -86,8 +86,8 @@
   };
   V.botFightActive = id => Object.keys((V.RESOURCES[id] || {}).active || {}).some(k => V.BOT_RESOURCE_ACTIVES.fight.includes(k));
   // v0.135 (Q-330): a completed route's Resource pick, strongest first by the one-copy sims (King Dom v Theratrix, a copy from turn 1, v0.130);
-  // a Resource not on the list comes after these.
-  V.BOT_RESOURCE_ORDER = ['starmetal', 'gold', 'truffles', 'fertilizer', 'silk', 'amber', 'amethyst', 'spices', 'salt', 'iron', 'wheat', 'curseglass'];
+  // a Resource not on the list comes after these. v0.213 (Q-376): the five new ones are placed among them by judgement, from sims over all 14 Leaders.
+  V.BOT_RESOURCE_ORDER = ['starmetal', 'gold', 'truffles', 'fertilizer', 'silk', 'wine', 'amber', 'amethyst', 'silver', 'copper', 'precious-gems', 'timber', 'spices', 'salt', 'iron', 'wheat', 'curseglass'];
   V.botResourcePick = list => { const r = id => { const i = V.BOT_RESOURCE_ORDER.indexOf(id); return i < 0 ? 99 : i; }; return (list || []).slice().sort((a, b) => r(a) - r(b))[0] || null; };
   // Planning tunables (a sim tries other values through SIM_TWEAK, e.g. "V.BOT_TUNE.heroNet.boss = -1"). safeWin: the chance of winning the next
   // fight from which the Interest tier is held; lostWin: the chance under which the eco style banks a hopeless fight; sustain: the lowest Income
@@ -229,10 +229,14 @@
     // v0.43: a Resource active is used as soon as it is legal; fight buffs (V.BOT_RESOURCE_ACTIVES) wait for a fight that counts (a player fight, an
     // Excursion, any chapter fight). v0.113: an active with a Gold cost (shatterCost) goes from turn 8 once the cost can be paid without Debt (Curseglass's Shatter is free since v0.151); a heal (Salt) waits until the
     // Post misses all it heals, as Repair does.
-    const bigFight = !engine.isNeutralTurn(s.turn) || engine.isExcursion(s.turn) || !!engine.chapter, life1 = pl.fort || pl.caravan;
+    const bigFight = !engine.isNeutralTurn(s.turn) || engine.isExcursion(s.turn) || !!engine.chapter, life1 = pl.fort || pl.caravan, late = s.turn > 9;
     const act = id => (V.RESOURCES[id] || {}).active || {}, resCost = id => act(id).shatterCost || 0;
+    const saves = cut => { let left = pl.gold - eco.upkeep - reserve, got = 0; pl.hand.filter(id => /^(Epic|Legendary)$/.test(def(id).rarity || '')).map(id => [engine.costOf(s, p, id), def(id).upkeep || 0]).sort((x, y) => x[0] - y[0]).forEach(([c, up]) => { const now = c > 1 ? Math.max(1, c - cut) : c; if (now + up <= left) { left -= now + up; got += c - now; } }); return got; };
     const res = A.find(a => a.type === 'resource' && (!V.botFightActive(a.id) || (s.turn >= 4 && bigFight)) && (!resCost(a.id) || (s.turn >= 8 && pl.gold - resCost(a.id) >= eco.upkeep))
-      && (!act(a.id).heal || life1.max - life1.hp >= act(a.id).heal || life1.hp <= act(a.id).heal));
+      && (!act(a.id).heal || life1.max - life1.hp >= act(a.id).heal || life1.hp <= act(a.id).heal)
+      // v0.213 (Q-376): Silver's Fresh Coin waits for 3 Interest and Copper's Smelt for three different Structures, neither from turn 10 (late). Precious
+      // Gems' Showpiece waits for a hand it saves 6 Gold on, 3 from turn 7 and any from turn 10, counting only the cards the Gold over the reserve then pays for.
+      && (!act(a.id).interest || late || eco.income.interest >= 3) && (!act(a.id).structureGold || late || new Set(pl.field.filter(f => def(f.id).type === 'Structure').map(f => f.id)).size >= 3) && (!act(a.id).richNow || saves(act(a.id).richNow * pl.resources[a.id]) >= (late ? 1 : s.turn < 7 ? 6 : 3)));
     if (res) return res;
     const loan = plays.find(a => role(a) === 'loan');
     if (loan && pl.gold < eco.upkeep + 2) return loan;
@@ -397,7 +401,7 @@
     let gold = Math.max(0, pl.gold), sum = hp + end; const pay = (cost, heal) => { if (cost > gold) return; gold -= cost; sum += heal; };
     if (salt) pay(0, healOf(salt.id) * (pl.resources[salt.id] || 1));
     if (fix) pay(op.cost, V.OPERATIONS[op.id].amount);
-    if (ward) pay((engine.def(pl.hand[ward.idx]).cost || 0), V.CARD_FX[pl.hand[ward.idx]].endHeal);
+    if (ward) pay(engine.costOf(s, p, pl.hand[ward.idx]), V.CARD_FX[pl.hand[ward.idx]].endHeal);
     if (mend) { const n = Math.min(mend.n, gold); sum += n; }
     if (sum <= 0) return null;
     return salt || fix || (mend && hp + end <= 0 ? mend : null) || (hp + end <= 0 && ward) || null;
@@ -506,7 +510,7 @@
   V.botFightSim = function (engine, s, p, foeQ, o) {
     o = o || {};
     const fp = q => { const x = s.players[q]; return x.lead.level + ':' + x.field.map(f => f.id + (f.n > 1 ? 'x' + f.n : '') + (f.bench ? 'b' : '') + (f.armed ? 'a' : '') + (f.on ? '@' + x.field.findIndex(y => y.uid === f.on) : '')).join(',') + ':' +
-      [x.sharpen, x.forge, x.feast, x.attune, x.useArmor, x.useSpeed, x.useSlow, x.useFocus, x.chill, x.shatter, x.caltrops, x.siegeTower, x.whet, x.rations].map(v => v || 0).join('/'); };
+      [x.sharpen, x.forge, x.feast, x.attune, x.useArmor, x.useSpeed, x.useSlow, x.useFocus, x.chill, x.shatter, x.toast, x.caltrops, x.siegeTower, x.whet, x.rations].map(v => v || 0).join('/'); };
     const tag = o.tag || '', g = gameTag(engine, s), key = [tag, g, s.turn, p, foeQ === null ? 'M' : foeQ, fp(p), foeQ === null ? '' : fp(foeQ), o.prep ? s.players[p].gold : ''].join('|'), C = V.BOT_FIGHT_CACHE;
     if (C.has(key)) return C.get(key);
     const phase = ['n', g, s.turn, p].join('|'), spent = C.get(phase) || 0, samples = o.samples || 1;

@@ -7488,6 +7488,97 @@ def amber_resource(ic):
         ic.paint(shrink(bead, 1), ('fire', 2))
         ic.paint(rect(x - 1, y - 1, x - 1, y - 1), ('gold', 4))
 
+def bright_nugget(ic, cx, cy, r, ramp, tones):
+    """A raw nugget painted in three flat tones (dark side, body, lit top), for a metal that has to read brighter than stone."""
+    lo, mid, hi = tones
+    m = ell(cx, cy, r, r * .78) | ell(cx + r * .45, cy - r * .3, r * .6, r * .5) | ell(cx - r * .4, cy + r * .25, r * .55, r * .45)
+    ic.shape(m, ramp, 'flat', k=1, tex=0)
+    ic.paint(m, lo); ic.paint(m & at(m, 2, 2), mid); ic.paint(m & at(m, 2, 2) & ~at(m, -2, -2), hi)
+    return m
+
+@icon('silver', 'Neutral')
+def silver_resource(ic):
+    # Resource Silver (v0.213, Q-376): one big fresh-struck silver round, a mountain on its face, standing in a heap of bright raw silver nuggets.
+    S = [('steel', i) for i in range(5)]
+    rim, c = circ(34, 26, 21), circ(31, 24, 20)
+    ic.shape(rim | c, 'steel', 'flat', k=1, tex=0)
+    ic.paint(rim & ~c, S[1]); ic.paint(rim & ~c & (XX + YY < 74), S[2])
+    ic.paint(c, S[3]); ic.paint(shrink(c, 3), S[2]); ic.paint(shrink(c, 3) & ~at(shrink(c, 3), 1, 1), S[1]); ic.paint(edge(c) & (XX + YY < 58), S[4])
+    far, peak = poly([(32, 34), (40, 21), (48, 34)]) & shrink(c, 4), poly([(14, 35), (28, 11), (42, 35)]) & shrink(c, 4)
+    ic.paint(far, S[3]); ic.paint(peak, S[4]); ic.paint(poly([(28, 11), (42, 35), (30, 35), (32, 27), (28, 21)]) & peak, S[1])
+    for (x, y, r) in ((13, 49, 9), (51, 49, 9), (32, 53, 11), (19, 59, 6), (47, 60, 6)):
+        m = bright_nugget(ic, x, y, r, 'steel', (S[1], S[3], S[4]))
+        ic.paint(line([(x - r * .1, y - r * .5), (x + r * .15, y + r * .1), (x - r * .2, y + r * .5)], 1) & shrink(m, 2), S[2]); ic.paint(rect(int(x + r * .5), y, int(x + r * .5) + 1, y + 1) & shrink(m, 2), S[2])
+
+@icon('copper', 'Neutral')
+def copper_resource(ic):
+    # Resource Copper (v0.213, Q-376): a heavy coil of drawn copper rod, four turns thick, its cut end sticking out, polished red-orange.
+    def turn(cy):
+        ring = ell(31, cy, 26, 15) & ~ell(31, cy, 17, 8)
+        ic.shape(ring, 'skin', 'flat', k=1, tex=0)
+        ic.paint(ring, ('skin', 1)); ic.paint(ring & at(ring, 0, 2), ('fire', 1))
+        ic.paint((ell(31, cy - 1, 24, 13) & ~ell(31, cy - 1, 20, 10)) & ring, ('skin', 2))
+        shine = (ell(31, cy - 1, 23, 12) & ~ell(31, cy - 1, 21, 11)) & ring
+        ic.paint(shine & (XX < 26), ('skin', 3)); ic.paint(shine & (XX > 6) & (XX < 18), ('fire', 4))
+        return ring
+    for cy in (47, 40, 33): turn(cy)
+    top = turn(26)
+    tail = line([(50, 32), (56, 22), (57, 9)], 6)
+    ic.shape(tail, 'skin', 'flat', k=1, tex=0)
+    ic.paint(tail, ('fire', 1)); ic.paint(tail & at(tail, 2, 0), ('skin', 2)); ic.paint(line([(49, 31), (55, 21), (56, 10)], 1) & tail, ('fire', 4))
+    ic.shape(ell(57, 9, 4, 2), 'skin', 'flat', k=1, tex=0); ic.paint(ell(57, 9, 3, 1), ('skin', 3))
+
+@icon('precious-gems', 'Neutral')
+def precious_gems_resource(ic):
+    # Resource Precious Gems (v0.213, Q-376): three cut stones on black velvet, a ruby on top of an emerald and a sapphire.
+    def cut(cx, cy, w, h, ramp):
+        """A brilliant seen from the side: a flat table, a wide girdle and a pavilion down to a point."""
+        a = w / 2; g = cy - h * .18; t = cy - h / 2; b = cy + h / 2
+        m = poly([(cx - a * .6, t), (cx + a * .6, t), (cx + a, g), (cx, b), (cx - a, g)])
+        ic.shape(m, ramp, 'flat', k=1, tex=0)
+        ic.paint(poly([(cx - a * .6, t), (cx - a, g), (cx - a * .4, g)]) & m, (ramp, 3))
+        ic.paint(poly([(cx - a * .6, t), (cx + a * .6, t), (cx + a * .4, g), (cx - a * .4, g)]) & m, (ramp, 4))
+        ic.paint(poly([(cx + a * .6, t), (cx + a, g), (cx + a * .4, g)]) & m, (ramp, 2))
+        ic.paint(poly([(cx - a, g), (cx - a * .4, g), (cx, b)]) & m, (ramp, 2))
+        ic.paint(poly([(cx - a * .4, g + 1), (cx + a * .4, g + 1), (cx, b)]) & m, (ramp, 3))
+        ic.paint(poly([(cx + a * .4, g + 1), (cx + a, g), (cx, b)]) & m, (ramp, 1))
+        ic.paint(edge(m) & (YY > g + 1), (ramp, 1))
+        return m
+    ic.shape(ell(32, 56, 28, 7), 'cloth', 'dark', k=2)
+    cut(17, 42, 28, 28, 'green'); cut(47, 42, 28, 28, 'blue'); cut(32, 22, 34, 34, 'red')
+
+@icon('wine', 'Neutral')
+def wine_resource(ic):
+    # Resource Wine (v0.213, Q-376): a wine cask on its side, its round head to you with a brass tap dripping red, and a bunch of dark grapes in front.
+    body = rect(24, 8, 56, 50) | ell(55, 29, 7, 21)
+    ic.shape(body, 'wood', 'round', k=2, tex=0)
+    for y in (16, 24, 33): ic.paint(line([(24, y), (62, y)], 1) & shrink(body, 1), ('wood', 1))
+    for x in (43, 54): ic.paint(rect(x, 7, x + 3, 51) & body, ('steel', 1)); ic.paint(rect(x, 7, x, 51) & shrink(body, 1), ('steel', 2))
+    head_ = ell(23, 29, 19, 23)
+    ic.shape(head_, 'wood', 'flat', k=1, tex=0)
+    ic.paint(head_ & ~shrink(head_, 4), ('steel', 1)); ic.paint(head_ & ~shrink(head_, 4) & (XX + YY < 44), ('steel', 3)); ic.paint(shrink(head_, 4) & ~at(shrink(head_, 4), -1, -1), ('wood', 1))
+    for x in (13, 20, 27, 34): ic.paint(rect(x, 9, x, 49) & shrink(head_, 5), ('wood', 1))
+    ic.paint((rect(14, 14, 17, 26) | rect(21, 11, 23, 22)) & shrink(head_, 6), ('wood', 3))
+    ic.shape(circ(23, 38, 5), 'darkwood', 'flat', k=1, tex=0)
+    ic.shape(rect(19, 37, 26, 40) | rect(18, 37, 21, 45) | rect(23, 33, 25, 38), 'gold', 'flat', k=1, tex=0)
+    for (y, h) in ((50, 3), (58, 4)): ic.shape(ell(20, y, 2, h), 'red', 'flat', k=1, tex=0)
+    for (x, y) in ((44, 39), (53, 38), (39, 46), (48, 46), (57, 46), (43, 53), (52, 53), (47, 60)):
+        g = circ(x, y, 4.8); ic.shape(g, 'violet', 'round', k=1, tex=0); ic.paint(rect(x - 2, y - 2, x - 1, y - 2), ('violet', 4))
+    ic.shape(leaf(54, 32, 13, 9, 70), 'green', 'flat', k=1, tex=0); ic.paint(line([(49, 34), (59, 31)], 1), ('green', 4))
+
+@icon('timber', 'Neutral')
+def timber_resource(ic):
+    # Resource Timber (v0.213, Q-376): three felled logs stacked two and one, their pale sawn ends to you, the bark running back into the dark.
+    def log_(cx, cy, r):
+        bark = poly([(cx - 2, cy - r), (cx + 24, cy - r - 9), (cx + 24 + r, cy - 8), (cx + 24, cy + r - 8), (cx, cy + r)])
+        ic.shape(bark, 'horse', 'round', k=2, tex=0)
+        for d in (-7, -1, 5): ic.paint(line([(cx + 10, cy + d), (cx + 24, cy + d - 6), (cx + 34, cy + d - 9)], 1) & shrink(bark, 1), ('horse', 1))
+        c = circ(cx, cy, r); ic.shape(c, 'horse', 'flat', k=1, tex=0); ic.paint(c, ('horse', 2)); ic.paint(edge(c) & (XX + YY < cx + cy), ('horse', 4))
+        i = shrink(c, 2); ic.paint(i, ('parch', 2)); ic.paint(i & at(i, 2, 2), ('parch', 3))
+        ic.paint(circ(cx, cy, r - 5) & ~circ(cx, cy, r - 6), ('wood', 3)); ic.paint(circ(cx, cy, 2), ('wood', 3))
+        ic.paint(line([(cx, cy), (cx + 5, cy + 7)], 1) & i, ('wood', 2))
+    log_(14, 49, 12); log_(39, 49, 12); log_(27, 27, 12)
+
 @icon('heavy-rain', 'Neutral')
 def heavy_rain(ic):
     # Weather Heavy Rain: a heavy grey storm cloud pouring slanted rain onto puddles.

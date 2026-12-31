@@ -645,7 +645,7 @@
       const H = heldNow(); if (!H.length) return '';
       const seen = resSeen(), fresh = H.some(r => !seen.includes(r.id)), n = H.reduce((a, r) => a + r.n, 0), one = H.length === 1 ? resEntry(H[0].id, H[0].story).name : '';
       return `<button class="r21 res21${H.some(r => r.story) ? ' carry21' : ''}${eco.resources.some(r => r.can) ? ' ready' : ''}${fresh ? ' new21' : ''}" data-a="resources" aria-label="Resources: ${esc(H.map(r => resEntry(r.id, r.story).name + (r.n > 1 ? ' x' + r.n : '')).join(', '))}. Tap for what each does">`
-        + `<i>${art(resEntry(H[0].id, H[0].story), 32)}</i>${one ? '' : `<b>${n}</b>`}<small${one.length > 8 ? ' class="long21"' : ''}>${esc(one || 'Resources')}</small>${fresh ? '<em class="newtag21">New</em>' : ''}</button>`;
+        + `<i>${art(resEntry(H[0].id, H[0].story), 32)}</i>${one ? '' : `<b>${n}</b>`}<small${/ /.test(one) ? ' class="two21"' : (one || 'Resources').length > 8 ? ' class="long21"' : ''}>${esc(one || 'Resources')}</small>${fresh ? '<em class="newtag21">New</em>' : ''}</button>`;
     }
     // One Resource as a Ledger row: its art, name and count, where it was found, then its passive and active (a story one: what it is).
     function resRowHTML(r, opts) {

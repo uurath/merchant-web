@@ -831,7 +831,18 @@ async function playScreen(page) {
             for (const t of ['resources', 'effect', 'boons', 'ops']) if (!r.tiles.includes(t)) problems.push(`${name}: the full rail has no ${t} tile, so its check needs another pose (${r.tiles})`);
             if (r.over > 1 || r.cut.length || r.low < 26) problems.push(`${name}: the full rail scrolls by ${r.over} px, cuts "${r.cut.join(', ')}" or has a tile ${r.low} px high`);
             await shot('rail-full');
-            await page.evaluate(() => { const a = Merchant._app21; a.s = a._rail.s; a.actions = a._rail.actions; delete a._rail; a.rerender(); }); }
+            // v0.213 (Q-376): one Resource with a name of two words, ready to use: the whole name, in light letters on the tile's dark frame
+            { const r2 = await page.evaluate(() => { const a = Merchant._app21; a.s.players[0].resources = { 'precious-gems': 1 }; a.s.players[0].resourceUsed = {}; a.rerender();
+                const t = document.querySelector('.g21 .rail21 .res21'), l = t.querySelector('small'); t.classList.add('ready'); const light = Math.min(...getComputedStyle(l).color.match(/\d+/g).slice(0, 2).map(Number)); return { shown: getComputedStyle(l).display !== 'none', cut: l.scrollWidth > l.clientWidth + 1, light, over: t.parentNode.scrollHeight - t.parentNode.clientHeight }; });
+              if (r2.shown && (r2.cut || r2.light < 120) || r2.over > 1) problems.push(`${name}: Precious Gems on the rail is cut, dark on dark or makes the rail scroll: ${JSON.stringify(r2)}`); }
+            // v0.213 (Q-376): the road with the most Resources offers eight; every one can be read and reached, its words beside its picture
+            { const r3 = await page.evaluate(() => { const a = Merchant._app21, V = Merchant.V21, s = a.s; s.phase = 'boon'; s.players[0].boonOffer = ['war-banner']; a.actions = [];
+                s.players[0].resOffer = Object.keys(a.db.routes).map(id => V.routeResources(a.db, id)).sort((x, y) => y.length - x.length)[0]; a.rerender();
+                const box = document.querySelector('.ov21 .box'), all = [...document.querySelectorAll('.ov21 [data-a=routeres]')]; if (!all.length) return { n: 0 };
+                const bad = all.filter(x => { const i = x.querySelector('img').getBoundingClientRect(), w = x.querySelector('small').getBoundingClientRect(); return w.left < i.right || x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 1; }).map(x => x.dataset.id);
+                box.scrollTop = 9999; const below = Math.round(all[all.length - 1].getBoundingClientRect().bottom - innerHeight); box.scrollTop = 0; return { n: all.length, bad, below }; });
+              if (r3.n < 8 || r3.bad.length || r3.below > 0) problems.push(`${name}: the route's Resource pick at its longest: ${JSON.stringify(r3)}`); await shot('route-resource-most'); }
+            await page.evaluate(() => { const a = Merchant._app21; a.s = a._rail.s; a.actions = a._rail.actions; delete a._rail; a.timerTurn = null; a.rerender(); }); }
           const max = await page.evaluate(() => { const a = Merchant._app21, s = a.s, e = a.engine, max = e.stackMaxOf('terrace-farm'); a._keep = { s: JSON.parse(JSON.stringify(s)), actions: a.actions.slice(), view: a.view };
             a.view = JSON.parse(JSON.stringify(s)); // the rival's side as the Planning phase opened (app.view)
             s.players[0].field = s.players[0].field.filter(f => (e.def(f.id) || {}).type === 'Army').slice(0, 1); // a small Field so nothing folds behind +N
