@@ -354,7 +354,8 @@
     }
     // Selling: Army cards on the Field sell for full cost, other cards on the Field for half (min 1), cards in hand for half rounded down. Civilians and
     // Tokens sell for 0 (Tokens leave the game). v0.57 (Q-205): a Structure standing in the Field can't be sold.
-    // v0.179 (Q-358): an Army card with an On Play effect sells for half too, so its effect can't be bought back for free.
+    // v0.179 (Q-358): an Army card with an On Play effect sells for half too, so its effect can't be bought back for free. v0.208 (Q-372): so does a
+    // Civilian with one, on the turn it is played (half of what was paid for it).
     // v0.113 Market Day (Q-313): the turn it is used, a card sold from hand or a non-Army card from the Field pays its full cost.
     const sellPrice = (id, from, pl) => {
       const d = def(id) || {}, c = d.cost || 0, full = !!(pl && pl.marketDay);
@@ -363,7 +364,7 @@
       if (d.type === 'Structure') return 0;
       return (d.type === 'Army' && !playsEffect(d)) || full ? c : Math.max(1, Math.floor(c * cfg.sellFraction));
     };
-    const playsEffect = d => d.type === 'Army' && !!(d.effects || {})['On Play'];
+    const playsEffect = d => ['Army', 'Civilian'].includes(d.type) && !!(d.effects || {})['On Play'];
     const sellable = pl => pl.field.filter(f => f.id !== 'bank-loan' && !f.raid && !V.isReprisal(f.id) /* v0.180: set, and it stays set */ && (def(f.id) || {}).type !== 'Structure');
     // v0.95 (Q-293 A): a card sold from the Field of Play the turn it was played sells for what was paid for it (a Levy, Captive or Corvin discount is not
     // free Gold; a copy an effect played for free sells for 0). f.paid lists this turn's plays into the Stack; the Start of Turn forgets them.

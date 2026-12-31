@@ -579,7 +579,7 @@
         V.isReprisal(f.id) ? 'Set: it goes off by itself when you next lose or draw a player fight, then goes to your Discard Pile. One Reprisal goes off a fight, the oldest Stack first.' : '',
         f.armed && f.pick !== undefined && f.n === 1 ? 'Chosen: ' + V.stackUseText(f.id, 1, f.pick) + '.' : '',
         waitsFight ? 'Another Stack of ' + d.name + ' is armed for this fight. One Stack of each Technology card is used a fight, so this one waits for a later fight.' : '', // v0.145 (Q-337 item 1)
-        d.type === 'Civilian' ? 'Civilians sell for 0 Gold.' : '', offWhy(s, f),
+        d.type === 'Civilian' ? (e.salePrice(s, ME, uid) > 0 ? 'Sold this turn it gives back ' + e.salePrice(s, ME, uid) + ' Gold. After this turn it sells for 0 Gold.' : 'Civilians sell for 0 Gold.') : '', offWhy(s, f),
         f.armed && f.target ? 'Aimed at ' + aimName(s, f.target) + ': win this fight and it is Disabled for 3 turns. Lose or tie and this card is spent.' : '',
         (V.CARD_FX[f.id] || {}).use === 'disable' && !f.armed && s.phase === 'market' && e.isNeutralTurn(s.turn) ? 'Use it before a player fight: this turn\'s fight is against Monsters.' : ''].filter(Boolean).join(' ');
       zoom(d, b.join(''), why, { stack: fieldStackOf(f), stackTitle: 'Copies in this Stack / Max Stack' });
