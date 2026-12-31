@@ -150,11 +150,27 @@
    "big": 5
   },
   {
+   "id": "stonemason-company",
+   "name": "The Stonemason Company",
+   "walk": "crownlands",
+   "kind": "tag",
+   "small": 18,
+   "big": 6
+  },
+  {
+   "id": "dom-holdings",
+   "name": "Dom Holdings & Co.",
+   "walk": "crownlands",
+   "kind": "tag",
+   "small": 19,
+   "big": 7
+  },
+  {
    "id": "order-of-the-crown",
    "name": "Order of the Crown",
    "walk": "crownlands",
    "kind": "shield",
-   "small": 18,
+   "small": 20,
    "art": "cut/emblem-order-of-the-crown"
   },
   {
@@ -162,7 +178,7 @@
    "name": "Church of Light",
    "walk": "crownlands",
    "kind": "shield",
-   "small": 19,
+   "small": 21,
    "art": "cut/emblem-church-of-light"
   },
   {
@@ -170,31 +186,71 @@
    "name": "The tolls of the Taleson Tollroad",
    "walk": "taleson",
    "kind": "sign",
-   "small": 20,
-   "big": 6
+   "small": 22,
+   "big": 8
+  },
+  {
+   "id": "barkwright-and-sons-timber",
+   "name": "Barkwright & Sons Timber",
+   "walk": "taleson",
+   "kind": "tag",
+   "small": 23,
+   "big": 9
+  },
+  {
+   "id": "long-furrow-grain-and-barges",
+   "name": "Long Furrow Grain & Barges",
+   "walk": "taleson",
+   "kind": "tag",
+   "small": 24,
+   "big": 10
   },
   {
    "id": "lanternfall-road",
    "name": "The tolls of Lanternfall Road",
    "walk": "dimia",
    "kind": "sign",
-   "small": 21,
-   "big": 7
+   "small": 25,
+   "big": 11
   },
   {
    "id": "rock-of-dimia",
    "name": "The Rock of Dimia",
    "walk": "dimia",
    "kind": "seal",
-   "small": 22,
-   "big": 8
+   "small": 26,
+   "big": 12
+  },
+  {
+   "id": "dimia-sovereignty-fund",
+   "name": "The Dimia Sovereignty Fund",
+   "walk": "dimia",
+   "kind": "seal",
+   "small": 27,
+   "big": 13
+  },
+  {
+   "id": "lanternfall-glass-company",
+   "name": "The Lanternfall Glass Company",
+   "walk": "dimia",
+   "kind": "tag",
+   "small": 28,
+   "big": 14
+  },
+  {
+   "id": "lantern-library",
+   "name": "The Lantern Library",
+   "walk": "dimia",
+   "kind": "tag",
+   "small": 29,
+   "big": 15
   },
   {
    "id": "sylvan-circle",
    "name": "Sylvan Circle",
    "walk": "lightwood",
    "kind": "shield",
-   "small": 23,
+   "small": 30,
    "art": "cut/emblem-sylvan-circle"
   },
   {
@@ -202,23 +258,31 @@
    "name": "The trading concern on Silverleaf Road",
    "walk": "lightwood",
    "kind": "tag",
-   "small": 24,
-   "big": 9
+   "small": 31,
+   "big": 16
   },
   {
    "id": "illendhevars-court",
    "name": "Illendhevar's Court",
    "walk": "lightwood",
    "kind": "seal",
-   "small": 25,
-   "big": 10
+   "small": 32,
+   "big": 17
+  },
+  {
+   "id": "moonbloom-trading-company",
+   "name": "The Moonbloom Trading Company",
+   "walk": "lightwood",
+   "kind": "tag",
+   "small": 33,
+   "big": 18
   },
   {
    "id": "dwarven-mining-guild",
    "name": "Dwarven Mining Guild",
    "walk": "kheldrin",
    "kind": "shield",
-   "small": 26,
+   "small": 34,
    "art": "cut/emblem-dwarven-mining-guild"
   },
   {
@@ -226,39 +290,55 @@
    "name": "The tolls of Amberdeep Pass",
    "walk": "kheldrin",
    "kind": "sign",
-   "small": 27,
-   "big": 11
+   "small": 35,
+   "big": 19
   },
   {
    "id": "kharad-stoneway",
    "name": "The tolls of the Kharad Stoneway",
    "walk": "kheldrin",
    "kind": "sign",
-   "small": 28,
-   "big": 12
+   "small": 36,
+   "big": 20
   },
   {
    "id": "amberdeep",
    "name": "Amberdeep",
    "walk": "kheldrin",
    "kind": "seal",
-   "small": 29,
-   "big": 13
+   "small": 37,
+   "big": 21
   },
   {
    "id": "kharad-gate",
    "name": "Kharad Gate",
    "walk": "kheldrin",
    "kind": "seal",
-   "small": 30,
-   "big": 14
+   "small": 38,
+   "big": 22
+  },
+  {
+   "id": "illibart-and-goldraham",
+   "name": "Illibart & Goldraham",
+   "walk": "kheldrin",
+   "kind": "tag",
+   "small": 39,
+   "big": 23
+  },
+  {
+   "id": "solace-peak-mining-company",
+   "name": "The Solace Peak Mining Company",
+   "walk": "kheldrin",
+   "kind": "tag",
+   "small": 40,
+   "big": 24
   },
   {
    "id": "merchant-guild",
    "name": "Merchant Guild",
    "walk": "florandum",
    "kind": "shield",
-   "small": 31,
+   "small": 41,
    "art": "cut/emblem-merchant-guild"
   },
   {
@@ -266,31 +346,47 @@
    "name": "House Calendre",
    "walk": "florandum",
    "kind": "tag",
-   "small": 32,
-   "big": 15
+   "small": 42,
+   "big": 25
   },
   {
    "id": "saltcliff-crossing",
    "name": "The shipping concern on the Saltcliff Crossing",
    "walk": "florandum",
    "kind": "tag",
-   "small": 33,
-   "big": 16
+   "small": 43,
+   "big": 26
   },
   {
    "id": "florandum",
    "name": "Florandum",
    "walk": "florandum",
    "kind": "seal",
-   "small": 34,
-   "big": 17
+   "small": 44,
+   "big": 27
+  },
+  {
+   "id": "corvin-casinos",
+   "name": "Corvin Casinos Incorporated",
+   "walk": "florandum",
+   "kind": "tag",
+   "small": 45,
+   "big": 28
+  },
+  {
+   "id": "thalassar-trading-company",
+   "name": "The Thalassar Trading Company",
+   "walk": "florandum",
+   "kind": "tag",
+   "small": 46,
+   "big": 29
   },
   {
    "id": "firebomb-guild",
    "name": "Firebomb Guild",
    "walk": "warclans",
    "kind": "shield",
-   "small": 35,
+   "small": 47,
    "art": "cut/emblem-firebomb-guild"
   },
   {
@@ -298,7 +394,7 @@
    "name": "Black Iron Raiders",
    "walk": "warclans",
    "kind": "shield",
-   "small": 36,
+   "small": 48,
    "art": "cut/emblem-black-iron-raiders"
   },
   {
@@ -306,79 +402,95 @@
    "name": "Skullgate",
    "walk": "warclans",
    "kind": "seal",
-   "small": 37,
-   "big": 18
+   "small": 49,
+   "big": 30
   },
   {
    "id": "thrakmar",
    "name": "Thrakmar",
    "walk": "warclans",
    "kind": "seal",
-   "small": 38,
-   "big": 19
+   "small": 50,
+   "big": 31
   },
   {
    "id": "redwater-docks",
    "name": "The Redwater Docks",
    "walk": "warclans",
    "kind": "seal",
-   "small": 39,
-   "big": 20
+   "small": 51,
+   "big": 32
   },
   {
    "id": "mournwater-causeway",
    "name": "The Mournwater Causeway toll house",
    "walk": "mournwater",
    "kind": "sign",
-   "small": 40,
-   "big": 21
+   "small": 52,
+   "big": 33
   },
   {
    "id": "gravesalt-road",
    "name": "The tolls of Gravesalt Road",
    "walk": "mournwater",
    "kind": "sign",
-   "small": 41,
-   "big": 22
+   "small": 53,
+   "big": 34
   },
   {
    "id": "ruined-kingdom",
    "name": "Ruined Kingdom",
    "walk": "mournwater",
    "kind": "shield",
-   "small": 42,
+   "small": 54,
    "art": "cut/emblem-ruined-kingdom"
+  },
+  {
+   "id": "greywater-salvage-and-trade",
+   "name": "Greywater Salvage & Trade",
+   "walk": "mournwater",
+   "kind": "tag",
+   "small": 55,
+   "big": 35
   },
   {
    "id": "wellsend",
    "name": "Wellsend with the Redstone Trail",
    "walk": "frontier",
    "kind": "seal",
-   "small": 43,
-   "big": 23
+   "small": 56,
+   "big": 36
   },
   {
    "id": "sunscorch-trail",
    "name": "The Sunscorch Trail caravans",
    "walk": "frontier",
    "kind": "sign",
-   "small": 44,
-   "big": 24
+   "small": 57,
+   "big": 37
   },
   {
    "id": "cloudstep-road",
    "name": "Cloudstep Road with Crownspire Monastery",
    "walk": "frontier",
    "kind": "seal",
-   "small": 45,
-   "big": 25
+   "small": 58,
+   "big": 38
+  },
+  {
+   "id": "kept-sword-company",
+   "name": "The Kept Sword Company",
+   "walk": "frontier",
+   "kind": "tag",
+   "small": 59,
+   "big": 39
   },
   {
    "id": "crownlands-walk",
    "name": "The Crownlands walk",
    "walk": "crownlands",
    "kind": "banner",
-   "small": 46,
+   "small": 60,
    "art": "cut/flag-human-kingdoms"
   },
   {
@@ -386,23 +498,23 @@
    "name": "The Taleson walk",
    "walk": "taleson",
    "kind": "banner",
-   "small": 47,
-   "big": 26
+   "small": 61,
+   "big": 40
   },
   {
    "id": "dimia-walk",
    "name": "The Dimia walk",
    "walk": "dimia",
    "kind": "banner",
-   "small": 48,
-   "big": 27
+   "small": 62,
+   "big": 41
   },
   {
    "id": "lightwood-walk",
    "name": "The Lightwood walk",
    "walk": "lightwood",
    "kind": "banner",
-   "small": 49,
+   "small": 63,
    "art": "cut/flag-elven-forest-kingdoms"
   },
   {
@@ -410,7 +522,7 @@
    "name": "The Kheldrin walk",
    "walk": "kheldrin",
    "kind": "banner",
-   "small": 50,
+   "small": 64,
    "art": "cut/flag-dwarven-mountain-guilds"
   },
   {
@@ -418,15 +530,15 @@
    "name": "The Florandum walk",
    "walk": "florandum",
    "kind": "banner",
-   "small": 51,
-   "big": 28
+   "small": 65,
+   "big": 42
   },
   {
    "id": "warclans-walk",
    "name": "The Warclans walk",
    "walk": "warclans",
    "kind": "banner",
-   "small": 52,
+   "small": 66,
    "art": "cut/flag-orc-goblin-warclans"
   },
   {
@@ -434,7 +546,7 @@
    "name": "The Mournwater walk",
    "walk": "mournwater",
    "kind": "banner",
-   "small": 53,
+   "small": 67,
    "art": "cut/flag-drowned-kingdoms"
   },
   {
@@ -442,16 +554,16 @@
    "name": "The frontier walk",
    "walk": "frontier",
    "kind": "banner",
-   "small": 54,
-   "big": 29
+   "small": 68,
+   "big": 43
   },
   {
    "id": "the-exchange",
    "name": "The Exchange fund",
    "walk": "all",
    "kind": "banner",
-   "small": 55,
-   "big": 30
+   "small": 69,
+   "big": 44
   }
  ]
 }
