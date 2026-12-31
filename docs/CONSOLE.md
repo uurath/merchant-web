@@ -43,7 +43,7 @@ A command marked **flags** marks the game as a dev game: DEV shows in the top ba
 - `gold <n> | set <n>`: Add n Gold (a minus takes it), or set your Gold. **flags**
 - `give <card> [n]`: Put n copies of a card in your hand (1). **flags**
 - `draw [n]`: Draw n cards from your deck for free (1). **flags**
-- `hp <n> [player]`: Set a Trading Post's (or Caravan's) Health. 0 falls after the next fight. **flags**
+- `hp <n> [player]`: Set a Trading Post's (or Caravan's) Health. At 0 it falls when the turn ends. **flags**
 - `god`: Your Trading Post at 999 Health (hp 999). **flags**
 - `effect <effect>`: Set the roguelike effect now (an id or name from the Effects tab). **flags**
 - `win`: End the game now with you as the winner. **flags**

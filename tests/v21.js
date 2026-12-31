@@ -1558,20 +1558,20 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   // v0.63: the record was played with an opening hand of 3 and paid Mulligans, so it replays under those two numbers (the base hand is 4 and Mulligans are free now).
   const re = V.createEngine(db, Object.assign(V.campaignConfig(V.campaignLevel(rec.level || 'level-1')), { openingHand: 3, mulliganCost: [1, 2] }));
   let s = re.newGame({ seed: rec.seed, leaders: rec.leaders, decks: rec.decks }); // v0.41: the record carries the decks it was played with
-  // The record replays as far as it still can (v0.36 pathing changed the fights after it was made); at every step a dead Fort means the game is over.
+  // The record replays as far as it still can (v0.36 pathing changed the fights after it was made); at no step is a seat past saving asked to sell.
   let deadMeansOver = true, played = 0;
   const same = (x, a) => x.type === a.type && ['idx', 'into', 'uid', 'pick', 'id'].every(k => x[k] === a[k]);
-  for (const a of rec.actions) { if (!re.legalActions(s, a.p).some(x => same(x, a))) break; s = V.applyLogged(re, s, a); played++; if (s.players.some(pl => pl.fort && pl.fort.hp <= 0) && s.phase !== 'over') deadMeansOver = false; }
-  check('v0.35: in Jacob\'s replay a dead Fort always means the game is over (no sell screen)', deadMeansOver && played >= 30, [played, s.phase, s.turn]);
-  // The same in a built state: a player with 1 Fort Health and no army loses the fight and the game at once.
+  for (const a of rec.actions) { if (!re.legalActions(s, a.p).some(x => same(x, a))) break; s = V.applyLogged(re, s, a); played++; if (s.phase === 'upkeep' && s.players.some((pl, p) => pl.fort && pl.fort.hp + re.endHealOf(s, p) <= 0 && !pl.upkeepDone)) deadMeansOver = false; }
+  check('v0.35: in Jacob\'s replay a Trading Post nothing can save never meets the sell screen (v0.195, Q-365: it is lost when the turn ends)', deadMeansOver && played >= 30, [played, s.phase, s.turn]);
+  // The same in a built state: a player with 1 Fort Health, no army and no heal loses the fight and, with the turn, the game.
   let d = clone(s2); for (let i = 0; i < 4 && !d.players[0].fort; i++) d = settle(readyBoth(d));
   // The rival's Leader is level 10, so player 0 loses the fight whichever side its seed names to act first (v0.162): two bare Leaders alone are an
   // even duel that the first side wins.
   d.players[0].fort.hp = 1; d.players[0].gold = -9; d.players[0].field = d.players[0].field.filter(f => db.cards[f.id].type !== 'Army'); d.players[0].lead.hp = 1; d.players[1].lead.level = 10;
   d = readyBoth(d);
-  check('v0.35: the game is over the moment a fight leaves a Fort at 0 or below', d.phase === 'over' && d.winner === 1 && d.players[0].fort.hp <= 0, [d.phase, d.winner, d.players[0].fort]);
+  check('v0.195 (Q-365): a lost fight that leaves a Trading Post at 0 or below, with no heal to come, ends the game with that turn and asks for no sale', d.phase === 'over' && d.winner === 1 && d.players[0].fort.hp <= 0, [d.phase, d.winner, d.players[0].fort]);
   check('v0.35: no sell action is legal on a dead Fort', re.legalActions(d, 0).length === 0 && e.legalActions(d, 0).length === 0);
-  check('v0.35: must-sell never applies at 0 Health', (() => { const u = clone(s2); u.players[0].fort = { hp: 0, max: 40 }; u.players[0].gold = -5; return !re.mustSell(u, 0); })());
+  check('v0.35: must-sell never applies at 0 Health (without an Infirmary)', (() => { const u = clone(s2); u.players[0].fort = { hp: 0, max: 40 }; u.players[0].gold = -5; return !re.mustSell(u, 0); })());
 }
 {
   // v0.70 (from Jacob, Dec 6 2026): a Lens Crafter Stack Scries once, and every other card in it pays 1 Gold (v0.35 gave one Scry per card).
@@ -2380,8 +2380,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
 }
 // Dec 5 2026 (bug from Jacob's free-for-all playtest: "Fighting players that have already died ... 0/40 Trading Post health"):
 // empty-deck damage at the Start of Turn felled Trading Posts that nobody checked, so the fallen merchant kept taking turns and
-// was paired for fights. A Trading Post at 0 loses at once (v0.35): the knock-out now runs at the Start of Turn, before the
-// pairings, and after any Planning-phase draw from an empty deck.
+// was paired for fights. Since v0.195 (Q-365) the loss is checked once, when the turn ends: that merchant plays the turn, fights and is out with it.
 {
   const F = V.createEngine(db, V.ffaConfig()), five = ['king-dom', 'bandit-king-theratrix', 'forest-king-illendhevar', 'goldraham', 'gorblash-of-the-mountain'];
   let s = F.newGame({ seed: 5, leaders: five }), rnd = V.seededRandom(5);
@@ -2390,15 +2389,16 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const t = clone(s); t.players.forEach(pl => { pl.fort.hp = 100; pl.fort.max = 100; }); t.players[2].deck = []; t.players[2].emptyDraws = 99; // the next draw deals 100
   t.players[2].hand = []; t.players[2].gold = 0; // v0.117: no card or bought draw in this Planning phase, so the knock-out comes from the Start of Turn draw whatever the seed deals (a Tome of Many Roads in hand felled her a turn early once Goldraham's deck changed)
   let u = t; for (let i = 0; i < 400 && u.turn === 5; i++) { const p = F.actor(u); if (p === null) break; u = F.apply(u, V.botMove(F, u, p, 'boss', rnd)); }
-  check('a merchant whose empty deck fells the Trading Post at the Start of Turn is out at once, with a place', u.turn === 6 && !!u.players[2].out && u.players[2].place === 5 && u.standings.some(x => x.p === 2 && x.turn === 6), [u.turn, u.players[2].out, u.players[2].place]);
-  check('... and is in no pairing or ghost that turn', !(u.pairs || []).some(pr => pr.includes(2)) && !(u.ghost && (u.ghost.p === 2 || u.ghost.of === 2)) && F.alivePs(u).length === 4, u.pairs);
-  check('... turn 6 is an Excursion, so nobody is paired and four fight their own monsters', F.isNeutralTurn(6) && u.pairs === null && !u.ghost && u.players.filter(pl => !pl.out).every(pl => pl.encounter), [u.pairs, u.ghost]);
-  // a Planning-phase draw from an empty deck (a Peasant's On Play draw here) ends it at once too, in a two-player game
+  check('v0.195 (Q-365): a merchant whose empty deck brings the Trading Post to 0 at the Start of Turn still plays that turn', u.turn === 6 && !u.players[2].out && u.players[2].fort.hp <= 0 && !u.players[2].ready && F.alivePs(u).length === 5 && F.standingsOf(u).find(x => x.p === 2).life === u.players[2].fort.hp, [u.turn, u.players[2].out, u.players[2].fort.hp]);
+  for (let i = 0; i < 400 && u.turn === 6; i++) { const p = F.actor(u); if (p === null) break; u = F.apply(u, V.botMove(F, u, p, 'boss', rnd)); }
+  check('... and is out when it ends, with a place', u.turn === 7 && u.players[2].out === 6 && u.players[2].place === 5 && u.standings.some(x => x.p === 2 && x.turn === 6), [u.turn, u.players[2].out, u.players[2].place]);
+  check('... and is in no pairing or ghost after it', !(u.pairs || []).some(pr => pr.includes(2)) && !(u.ghost && (u.ghost.p === 2 || u.ghost.of === 2)) && F.alivePs(u).length === 4, u.pairs);
+  // a Planning-phase draw from an empty deck (a Peasant's On Play draw here) waits for the end of the turn too, in a two-player game
   let w = e.newGame({ seed: 5 }); rnd = V.seededRandom(9);
   for (let i = 0; i < 3000 && !(w.phase === 'market' && w.turn === 5); i++) { const p = e.actor(w); if (p === null) break; w = e.apply(w, V.botMove(e, w, p, 'eco', rnd)); }
   w = withHand(w, 0, ['peasant']); w.players[0].gold = 50; w.players[0].deck = []; w.players[0].emptyDraws = 99; w.players[0].fort.hp = 100; w.players[0].fort.max = 100;
   const play = e.legalActions(w, 0).find(a => a.type === 'play' && a.idx === 0);
-  check('two players: a Peasant\'s draw from an empty deck that fells your Trading Post ends the game then and there (Trading Post at 0 loses at once, v0.35)', !!play && (() => { const x = e.apply(w, play); return x.phase === 'over' && x.winner === 1; })(), play && e.apply(w, play).phase);
+  check('v0.195 (Q-365): two players: a Peasant\'s draw from an empty deck that brings your Trading Post to 0 leaves you the rest of the turn', !!play && (() => { const x = e.apply(w, play); return x.phase === 'market' && x.players[0].fort.hp <= 0 && e.legalActions(x, 0).some(a => a.type === 'ready'); })(), play && e.apply(w, play).phase);
 }
 { // v0.75 (from Jacob, Dec 6 2026): ids follow renamed names; saves and replays made before keep loading
   const fe = V.createEngine(db, V.ffaConfig()), lead = ['forest-king-illendhevar', 'rockbomb-the-mad', 'king-dom'];
@@ -3727,18 +3727,17 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
 }
 
 
-// v0.119 (Q-318, Claude's draft, ruled A by Jacob Dec 12 2026, 10:56 PM Vancouver; bug found Dec 13 2026): a Versus merchant who falls in the Planning phase, after the pairings are set,
+// v0.119 (Q-318, Claude's draft, ruled A by Jacob Dec 12 2026, 10:56 PM Vancouver; bug found Dec 13 2026): a Versus merchant who leaves in the Planning phase, after the pairings are set,
 // leaves that turn's fight. Before, seat 4 fell on turn 4 (an empty-deck draw from a Peasant), still fought seat 1, lost, its Trading Post
 // went 0 to -7 and seat 1 was paid a win. Now the rival left alone meets the merchant who was due to fight a ghost.
+// Since v0.195 (Q-365) only a forfeit takes a merchant out before the turn ends, so the case is a forfeit.
 {
   const F = V.createEngine(db, V.ffaConfig()), five = ['king-dom', 'prince-thibault', 'priestess-kari', 'eldewyhen', 'goldraham'], rnd = V.seededRandom(7);
   let s = F.newGame({ seed: 7, leaders: five });
   for (let i = 0; i < 20000 && !(s.phase === 'market' && s.turn > 2 && !F.isNeutralTurn(s.turn) && s.pairs && s.ghost); i++) s = F.apply(s, V.botMove(F, s, F.actor(s), 'eco', rnd));
   const [q, p] = s.pairs[0], ghostP = s.ghost.p;
-  s = JSON.parse(JSON.stringify(s)); s.players[p].deck = []; s.players[p].fort.hp = 1; s.players[p].gold = 20; s.players[p].ready = false; s.players[p].hand.push('peasant');
-  const play = F.legalActions(s, p).find(a => a.type === 'play' && a.idx === s.players[p].hand.length - 1);
-  s = F.apply(s, play);
-  check('v0.119: the empty-deck draw fells the merchant in the Planning phase (it is out, the turn waits on the others)', !!play && s.players[p].out === s.turn && s.phase === 'market', { out: s.players[p].out, phase: s.phase });
+  s = F.apply(s, { type: 'forfeit', p });
+  check('v0.119: a merchant who forfeits in the Planning phase is out, and the turn waits on the others', s.players[p].out === s.turn && s.phase === 'market', { out: s.players[p].out, phase: s.phase });
   check('v0.119: its rival is paired with the merchant who was due to fight a ghost, and nobody fights a ghost now',
     !s.pairs.some(x => x.includes(p)) && s.pairs.some(x => x.includes(q) && x.includes(ghostP)) && !s.ghost && F.foeOf(s, q) === ghostP, { pairs: s.pairs, ghost: s.ghost });
   const T = s.turn, hp = s.players[p].fort.hp, rec = s.players[p].record.length;
@@ -3747,6 +3746,55 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     s.battleTurn === T && !s.battles.some(b => (b.ps || [b.p]).includes(p)) && s.players[p].fort.hp === hp && s.players[p].record.length === rec
       && F.alivePs(s).every(x => s.battles.filter(b => (b.ps || [b.p]).includes(x) && !(b.kind === 'ghost' && b.of === x)).length === 1),
     { battles: s.battles.map(b => b.kind + JSON.stringify(b.ps)), hp: [hp, s.players[p].fort.hp] });
+}
+// ---------- v0.195 (Q-365): you lose by ending your turn at 0, not by reaching it ----------
+{
+  const D = V.createEngine(db, V.ffaConfig()), two = ['king-dom', 'gorblash-of-the-mountain'], play = (E, s, stop, seed) => { const rnd = V.seededRandom(seed || 3); for (let i = 0; i < 6000 && s.phase !== 'over' && !stop(s); i++) s = E.apply(s, V.botMove(E, s, E.actor(s), 'eco', rnd)); return s; };
+  const ready = (E, s) => { const T = s.turn; for (let i = 0; i < 40 && s.phase === 'market' && s.turn === T; i++) s = E.apply(s, { type: 'ready', p: E.actor(s) }); return s; };
+  const infirmary = (s, p, n) => { for (let i = 0; i < (n || 1); i++) s.players[p].field.push({ uid: 'inf' + p + i, id: 'infirmary', n: 1, turn: 1, slot: null, bench: false }); return s; };
+  const base = play(D, D.newGame({ seed: 5, leaders: two }), s => s.phase === 'market' && s.turn === 7);
+  const lose = () => { const s = clone(base); s.players.forEach(pl => { pl.fort.hp = 60; pl.fort.max = 60; pl.gold = 60; pl.deck = pl.deck.concat(pl.deck); }); s.players[0].field = s.players[0].field.filter(f => db.cards[f.id].type !== 'Army' && f.id !== 'infirmary'); s.players[1].lead.level = 10; s.players[1].field = s.players[1].field.filter(f => f.id !== 'infirmary'); return s; };
+  check('v0.195: the rig stands: turn 7 of a table of two, a player fight', base.turn === 7 && base.phase === 'market' && !D.isNeutralTurn(7) && base.players.every(pl => pl.fort));
+  const full = ready(D, lose()), hit = full.log.filter(l => l.p === 0 && l.turn === 7 && /^Trading Post takes \d+ damage/.test(l.text)).reduce((a, l) => a + +/takes (\d+)/.exec(l.text)[1], 0);
+  check('v0.195: the rig\'s fight costs the first seat Health', hit > 0 && full.turn === 8 && full.players[0].fort.hp === 60 - hit, [hit, full.turn, full.phase]);
+  const at = (hp, f) => { const s = lose(); s.players[0].fort.hp = hp; if (f) f(s); return ready(D, s); };
+  const zero = at(hit), saved = at(hit, s => infirmary(s, 0)), under = at(hit - 1, s => infirmary(s, 0)), twice = at(hit - 1, s => infirmary(s, 0, 2));
+  check('v0.195: a turn ended at exactly 0 is lost', zero.phase === 'over' && zero.winner === 1 && zero.turn === 7 && zero.players[0].fort.hp === 0, [zero.phase, zero.winner, zero.players[0].fort]);
+  check('v0.195: an Infirmary that brings the Post from 0 to 1 at the end of the turn saves the game', saved.phase !== 'over' && saved.turn === 8 && saved.players[0].fort.hp === 1, [saved.phase, saved.turn, saved.players[0].fort]);
+  check('v0.195: damage past 0 counts: at -1 one Infirmary is not enough and two are', under.phase === 'over' && under.winner === 1 && twice.phase !== 'over' && twice.players[0].fort.hp === 1, [under.phase, under.players[0].fort, twice.phase, twice.players[0].fort]);
+  // the Upkeep step: a Post the Infirmary saves is asked, one nothing saves is not
+  const owing = (hp, n) => at(hp, s => { s.players[0].gold = 0; infirmary(s, 0, n); s.players[0].hand = ['peasant']; });
+  { const U = clone(base); U.phase = 'upkeep'; U.players[0].upkeepDone = false; U.players[0].fort = { hp: 3, max: 60 }; U.players[0].gold = D.upkeepOf(U, 0) - 1; U.players[0].field = U.players[0].field.filter(f => f.id !== 'infirmary'); U.players[0].gold = D.upkeepOf(U, 0) - 1;
+    const d = D.debtDamageFor(U, 0, -1); U.players[0].fort.hp = d; const I = infirmary(clone(U), 0); I.players[0].gold = D.upkeepOf(I, 0) - 1;
+    check('v0.195: a Debt that would end the turn at 0 must be sold for, and one the Infirmary heals past may be owed', d > 0 && !D.legalActions(U, 0).some(a => a.type === 'owe') && D.legalActions(I, 0).some(a => a.type === 'owe'), [d, D.legalActions(U, 0).map(a => a.type), D.legalActions(I, 0).map(a => a.type)]);
+    const o = D.apply(I, { type: 'owe', p: 0 }); const wait = o.phase === 'upkeep' ? D.apply(o, { type: 'owe', p: 1 }) : o;
+    check('v0.195: ... and that turn ends at 1 Health', wait.phase !== 'over' && wait.players[0].fort.hp === 1 && wait.turn === 8, [wait.phase, wait.turn, wait.players[0].fort]); }
+  { const x = owing(hit - 5, 1); check('v0.195: a Post nothing can save goes from the fight to the end of the game with no sale asked', x.phase === 'over' && x.winner === 1 && x.turn === 7, [x.phase, x.turn, x.players[0].fort]); }
+  // the Planning phase: a Post at 0 or below plays on, and a heal there brings it back
+  { const s = clone(base); s.players[0].fort.hp = -2; s.players[0].resources = { salt: 1 }; s.players[0].resourceUsed = {};
+    const A = D.legalActions(s, 0), heal = A.find(a => a.type === 'resource' && a.id === 'salt'), h = heal && D.apply(s, heal);
+    check('v0.195: at -2 the Planning phase goes on, and Salt heals 10 from there', A.some(a => a.type === 'ready') && !!heal && h.phase === 'market' && h.players[0].fort.hp === 8, h && h.players[0].fort); }
+  // rivals: the heal first when their Post is at 0 or below
+  { const s = clone(base); s.phase = 'boon'; s.players.forEach(pl => { pl.boonOffer = null; }); s.players[1].fort.hp = -3; s.players[1].boonOffer = ['veterans-path', 'traveling-masons'].filter(id => V.BOONS[id]); const m = V.botMove(D, s, 1, 'versus', V.seededRandom(1));
+    check('v0.195: a rival at -3 Health takes Traveling Masons from its Boons', s.players[1].boonOffer.length === 2 && m.type === 'boon' && m.id === 'traveling-masons', [s.players[1].boonOffer, m]);
+    const H = (hp, gold, f) => { const h = clone(base); h.players[0].ready = true; h.players[1].fort.hp = hp; h.players[1].gold = gold; h.players[1].hand = []; h.players[1].field = h.players[1].field.filter(q => !['wall', 'infirmary'].includes(q.id)); f(h.players[1]); return V.botMove(D, h, 1, 'versus', V.seededRandom(1)); };
+    const wall = p => p.field.push({ uid: 'wl', id: 'wall', n: 1, turn: 1, slot: null, bench: false }), salt = p => { p.resources = { salt: 1 }; p.resourceUsed = {}; };
+    check('v0.195: a rival at 0 or below heals before all else with Salt, a Wall\'s Repair or an Infirmary from hand, and keeps its Gold for the fight when nothing can save it', H(-8, 0, salt).id === 'salt' && H(-2, 8, wall).type === 'operate' && H(0, 8, p => { p.hand = ['infirmary']; }).type === 'play' && !['operate', 'play'].includes(H(-9, 8, p => { wall(p); p.hand = ['infirmary']; }).type), [H(-8, 0, salt), H(-2, 8, wall), H(0, 8, p => { p.hand = ['infirmary']; }), H(-9, 8, wall)]);
+    const x = D.apply(s, m); check('v0.195: ... and stands with 5', x.phase !== 'over' && x.players[1].fort.hp >= 5, [x.phase, x.players[1].fort]); }
+  // a chapter lost with its Caravan: at 0 the turn is played out, and Salt can bring it back
+  { const lvl = V.CAMPAIGNS[0].chapters.map(c => c.level).find(id => (V.campaignLevel(id) || {}).loseOnCaravan), CL = V.campaignLevel(lvl), C = V.createEngine(db, V.campaignConfig(CL));
+    let s = C.newGame({ seed: 4, leaders: [CL.player].concat(CL.boss) }); s = play(C, s, x => x.phase === 'market' && x.turn === 2, 4); s.players[0].caravan.hp = 0; s.players[0].resources = {}; s.players[0].resourceUsed = {};
+    const cured = clone(s); cured.players[0].resources = { salt: 1 }; const c2 = C.apply(cured, C.legalActions(cured, 0).find(a => a.type === 'resource' && a.id === 'salt'));
+    const end = x => { const T = x.turn; for (let i = 0; i < 60 && x.phase !== 'over' && x.turn === T; i++) { const p = C.actor(x), A = C.legalActions(x, p); x = C.apply(x, A.find(a => a.type === 'ready') || A.find(a => a.type === 'owe') || A[0]); } return x; };
+    const gone = end(s); check('v0.195: a chapter that is lost with its Caravan is lost when the turn ends at 0, and Salt can still save it', s.phase === 'market' && gone.phase === 'over' && gone.winner === 1 && c2.phase === 'market' && c2.players[0].caravan.hp === 10, [lvl, gone.phase, gone.winner, c2.players[0].caravan]); }
+  { const s = clone(base); s.phase = 'over'; s.players[0].fort.hp = -4; check('v0.195: a finished table shows no Health below 0', D.standingsOf(s).every(x => x.life >= 0) && D.standingsOf(clone(Object.assign(clone(s), { phase: 'market' }))).some(x => x.life === -4), D.standingsOf(s).map(x => x.life)); }
+  // a chapter: the boss falls at once while yours stands; with yours at 0 too the turn is played out
+  { const lvl = V.CAMPAIGNS[0].chapters.map(c => c.level).find(id => { const L = V.campaignLevel(id); return L && !L.trail && !L.loseOnCaravan && !(L.win && (L.win.turn || L.win.fight || L.win.rounds || L.win.ready)); }), C = V.createEngine(db, Object.assign(V.campaignConfig(V.campaignLevel(lvl)), {}));
+    let s = C.newGame({ seed: 4, leaders: [V.campaignLevel(lvl).player || 'king-dom', V.campaignLevel(lvl).boss || 'gorblash-of-the-mountain'].map(x => typeof x === 'string' ? x : x.leader || 'king-dom') }); s = play(C, s, x => x.phase === 'market' && x.turn >= 5 && x.players.every(pl => pl.fort), 4);
+    const p1 = clone(s); p1.players[1].fort.hp = 0; const won = C.apply(p1, C.legalActions(p1, 0).find(a => a.type === 'ready')); 
+    check('v0.195: a chapter is won the moment the boss\'s Trading Post is at 0 while yours stands', s.phase === 'market' && won.phase === 'over' && won.winner === 0 && won.turn === s.turn, [lvl, s.phase, won.phase, won.winner]);
+    const p2 = clone(p1); p2.players[0].fort.hp = 0; const on = C.apply(p2, C.legalActions(p2, 0).find(a => a.type === 'ready'));
+    check('v0.195: ... and with yours at 0 as well the turn goes on', on.phase !== 'over' || on.turn === s.turn && on.winner !== 0, [on.phase, on.winner]); }
 }
 // ---------- combat animations (Dec 13 2026, Jacob's v0.32 wishlist item 2; go-ahead Dec 13 2026; screen only, no rules change) ----------
 {

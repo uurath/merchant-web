@@ -174,7 +174,7 @@ Nothing.
 - **Hodric Palebane** (Hero / Archer, Dwarf, Hero): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Hushblade** (Army / Assassin, Neutral, Rare): Stats ok, Play ok, Upkeep ok, Combat ok, Max Stack ok
 - **Ilsabeth Greymourn** (Hero / Priest, Blightborne, Hero): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
-- **Infirmary** (Structure / Defense, Neutral, Basic): Play ok, Upkeep ok, End Phase ok
+- **Infirmary** (Structure / Defense, Neutral, Basic): Play ok, Upkeep ok, End Phase ok; also in v21.js
 - **Ironhold Bulwark** (Army / Tank, Dwarf, Legendary): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Ironvault Assayer** (Civilian / Merchant, Dwarf, Basic): Play ok, Upkeep ok, On Play ok, Start of Turn ok, Max Stack ok; also in v21.js
 - **Kingsblade** (Army / Assassin, Elf, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
@@ -399,7 +399,7 @@ Retired: Night Raid.
 - **Trade Charter** (Excursion boon): Effect ok
 - **Traveling Masons** (Excursion boon): Effect ok; also in v21.js
 - **Treasury Seal** (Excursion boon): Effect ok
-- **Veteran's Path** (Excursion boon): Effect ok
+- **Veteran's Path** (Excursion boon): Effect ok; also in v21.js
 - **War Banner** (Excursion boon): Effect ok
 
 ## Resources (12)

@@ -1950,11 +1950,12 @@ module.exports = function (T) {
     return all(is(one([20, 60], [9, 1], [90, 1]), 'over,1,gold'), is(one([50, 50], [9, 1], [1, 90]), 'over,0,life'), is(one([50, 50], [5, 5], [1, 90]), 'over,1,dealt'), is(one([50, 50], [5, 5], [7, 7]), 'over,draw,'),
       is(g.log.slice(-2).map(l => l.text).join(' / '), 'Priestess Kari falls last and wins the tiebreak / Priestess Kari wins'), is(end(e, [20, 60], [9, 1], [90, 1]).winner, 'draw'));
   });
-  spec('Free-for-all', 'Rule', 'v0.193 (Q-363): two Trading Posts that fall together to empty decks at the Start of Turn are settled by the Health the turn began with, before that damage', () => {
+  spec('Free-for-all', 'Rule', 'v0.193 (Q-363): two Trading Posts that empty decks bring to 0 at the Start of Turn play the turn out (v0.195, Q-365), and the tiebreak reads the Health the turn began with, before that damage', () => {
     const VE = V.createEngine(db, V.ffaConfig()), end = (hp, empty) => { const s = VE.newGame({ seed: 3, leaders: ['king-dom', 'priestess-kari'] });
       s.turn = 8; s.phase = 'upkeep'; s.players.forEach((P, p) => { P.fort = { hp: hp[p], max: 60 }; P.gold = 50; P.field = []; P.deck = []; P.emptyDraws = empty[p]; P.upkeepDone = p !== 0; });
-      const t = VE.apply(s, { type: 'owe', p: 0 }); return [t.phase, t.winner, t.tiebreak].join(); };
-    return all(is(end([5, 3], [6, 2]), 'over,0,life'), is(end([3, 5], [2, 6]), 'over,1,life'));
+      const t = VE.apply(s, { type: 'owe', p: 0 }), u = JSON.parse(JSON.stringify(t)); u.phase = 'upkeep'; u.players.forEach((P, p) => { P.gold = 50; P.field = []; P.upkeepDone = p !== 0; });
+      const z = VE.apply(u, { type: 'owe', p: 0 }); return [t.phase, t.players.every(P => P.fort.hp <= 0), z.phase, z.winner, z.tiebreak].join(); };
+    return all(is(end([5, 3], [6, 2]), 'market,true,over,0,life'), is(end([3, 5], [2, 6]), 'market,true,over,1,life'));
   });
   // v0.79 Disable (doc 5c Q-256 to Q-259 A): one Rare Magic card per Faction, same effect. Aim it before a player fight; win and the
   // aimed Structure Operation or Technology card is off for 3 turns (off on turns 6 to 8 after the fight on turn 5); spent on a loss.

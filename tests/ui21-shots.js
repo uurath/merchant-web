@@ -579,7 +579,7 @@ async function playScreen(page) {
         a.inspect = was; a.rerender(); return { bad: bad.slice(0, 3).join('; '), kind: a.replay ? 'replay' : 'countdown', raised: a.s.players[0].lead.level !== me.lv }; });
       if (!r) return; tapped[r.kind]++; if (r.raised) tapped.raised++;
       if (r.bad) problems.push(`${name}, a tap in the ${r.kind}: ${r.bad}`); };
-    let placed3 = false, trained = false, extras = false, framed = 0, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false, askedMuster = false, catShown = false, promoShown = false, setShown = false, gearShown = false, growShown = false, repShown = false, shotLedger = false, raided = false, usedShown = false, disableShown = false, stackShown = false;
+    let placed3 = false, trained = false, extras = false, framed = 0, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false, askedMuster = false, catShown = false, promoShown = false, setShown = false, gearShown = false, growShown = false, repShown = false, shotLedger = false, raided = false, usedShown = false, disableShown = false, stackShown = false, downShown = false;
     const seen = new Set();
     for (let step = 0; step < 400; step++) {
       const st = await S();
@@ -790,6 +790,26 @@ async function playScreen(page) {
         // A Stack on your Field of Play counts itself on its card: a full Stack of Terrace Farms reads 2/2 and a second Stack of 1 beside it reads 1/2 (the
         // card once showed the hand card's count, the Stack a next copy would join). And each Leader Chip on the board carries its level on a small plate:
         // yours the moment you Train, the rival's as the rival panel shows it. Every screen size, the smallest phone included. The game is put back afterwards.
+        // v0.195 (Q-365): a Trading Post at 0 or below plays the turn out. The Health bar shows the number below 0; the turn card, the Boon pick, the
+        // Upkeep screen and the result card say what still saves it: a heal, or the Infirmary's when no fight or Debt can undo it. Staged on turn 4, then the game is put back.
+        if (st.turn === 4 && !downShown) {
+          downShown = true;
+          await page.evaluate(() => { const a = Merchant._app21; a._keep = { s: JSON.parse(JSON.stringify(a.s)), actions: a.actions.slice(), shown: a.turnShown }; });
+          const pose = (hp, inf, what) => page.evaluate(([hp, inf, what]) => { const a = Merchant._app21; a.s = JSON.parse(JSON.stringify(a._keep.s)); a.result = null; a.turnShown = a._keep.shown; const s = a.s, pl = s.players[0]; pl.fort.hp = hp;
+            pl.field = pl.field.filter(f => f.id !== 'infirmary'); if (inf) pl.field.push({ uid: 'dn1', id: 'infirmary', n: 1, turn: 1, slot: null, bench: false });
+            if (what === 'turn') a.turnShown = 3; if (what === 'boon') { s.phase = 'boon'; pl.boonOffer = ['war-banner', 'treasury-seal', 'traveling-masons']; } if (what === 'upkeep') { s.phase = 'upkeep'; pl.gold = 0; pl.upkeepDone = false; }
+            if (what === 'result') { s.phase = 'boon'; pl.gold = 50; pl.boonOffer = ['war-banner']; s.players[1].fort.hp = -1; const L = n => ({ k: 'life', label: 'Trading Post takes ' + n + ' damage (lost the fight)', gold: 0 }), u = side => ({ key: 'k' + side, id: ['king-dom', 'corvin-blackpurse'][side], side, hp: side ? 20 : 0, max: 50, atk: 5, n: 1, leader: true });
+              a.result = { turn: s.turn, foe: 1, ledger: [[L(9)], [L(3)]], b: { kind: 'player', ps: [0, 1], result: { winner: 1, timedOut: false, survivors: [0, 1], kills: [0, 1], dealt: [50, 50], duration: 12, events: [], stats: [], start: [u(0), u(1)], end: { k0: u(0), k1: u(1) } } } }; }
+            a.rerender(); const b = document.querySelector('.ov21 .box'), bar = document.querySelector('.life21.bottom'); return { box: b ? b.innerText.replace(/\s+/g, ' ') : '', bar: bar ? bar.innerText.replace(/\s+/g, ' ') : '', down: !!bar && bar.classList.contains('down') }; }, [hp, inf, what]);
+          for (const [hp, inf, what, want] of [[-2, false, '', null], [-2, false, 'turn', /is at -2 Health\. Bring it above 0 before the turn ends, or you lose\./], [-2, true, 'boon', /is at -2 Health\. .*Your Infirmary heals 1 then\./], [0, true, 'turn', /saves it only if it takes no more damage/], [0, true, 'upkeep', /is at 0 Health\. Your Infirmary heals 1 at the end of the turn, but Debt would undo that/], [0, true, 'result', /is at 0 Health\. Your Infirmary heals 1 at the end of the turn, so it stands\..*At -1 Health: out when the turn ends, unless it heals/]]) {
+            const t = await pose(hp, inf, what);
+            if (want && !want.test(t.box)) problems.push(`${name}: a Trading Post at ${hp} is not explained on the ${what} card: ${t.box.slice(0, 400)}`);
+            if (!what && (!/-2\/\d+/.test(t.bar) || !t.down)) problems.push(`${name}: the Health bar of a Trading Post at -2 reads ${t.bar}`);
+            await fits('post down ' + (what || 'board')); await shot('post-down-' + (what || 'board') + (what === 'turn' && inf ? '-infirmary' : ''));
+          }
+          await page.evaluate(() => { const a = Merchant._app21; a.result = null; a.s = a._keep.s; a.actions = a._keep.actions; a.turnShown = a._keep.shown; delete a._keep; a.timerTurn = null; a.rerender(); });
+          continue;
+        }
         if (st.turn === 4 && !stackShown) {
           stackShown = true;
           const max = await page.evaluate(() => { const a = Merchant._app21, s = a.s, e = a.engine, max = e.stackMaxOf('terrace-farm'); a._keep = { s: JSON.parse(JSON.stringify(s)), actions: a.actions.slice(), view: a.view };

@@ -6,7 +6,7 @@
   M.ui21Overlays = function (K) {
     const { V, app, $, esc, ME, FOE, isFFA, params, FAST, ICON, calmNow, sfx, vol, entry, art, raceBg, isLeg, leaderName, shortName, myColour,
       isDark, recordWords, routeFx, GLOSSARY, costMark, cardHTML, closeZoom, toast, vsAct, lineChart, trail, guide, achHTML, act, rollText,
-      raidsOnMe, raidHead, usedOnMe, usedByMe, blocking, syncTimer, boardVars, fightOnScreen, rivalView, shownLife, lifeBar, boardHTML, gaugeHTML,
+      raidsOnMe, raidHead, usedOnMe, usedByMe, blocking, syncTimer, boardVars, fightOnScreen, rivalView, shownLife, campName, lifeBar, boardHTML, gaugeHTML,
       hiddenNow, rivalHTML, xpHTML, infoStrip, meterHTML, LOGICON, fmtT, roundName, bar, gameClock, rail, fieldHTML, pipsHTML, handHTML, handZoom, resEntry,
       unlockHTML, keptHTML, closeDropped, goBack, render } = K;
     // ---------- Plays & Dice and the damage meter (v0.69) ----------
@@ -76,7 +76,7 @@
         const why = s.turn <= e.cfg.caravanTurns ? 'Caravan rounds done: you won ' + pl.record.filter(x => x === 'w').length + ' of 3, so you choose from ' + pl.boonOffer.length + '.' : (pl.found ? 'Boss round won.' : 'Excursion won.');
         // v0.132: a Resource earned on a won Excursion is shown above the boon pick; since v0.135 (Q-330) the one chosen when the route is complete.
         const fr = pl.found && app.db.resources[pl.found], found = fr ? `<div class="fxcard found21 art21">${art(Object.assign({ id: pl.found }, fr), 32)}<b>Route complete: ${esc(fr.name)} (Resource)</b><span>${esc(fr.passive + (fr.active ? ' Once a game: ' + fr.active : ''))}</span><small>Yours for the rest of this game.</small></div>` : '';
-        return `<div class="ov21"><div class="box"><h2>Pick a Boon</h2>${found}<p>${why} ${fr ? 'Pick a Boon as well' : 'It lasts the rest of the game'}.</p>
+        return `<div class="ov21"><div class="box"><h2>Pick a Boon</h2>${found}<p>${why} ${fr ? 'Pick a Boon as well' : 'It lasts the rest of the game'}.</p>${downNote()}
         <div class="opts">${pl.boonOffer.map(id => { const rs = !app.db.effects[id] && app.db.resources[id]; // an offer saved before v0.132 may still hold the Leg's Resource
             const x = rs ? { name: rs.name + ' (Resource)', text: rs.passive + (rs.active ? ' Once a game: ' + rs.active : '') } : app.db.effects[id] || { name: id, text: '' };
             return `<button class="btn alt opt" data-a="boon" data-id="${esc(id)}"><span class="bname">${art(Object.assign({ id }, x), 32)} ${esc(x.name)}</span><small>${esc(x.text)}</small></button>`; }).join('')}</div></div></div>`;
@@ -109,11 +109,25 @@
       }
       return '';
     }
+    // v0.195 (Q-365): a Trading Post at 0 or below is lost only when the turn ends. While it is, the turn card, the result card, the Boon pick and the
+    // Upkeep screen say what still saves it: a heal, or the Infirmary's at the end of the turn, less the Debt this Upkeep would leave. Before the
+    // fight the Infirmary's is no promise, since a lost fight costs more. A chapter lost with its Caravan says it of the Caravan.
+    function downNote() {
+      const s = app.s, pl = s.players[ME], e = app.engine; if (s.phase === 'over' || !e.isDown(s, ME)) return '';
+      const L = pl.fort || pl.caravan, heal = e.endHealOf(s, ME), gold = pl.gold - e.upkeepOf(s, ME), debt = gold < 0 && s.phase !== 'market' ? e.debtDamageFor(s, ME, gold) : 0, up = L.hp + heal > 0;
+      const why = !up ? `Bring it above 0 before the turn ends, or you lose.${heal ? ` Your Infirmary heals ${heal} then.` : ''}`
+        : s.phase === 'market' ? `Your Infirmary heals ${heal} at the end of the turn, which saves it only if it takes no more damage. Heal it before that if you can.`
+          : L.hp + heal - debt > 0 ? `Your Infirmary heals ${heal} at the end of the turn, so it stands.` : `Your Infirmary heals ${heal} at the end of the turn, but Debt would undo that: sell enough to pay your Upkeep, or you lose.`;
+      return `<p class="note21 down21">Your ${esc(pl.fort ? campName() || 'Trading Post' : 'Caravan')} is at ${L.hp} Health. ${why}</p>`;
+    }
+    // The same for the others at the table, on the result card: a rival's fall waits for the end of the turn too.
+    const foeDown = (r, p) => app.s.phase !== 'over' && app.s.turn === r.turn && p !== ME && !!app.s.players[p] && app.engine.isDown(app.s, p);
+    const foeDownNote = r => { const p = r.foe === undefined ? FOE() : r.foe; return foeDown(r, p) ? `<br>At ${app.s.players[p].fort.hp} Health: out when the turn ends, unless it heals` : ''; };
     // Upkeep at the end of the turn, before it is taken (v0.21): sell as many cards as you like, then Done.
     function upkeepHTML() {
       const s = app.s, e = app.engine, pl = s.players[ME];
       const up = e.upkeepLines(s, ME), due = up.total, A = e.legalActions(s, ME), owe = A.find(a => a.type === 'owe');
-      const after = pl.gold - due, life = pl.fort || pl.caravan, lethal = after < 0 && life && e.debtDamageFor(s, ME, after) >= life.hp; // v0.129 (review pick 1)
+      const after = pl.gold - due, life = pl.fort || pl.caravan, debt = after < 0 ? e.debtDamageFor(s, ME, after) : 0, lethal = after < 0 && life && debt >= life.hp + e.endHealOf(s, ME); // v0.129 (review pick 1); v0.195: the end of turn heal counts
       const tile = (attr, d, n, gold, where) => `<button class="sell21" ${attr} title="Sell 1 ${esc(d.name)}${where}">${art(d, 32)}<span class="nm">${esc(d.name)}${n > 1 ? ' x' + n : ''}${where ? '<i>' + where + '</i>' : ''}</span><b>+${gold}</b></button>`;
       const sells = A.filter(a => a.type === 'sell').map(a => { const f = pl.field.find(x => x.uid === a.uid); return tile(`data-a="sell" data-uid="${esc(a.uid)}"`, entry(f.id), f.n, e.salePrice(s, ME, a.uid), ''); }); // v0.95 (Q-293)
       const hs = A.filter(a => a.type === 'sellHand').map(a => { const id = pl.hand[a.idx]; return tile(`data-a="sellhand" data-idx="${a.idx}"`, entry(id), 1, e.sellPrice(id, 'hand', pl), 'hand'); }); // v0.113: Market Day
@@ -126,7 +140,7 @@
       if (owed < 0) lines.push(['Savings not needed (Upkeep is 0)', -owed]);
       const rows = lines.map(l => { bal -= l[1]; return `<li><span>${esc(l[0])}</span><b class="${l[1] > 0 ? 'neg' : 'pos'}">${l[1] > 0 ? '-' + l[1] : l[1] < 0 ? '+' + -l[1] : 'Free'}</b><i${bal < 0 ? ' class="neg"' : ''}>${bal}</i></li>`; }).join('');
       return `<div class="ov21"><div class="box upkeep21"><h2>${ICON.upkeep} End Phase: Upkeep ${due} Gold</h2>
-      <p>Tap a card to sell 1.${after < 0 ? ` In debt, your ${pl.fort ? 'Trading Post' : 'Caravan'} takes ${e.debtDamageFor(s, ME, after)} damage each End Phase.` : ''}</p>
+      <p>Tap a card to sell 1.${after < 0 ? ` In debt, your ${pl.fort ? 'Trading Post' : 'Caravan'} takes ${debt} damage each End Phase.` : ''}</p>${downNote()}
       <ul class="ledger sheet21"><li class="cols"><span>${ICON.gold} Gold</span><b>Change</b><i>Balance</i></li><li class="open"><span>Gold now</span><b></b><i${pl.gold < 0 ? ' class="neg"' : ''}>${pl.gold}</i></li>${rows}</ul>
       <div class="sellgrid21">${sells.join('')}${hs.join('')}</div>
       <div class="foot21 upsum sheetfoot21"><ul class="ledger sheet21"><li class="total"><span>${after >= 0 ? 'Gold after Upkeep' : 'Debt after Upkeep'}</span><b>${due ? '-' + due : ''}</b><i${after < 0 ? ' class="neg"' : ''}>${after}</i></li></ul>${owe ? (lethal ? `<p class="mustsell21">That Debt would destroy your ${pl.fort ? 'Trading Post' : 'Caravan'}.</p>` : '') : `<p class="mustsell21">That Debt would destroy your ${pl.fort ? 'Trading Post' : 'Caravan'}, so you must sell.</p>`}
@@ -172,7 +186,7 @@
       const fxNew = s.effectTurn === s.turn && s.effect ? entry(s.effect) : null;
       const peek = e.peekEffect(s, ME); // v0.60 Signal Beacons (Q-200): next turn's roguelike effect
       const legNo = s.route !== V.WILD_ROADS.id && (e.routeOf(s).legs || []).length > 1 && e.legIndex(s) > e.legIndex(s, s.turn - 1) ? 'Leg ' + (e.legIndex(s) + 1) + ': ' : ''; // v0.99
-      const extras = !card ? '' : `${biome !== prevBiome && biome ? `<p class="biome art21">${art(entry(biome), 32)}<span>${esc(legNo)}You arrive in the <b>${esc(entry(biome).name)}</b>. <i>${esc(entry(biome).look || '')}</i>${entry(biome).combat ? `<small class="bfx">In every fight here: ${esc(entry(biome).combat)}</small>` : ''}</span></p>` : ''}
+      const extras = !card ? '' : `${downNote()}${biome !== prevBiome && biome ? `<p class="biome art21">${art(entry(biome), 32)}<span>${esc(legNo)}You arrive in the <b>${esc(entry(biome).name)}</b>. <i>${esc(entry(biome).look || '')}</i>${entry(biome).combat ? `<small class="bfx">In every fight here: ${esc(entry(biome).combat)}</small>` : ''}</span></p>` : ''}
       ${fxNew ? `<div class="fxcard art21">${art(fxNew, 32)}<b>${ICON.effect} ${esc(fxNew.name)}</b><span>${esc(fxNew.text)}</span><small>It lasts until the next effect.</small></div>` : ''}
       ${peek ? `<div class="fxcard beacon21 art21">${art(entry(peek), 32)}<b>${ICON.effect} Signal Beacons: ${esc(entry(peek).name)} next turn</b><span>${esc(entry(peek).text || '')}</span><small>Your beacons saw it a turn early.</small></div>` : ''}
       ${sh.notes}
@@ -195,7 +209,8 @@
       const foeRew = b.kind === 'player' ? theirs.filter(l => l.k === 'reward') : [];
       const others = isFFA() ? s.battles.filter(x => x !== b && (x.kind === 'player' || x.kind === 'ghost')).map(x => { const w = x.result.winner;
         return x.kind === 'ghost' ? `${esc(shortName(x.p))} ${w === 0 ? 'beat' : w === 1 ? 'lost to' : 'drew with'} the ghost of ${esc(shortName(x.of))}` : w === null ? `${esc(shortName(x.ps[0]))} and ${esc(shortName(x.ps[1]))} drew` : `${esc(shortName(x.ps[w]))} beat ${esc(shortName(x.ps[1 - w]))}`; }) : [];
-      const fell = isFFA() ? (s.standings || []).filter(x => x.turn >= r.turn && x.p !== ME).map(x => `${esc(shortName(x.p))} is out: ${V.ordinal(x.place)} place`) : []; // x.turn > r.turn: fell at the Start of Turn (empty deck)
+      const fell = isFFA() ? (s.standings || []).filter(x => x.turn >= r.turn && x.p !== ME).map(x => `${esc(shortName(x.p))} is out: ${V.ordinal(x.place)} place`) : [];
+      if (isFFA()) s.players.forEach((x, p) => { if (foeDown(r, p) && (b.kind !== 'player' || p !== (r.foe === undefined ? FOE() : r.foe))) fell.push(`${esc(shortName(p))} is at ${x.fort.hp} Health: out when the turn ends, unless it heals`); }); // v0.195 (Q-365)
       const alive = side => Object.values(res.end).filter(u => u.side === side && u.hp > 0 && !u.token).length;
       const vs = `<div class="vs"><div><b>${esc(shortName(ME))}</b><span>${ICON.atk} ${res.dealt ? res.dealt[0] : '?'} dealt</span><span>${alive(0)} standing</span></div>
         <div><b>${esc(b.kind === 'player' ? shortName(r.foe === undefined ? FOE() : r.foe) : b.kind === 'ghost' ? 'Ghost of ' + shortName(b.of) : b.kind === 'trail' ? trail.fightNameOf(b.fight) : 'Monsters')}</b><span>${ICON.atk} ${res.dealt ? res.dealt[1] : '?'} dealt</span><span>${alive(1)} standing</span></div></div>`;
@@ -207,13 +222,13 @@
       ${topDamage(b)}
       ${turning}
       ${lines}
-      ${dmg.length ? `<p class="hurt">${dmg.map(l => esc(l.label)).join('<br>')}</p>` : `<p>Your ${s.players[ME].fort ? 'Trading Post' : 'Caravan'} took no damage.</p>`}
+      ${dmg.length ? `<p class="hurt">${dmg.map(l => esc(l.label)).join('<br>')}</p>` : `<p>Your ${s.players[ME].fort ? 'Trading Post' : 'Caravan'} took no damage.</p>`}${s.turn === r.turn ? downNote() : ''}
       ${(b.reprisal || []).map(x => `<p class="raid21">${ICON.effect || ''}${x.p === ME ? 'Your' : esc(shortName(x.p)) + '\'s'} Reprisal, ${esc(entry(x.id).name)}: ${esc(x.text)}.</p>`).join('')}
       ${(b.commission || []).filter(x => x.p === ME).map(x => `<p class="raid21">${ICON.effect || ''}Your ${esc(entry(x.id).name)} is done: ${esc(x.text)}.</p>`).join('')}
       ${raidsOnMe(r.turn).map(x => `<p class="raid21">${ICON.dice || ''}${esc(raidHead(x))}. ${esc(rollText(x))}</p>`).join('')}
       ${usedByMe(r.turn).concat(b.kind === 'player' ? usedOnMe(r.turn, r.foe) : []).map(u => `<p class="raid21">${ICON.effect || ''}${esc(u.text)}</p>`).join('')}
       ${rewards.length ? `<h3>Earnings <small>paid at the Start of Turn</small></h3>${ledgerList(rewards, () => true)}` : ''}
-      ${b.kind === 'player' && (foeDmg.length || foeRew.length) ? `<h3>${esc(foeName)}</h3><p>${foeDmg.concat(foeRew).map(l => esc(l.label) + (l.gold ? ' (' + (l.gold > 0 ? '+' : '') + l.gold + ' Gold)' : '')).join('<br>')}</p>` : ''}
+      ${b.kind === 'player' && (foeDmg.length || foeRew.length) ? `<h3>${esc(foeName)}</h3><p>${foeDmg.concat(foeRew).map(l => esc(l.label) + (l.gold ? ' (' + (l.gold > 0 ? '+' : '') + l.gold + ' Gold)' : '')).join('<br>')}${foeDownNote(r)}</p>` : ''}
       ${others.length || fell.length ? `<h3>Around the table</h3><p class="tablenote21">${others.concat(fell).join('<br>')}</p>` : ''}
       <div class="btnrow foot21"><button class="btn" data-a="closeResult">OK</button>${app.lastMeter ? '<button class="btn alt" data-a="showlog">Damage meter</button>' : ''}</div></div></div>`;
     }
@@ -334,7 +349,7 @@
         const rivals = app.s.players.filter(p => p.index !== ME).map(p => `<b>${esc(leaderName(p.index))}</b>`), one = rivals.length === 1; // v0.112: a table of 1 to 7 rivals
         return `<div class="ov21 scene21 story"><div class="box"><h2 class="big">The open road</h2>
         <p>You are a merchant abroad in new lands, looking to make your riches. You arrive with a Caravan and fight off the wild things along your Trade Route until you can raise a Trading Post.</p>
-        <p>You are not alone: ${one ? rivals[0] + ' has' : rivals.slice(0, -1).join(', ') + ' and ' + rivals[rivals.length - 1] + ' have'} come for the same land. ${one ? 'Every battle turn you fight ' + rivals[0] : 'Every battle turn pairs you off against one of them'}; a Trading Post at 0 is out, and <b>${esc(leaderName(ME))}</b> means to be the last one standing.</p>
+        <p>You are not alone: ${one ? rivals[0] + ' has' : rivals.slice(0, -1).join(', ') + ' and ' + rivals[rivals.length - 1] + ' have'} come for the same land. ${one ? 'Every battle turn you fight ' + rivals[0] : 'Every battle turn pairs you off against one of them'}; end a turn with your Trading Post at 0 and you are out, and <b>${esc(leaderName(ME))}</b> means to be the last one standing.</p>
         <div class="foot21"><button class="btn" data-a="sceneok">Set out</button></div></div></div>`;
       }
       if (sc.kind === 'story') {
