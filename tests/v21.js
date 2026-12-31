@@ -1244,6 +1244,19 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
     let diverged = false; try { diverged = !V.recordMatches(orec, V.replayRecord(ce, orec)); } catch (err) { diverged = true; }
     check('a record saved under an opening hand of 3 does not pass as the same game on the 4-card rules (the resume refuses it instead of playing a different game)', diverged && V.recordMatches(orec, V.replayRecord(old, orec)), orec.check);
     check('a record without a check (saved before Dec 5 2026) is trusted as before', V.recordMatches(Object.assign({}, orec, { check: undefined }), V.replayRecord(ce, orec))); }
+  { // v0.194 (Q-363): what the table holds rides in the record too. Under other rules the replay has to land on it: a change the fingerprint cannot see (a Resource gone, a Stack one card short, a
+    // card swapped in hand, other Leader XP) is refused; other words, another random state and a pocket this version does not know while it is empty are not, and a renamed card is still the same card.
+    const old = f => { const x = JSON.parse(JSON.stringify(rec)); x.rulesVersion = '0.1'; f(x.held); return V.recordMatches(V.renameOldIds(x), r); };
+    const pl = x => x.players[0], unit = h => pl(h).field.find(f => f.n > 1) || pl(h).field[0];
+    const caught = { resource: h => { pl(h).resources = { silk: 1 }; }, stack: h => { unit(h).n = (unit(h).n || 1) + 1; }, hand: h => { pl(h).hand = (pl(h).hand || []).concat([]); pl(h).deck[0] = pl(h).deck[0] === 'peasant' ? 'archer' : 'peasant'; }, xp: h => { pl(h).lead.xp = (pl(h).lead.xp || 0) + 1; }, boon: h => { pl(h).boons = (pl(h).boons || []).concat(['veterans-path']); } };
+    const kept = { nothing: () => {}, empty: h => { pl(h).newPocket = 0; pl(h).newPile = []; h.newThing = null; } };
+    const miss = Object.keys(caught).filter(k => old(caught[k])), lost = Object.keys(kept).filter(k => !old(kept[k]));
+    const words = V.recordHeld(Object.assign({}, r, { log: [], rng: 1, battles: [] })), same = JSON.stringify(words) === JSON.stringify(V.recordHeld(r));
+    const was = Object.keys(V.ID_RENAMES).find(k => db.cards[V.ID_RENAMES[k]]), named = { players: [{ hand: [was] }] }, now = { players: [{ hand: [V.ID_RENAMES[was]] }] };
+    const own = JSON.parse(JSON.stringify(rec)); caught.xp(own.held); const thin = JSON.parse(JSON.stringify(rec)); delete thin.held; thin.rulesVersion = '0.1';
+    check('v0.194: a save from other rules comes back only as the same game: Resources, Stacks, cards, Leader XP and Boons are compared; words, the random state and empty new pockets are not; a renamed card is the same card',
+      miss.length === 0 && lost.length === 0 && same && JSON.stringify(V.recordHeld(V.renameOldIds(named))) === JSON.stringify(V.recordHeld(now)), { miss, lost, same, was });
+    check('v0.194: under the same rules the fingerprint decides, and so it does for a record from before the table was kept', V.recordMatches(own, r) && V.recordMatches(thin, r)); }
   const skip = V.countingRandom(9, 5), fresh = V.countingRandom(9); for (let i = 0; i < 5; i++) fresh();
   check('a resumed random function picks up where it left off', skip() === fresh());
   const routed = V.gameRecord(ce.newGame({ seed: 5, leaders: [L.player, L.boss], route: 'saffron-way' }), [], { route: 'saffron-way' });
@@ -1821,6 +1834,11 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
     check('v0.41: draw shuffles Windfall back and draws 2 (hand 4, one Windfall in hand or deck, Caravan Master still there)', pl.hand.length === 4 && pl.hand.concat(pl.deck).filter(id => id === 'windfall').length === 1 && pl.deck.includes('caravan-master') && pl.deck.length === wf.players[0].deck.length - 1, [pl.hand, pl.deck.length]); }
   { const t = clone(wf); t.players[0].deck = t.players[0].deck.filter(id => id !== 'caravan-master');
     check('v0.41: with no Caravan Master in the deck only the draw choice is offered', e.legalActions(t, 0).filter(a => a.type === 'windfall').map(a => a.pick).join() === 'draw'); }
+  { // v0.194 (Q-363): the choice is the hand's second chance: before it the free Mulligan is offered, after either pick it is not; a hand Mulliganed first still gets its Windfall choice.
+    const mull = t => e.legalActions(t, 0).some(a => a.type === 'mulligan'), after = pick => e.apply(wf, { type: 'windfall', p: 0, pick });
+    let first = null; for (let seed = 1; seed < 400 && !first; seed++) { const t = clone(wf); t.rng = seed; const m = e.apply(t, { type: 'mulligan', p: 0 }); if (m.players[0].hand.includes('windfall')) first = m; }
+    check('v0.194: no Mulligan once Windfall\'s choice is used, search or draw; before it the Mulligan stands, and a Mulligan that draws Windfall still offers the choice', mull(wf) && !mull(after('search')) && !mull(after('draw'))
+      && !!first && e.legalActions(first, 0).some(a => a.type === 'windfall') && !mull(first), [mull(wf), mull(after('search')), mull(after('draw')), !!first]); }
   // Windfall played later: 20 Gold then Exhaust.
   { let t = withHand(s2, 0, ['windfall']); const g = t.players[0].gold; t = e.apply(t, { type: 'play', p: 0, idx: 0 });
     check('v0.41: Windfall played from hand later gains 20 Gold and is Exhausted', t.players[0].gold === g + 20 && t.players[0].exhaust.includes('windfall'), [t.players[0].gold - g, t.players[0].exhaust]); }

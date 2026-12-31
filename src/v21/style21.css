@@ -855,6 +855,18 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
   .g21 .route21 { padding: 2px; }
 }
 
+/* v0.194 (Q-363): a phone's rail never scrolls. When its tiles do not fit, railFit() puts each icon beside its number (snug); with every tile
+   open at once the Trade Route and the Resource keep their art and the encounter keeps its name (tight). A tap still opens each. */
+@media (max-width: 899px) {
+  .g21 .rail21.snug { gap: 3px; }
+  .g21 .rail21.snug .r21:not(.res21, .rfx21) { display: grid; grid-template-columns: auto auto; justify-content: center; align-content: center; align-items: center; column-gap: 1px; margin: 0; }
+  .g21 .rail21.snug .r21:not(.res21, .rfx21) small { grid-column: 1 / -1; justify-self: center; line-height: 1; }
+  .g21 .rail21.snug .r21:not(.res21, .rfx21) b { font-size: 13px; line-height: 16px; letter-spacing: -.03em; }
+  .g21 .r21.rfx21 small { font-size: 9px; letter-spacing: -.05em; }
+  .g21 .rail21.tight { gap: 2px; }
+  .g21 .rail21.tight .route21 span, .g21 .rail21.tight .res21 small, .g21 .rail21.tight .rfx21 i { display: none; }
+}
+
 /* v0.35: Operations list and the Armor float */
 .g21 .ops21 li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; align-items: center; }
 .g21 .ops21 li .btn.play { padding: 4px 10px; font-size: 13px; }

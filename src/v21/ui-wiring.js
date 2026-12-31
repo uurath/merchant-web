@@ -344,10 +344,12 @@
     }
 
     // UI pass: on a desktop the rail held 9 to 11 tiles and scrolled at 1280 x 800 (Ops and Resources sat below the fold).
-    // When it would scroll it folds into two columns, which the empty band left of the board has room for.
+    // When it would scroll it folds into two columns, which the empty band left of the board has room for. A phone has no such band (v0.194, Q-363):
+    // there each icon moves beside its number (snug), and with every tile open at once the captions its art already tells go too (tight).
     function railFit() {
-      const r = $('.g21 .rail21'); if (!r || innerWidth < 900) return;
-      if (r.scrollHeight > r.clientHeight + 1) r.classList.add('two');
+      const r = $('.g21 .rail21'), over = () => r.scrollHeight > r.clientHeight + 1; if (!r || !over()) return;
+      if (innerWidth >= 900) { r.classList.add('two'); return; }
+      r.classList.add('snug'); if (over()) r.classList.add('tight');
     }
     // The map's HTML names (briefing and loading screen): one the map window cuts, or the briefing's caption covers, is hidden (ui-loading.js fitMapNames).
     const fitNames = root => { if (M.LOADING && M.LOADING.fitMapNames && root) M.LOADING.fitMapNames(root); };

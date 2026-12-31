@@ -38,12 +38,27 @@
       decks: opts.decks && opts.decks.some(Boolean) ? opts.decks : null, deckNames: opts.deckNames && opts.deckNames.some(Boolean) ? opts.deckNames : null, // v0.101: a seat's own deck from the deck builder (the card list, so the record stands on its own)
       rndCalls: opts.rndCalls || 0, resources: opts.resources || null, flags: opts.flags || null /* v0.110: the campaign save's flags the chapter started */, leads: opts.leads || null /* v0.125 (Q-322 3 B): the Leader XP the chapter started */, company: opts.company || null /* v0.126 (Q-322 1 A): the company it started */, purse: opts.purse || null /* v0.137 (Q-333): the Purse it started */, road: opts.road || null /* v0.144 (Q-336): the road's camp choice */, turn: s.turn, phase: s.phase,
       result: s.phase === 'over' ? { winner: s.winner, turn: s.turn } : null, actions: actions.slice(),
-      check: V.recordCheck(s) }; // The state the record was taken from, so a replay under changed rules is caught
+      check: V.recordCheck(s), held: V.recordHeld(s) }; // The state the record was taken from, so a replay under changed rules is caught
   };
   // A record replayed under rules that changed a number can stay legal move for move and still land in a different game, so the record keeps a
   // fingerprint of its state (turn, phase, each player's Gold, hand, deck and Health) and a resume or replay compares it. A record without one is trusted.
   V.recordCheck = s => [s.turn, s.phase].concat(s.players.map(p => [p.gold, p.hand.length, p.deck.length, p.fort ? p.fort.hp : p.caravan ? p.caravan.hp : -1]));
-  V.recordMatches = (rec, s) => !rec.check || JSON.stringify(rec.check) === JSON.stringify(V.recordCheck(s));
+  // v0.194 (Q-363): and beside the fingerprint what the table holds (held): every seat's hand, deck and piles card by card, its Field of Play,
+  // Resources, Boons, Leader XP and whatever else it carries, plus the route and its rounds. It is kept as it is and not as a sum, so
+  // V.renameOldIds carries a renamed card in it over like anywhere else in the record. Left out: words and tallies nothing plays from, the random
+  // state, this turn's Monsters, and every empty value, so a pocket a later version adds changes nothing while it is empty.
+  const NOT_HELD = new Set(['rulesVersion', 'seed', 'rng', 'nextUid', 'log', 'battles', 'ledger', 'history', 'tally', 'encounter']);
+  const held = x => {
+    if (Array.isArray(x)) return x.map(v => { const h = held(v); return h === undefined ? 0 : h; });
+    if (!x || typeof x !== 'object') return x || undefined;
+    const o = {}; Object.keys(x).sort().forEach(k => { const h = NOT_HELD.has(k) ? undefined : held(x[k]); if (h !== undefined && (typeof h !== 'object' || Object.keys(h).length)) o[k] = h; });
+    return o;
+  };
+  V.recordHeld = s => held(s);
+  // A record saved under other rules must land on both. Under the same rules a replay is the same game by itself, so the fingerprint is enough; so it
+  // is for a record from before held was kept.
+  V.recordMatches = (rec, s) => (!rec.check || JSON.stringify(rec.check) === JSON.stringify(V.recordCheck(s)))
+    && (!rec.held || rec.rulesVersion === V.RULES_VERSION || JSON.stringify(held(rec.held)) === JSON.stringify(V.recordHeld(s)));
 
   // The engine a record was played with: the campaign level's config.
   V.recordEngine = function (db, rec) {
