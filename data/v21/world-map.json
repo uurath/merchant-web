@@ -1997,6 +1997,8 @@
   },
   {
    "id": "crown-copses",
+   "place": "taleson-groves",
+   "note": "Named the Taleson Groves by Jacob, Dec 30 2026. The id seeds where the trees stand, so it stays.",
    "kind": "round",
    "density": 0.48,
    "poly": [
@@ -2036,6 +2038,7 @@
   },
   {
    "id": "ilvaren-wood-trees",
+   "place": "ilvaren-wood",
    "kind": "ancient",
    "density": 0.78,
    "poly": [
@@ -2075,6 +2078,7 @@
   },
   {
    "id": "severed-wood-trees",
+   "place": "severed-wood",
    "kind": "blight",
    "density": 0.8,
    "poly": [
@@ -3265,6 +3269,19 @@
    "draft": false,
    "label": "below",
    "canon": "Jacob, Dec 11 2026, 10:52 PM Vancouver: a forest of ancient trees straddling the Kheldrin's eastern hills; folk dare not enter for the untold magics at work there, and some say the trees come to life. Named for the Elves who first explored the land before travelling north to meet the Dwarves. The name is Claude's draft, kept by Jacob, Dec 11 2026, 10:59 PM Vancouver."
+  },
+  {
+   "id": "taleson-groves",
+   "name": "the Taleson Groves",
+   "kind": "wood",
+   "at": [
+    570,
+    226
+   ],
+   "region": "taleson",
+   "draft": false,
+   "label": "below",
+   "canon": "Jacob, Dec 30 2026, 8:06 PM Vancouver: the forest above Gloriandum is called the Taleson Groves, with some lore. The lore is Claude's draft."
   },
   {
    "id": "humming-stones",
