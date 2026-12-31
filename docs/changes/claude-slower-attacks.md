@@ -29,7 +29,7 @@ The printed number changes on 130 cards, 16 Leaders and 53 Monsters, and the car
 
 **Balance check** (`node tools/balance-check.js origin/main`)
 - Eco v eco, the frozen guard decks, 300 games: King Dom wins 50% (before 50%), the average game ends on turn 15.9 (16.0). 45 games changed winner, 22 to King Dom and 23 to Theratrix. No clear swing.
-- Eco v rush, the workbook Test Decks, 200 games: King Dom wins 48% (before 43%), turn 14.5 (14.7). 20 games changed winner, 15 to King Dom and 5 to Theratrix. A REAL SWING of 5 points, by luck about 1 time in 24. It comes with the change and is accepted with it: it brings the matchup closer to even.
+- Eco v rush, the workbook Test Decks, 200 games: King Dom wins 48% (before 43%), turn 14.5 (14.7). 20 games changed winner, 15 to King Dom and 5 to Theratrix. The check calls that A REAL SWING (by luck about 1 time in 24), so it was played again with 500 games (`--games=500`): 44% (before 43%), 31 to King Dom and 22 to Theratrix. No clear swing. It was mostly the luck of the first 200 seeds, and nothing is tuned for it.
 - Every game finished, and the safety net was never needed.
 
 **Tests.** tests/v21.js and tests/card-specs.js name the new speeds, targets and chapter numbers. Three specs were timed to the old speeds and are set up again (Smite Heretic's far dummy stands still, Dirge's fight runs 18 s, the Steppe Man-Eater's dummy hits later). In tests/bot.js the check that a Hard rival's answer to your formation is a better one now asks for the average gain, not the sum: how many of its seats move changes with the numbers. Over 201 positions the answer gains 0.21 on average, 0.19 at the old speeds.
