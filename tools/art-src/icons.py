@@ -4611,19 +4611,40 @@ def grove_keeper(ic):
     for (x, y) in ((8, 47), (18, 49), (26, 46), (46, 46), (56, 46), (38, 46)): ic.shape(poly([(x - 1, y + 1), (x + 1, y + 1), (x, y - 4)]), 'bone', 'round', k=1)
     for (x, y, d) in ((14, 42, -20), (50, 42, 30), (30, 40, 10)): ic.shape(leaf(x, y, 7, 4, d), 'gold', 'round', k=1, tex=0)
 
-@icon('kingsblade', 'Elf')
-def kingsblade(ic):
-    # Forest King Illendhevar's Retainer: a masked elven assassin, a violet silk mask over the lower face, silver eyes under a green hood, a leaf-hilted dagger.
-    # Art audit (Dec 6 2026): a near-black hood with green trim and a big drawn dagger, so it no longer matches Grove Keeper.
-    h, face, hd = hooded_face(ic, 'cloth', top=5, w=24)
-    ic.paint(edge(h) & ~at(edge(h), 0, -1) & (YY < 40), ('green', 3))
-    elf_ear(ic, 1, cy=31)
-    mask = poly([(21, 34), (41, 34), (40, 46), (31, 50), (22, 46)])
-    ic.shape(mask, 'violet', 'round', k=2)
-    face_eyes(ic, y=30, xs=(25, 34), white=('steel', 4), pupil=('cloth', 0))
-    ic.paint(line([(24, 27), (29, 28)], 1) | line([(33, 28), (38, 27)], 1), ('cloth', 1))
-    ic.shape(leaf(48, 52, 8, 5, 40), 'steel', 'round', k=1)
-    dagger(ic, (60, 63), (44, 42), ramp='steel', guard='green')
+def oak_leaf(cx, cy, l, w, deg):
+    """A lobed oak leaf, stalk down: three pairs of round lobes on a midrib."""
+    a = np.radians(deg); c, s = np.cos(a), np.sin(a)
+    m = np.zeros((N, N), bool)
+    for (dx, dy, r) in ((0, -.42, .2), (-.3, -.2, .22), (.3, -.2, .22), (-.4, .08, .22), (.4, .08, .22), (-.24, .3, .18), (.24, .3, .18), (0, 0, .26), (0, .24, .2)):
+        x, y = dx * w, dy * l
+        m |= circ(cx + x * c - y * s, cy + x * s + y * c, max(1.2, r * w))
+    return m
+
+@icon('sword-captain-strongoak', 'Elf')
+def sword_captain_strongoak(ic):
+    # Forest King Illendhevar's Retainer (v0.196): a broad elven captain behind the flat of a greatsword held upright, an open steel helm
+    # with a gold oak leaf on its brow, bark pauldrons over a green collar and an old scar down one cheek.
+    bust(ic, 'steel', top=46)
+    for x in (9, 55):  # bark pauldrons
+        ic.shape(ell(x, 55, 12, 10), 'darkwood', 'round', k=2, tex=0.6)
+        for d in (-6, -1, 4): ic.paint(line([(x + d, 48), (x + d + 1, 62)], 1), ('darkwood', 1))
+    ic.shape(poly([(24, 46), (36, 52), (48, 46), (46, 54), (36, 58), (26, 54)]), 'green', 'round', k=1, tex=0)
+    head(ic, 'skin', cx=36, cy=30, rx=12, ry=13, chin=46, jaw=1.05, soft=True)
+    helm = ell(36, 19, 15, 14) & (YY < 22) | poly([(21, 20), (27, 20), (27, 30), (26, 41), (22, 36)]) | poly([(51, 20), (45, 20), (45, 30), (46, 41), (50, 36)])
+    ic.shape(helm, 'steel', 'round', k=2, tex=0.3)
+    for side in (-1, 1):  # the ears come out through the cheek guards
+        x = 36 + side * 13
+        ic.shape(poly([(x, 25), (x + side * 11, 17), (x + side * 9, 24), (x + side * 2, 35), (x, 34)]), 'skin', 'round', k=1, tex=0)
+    ic.shape(rect(21, 20, 51, 22), 'gold', 'flat', k=1, tex=0)
+    face_eyes(ic, y=29, xs=(29, 38), white=('bone', 3), pupil=('wood', 0), w=3)
+    ic.paint(rect(28, 26, 33, 27) | rect(38, 26, 43, 27), ('wood', 1))
+    nose(ic, x=36, y0=30, y1=35)
+    ic.paint(rect(32, 40, 40, 40), ('skin', 0))
+    ic.paint(line([(41, 32), (43, 39)], 1), ('red', 2))
+    ic.shape(oak_leaf(36, 13, 16, 13, 0), 'gold', 'round', k=1, tex=0)
+    ic.paint(line([(36, 8), (36, 21)], 1), ('gold', 1))
+    sword(ic, (11, 58), (11, 1), w=10, ramp='steel', guard='gold', gw=10)
+    ic.paint(rect(11, 14, 11, 50), ('steel', 1))
 
 @icon('mine-foreman', 'Dwarf')
 def mine_foreman(ic):

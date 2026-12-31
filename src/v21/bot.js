@@ -505,7 +505,7 @@
   // Where every unit stands in a formation, by place key: units that fight hand to hand go to the front, the toughest nearest the gathering hex, and
   // units with range to the back rows, the longest range furthest back. A unit that finds no free hex keeps the one it has.
   V.botLayout = function (engine, s, p, F) {
-    const B = V.boardOf(engine.boardId ? engine.boardId(s) : undefined), units = engine.buildSide(s, p, true).filter(u => !u.isToken), taken = new Set(), out = {};
+    const B = V.boardOf(engine.boardId ? engine.boardId(s) : undefined), units = engine.buildSide(s, p, true).filter(u => !u.isToken && !(u.fx || {}).bound /* a bound blade has no hex (Q-366) */), taken = new Set(), out = {};
     const range = u => u.range || (V.SUBTYPES[u.subtype] || {}).range || 1, tough = u => u.hp * (1 + ((u.armor || 0) + (u.ward || 0)) / 200);
     const cols = Array.from({ length: B.cols }, (_, c) => c).sort((x, y) => Math.abs(x - F.c) - Math.abs(y - F.c) || x - y), rows = Array.from({ length: B.depth }, (_, r) => r);
     const front = rows.slice(F.r).concat(rows.slice(0, F.r)), back = rows.slice().reverse();

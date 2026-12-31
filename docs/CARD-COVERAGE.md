@@ -2,7 +2,7 @@
 
 What the engine does with every Leader, card, Monster, Trade Route, roguelike effect, boon, Resource, Guild and keyword in the workbook, and whether a test proves it. Written by `node tests/cards.js --write` from `tests/card-specs.js`; CI runs `node tests/cards.js`, which fails on a BROKEN or UNTESTED slot or a stale copy of this file.
 
-432 live entries (16 retired), 1320 effect slots: 1320 tested, 0 broken, 0 not built, 0 untested. 1378 specs.
+432 live entries (17 retired), 1320 effect slots: 1320 tested, 0 broken, 0 not built, 0 untested. 1379 specs.
 
 A slot is one thing the workbook says the entry does: its printed Stats, that it can be played (Play), its Upkeep, and each effect column (Passive, On Play, Start of Turn, End Phase, Operation, Combat, On Death), its Ability and its Max Stack bonus. "also in v21.js" means tests/v21.js names the card too.
 
@@ -177,13 +177,12 @@ Nothing.
 - **Infirmary** (Structure / Defense, Neutral, Basic): Play ok, Upkeep ok, End Phase ok
 - **Ironhold Bulwark** (Army / Tank, Dwarf, Legendary): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Ironvault Assayer** (Civilian / Merchant, Dwarf, Basic): Play ok, Upkeep ok, On Play ok, Start of Turn ok, Max Stack ok; also in v21.js
-- **Kingsblade** (Army / Assassin, Elf, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Knight of the Crown** (Army / Cavalry, Human, Epic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Krugg and Mawl** (Hero / Tank, Orcs & Goblins, Hero): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok
 - **Lantern Locket** (Technology / Heirloom, Neutral, Rare): Play ok, Upkeep ok, Passive ok
 - **Lens Crafter** (Civilian / Artisan, Elf / Human / Dwarf, Epic): Play ok, Upkeep ok, Start of Turn ok, Max Stack ok; also in v21.js
 - **Lich Acolyte** (Army / Warlock, Blightborne, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
-- **Lumidia, the Culling** (Army / Soldier, Elf, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
+- **Lumidia, the Culling** (Army / Soldier, Elf, Retainer): Stats ok, Upkeep ok, Passive ok, Combat ok; also in v21.js
 - **Man-at-Arms** (Army / Soldier, Human, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Market** (Structure / Market, Neutral, Basic): Play ok, Upkeep ok, Start of Turn ok, Operation ok; also in v21.js
 - **Market Rumors** (Magic / Arcane, Neutral, Basic): Play ok, Upkeep ok, On Play ok; also in v21.js
@@ -251,6 +250,7 @@ Nothing.
 - **Stonecutter's Workshop** (Structure / Workshop, Dwarf, Basic): Play ok, Upkeep ok, Start of Turn ok, Max Stack ok; also in v21.js
 - **Strangling Vines** (Magic / Sabotage, Elf, Rare): Play ok, Upkeep ok, Passive ok, Combat ok
 - **Swamp Hag Srah** (Army / Witch, Neutral, Legendary): Stats ok, Play ok, Upkeep ok, Passive ok, On Play ok, Ability ok
+- **Sword Captain Strongoak** (Army / Tank, Elf, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok
 - **Tabby Cat** (Civilian / Worker, Neutral, Legendary): Play ok, Upkeep ok, On Play ok, Start of Turn ok; also in v21.js
 - **Tariff** (Economy, Neutral, Basic): Play ok, Upkeep ok, On Play ok; also in v21.js
 - **Tarot Deck** (Magic / Umbral, Neutral, Rare): Play ok, Upkeep ok, Passive ok, Combat ok, Max Stack ok; also in v21.js
@@ -287,7 +287,7 @@ Nothing.
 - **Wrenna the Moonbow** (Hero / Archer, Elf, Hero): Stats ok, Play ok, Upkeep ok, Ability ok; also in v21.js
 - **Writ of Seizure** (Magic / Sabotage, Human, Rare): Play ok, Upkeep ok, Passive ok, Combat ok; also in v21.js
 
-Retired: Bandit, Blast of Light, Bone Cart Driver, Deep Road Trader, Glade Wayfinder, Holy Light, House, Hovel, Hut, Outpost, Siege Ballista, Siege Trebuchet, Siege Workshop, Stables, Warband Haulmaster.
+Retired: Bandit, Blast of Light, Bone Cart Driver, Deep Road Trader, Glade Wayfinder, Holy Light, House, Hovel, Hut, Kingsblade, Outpost, Siege Ballista, Siege Trebuchet, Siege Workshop, Stables, Warband Haulmaster.
 
 ## Monsters (53)
 
@@ -448,7 +448,7 @@ A keyword is tested when a passing spec names it; the line lists which cards exe
 - **Deep Vault** (Keyword): Keyword ok (Dwarven Mountain Guilds: Interest cap 6 (60 Gold pays 6, King Dom 5); Shakedown can't take Goldraham's first 10 Gold)
 - **Deflect** (Keyword): Keyword ok (raider)
 - **Disable** (Keyword): Keyword ok (v0.79: only on a player-fight turn; spent on a loss (nothing Disabled); a Disabled Technology card can't be used; Hidden cards can't be aimed at; the AI arms it only when its Total Combat Strength leads)
-- **Enrage** (Keyword): Keyword ok (v0.71 keyword (Q-237): an Enraged unit deals 20% more damage for the rest of the fight, once (it does not stack); every Retainer card says "Gain Enrage if your Leader dies" and the engine gives it that trigger; an Army unit without a trigger never Enrages; the half Health and ally-dies triggers work for any card that carries them, templar, cave-bear, street-tough, decrepit-shambler, silverleaf-stag, orc-boss, orc-brawler, boar-raiding-party, blood-cleric, orc-berserker, orc-warrior, ogre-bruiser, hargra-ashtusk, orc-javelineer, orc-warlord, warboar-vanguard, krugg-and-mawl, pit-champion, steppe-man-eater, aimless-retainer)
+- **Enrage** (Keyword): Keyword ok (v0.71 keyword (Q-237): an Enraged unit deals 20% more damage for the rest of the fight, once (it does not stack); every Retainer card but a blade bound to its Leader (Q-366) says "Gain Enrage if your Leader dies" and the engine gives it that trigger; an Army unit without a trigger never Enrages; the half Health and ally-dies triggers work for any card that carries them, templar, cave-bear, street-tough, decrepit-shambler, silverleaf-stag, orc-boss, orc-brawler, boar-raiding-party, blood-cleric, orc-berserker, orc-warrior, ogre-bruiser, hargra-ashtusk, orc-javelineer, orc-warlord, warboar-vanguard, krugg-and-mawl, pit-champion, steppe-man-eater, aimless-retainer)
 - **Equip** (Keyword): Keyword ok (played onto an Army Stack, a Hero or your Leader, one Heirloom each; moving it costs 1 Gold; a bearer that leaves play drops it; benched with its bearer; never a Civilian, a Structure or a Retainer, the-deadheader, drovers-boots, lantern-locket, toll-ring, Equip)
 - **Faction** (Keyword): Keyword ok (v0.77: every Leader has one of the six Factions; every Leader deck fits its pool; core race, Neutral, own race and opening tags are in, anything else is out; v0.172 (Q-352): another Leader's card is out whatever its race and tags)
 - **Farm** (Keyword): Keyword ok (farmland, glade-farm, terrace-farm, boar-farm, blight-farm, almanac)
