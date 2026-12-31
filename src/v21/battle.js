@@ -40,7 +40,7 @@
     return out; };
   V.hexRow = (side, r, B) => { B = B || HEX; return side === 0 ? B.rows - B.depth + r : B.depth - 1 - r; };
   // The corner of a side's row that only one hex of the next row forward touches, then the other corner and inward (v0.205, Q-373). Odd rows sit half a
-  // hex to the right, so the corner is the left one on an even board row and the right one on an odd one, and the two sides get opposite corners.
+  // hex to the right, so the corner is the left one on an even board row and the right one on an odd one.
   V.shelterOrder = (r, side, B) => { const o = cornersOrder(B.cols); return V.hexRow(side, r, B) & 1 ? o.map(c => B.cols - 1 - c) : o; };
   // Default formation slot: the subtype's row, centre out. v0.104: on the board given (the Standard board when none is). side: 0 or 1, 0 when none is.
   V.defaultSlot = function (subtype, taken, id, B, side) {
