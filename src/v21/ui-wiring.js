@@ -147,7 +147,7 @@
           app.paused = true; app.left = app.engine.timerFor(s) || null; app.timerTurn = s.turn;
         }
         transition(); render(); marketNudge(); }
-      else if (a === 'sceneok') { if (el.closest('.routesc')) sfx('route-pick'); app.scenes.shift(); transition(); render(); }
+      else if (a === 'sceneok') { if (el.closest('.routesc')) sfx('route-pick'); app.scenes.shift(); if (el.closest('.ov21')) transition(); render(); } // the threat bubble (Begin combat) stands on the open board: no card goes, so no curtain
       else if (a === 'trailnext') trail.next('tap'); else if (a === 'trailok') trail.next('ok'); else if (a === 'trailskip') trail.next('skip'); // v0.104 trail scenes
       else if (a === 'trailchoose') trail.choose(+el.dataset.i); // v0.108 a scene's choice (the toll post)
       else if (a === 'paytoll') act({ type: 'payToll' }); // v0.108 the toll post's button on the Monster panel
