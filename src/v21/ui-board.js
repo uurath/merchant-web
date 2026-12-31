@@ -98,7 +98,7 @@
       const badge = tags && rank ? { leader: ICON.crown, retainer: ICON.ret, hero: ICON.star }[rank] : '';
       // Sprites pilot (6 A): a figure faces its target; with none it faces across the board (yours look right, the rest left).
       const sp = unitSprite(u.id, opts.fig), face = !sp ? '' : u.face ? (u.face === 'left' ? ' left' : '') : tg && u.hp > 0 ? ((tg.at || pos(tg.c, tg.r)).x < p.x - 0.5 ? ' left' : '') : side === 'mine' ? '' : ' left';
-      return `<div class="u ${side}${role}${sp ? ' spr' + face : ''}${isLeg(x) ? ' legendary' : ''}${sel ? ' sel' : ''}${u.hp <= 0 ? ' dead' : ''}${u.enr ? ' enraged' : ''}${crowd ? ' crowd' : ''}${opts.big && opts.big.has(u.key) ? ' big' : ''}${opts.trail ? trail.unitCls(u) : ''}${aw ? aw.cls : ''}" data-u="${esc(u.key)}" data-sig="${esc(sig)}" style="left:${q.x}%;top:${q.y}%${aw ? aw.style : ''}${opts.fig ? ';z-index:' + (2 + (u.r | 0)) : ''}">
+      return `<div class="u ${side}${role}${sp ? ' spr' + face : ''}${isLeg(x) ? ' legendary' : ''}${sel ? ' sel' : ''}${u.hp <= 0 ? ' dead' : ''}${u.enr ? ' enraged' : ''}${crowd ? ' crowd' : ''}${opts.big && opts.big.has(u.key) ? ' big' : ''}${opts.trail ? trail.unitCls(u) : ''}${aw ? aw.cls : ''}" data-u="${esc(u.key)}" data-sig="${esc(sig)}" style="left:${q.x}%;top:${q.y}%${aw ? aw.style : ''}${opts.fig ? ';z-index:' + (2 + (u.r | 0)) : ''}${u.hop > 1 && opts.mv ? ';--mv:' + opts.mv * u.hop + 's' : ''}">
       <span class="fr">${sp ? spriteFig(sp, side, aw && M.UNIT_SPRITES['walk-' + u.id], opts.fig ? '' : rank || sp.g) : art(x, 64)}</span>${tags && side === 'mine' ? '<i class="pen"></i>' : ''}${tags && u.n > 1 ? `<span class="n">x${u.n}</span>` : ''}${badge ? `<span class="lead">${badge}</span>` : ''}${lv ? `<b class="lvl21" aria-label="Leader level ${lv}">${lv}</b>` : ''}
       <div class="bars"><i class="hp${hpw <= 25 ? ' low' : hpw <= 50 ? ' mid' : ''}"><s style="width:${hpw}%"></s></i>${u.focusMax ? `<i class="fo"><s style="width:${fo}%"></s></i>` : ''}</div>
       <span class="aimw">${aim}</span><span class="np">${esc(u.label || x.name || u.name || u.id)}</span></div>`;
@@ -179,7 +179,7 @@
       const bchip = BIO && BIO.combat ? `<button class="bfx21" data-card="${esc(biome)}" aria-label="${esc(BIO.name + '. ' + BIO.combat)}">${art(BIO, 32)}<span>${esc(BIO.name)}</span></button>` : '';
       return `<div class="board${bg}${np ? ' np-on' : ''}${plan ? ' plan21' : ''}${fight ? ' fight21' : ''}${app.settings.shapes === false ? ' noshapes' : ''}${TMap ? ' tiles21' : ''}${TMap && trail.roaming() ? ' roam21' : ''}${skin ? ' skin21' : ''}${AR === 'walk' ? ' arrive21' : ''}" data-biome="${esc(biome || '')}" data-tint="${esc(tint)}"${place ? ` data-place="${esc(place)}"` : ''}${TMap ? ` data-box="${tileRect(TMap).box}"` : ''} style="--mv:${mv.toFixed(2)}s${TMap ? tileStyle(TMap) : skin ? skinStyle(skin) : ''}">${hexes}${R || CB || after ? arcanaRow(s) : ''}<div class="midline"></div>${bchip}
       ${veil ? `<div class="veil">${veil}</div>` : ''}${fog}
-      ${units.map(u => unitHTML(u, { sel: app.sel, inspect: app.inspect, wild, R, crowd, tags, trail: trail.live(), big: trail.live() ? trail.bigKeys() : null, fig: !!TMap })).join('')}${trail.stageHTML()}
+      ${units.map(u => unitHTML(u, { sel: app.sel, inspect: app.inspect, wild, R, mv: R ? mv : 0, crowd, tags, trail: trail.live(), big: trail.live() ? trail.bigKeys() : null, fig: !!TMap })).join('')}${trail.stageHTML()}
       ${R && R.banner ? `<div class="banner21">${esc(R.banner)}</div>` : ''}
       ${app.countdown && app.countdown.text ? `<div class="count21">${esc(app.countdown.text)}</div>` : ''}
       ${R && R.t >= (R.ot || 1e9) ? '<div class="ot21">Overtime: +50% damage</div>' : ''}</div>`;
@@ -479,14 +479,16 @@
         const ev = evs[R.ev++], u = R.units[ev.u], tg = R.units[ev.to];
         changed = true; done.push(ev);
         battleSound(ev);
-        if (ev.k === 'move' && u) { u.c = ev.c; u.r = ev.r; }
+        if (ev.k === 'move' && u) { u.c = ev.c; u.r = ev.r; u.hop = ev.n || 1; } // hop: hexes a flying unit crosses at once, at a step's pace each (v0.193, Q-363)
         else if (ev.k === 'hit' && tg) { tg.hp = ev.hp; if (u && u !== tg) u.tgt = ev.to; if (u && ev.fo !== undefined) u.fo = ev.fo; if (ev.tfo !== undefined) tg.fo = ev.tfo; floatAt(board, tg, ev.dmg ? '-' + ev.dmg + (ev.crit ? '!' : '') : ev.im ? 'Immune' : 'Blocked', schoolCls(ev) + (ev.crit ? ' crit' : '')); meterAdd(R, ev); // v0.166 (Q-349): im = a hit on a unit mid-leap
           if (ev.crit && ev.dmg) feed(R, 'crit', ev.t, `${nameOf(ev.u)} crits ${nameOf(ev.to)} for ${ev.dmg}`, schoolCls(ev)); } // v0.44: crits pop and go in the log
         // v0.166 (Q-349): a Leader's share of its Retainers' damage (ev.share) lands a point or two a hit, so its number gathers (floated below the loop).
         else if (ev.k === 'heal' && tg) { tg.hp = ev.hp; meterAdd(R, ev); if (ev.share) tg.shareSum = (tg.shareSum || 0) + ev.amt; else floatAt(board, tg, '+' + ev.amt, 'heal'); }
         else if (ev.k === 'armor' && u) { const gain = ev.armor - (u.armor || 0); u.armor = ev.armor; if (gain > 0) floatAt(board, u, '+' + gain + ' ' + 'Armor', 'armor'); }
         else if (ev.k === 'die' && u) { u.hp = 0; u.tgt = null; Object.values(R.units).forEach(o => { if (o.tgt === ev.u) o.tgt = null; }); skullAt(board, u); feed(R, 'death', ev.t, `${nameOf(ev.u)} falls${ev.by ? ' to ' + nameOf(ev.by) : ''}`); }
-        else if (ev.k === 'revive' && u) { u.hp = ev.hp; u.c = ev.c; u.r = ev.r; feed(R, 'ability', ev.t, `${nameOf(ev.u)} rises again${ev.why ? ' (' + ev.why + ')' : ''}`); }
+        else if (ev.k === 'revive' && u) { // on another hex it stands up there: the old Chip goes, so nothing slides across the board
+          if (ev.c !== u.c || ev.r !== u.r) { const old = board && [...board.querySelectorAll('.u')].find(n => n.dataset.u === ev.u); if (old) old.remove(); }
+          u.hp = ev.hp; u.c = ev.c; u.r = ev.r; feed(R, 'ability', ev.t, `${nameOf(ev.u)} rises again${ev.why ? ' (' + ev.why + ')' : ''}`); }
         else if (ev.k === 'spawn') { R.units[ev.u] = { key: ev.u, id: ev.id, side: ev.side, c: ev.c, r: ev.r, hp: ev.hp, max: ev.max, armor: ev.armor, ward: ev.ward, atk: ev.atk, n: 1, token: !ev.ally, hero: !!ev.ally }; feed(R, 'ability', ev.t, `${entry(ev.id).name} joins the fight`); } // v0.108: a survive round's ally is a Hero, not a Token
         else if (ev.k === 'ability' && u) { u.fo = 0; pulse(board, u, ev.name, u.magic ? 'sc-' + String(u.school || 'arcane').toLowerCase().replace(/\s+/g, '') : ''); feed(R, 'ability', ev.t, `${nameOf(ev.u)} casts ${ev.name}`, u.magic ? 'sc-' + String(u.school || 'arcane').toLowerCase() : ''); }
         else if (ev.k === 'aura' && u) { pulse(board, u, null, 'aura'); feed(R, 'ability', ev.t, `${nameOf(ev.u)}'s ${ev.name || 'aura'}: ${[ev.amt ? '+' + ev.amt + ' Armor' : '', ev.atk ? '+' + ev.atk + ' Attack' : '', ev.heal ? 'heals ' + ev.heal : ''].filter(Boolean).join(', ') || 'pulses'}`); }
@@ -649,6 +651,7 @@
         const o = oldU.get(n.dataset.u); seen.add(n.dataset.u);
         if (o && o.dataset.sig === n.dataset.sig) {
           if (o.className !== n.className) o.className = n.className;
+          { const mv = n.style.getPropertyValue('--mv'); if (o.style.getPropertyValue('--mv') !== mv) o.style.setProperty('--mv', mv); }
           if (o.style.left !== n.style.left) o.style.left = n.style.left;
           if (o.style.top !== n.style.top) o.style.top = n.style.top;
           if (o.style.zIndex !== n.style.zIndex) o.style.zIndex = n.style.zIndex; // v0.144: on a tile map the nearer row stands in front

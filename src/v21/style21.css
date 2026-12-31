@@ -1038,8 +1038,7 @@ details.tiny { text-align: left; }
 @keyframes rage21 { 50% { background-image: var(--fx-rage-b); } }
 @container (min-width: 584px) { .g21 .u.enraged .fr::after { width: 32px; height: 32px; right: -12px; top: -12px; } }
 @media (min-width: 900px) { .g21 .fop .chipc.enraged::after { width: 32px; height: 32px; right: -8px; top: -8px; } }
-.upsum .upbtns { display: flex; flex-direction: column; gap: 6px; } /* v0.70: Let Mercenaries go / Pay off Mercenaries */
-.upkeep21 .mercwarn { color: var(--hp-light); font-size: 13px; margin: 6px 0 0; }
+.upsum .upbtns { display: flex; flex-direction: column; gap: 6px; } /* the Upkeep step's Pay or Owe button */
 @media (max-width: 899px) { /* Q-284 A (from Jacob, Dec 7 2026): the sell tiles as one sideways strip under the Gold rows */
   .upkeep21 .sellgrid21 { display: flex; overflow-x: auto; scroll-snap-type: x proximity; gap: 6px; padding: 2px 0 6px; margin-top: 6px; scrollbar-width: thin; }
   .upkeep21 .sellgrid21 .sell21 { flex: 0 0 116px; scroll-snap-align: start; }

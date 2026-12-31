@@ -639,15 +639,15 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   const got3 = { tie: first(rtie, 'A') + ' after ' + stepsOf(rtie, 'A'), rangedBuilt: walkR(null), rangedWeakest: walkR('weakest') };
   check('pathing (f), Q-351 A: a walking Assassin breaks a tie in steps by the nearer hex like every other unit, and an Assassin with range 2 walks at the closest enemy too',
     got3.tie === 'X after 3' && got3.rangedBuilt === 'N' && got3.rangedWeakest === 'W', got3);
-  // (g) Left as they were. A flying unit goes for the back line whoever is in reach: with the back line out of reach it takes its one step toward
-  // it before the standing rule turns it on the enemy beside it. A unit that cannot move keeps turning on a strictly nearer enemy while its
+  // (g) A flying unit goes for the enemy standing furthest back whoever is in reach, and flies past the rest (v0.193, Q-363).
+  // A unit that cannot move keeps turning on a strictly nearer enemy while its
   // target is out of range, so its cast (which lands whatever the range) hits the enemy that has walked nearer, not a stale first pick.
   const rg = V.runBattle([[U('H', 'Archer', 100, 5, { c: 3, r: 0 }, { range: 2, fx: { flying: true } })], [U('F', 'Soldier', 400, 0, { c: 3, r: 0 }, still), U('Bk', 'Archer', 400, 0, { c: 3, r: 3 }, still)]], { seed: 3, fightCap: 6 });
-  check('pathing (g): a flying unit still sets off for the back line first (one step, then the enemy in reach), and that step is not counted as a wasted one', first(rg, 'H') === 'F' && stepsOf(rg, 'H') === 1 && movesBefore(rg, 'H', hitsBy(rg, 'H')[0].t) === 1 && rg.stats.find(x => x.key === 'H').wasted === 0,
+  check('pathing (g): a flying unit goes for the enemy standing furthest back past one in its reach (v0.193, Q-363), and its steps are not counted as wasted ones', first(rg, 'H') === 'Bk' && stepsOf(rg, 'H') === 2 && movesBefore(rg, 'H', hitsBy(rg, 'H')[0].t) === 2 && rg.stats.find(x => x.key === 'H').wasted === 0,
     { first: hitsBy(rg, 'H')[0], steps: stepsOf(rg, 'H'), wasted: rg.stats.find(x => x.key === 'H').wasted });
   // A flying unit keeps walking at its back-line pick (Bk, 4 steps) though F is fewer steps away; so does a drifting one (the (c) board: X, 3 steps
   // round its own line, though Y is 2 steps away).
-  const rkf = V.runBattle([[U('A', 'Soldier', 400, 10, { c: 2, r: 2 }, { fx: { flying: true } })], [U('F', 'Soldier', 400, 0, { c: 3, r: 0 }, still), U('Bk', 'Archer', 400, 0, { c: 5, r: 0 }, still)]], { seed: 3, fightCap: 8 });
+  const rkf = V.runBattle([[U('A', 'Soldier', 400, 10, { c: 2, r: 2 }, { fx: { flying: true } })], [U('F', 'Soldier', 400, 0, { c: 3, r: 0 }, still), U('Bk', 'Soldier', 400, 0, { c: 5, r: 1 }, still)]], { seed: 3, fightCap: 8 });
   const rkd = V.runBattle([[U('A', 'Soldier', 400, 10, { c: 3, r: 1 }, { fx: { drift: true } }), c0[1], c0[2]], c1], { seed: 3, fightCap: 8 });
   check('pathing (g): a flying unit and a drifting one keep walking at their own pick, not at an enemy fewer steps away', first(rkf, 'A') === 'Bk' && stepsOf(rkf, 'A') === 4 && first(rkd, 'A') === 'X' && stepsOf(rkd, 'A') === 3,
     { flying: first(rkf, 'A') + ' after ' + stepsOf(rkf, 'A'), drifting: first(rkd, 'A') + ' after ' + stepsOf(rkd, 'A') });
@@ -4994,8 +4994,8 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   const g = e.newGame({ seed: 5, leaders: ['priestess-kari', 'gorblash-of-the-mountain'] });
   g.players[0].field.push({ uid: 'tp', id: 'templar', n: 3, turn: 1 });
   const built = e.buildSide(g, 0), heals = built.filter(u => u.healsLeader).map(u => u.id).join(), templar = built.find(u => u.id === 'templar');
-  check('v0.166 (Q-349): the engine marks Retainer cards as the Leader\'s healers and never a Leader\'s Token (Kari\'s Templars still Enrage with the Retainers), and passes the share to every fight',
-    heals === 'sister-of-the-dawn' && templar && templar.isRetainer && !templar.healsLeader && e.buildSide(g, 1).filter(u => u.healsLeader).map(u => u.id).join() === 'orc-boss'
+  check('v0.166 (Q-349): the engine marks Retainer cards as the Leader\'s healers and never a Leader\'s Token (Kari\'s Templars are no Retainers either since v0.193, Q-363), and passes the share to every fight',
+    heals === 'sister-of-the-dawn' && templar && !templar.isRetainer && !templar.healsLeader && e.buildSide(g, 1).filter(u => u.healsLeader).map(u => u.id).join() === 'orc-boss'
     && /retainerHeal: cfg\.leaderRetainerHeal/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'v21', 'engine.js'), 'utf8')), [heals, templar && templar.isRetainer]);
   const gb = db.leaders['gorblash-of-the-mountain'], far = gold => { const s = e.newGame({ seed: 5, leaders: ['merchant-king-farhollow', 'king-dom'] }); s.players[0].gold = gold; return e.buildSide(s, 0).find(u => u.isLeader); };
   check('v0.166: Gorblash has 36 Attack and Ground Slam deals 15; Borguth\'s and the Pathfinder\'s slams are as they were', gb.attack === 36 && V.ABILITIES['gorblash-of-the-mountain'].amount === 15 && V.ABILITIES['gorblash-of-the-mountain'].stun === 1 && V.ABILITIES.borguth.amount === 8 && V.ABILITIES['dwarven-pathfinder'].amount === 6);
@@ -5119,7 +5119,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
       && ui.includes("if (!mu || !f) return act(pick ? { type: 'tutor', pick } : { type: 'play', idx, into });") && ui.includes("<button class=\"btn play\" data-a=\"tutor\" data-id=\"${esc(pick)}\">Yes, muster into ${esc(mu.name)}</button><button class=\"btn alt play\" data-a=\"closezoom\">No, pick again</button>")
       && css.includes(".ov21 .opt .bname .lands21 {") && css.includes(".lands21.mu, ") );
     check('v0.168 (Q-350 B): the second tap of a double tap answers no search: a tap on a pick, on Take none or on Yes is dropped for a moment after the question opens or a card read large closes',
-      ui.includes("if ((a === 'tutor' || (a === 'playask' && el.dataset.id)) && Date.now() - (app.cardAt || 0) < CARD_GRACE_MS) return;") && ui.includes("if (z) { app.cardAt = Date.now(); z.remove();") && /app\.cardAt = Date\.now\(\);\n      const n = f\.n \+ 1/.test(ui)); }
+      ui.includes("if ((a === 'tutor' || a === 'resuse' || (a === 'playask' && el.dataset.id)) && Date.now() - (app.cardAt || 0) < CARD_GRACE_MS) return;") && ui.includes("if (z) { app.cardAt = Date.now(); z.remove();") && /app\.cardAt = Date\.now\(\);\n      const n = f\.n \+ 1/.test(ui)); }
 }
 
 // ---------- v0.175 (Q-355): six starter decks, one a Faction, and Easy rivals that play them ----------
@@ -5196,8 +5196,9 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   { const t = clone(base), cap = eng.economyOf(t, 0).unitCap; t.players[0].field = Array.from({ length: cap }, (_, i) => ({ uid: 'm' + i, id: 'man-at-arms', n: 1, turn: 1, slot: null, bench: false })); t.players[0].hand = ['temple-priest'];
     const u0 = eng.upkeepOf(t, 0), g = eng.apply(t, { type: 'play', p: 0, idx: 0, into: 'new' }), f = g.players[0].field.find(x => x.id === 'temple-priest');
     check('v0.185 (Q-356): a new Stack that lands on the bench at the Stack limit never fought, so it pays nothing', f.bench === true && !eng.benchedNow(g, f) && eng.upkeepOf(g, 0) === u0, [f, eng.upkeepOf(g, 0), u0]); }
-  { const t = clone(base); t.players[0].gold = -200; t.players[0].fort = { hp: 60, max: 60 }; t.players[1].fort = { hp: 60, max: 60 }; const go = g => { let x = clone(g); for (let i = 0; i < 60 && x.phase !== 'upkeep' && x.turn === g.turn; i++) { const p = eng.actor(x), A = eng.legalActions(x, p); x = eng.apply(x, A.find(a => a.type === 'ready') || A[0]); } return eng.legalActions(x, 0).filter(a => a.type === 'release').length > 0; };
-    check('v0.185 (Q-356): a Mercenary Stack benched this turn is still owed its pay, so it can leave when you cannot pay; one that was resting already cannot', go(flip(t, 'ss')) === true && go(next(flip(t, 'ss'))) === false, [go(flip(t, 'ss')), go(next(flip(t, 'ss')))]); }
+  { const t = clone(base); t.players[0].gold = -200; t.players[0].fort = { hp: 60, max: 60 }; t.players[1].fort = { hp: 60, max: 60 }; const go = g => { let x = clone(g); for (let i = 0; i < 60 && x.phase !== 'upkeep' && x.turn === g.turn; i++) { const p = eng.actor(x), A = eng.legalActions(x, p); x = eng.apply(x, A.find(a => a.type === 'ready') || A[0]); } return { x, A: eng.legalActions(x, 0), owes: eng.upkeepOf(x, 0) }; };
+    const out = go(flip(t, 'ss')), rest = go(next(flip(t, 'ss'))), cut = g => { let x = g.x; while (x.phase === 'upkeep' && x.players[0].field.some(f => f.uid === 'ss')) x = eng.apply(x, { type: 'sell', p: 0, uid: 'ss' }); return g.owes - eng.upkeepOf(x, 0); };
+    check('v0.185 (Q-356), v0.193 (Q-363): a Mercenary Stack benched this turn is still owed its pay when you cannot pay, and selling it saves that; one that was resting already saves nothing; neither can be let go', [out, rest].every(g => g.x.phase === 'upkeep' && g.A.some(a => a.uid === 'ss') && !g.A.some(a => a.type === 'release')) && cut(out) > 0 && cut(rest) === 0, [cut(out), cut(rest)]); }
   // What the card page asks (stackOwes) and what the bots plan on (economyOf's leaving): the engine's own Upkeep, not the printed number.
   { const t = clone(base), st = (id, n) => ({ uid: 'z', id, n, turn: 1, slot: null, bench: false }), all = clone(all3); t.players[0].field = [st('town-militia', 5)];
     const b = flip(t, 'z'), hk = V.createEngine(db, V.campaignConfig(V.campaignLevel('hk-7'))), free = hk.stackOwes(0, st('aldric-the-lightsworn', 1));

@@ -9,7 +9,7 @@
       copyPlaytest, copyGame, playOut, act, opsInfo, graceDone, blocking, holdTimer, BD, previewUnits, mendHTML, campName, standingsInfo, rivalItems, rchip,
       fitFar, rivalCard, rivalSheet, rivalPile, infoStrip, rankWords, unitsShown, startCountdown, stepReplay, meterHTML, renderBoardOnly, fitTiles, shownTurn, roundKind, ROUND_PIP,
       trackSpan, myView, rivalView, gameClock, shownGold, fopChip, fopItems, fitFop, stackOf, needsTurnCard, roadNow, game, saveCoach, coachDone, placeCoach, kwTip, marketNudge,
-      placeKey, handZoom, playAsk, promoteAsk, gearPick, gearWhy, fieldZoom, perkText, perkLive, heraldryInfo, popInfo, resourceInfo, campResInfo, tcsInfo, exportLog, fastForward,
+      placeKey, handZoom, playAsk, promoteAsk, resAsk, gearPick, gearWhy, fieldZoom, perkText, perkLive, heraldryInfo, popInfo, resourceInfo, campResInfo, tcsInfo, exportLog, fastForward,
       togglePause } = K;
     const CARD_GRACE_MS = 400; // v0.168: a tap on a search's card this soon after the card over it opened or closed (app.cardAt, playAsk) is the second tap of a double tap, and
     // so is the gold button of a question that clears something (Start over, Replay, Set out over another chapter's game) this soon after it opened (app.askedAt),
@@ -92,7 +92,7 @@
         return;
       }
       const a = el.dataset.a;
-      if ((a === 'tutor' || (a === 'playask' && el.dataset.id)) && Date.now() - (app.cardAt || 0) < CARD_GRACE_MS) return; // v0.168: the second tap of a double tap (playAsk)
+      if ((a === 'tutor' || a === 'resuse' || (a === 'playask' && el.dataset.id)) && Date.now() - (app.cardAt || 0) < CARD_GRACE_MS) return; // v0.168: the second tap of a double tap (playAsk)
       if ((a === 'chapterovergo' || a === 'freshgo' || a === 'droppedok') && Date.now() - (app.askedAt || 0) < CARD_GRACE_MS) return; // it opens under the finger that asked
       if (a === 'ready') act({ type: 'ready' }, { beat: true }); // the thinking beat (ui21.js think), as on every tap that hands the rivals their turns
       else if (a === 'train') act({ type: 'train' });
@@ -109,7 +109,6 @@
       else if (a === 'boon') act({ type: 'boon', id: el.dataset.id }, { beat: true });
       else if (a === 'routeres') act({ type: 'routeRes', id: el.dataset.id }, { beat: true }); // v0.135 (Q-330)
       else if (a === 'owe') act({ type: 'owe' }, { beat: true });
-      else if (a === 'release') act({ type: 'release' }, { beat: true }); // v0.70 Mercenary desertion
       else if (a === 'sell') act({ type: 'sell', uid: el.dataset.uid });
       else if (a === 'operate') act({ type: 'operate', uid: el.dataset.uid, id: el.dataset.id || undefined });
       else if (a === 'sellhand') act({ type: 'sellHand', idx: +el.dataset.idx });
@@ -155,6 +154,7 @@
       else if (a === 'purseinfo') popup(trail.purseText());
       else if (a === 'previewcard') { const id = el.dataset.id; zoom(entry(id), '', 'Preview: what the upgrade becomes.'); }
       else if (a === 'resources') resourceInfo();
+      else if (a === 'resask') resAsk(el.dataset.id); // v0.193 (Q-363): Are you sure? before Growth musters a Stack
       else if (a === 'resuse') { closeZoom(); act({ type: 'resource', id: el.dataset.id }); }
       else if (a === 'route') zoom(entry(s.route), '', roadNow() + (app.engine.peekEffect(s, ME) ? ' Signal Beacons: next turn\'s roguelike effect is ' + entry(app.engine.peekEffect(s, ME)).name + '.' : '')); // v0.60 (Q-200); v0.99: the Leg you are on
       else if (a === 'effect') zoom(entry(s.effect), '', 'Active since turn ' + s.effectTurn + '. It lasts until the next roguelike effect.');
