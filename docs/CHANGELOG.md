@@ -6,6 +6,71 @@ Since Dec 13 2026 a PR never edits this file: it adds docs/changes/<branch>.md, 
 puts that entry on top with the merge date and PR number (tools/changes.js fold; docs/changes/README.md). One entry per PR:
 what changed, the source ("from Jacob, <date>" or the Q number).
 
+## The rivals take their turns a third faster, with the same moves (Dec 31 2026, no rule change)
+
+_Merged Dec 31 2026, PR #366._
+
+From Jacob, Dec 31 2026: a Hard Versus game against 7 rivals was "very laggy" on his Motorola Moto G 2025. This is the wait after you press Ready, when the
+rivals plan and the screen stands still.
+
+Every action works on a copy of the whole game. At a full table most of that copy is the last fights blow by blow and the log (seed 7, turn 16: 441 of 478 KB),
+and both are only ever added to. A new state now shares them with the one before instead of copying them, so an action copies about 37 KB.
+
+- The rivals' share of a whole game (seed 7, a Hard game with 8 merchants, 20 turns, 777 actions): 6.1 s before, 4.2 s after. Seed 4242 (17 turns, 628 actions):
+  5.3 s before, 4.1 s after.
+- The longest wait after Ready, in Chromium with the processor slowed 6 times (about a Moto G 2025), turn 12: 3.6 s before, 2.5 s after.
+- The rivals choose the same moves: both games came out action for action the same, and a new check in tests/v21.js plays a table of four from shared states and
+  from states copied whole and compares them to the letter.
+
+Balance check against main (de0bb1a9): eco v eco 300 games, King Dom 50%, turn 16.0 before and after, every game the same. Eco v rush 200 games, King Dom 43%,
+turn 14.7 before and after, every game the same.
+
+## The Planning screen no longer keeps a phone busy (Dec 31 2026, screen only)
+
+_Merged Dec 31 2026, PR #365._
+
+From Jacob, Dec 31 2026: a Hard Versus game against 7 rivals on his Motorola Moto G 2025 was "very laggy", "present more and more as the game went on". This is
+the part that runs while nobody touches the screen: three decorations made the browser paint the whole page again in every frame, for the whole Planning phase.
+
+- The fog over the rival's half ("Hidden until combat"): two banks of the same gradients, each wider than the board, slide under a transform. Before, the
+  position of a background moved.
+- The gold pulse around a card you can afford: two rings, the quiet one and the bright one, and only their opacity moves. Before, a box shadow grew and shrank.
+  The two ends of the pulse look as they did; halfway between them the glow fades in where it used to spread.
+- The light that crosses a Legendary in the hand: a strip slides behind the card's window. Before, the position of a background moved. A Legendary opened large
+  or in the Collection keeps the old rule, since it is not on screen for a whole phase.
+
+Measured on the Planning screen with nobody touching it, seed 7, a Hard game with 8 merchants, in Chromium at a phone's size:
+
+- Turn 18, processor slowed 6 times (about a Moto G 2025): the page was busy 65% of the time, now 8%.
+- Page frames drawn: 60 a second, now 4 or 5 (the idle figures and auras need none of them).
+
+Compared pixel by pixel on phone and desktop with every animation stopped at the same moments: the fog and the light match but for a rounding of a few shades,
+the pulse matches at both ends. A new check in tests/v21.js keeps it so: an endless animation may move only a transform or an opacity, except the few marks that
+come and go. No rule, card or number changes.
+
+## Fights play smoother, and a long game no longer slows down (Dec 31 2026, screen only)
+
+_Merged Dec 31 2026, PR #364._
+
+From Jacob, Dec 31 2026, after a Hard Versus game against 7 rivals on his Motorola Moto G 2025: "The game is very laggy", "worst during fights but present more and
+more as the game went on". Two causes, both in how a fight is shown:
+
+- What built up: a spell orb flickers with an animation that has no end, and it was still running when the orb landed and left the board. The browser goes on
+  drawing the page for such an animation until the page is closed. A Hard game with 8 merchants shows about 500 orbs by turn 9 and 1,000 by turn 17. The flicker
+  now ends with its orb.
+- What a fight cost: every blow built the whole board again as text, with about a hundred pictures in it, to find the few Chips that had changed; every effect made
+  the browser measure the page again; and the fight looked at its clock in every frame though it has something new in 6 to 18 of them a second. Now only the Chips
+  that changed are written, the board's size is kept, and the clock waits for the next thing that is due. A lunge, a jolt or a pose runs without the page unless two
+  of them meet on one figure.
+
+Measured in Chromium at a phone's size with the processor slowed 6 times (about a Moto G 2025), seed 7, a Hard game with 8 merchants, 8 seconds of each fight:
+
+- Turn 18: 19 to 24 frames a second before, 34 to 37 after (two runs each). Time lost in stalls over 50 ms: 3.6 to 4.5 s before, 0.5 to 0.7 s after. The slowest
+  frames (1 in 20) took 100 to 117 ms, now 50 ms.
+- Turn 6: 37 frames a second before, 54 after. Stalls: 2.1 s before, 0.1 s after.
+
+What is drawn is the same: 300 redraws in four fights (6,155 Chips) were compared with a board built whole, and none differed. No rule, card or number changes.
+
 ## v0.196 Illendhevar's enchanted blade, a ranged Elven Warden and Sword Captain Strongoak (Dec 30 2026, Q-366)
 
 _Merged Dec 31 2026, PR #359._
