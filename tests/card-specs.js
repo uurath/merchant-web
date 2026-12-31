@@ -776,9 +776,9 @@ module.exports = function (T) {
   });
   const reachSpec = (id, range, row) => spec(id, 'Passive', 'hits from ' + range + ' hexes' + (row === 2 ? ' and stands on the back row by default' : ''), () => {
     const u = real(id, 1), slot = V.defaultSlot(u.subtype, new Set(), id);
-    return all(is(u.range, range), is(slot.r, row));
+    return all(is(reachOf(u), range), is(slot.r, row));
   });
-  reachSpec('free-company-pikeman', 2, 0); reachSpec('sellsword-crossbowman', 4, 2); reachSpec('camp-surgeon', 3, 2); reachSpec('dorran-halfpenny', 4, 2);
+  reachSpec('free-company-pikeman', 2, 0); reachSpec('sellsword-crossbowman', 4, 2); reachSpec('camp-surgeon', 4, 2); reachSpec('dorran-halfpenny', 4, 2);
   // Artillery: never moves, a dead zone, splash or a line.
   // v0.166 (Q-349): the range is proved on pinned dummies in the piece's own column (an enemy on slot row r stands 4 + r hexes up it): one at the
   // range is hit, one a hex further never is. The splash and the line are proved as one shot: two hits at the same instant.
