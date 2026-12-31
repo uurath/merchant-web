@@ -51,6 +51,14 @@
     const hireEv = s => CHAPTER ? (cfg.events || []).find(ev => ev.hire && s.turn >= (ev.turn || 1)) || null : null;
     const quietNow = s => isQuiet(s.turn);
     const clone = x => JSON.parse(JSON.stringify(x));
+    // The copy an action works on. The turn's fights and the log are most of a late game's size (a table of eight: 300 of 400 KB) and are only ever added
+    // to, never changed, so a new state shares them with the one before: a fight is copied once, when the first action after it is taken.
+    const kept = new WeakMap(), keep = b => { let c = kept.get(b); if (!c) { c = clone(b); kept.set(b, c); kept.set(c, c); } return c; };
+    function nextOf(s0) {
+      const s = clone(Object.assign({}, s0, { battles: null, log: null }));
+      s.battles = s0.battles.map(keep); s.log = s0.log.slice();
+      return s;
+    }
     const def = id => db.cards[id] || db.leaders[id] || db.monsters[id] || null;
     const notBuilt = new Set();
 
@@ -1992,7 +2000,7 @@
       if (a.type === 'place') return place(s0, a);
       if (a.type === 'forfeit') {
         if (s0.phase === 'over') throw new Error('the game is over');
-        const s = clone(s0); s.forfeit = a.p;
+        const s = nextOf(s0); s.forfeit = a.p;
         if (s.players.length > 2) { // v0.52: at a bigger table a forfeit is a knockout; the others play on
           if (isOut(s.players[a.p])) throw new Error('already out');
           dropOut(s, a.p, 'forfeit');
@@ -2005,7 +2013,7 @@
       const legal = legalActions(s0, a.p).some(b => b.type === a.type && ['idx', 'into', 'uid', 'pick', 'id'].every(k => b[k] === a[k]));
       // 'owe' in the Upkeep step is also "done selling": it ends the step even when the Gold now covers Upkeep.
       if (!legal) throw new Error('illegal action ' + JSON.stringify(a) + ' in phase ' + s0.phase);
-      const s = clone(s0), pl = s.players[a.p];
+      const s = nextOf(s0), pl = s.players[a.p];
       if (a.type === 'keep') {
         pl.kept = true;
         const cm = pl.hand.findIndex(opener);
@@ -2164,7 +2172,7 @@
       if (s0.phase !== 'market' || s0.players[a.p].ready) throw new Error('can only set the formation in the Planning phase');
       const B = V.boardOf(boardId(s0)); // v0.104: the game's board
       if (!(a.c >= 0 && a.c < B.cols && a.r >= 0 && a.r < B.depth)) throw new Error('slot off the board');
-      const s = clone(s0), pl = s.players[a.p];
+      const s = nextOf(s0), pl = s.players[a.p];
       // Pin every unit to the hex it shows on now, so moving onto a unit in its default place swaps the two (v0.21).
       const side = buildSide(s, a.p, true), taken = new Set(), used = new Set();
       side.forEach(u => { if (u.slot) taken.add(u.slot.c + ',' + u.slot.r); });
