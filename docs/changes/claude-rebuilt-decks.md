@@ -7,7 +7,7 @@ From Jacob, Dec 30 2026: his pick on the decision card "Weaken Priestess Kari's 
 **The shape** of every Standard deck now
 - 22 Civilians (they were 11 to 18): 10 of the race's worker, 5 Pilgrims, Clerks, Poets or Goblin Fences, 4 or 5 merchants, Caravan Master, Tabby Cat, Village Reeve. Each worker is free and pays about 1 Gold a turn.
 - 25 Army cards in deep Stacks (they were 27 to 32): 6 to 8 healers where the race has them (Corvin 4; Theratrix leans on Liches that drain), about 8 casters or Ballistas, a cheap front line.
-- 2 Heroes and 2 Hero searches (they were 3 or 4), 2 Farms, the Almanac, Windfall. No Workshops, no Tome of Many Roads.
+- 2 Heroes and 2 Hero searches (3 or 4 in most decks before, none in Prince Thibault's), 2 Farms, the Almanac, Windfall. No Workshops, no Tome of Many Roads.
 - Why: Health, heals and spells grow about five times over a game and a basic attack does not, and a free Civilian outpays every Structure at its price.
 
 **Standard decks** (names stay). The Leader ladder, eco bots / boss bots, 390 games a Leader in each, noise about 5 points; node tools/leader-sims.js 15, on v0.198 with v0.199's two fixes
