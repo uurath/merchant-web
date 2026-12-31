@@ -421,13 +421,13 @@
   // side wins, 0 to 1. A rival who has not readied yet is read with the Gold it still holds (TU.foeGrow TCS a Gold, up to 12 Gold). null on a
   // quiet turn, a trail, or with nobody to fight. The Monsters' TCS is the pre-rolled encounter the player sees too.
   // v0.150 (Q-338 ruled, Q-340): the easing an AI seat plays under, read from its Versus level's edge (V.DIFFICULTIES); none for your seat or in a
-  // campaign. blind: it never reads the fight ahead. sitOut: it buys nothing one Planning phase in that many, on turns V.botSitsOut picks from a
+  // campaign. blind: it never reads the fight ahead. sitOut: it buys nothing in that many of 100 Planning phases, on turns V.botSitsOut picks from a
   // hash of the seed, the turn and the seat, so a replay of the seed sits out the same turns and the game's own dice are untouched.
   V.botEase = (engine, p) => engine.cfg && engine.cfg.mode === 'ffa' && p > 0 && V.difficultyOf ? V.difficultyOf(engine.cfg).edge || {} : {};
-  V.botSitsOut = function (s, p, every) {
+  V.botSitsOut = function (s, p, percent) {
     let h = (((s && s.seed) || 0) >>> 0) ^ Math.imul(((s && s.turn) || 0) + 1, 0x9e3779b9) ^ Math.imul(p + 1, 0x85ebca6b);
     h = Math.imul(h ^ (h >>> 16), 0x45d9f3b); h ^= h >>> 16;
-    return (h >>> 0) % every === 0;
+    return (h >>> 0) % 100 < percent;
   };
   V.botOutlook = function (engine, s, p, playerFight) {
     if (engine.trail || (engine.quietNow && engine.quietNow(s))) return null;

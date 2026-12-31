@@ -6,7 +6,7 @@
 // v0.123 (Q-323, Dec 13 2026): --difficulty=easy|normal|hard seats the AI merchants (seats 2 and on) at that Versus difficulty
 // (V.DIFFICULTIES: its brain and its edge) while seat 1 stands in for you on --brain, and adds a line on how seat 1 placed.
 // v0.147 (Q-338): every level's brain is versus, which rolls rush, eco or boss for each seat from the seed, so a table mixes the styles.
-// v0.150 (Q-340): an Easy seat also plays blind to the fight ahead and sits out one Planning phase in four (V.botEase); seat 1 never does.
+// v0.150 (Q-340): an Easy seat also plays blind to the fight ahead and sits out 45 of 100 Planning phases (v0.214; V.botEase); seat 1 never does.
 // v0.175 (Q-355): an Easy seat plays its Leader's starter deck and the Easy seats are drawn as in Versus (V.versusRivals); seat 1 is any Leader on its Standard deck.
 // v0.182 (Q-357): a Hard seat about to fight seat 1, or its ghost, moves its units to answer seat 1's formation (V.botAnswers); seat 1 never moves its own.
 // From Normal up every seat plays the sharp plan (V.botSharp), seat 1 too; at Easy none does. So seat 1's line compares Normal with Hard, not Easy with either.
