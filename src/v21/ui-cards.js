@@ -59,7 +59,7 @@
       Armor: 'Each point cuts Physical damage by 1% (max 75%).',
       Upkeep: 'Gold you pay for this card in every End Phase.',
       // v0.166 (Q-349): the Retainer line also tells the Leader's heal, from the rule number
-      Retainer: 'Your Leader\'s companion: never Stacks, no Upkeep, not a deck card.' + (rule('leaderRetainerHeal') ? ' Your Leader heals for ' + Math.round(rule('leaderRetainerHeal') * 100) + '% of the damage its Retainers deal in a fight.' : ''),
+      Retainer: 'Your Leader\'s companion: never Stacks, no Upkeep, not a deck card.' + (rule('leaderRetainerHeal') ? ' Your Leader heals for ' + Math.round(rule('leaderRetainerHeal') * 100) + '% of the damage its Retainers deal in a fight (' + Math.round(V.UNIT_FX['lumidia-of-the-culling'].bound.heal * 100) + '% for Lumidia, the Culling).' : ''),
       Operation: 'Pay to use a Structure\'s effect once a turn in the Planning phase.',
     }, Object.fromEntries((V.KEYWORDS || []).map(([k, t]) => [k, (V.KEYWORD_TEXT || {})[k] || t]))); // The short player line (rules.js KEYWORD_TEXT)
     let kwRe; // built once: the words are fixed when rules.js has loaded
@@ -75,6 +75,7 @@
       if (x.health !== null && x.health !== undefined) st.push(`<span class="stat hp" title="Health">${ICON.hp} ${x.health}</span>`);
       // v0.29 (UX 8): one fixed order (Attack, Health, Armor, Ward, Speed, Upkeep); units always show Armor and Ward, each in its own pill.
       const unit = x.attack !== null && x.attack !== undefined;
+      if (V.isBound(x.id)) return st; // a bound blade has its Attack and nothing else to show (Q-366)
       if (unit || x.armor) st.push(`<span class="stat arm" title="Armor: ${x.armor || 0}% less Physical damage">${ICON.armor} ${x.armor || 0}</span>`);
       if (unit || x.ward) st.push(`<span class="stat ward" title="Magic Resist: ${x.ward || 0}% less damage from every magic school">${ICON.ward} ${x.ward || 0}</span>`);
       if (x.attackSec) st.push(`<span class="stat spd" title="Attack Speed: seconds between attacks (lower is faster)">${ICON.spd} ${x.attackSec} s</span>`);
@@ -709,7 +710,7 @@
       // v0.28 (Q-140): a detailed breakdown, so players see what each decision adds and can plan.
       const B = e.tcsBreakdown(s, p), sign = n => (n > 0 ? '+' : '') + n;
       const steps = B.lines.map((l, i) => `<li><span>${esc(l.name)}</span><b>${i ? sign(l.add) : l.tcs}</b></li>`).join('');
-      const units = B.units.slice().sort((x, y) => y.score - x.score).map(u => `<li><span>${esc(u.name)}${u.leader ? ' (Leader)' : u.hero ? ' (Hero)' : ''} <small>${u.dps} DPS · ${u.body} HP</small></span><b>${u.score}</b></li>`).join('');
+      const units = B.units.slice().sort((x, y) => y.score - x.score).map(u => `<li><span>${esc(u.name)}${u.leader ? ' (Leader)' : u.hero ? ' (Hero)' : ''} <small>${u.dps} DPS${u.body ? ` · ${u.body} HP` : ''}</small></span><b>${u.score}</b></li>`).join('');
       // v0.37: each unit counts the square root of its DPS x effective Health; TCS adds them up.
       popup(`<h2>${ICON.tcs} TCS ${parts.tcs}: ${esc(shortName(p))}</h2><p>Total Combat Strength: every unit's strength added up.</p>
       <h3>Where it comes from</h3><ul class="ledger">${steps}<li><span><b>TCS now</b></span><b>${parts.tcs}</b></li></ul>

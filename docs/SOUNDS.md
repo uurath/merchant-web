@@ -128,7 +128,7 @@ Lengths and moods are suggestions, not rules. Each slot's Ableton starting point
   - Under 600 ms, a whoosh before the effect.
 - **cast-leader**: A Leader casts its ability (in place of cast).
   - Under 600 ms, a deeper whoosh with a tonal tail.
-- **buff**: Allies gain Armor or Attack (Shield the King, Stone Oath, Pay Day, War Cry, Culling Edge).
+- **buff**: Allies gain Armor or Attack (Shield the King, Stone Oath, Pay Day, War Cry).
   - Under 300 ms, a metal shimmer upward.
 - **debuff**: Enemies are slowed, silenced or stopped (Entangling Roots, Bought Loyalty, Dirge, the Siren).
   - Under 400 ms, a downward smear.

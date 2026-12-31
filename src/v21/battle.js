@@ -6,6 +6,7 @@
 //
 // unit: { key, side, id, name, subtype, isLeader, isRetainer, healsLeader, isToken, race, atk, hp, armor, ward, spd, range
 //         focusMax, ability, aura, bonus, fx, slot: { c, r }, lv (a Leader's level: the fight never reads it, its snapshots carry it for the screen) }
+//         fx.bound { heal } (Q-366): a blade bound to its side's Leader. It has no Health and no hex: it strikes when its Leader strikes (mirror).
 // opts: { seed, first: the side that acts first (0 or 1; the seed picks when none is named), overtime, overtimeDamage, overtimeHeal, fightCap,
 //         focusPerAttack, moveTime, opening: [[{ amount, target: 'all' | 'mostHealth' | 'mostAttack' }], [...]], tokens: { id: unitTemplate } }
 // Returns { winner: 0 | 1 | null, timedOut, survivors: [n0, n1], kills: [n0, n1], events, duration, start, end, first: the side whose starting units acted first }.
@@ -103,7 +104,7 @@
     const occupied = (c, r) => V.walled(B, c, r) || units.some(o => alive(o) && o.c === c && o.r === r); // v0.104: a Siege wall hex is never free
     function add(u, side, slot, order) {
       const st = Object.assign({}, V.SUBTYPES[u.subtype] || V.SUBTYPES.Soldier, (V.PLACEMENT || {})[u.id] || {}); // v0.51: per-card row (back-line Mercenaries)
-      const hp = Math.max(1, Math.round(u.hp * S));
+      const hp = u.fx && u.fx.bound ? 0 : Math.max(1, Math.round(u.hp * S)); // a bound blade has no Health, so no rule that asks who lives ever finds it (Q-366)
       const x = Object.assign({}, u, {
         side, order, c: slot.c, r: slot.r, hp, maxHp: hp, armor: u.armor || 0, ward: u.ward || 0, spd: (u.spd || 1) * SP,
         magic: magicSub.includes(u.subtype), range: (u.range || st.range) + ((u.range || st.range) > 1 ? u.rangePlus || 0 : 0), caster: !!st.caster, row: st.row,
@@ -123,23 +124,31 @@
       return RUNES[x.side] ? Math.floor(Math.max(0, x.armor) / RUNES[x.side]) : 0; };
     sides.forEach((side, si) => {
       const taken = new Set();
-      side.forEach(u => { if (u.slot) taken.add(u.slot.c + ',' + u.slot.r); });
+      side.forEach(u => { if (u.slot && !(u.fx && u.fx.bound)) taken.add(u.slot.c + ',' + u.slot.r); });
       const used = new Set();
       side.forEach((u, i) => {
+        if (u.fx && u.fx.bound) { add(u, si, { c: 0, r: 0 }, i); return; } // it takes no hex: it goes where its Leader stands (whereIs)
         let slot = u.slot && !used.has(u.slot.c + ',' + u.slot.r) ? u.slot : null;
         if (!slot) { slot = V.defaultSlot(u.subtype, taken, u.id, B); taken.add(slot.c + ',' + slot.r); }
         used.add(slot.c + ',' + slot.r);
         add(u, si, { c: slot.c, r: V.hexRow(si, slot.r, B) }, i);
       });
     });
+    // v0.196 Lumidia, the Culling (Q-366): a Retainer with fx.bound is a blade bound to its side's Leader. It has no Health and no hex, so nothing can
+    // target, hit, heal, move or count it, and an effect cast in the fight on allies passes it by; what changes Attack before the fight (a card, a
+    // Biome, the weather) reaches it as it does any Retainer. Each time its Leader attacks, it strikes the same enemy with its own Attack, and each
+    // time its Leader casts, it casts the same ability (mirror, cast). It works while its Leader stands and stops when its Leader falls.
+    units.filter(x => x.fx.bound).forEach(x => { x.boundTo = units.find(o => o.side === x.side && o.isLeader) || null; });
+    const bladesOf = x => x.isLeader ? units.filter(o => o.boundTo === x) : [];
+    const whereIs = x => x.boundTo || x;
     // v0.60 Dwarven Tunneler (Q-199): a full Stack starts on the enemy's back row, the free hex nearest its own column.
     units.filter(x => x.bonus.infiltrate).forEach(x => {
       const r = V.hexRow(1 - x.side, B.depth - 1, B);
       const h = centreOrder(B.cols).map(c => ({ c, r })).filter(o => !occupied(o.c, o.r)).sort((a, b) => Math.abs(a.c - x.c) - Math.abs(b.c - x.c))[0];
       if (h) { x.c = h.c; x.r = h.r; }
     });
-    const snap = () => units.map(x => ({ key: x.key, id: x.id, side: x.side, c: x.c, r: x.r, hp: Math.max(0, x.hp), max: x.maxHp, armor: x.armor, ward: x.ward, atk: x.atk, spd: Math.round(x.spd * 100) / 100,
-      token: !!x.isToken, leader: !!x.isLeader, ret: !!x.isRetainer, hero: !!x.isHero, n: x.n || 1, focusMax: x.focusMax || 0, magic: x.magic, name: x.name, sub: x.subtype, range: x.range, school: x.magic ? x.school : null, lv: x.lv }));
+    const snap = () => units.map(x => ({ key: x.key, id: x.id, side: x.side, c: whereIs(x).c, r: whereIs(x).r, hp: Math.max(0, x.hp), max: x.maxHp, armor: x.armor, ward: x.ward, atk: x.atk, spd: Math.round(x.spd * 100) / 100,
+      token: !!x.isToken, leader: !!x.isLeader, ret: !!x.isRetainer, hero: !!x.isHero, n: x.n || 1, focusMax: x.focusMax || 0, magic: x.magic, name: x.name, sub: x.subtype, range: x.range, school: x.magic ? x.school : null, lv: x.lv, ...(x.boundTo ? { bound: x.boundTo.key } : {}) /* the Leader a blade hangs beside, for the screen */ }));
     // v0.35 (the screen never showed King Dom's aura landing): every Armor gain is an event the screen can draw.
     const gainArmor = (o, n) => { o.armor += FX === 'heatwave' ? Math.floor(n / 2) : n; out.events.push({ t, k: 'armor', u: o.key, armor: o.armor }); };
     // The free hex closest to a unit, or none on a full board.
@@ -185,11 +194,13 @@
     // away or up. Oathmark adds nothing to it (its bonus is for a healer's heal, not a share of a hit). Nothing banks while the Leader is down or at
     // full Health.
     const RET_HEAL = opts.retainerHeal || 0, leadOf = [0, 1].map(() => undefined);
+    // v0.196 (Q-366): a bound blade pays its own share (fx.bound.heal) in place of the rule's.
+    const shareOf = x => x.boundTo ? x.fx.bound.heal || 0 : x.healsLeader ? RET_HEAL : 0;
     function shareHeal(from, dmg) {
       if (leadOf[from.side] === undefined) leadOf[from.side] = units.find(o => o.side === from.side && o.isLeader) || null;
       const L = leadOf[from.side];
       if (!L || !alive(L) || L.hp >= L.maxHp) return;
-      L.owed = (L.owed || 0) + dmg * RET_HEAL * (t >= ot ? otHeal : 1) * (FX === 'foul-water' ? 0.5 : 1) * (1 - witherOf(L));
+      L.owed = (L.owed || 0) + dmg * shareOf(from) * (t >= ot ? otHeal : 1) * (FX === 'foul-water' ? 0.5 : 1) * (1 - witherOf(L));
       const n = Math.floor(L.owed + 1e-9);
       if (n >= 1) { L.owed -= n; heal(L, n, from, false, true); }
     }
@@ -208,7 +219,7 @@
     // v0.24: magic damage has a school (Fire, Frost, Umbral, Light, Nature, Arcane); every school is cut by Magic Resist the same way.
     function damage(x, dmg, from, type, school, crit, basic) {
       if (!alive(x) || dmg <= 0) return 0;
-      if (from && CAST && from === CAST.x && shrugs(x)) return 0; // v0.179 Spellguard (Q-358)
+      if (from && CAST && whereIs(from) === CAST.x && shrugs(x)) return 0; // v0.179 Spellguard (Q-358); a bound blade's copy is part of its Leader's cast
       type = type || (from && from.magic ? 'magic' : 'phys');
       const sch = type === 'magic' ? school || (from && from.school) || 'Arcane' : 'Physical';
       // v0.166 (Q-349): a unit is immune to all damage for a while after a cast with immune set (cast: ambush). Stuns, slows and Taunts still land.
@@ -250,7 +261,7 @@
       x.taken = (x.taken || 0) + dmg;
       if (from && crit) from.crits = (from.crits || 0) + 1;
       if (from) { from.dealt = (from.dealt || 0) + dmg; from.bySchool = from.bySchool || {}; from.bySchool[sch] = (from.bySchool[sch] || 0) + dmg; }
-      if (RET_HEAL && from && from.healsLeader && from.side !== x.side) shareHeal(from, dmg);
+      if (from && from.side !== x.side && shareOf(from)) shareHeal(from, dmg);
       if (x.hp <= 0 && x.died === null) die(x, from);
       return dmg;
     }
@@ -362,7 +373,10 @@
     const mostWounded = (list, n) => list.filter(o => o.hp < o.maxHp).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp || a.order - b.order).slice(0, n);
     // Q-234: a full Smite bar with no enemy within its radius waits; the caster walks until one is that close.
     const smiteHold = (x, foes) => !!(x.ability && x.ability.kind === 'smite' && x.focusMax && x.focus >= x.focusMax && !foes.some(o => dist(o, x) <= x.ability.radius));
-    function cast(x) { CAST = { x, off: new Set() }; castNow(x); CAST = null; }
+    // A bound blade copies its Leader's cast from where the Leader stands, at the Leader's target, as part of the same cast (Q-366).
+    function cast(x) { CAST = { x, off: new Set() }; castNow(x);
+      if (alive(x)) bladesOf(x).forEach(b => { Object.assign(b, { c: x.c, r: x.r, target: x.target, ability: x.ability }); castNow(b); });
+      CAST = null; }
     function castNow(x) {
       const A = x.ability, pw = x.bonus.power || A.power || 1, foes = foesOf(x), allies = alliesOf(x); // v0.61: a Max Stack can double an ability's power (the Bards)
       const amt = n => Math.ceil(n * pw * S);
@@ -431,14 +445,13 @@
         cover.forEach(o => { o.halfUntil = t + A.duration * pw; }); if (A.targets) cev.on = cover.map(o => o.key);
       }
       else if (A.kind === 'smoke') { x.hiddenUntil = t + A.duration * pw; x.doubleNext = true; }
-      // v0.55 Culling Edge (Q-189, Q-192): the blade's ally Leader's next attack deals double damage.
-      else if (A.kind === 'twin') { const ldr = allies.find(o => o.isLeader && alive(o)); if (ldr) ldr.doubleNext = true; }
       // v0.47 Taunt: the caster's current target must attack the caster for the duration. v0.57 (Q-206): Leaders cannot be taunted; a Taunt cast at a Leader
       // fizzles (Focus spent, nobody pulled). Heroes are not immune.
       else if (A.kind === 'taunt') {
-        const tg = x.target && alive(x.target) && !x.target.isLeader ? x.target : null;
-        if (tg && !shrugs(tg)) { tg.tauntedBy = x; tg.tauntUntil = t + A.duration * pw; }
-        out.events.push({ t, k: 'taunt', u: x.key, to: tg ? tg.key : null });
+        // v0.196 (Q-366): with a radius (Stand Like Oak) it pulls every enemy that close instead, one taunt event each.
+        const pull = A.radius ? foes.filter(o => !o.isLeader && reachTo(x, o) <= A.radius) : x.target && alive(x.target) && !x.target.isLeader ? [x.target] : [];
+        pull.forEach(tg => { if (!shrugs(tg)) { tg.tauntedBy = x; tg.tauntUntil = t + A.duration * pw; } out.events.push({ t, k: 'taunt', u: x.key, to: tg.key }); });
+        if (!pull.length) out.events.push({ t, k: 'taunt', u: x.key, to: null });
       }
       // v0.51 Prince Thibault's Heroes (Q-183). Pay Day: every allied unit of the subtype gains Attack for the rest of the fight.
       else if (A.kind === 'payday') allies.filter(o => (!A.subtype || o.subtype === A.subtype) && (!A.tag || (o.tags || []).includes(A.tag)) /* v0.76: Mercenary is a tag */).forEach(o => { o.atk += Math.ceil(A.amount * pw); out.events.push({ t, k: 'attack', u: o.key, atk: o.atk, gain: Math.ceil(A.amount * pw) }); });
@@ -462,7 +475,7 @@
     if (FX === 'restless-graves' && opts.tokens && opts.tokens['skeleton-levy']) [0, 1].forEach(si => { const o = units.find(x => x.side === si); if (o) spawn(o, 'skeleton-levy', 1); });
     if (FX === 'haunting-ghouls' && opts.tokens && opts.tokens['graveyard-ghoul'] && opts.weaker !== undefined && opts.weaker !== null) { const o = units.find(x => x.side === opts.weaker); if (o) spawn(o, 'graveyard-ghoul', 1); }
     units.slice().forEach(x => { if (x.fx.startToken) spawn(x, x.fx.startToken, x.bonus.tokenX); });
-    if (FX === 'sandstorm') units.forEach(x => { x.hp = Math.max(1, x.hp - Math.round(x.maxHp * 0.1)); });
+    if (FX === 'sandstorm') units.filter(alive).forEach(x => { x.hp = Math.max(1, x.hp - Math.round(x.maxHp * 0.1)); });
     // v0.116 Biome Combat (Q-316): the Leg's Biome touches both sides, Monsters too (opts.biomeFx, V.BIOME_FX).
     if (opts.biomeFx && V.applyBiomeFx) units.forEach(x => { if (V.biomeFxWho(x, opts.biomeFx[0])) V.applyBiomeFx(x, opts.biomeFx[1], opts.biomeFx[2]); });
     biomeOn = !!(opts.biomeFx && V.applyBiomeFx); // from here on a new Token takes the line as it is made (spawn)
@@ -620,6 +633,7 @@
             let crit = false;
             if (CRIT && rand() < critChance(x)) { crit = true; dmg = Math.round(dmg * CRIT.mult); }
             hits.push({ x, tg, dmg, crit });
+            bladesOf(x).forEach(b => { b.c = x.c; b.r = x.r; hits.push({ x: b, tg, dmg: crit ? Math.round(b.atk * CRIT.mult) : b.atk, crit }); }); // a bound blade strikes with its Leader: the same enemy, the same Critical Strike, its own Attack (Q-366)
             // v0.171: a swing that came due in this tick hands the part of the tick it was over to the next one, so a 0.95 s unit keeps its pace on 0.1 s
             // ticks. A swing that was due before and had to wait (a walk, a target still stepping in, a silence) starts the next one from now, so
             // waiting never brings the swing after it forward.
@@ -643,7 +657,7 @@
         }
         if (reachTo(x, tg) > x.range) { if (x.blocked) x.tStuck = (x.tStuck || 0) + B.tick; else x.tWalk = (x.tWalk || 0) + B.tick; }
       });
-      hits.forEach(h => { if (alive(h.x) || h.x.died === t) {
+      hits.forEach(h => { if (alive(whereIs(h.x)) || whereIs(h.x).died === t) {
         if (h.tg.deflectUntil >= t && h.x.range > 1 && alive(h.tg)) { h.tg.deflectUntil = -1; out.events.push({ t, k: 'deflect', u: h.tg.key, by: h.x.key }); return; } // v0.70 Deflect
         if (h.x.fx.weave) { const wv = h.x.fx.weave; h.x.weaveN = h.x.weaveN || 0; h.x.school = wv[h.x.weaveN++ % wv.length]; } // v0.114 Pure Weave (Saelith Twinfire): her attacks take Fire and Light in turn
         const d = damage(h.tg, h.dmg, h.x, undefined, undefined, h.crit, true);

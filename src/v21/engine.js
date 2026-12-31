@@ -121,6 +121,7 @@
       if (fx.otherGold) return (f.n - 1) * fx.otherGold; // v0.70 Lens Crafter: +1 Gold for each other card in its Stack
       return 0; };
     const retainersOf = pl => L(pl).startingCards ? L(pl).startingCards.filter(r => (def(r.id) || {}).type === 'Army').map(r => r.id) : [];
+    const bodiesOf = pl => retainersOf(pl).filter(id => !V.isBound(id)); // the Retainers that stand on a hex: a bound blade has none to be placed on (Q-366)
     // v0.60 (Q-202): a Leader whose race reads Any (Corvin Blackpurse) and his Retainer take the race picked for the seat.
     const anyRace = pl => /^Any/.test(L(pl).race || '');
     const pickedRace = pl => anyRace(pl) ? pl.race || null : null;
@@ -554,7 +555,15 @@
       builtField(s, pl).forEach(f => { const add = (V.equipOf(f.id) || {}).evilAttack, u = add && mine.find(x => x.key === 'p' + p + ':' + f.on); if (u) { u.atk += add; u.glow = 'evil'; } });
       return mine;
     }
-    function buildSide(s, p, raw, cats, ghostFor) {
+    // v0.196 (Q-366): a bound blade (UNIT_FX bound) strikes at its Leader's pace and keeps no Health, Armor, Magic Resist or hex, whatever a card,
+    // a Resource or a boon gave the units it is one of.
+    function bindBlades(units) {
+      const L = units.find(u => u.isLeader);
+      units.forEach(u => { if ((u.fx || {}).bound) Object.assign(u, { hp: 0, armor: 0, ward: 0, slot: null, spd: L ? L.spd : u.spd }); });
+      return units;
+    }
+    function buildSide(s, p, raw, cats, ghostFor) { return bindBlades(sideOf(s, p, raw, cats, ghostFor)); }
+    function sideOf(s, p, raw, cats, ghostFor) {
       const pl = s.players[p];
       const units = [leaderUnit(pl, raw)];
       units[0].n = 1;
@@ -592,7 +601,8 @@
       });
       const BL = (V.BIOME_FX || {})[biomeOf(s)]; // v0.124 (Q-321 5 A): the Leg's Biome line, last
       if (BL) { const t = tcsOf(s, p); lines.push({ name: 'Biome: ' + V.biomeFxText(BL).replace(/\.$/, ''), tcs: t, add: t - prev }); prev = t; }
-      const units = biomeUnits(s, buildSide(s, p, !cfg.tcsCountsBuffs)).map(u => { const one = V.tcsParts([u]); return { name: u.name + (u.n > 1 ? ' x' + u.n : ''), dps: one.dps, body: one.body, score: Math.round(V.unitScore(u) * 10) / 10, leader: !!u.isLeader, hero: !!u.isHero }; });
+      const side = biomeUnits(s, buildSide(s, p, !cfg.tcsCountsBuffs)), score = V.sideScores(side);
+      const units = side.map((u, i) => { const one = V.tcsParts([u]); return { name: u.name + (u.n > 1 ? ' x' + u.n : ''), dps: one.dps, body: one.body, score: Math.round(score[i] * 10) / 10, leader: !!u.isLeader, hero: !!u.isHero }; });
       return { lines, units, total: tcsOf(s, p) };
     }
     // v0.37 TCS: the sum over units of sqrt(damage per second x effective Health), so it grows with the army, not its square. DPS = Attack x attacks per
@@ -601,9 +611,13 @@
     V.focusPerAttackOf = u => { const F = cfg.focusPerAttack; return typeof F !== 'object' ? F || 10 : (u.isLeader ? F.leader : u.isHero ? F.hero : u.isRetainer ? F.retainer : u.isToken ? F.token : F.army) || F.army || 10; };
     V.critFactor = u => { const C = cfg.crit; if (!C) return 1; const ch = u.subtype === 'Assassin' ? C.assassin : u.isHero ? C.hero : C.chance; return 1 + ch * (C.mult - 1); };
     V.unitDps = u => { const A = u.ability, f = u.focusMax; return u.atk * (u.spd || 1) * V.critFactor(u) + (A && f && (A.kind === 'ambush' || A.kind === 'strike') ? A.amount * (A.power || 1) * (u.spd || 1) / (f / V.focusPerAttackOf(u)) : 0); };
-    V.unitEhp = u => (u.hp !== undefined ? u.hp : u.max) * (1 + ((u.armor || 0) + (u.ward || 0)) / 200);
+    V.unitEhp = u => (u.fx || {}).bound ? 0 : (u.hp !== undefined ? u.hp : u.max) * (1 + ((u.armor || 0) + (u.ward || 0)) / 200);
     V.unitScore = u => Math.sqrt(Math.max(0, V.unitDps(u)) * Math.max(0, V.unitEhp(u)));
-    V.tcsParts = units => { const dps = units.reduce((a, u) => a + V.unitDps(u), 0), body = units.reduce((a, u) => a + V.unitEhp(u), 0), tcs = units.reduce((a, u) => a + V.unitScore(u), 0); return { dps: Math.round(dps * 10) / 10, body: Math.round(body), tcs: Math.round(tcs) }; };
+    // Each unit's strength on its side, in order. A bound blade has no body of its own: it adds what its damage is worth on its Leader's Health (Q-366).
+    V.sideScores = units => { const L = units.find(u => u.isLeader); let dps = L ? V.unitDps(L) : 0;
+      return units.map(u => { if (!(u.fx || {}).bound) return V.unitScore(u); if (!L) return 0;
+        const was = dps, body = Math.max(0, V.unitEhp(L)); dps += V.unitDps(u); return Math.sqrt(Math.max(0, dps) * body) - Math.sqrt(Math.max(0, was) * body); }); };
+    V.tcsParts = units => { const dps = units.reduce((a, u) => a + V.unitDps(u), 0), body = units.reduce((a, u) => a + V.unitEhp(u), 0), tcs = V.sideScores(units).reduce((a, n) => a + n, 0); return { dps: Math.round(dps * 10) / 10, body: Math.round(body), tcs: Math.round(tcs) }; };
     V.tcs = units => V.tcsParts(units).tcs;
     // v0.124 (Q-321 5 A): TCS counts the Leg's Biome line as the fight will. biomeUnits returns copies, so the line is never laid on twice.
     const biomeUnits = (s, units, t) => { const L = (V.BIOME_FX || {})[biomeOf(s, t)]; if (!L) return units;
@@ -874,7 +888,7 @@
       });
       if (F.boss && foe && !watchers) {
         if (F.boss.leader) foe.lead.slot = F.boss.leader;
-        if (F.boss.retainer) retainersOf(foe).forEach(id => { foe.retSlots[id] = F.boss.retainer; });
+        if (F.boss.retainer) bodiesOf(foe).forEach(id => { foe.retSlots[id] = F.boss.retainer; });
         // boss.atk and boss.hp scale the boss Leader and Retainer for this fight (a prologue boss fights below his card's numbers).
         buildSide(s, 1).forEach(u => { if (F.boss.atk) u.atk = Math.max(1, Math.round(u.atk * F.boss.atk * 10) / 10); if (F.boss.hp) u.hp = Math.max(1, Math.round(u.hp * F.boss.hp)); units.push(u); });
       }
@@ -893,7 +907,7 @@
       s.players.forEach((pl, p) => { pl.ready = p !== 0; pl.plays = 0; pl.encounter = null; pl.ledger = []; });
       const pl = s.players[0];
       // The script's formation for the fight (mine: { leader, retainer } slots): set on the first try, or always when the fight has no placement.
-      if (F.mine && (s.trail.tries === 0 || !place)) { if (F.mine.leader) pl.lead.slot = F.mine.leader; if (F.mine.retainer) retainersOf(pl).forEach(id => { pl.retSlots[id] = F.mine.retainer; }); }
+      if (F.mine && (s.trail.tries === 0 || !place)) { if (F.mine.leader) pl.lead.slot = F.mine.leader; if (F.mine.retainer) bodiesOf(pl).forEach(id => { pl.retSlots[id] = F.mine.retainer; }); }
       pl.encounter = { units: trailFoes(s, F), tcs: 0, target: 0, boss: !!F.boss, boons: null };
       pl.encounter.tcs = tcsB(s, pl.encounter.units);
       pl.history.push({ turn: s.turn, gold: pl.gold, life: 0, tcs: tcsOf(s, 0), hand: 0, field: 0 });
@@ -2174,6 +2188,7 @@
       const side = buildSide(s, a.p, true), taken = new Set(), used = new Set();
       side.forEach(u => { if (u.slot) taken.add(u.slot.c + ',' + u.slot.r); });
       side.forEach(u => {
+        if ((u.fx || {}).bound) return;
         let slot = u.slot && !used.has(u.slot.c + ',' + u.slot.r) ? u.slot : null;
         if (!slot) { slot = V.defaultSlot(u.subtype, taken, u.id, B); taken.add(slot.c + ',' + slot.r); }
         used.add(slot.c + ',' + slot.r);
@@ -2183,8 +2198,8 @@
       const get = k => k === 'leader' ? pl.lead.slot : k.startsWith('ret:') ? pl.retSlots[k.slice(4)] : (pl.field.find(f => f.uid === k) || {}).slot;
       const set = (k, v) => { if (k === 'leader') pl.lead.slot = v; else if (k.startsWith('ret:')) pl.retSlots[k.slice(4)] = v; else pl.field.find(f => f.uid === k).slot = v; };
       if (a.key !== 'leader' && !a.key.startsWith('ret:') && !pl.field.some(f => f.uid === a.key)) throw new Error('unknown unit ' + a.key);
-      if (a.key.startsWith('ret:') && !retainersOf(pl).includes(a.key.slice(4))) throw new Error('unknown Retainer ' + a.key);
-      const keys = ['leader'].concat(retainersOf(pl).map(id => 'ret:' + id), pl.field.map(f => f.uid));
+      if (a.key.startsWith('ret:') && !bodiesOf(pl).includes(a.key.slice(4))) throw new Error('unknown Retainer ' + a.key);
+      const keys = ['leader'].concat(bodiesOf(pl).map(id => 'ret:' + id), pl.field.map(f => f.uid));
       const other = keys.find(k => k !== a.key && get(k) && get(k).c === a.c && get(k).r === a.r);
       if (other) set(other, get(a.key) || null);
       set(a.key, { c: a.c, r: a.r });

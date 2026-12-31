@@ -70,6 +70,7 @@ module.exports = function (T) {
   cards.filter(c => ['Army', 'Hero'].includes(c.type)).forEach(c => {
     spec(c.id, 'Stats', 'a Stack of 1 fights with the printed Attack, Health, Armor, Magic Resist and Attack Speed' + (c.focus ? ', Focus ' + c.focus : ''), () => {
       const u = real(c.id, 1);
+      if (V.isBound(c.id)) return all(is(u.atk, c.attack), is([c.health, c.armor, c.ward, c.attackSec, c.focus].some(x => x), false), is(u.hp + u.armor + u.ward, 0)); // Q-366: a bound blade prints its Attack alone
       return all(is(u.atk, c.attack), is(u.hp, c.health), is(u.armor, c.armor), is(u.ward, c.ward), is(Math.round(1 / u.spd * 100) / 100, c.attackSec),
         is(u.subtype, c.subtype || 'Soldier'), c.focus ? all(is(u.focusMax, c.focus), is(!!u.ability, true)) : is(u.ability, undefined));
     });
@@ -187,15 +188,22 @@ module.exports = function (T) {
     const c = fight([Object.assign({}, k, { ability: undefined }), D('a', front)], [D('x', Object.assign({ atk: 1 }, front))], { fightCap: 12 }); // control: no roots, a swing every 1 s
     return all(is(gaps.length > 0 && gaps.every(g => g >= 1.1 && g < 1.3), true, gaps), is(hitsBy(c, 'x').filter(h => h.t > tc && h.t <= tc + 4).length, 4));
   });
-  spec('forest-king-illendhevar', 'Passive', 'Lumidia, the Culling fights beside him as a second Retainer (v0.55, Q-189): his side has two Retainers, Lumidia and the Kingsblade, both without Upkeep', () => {
+  spec('forest-king-illendhevar', 'Passive', 'Lumidia, the Culling mirrors his attacks as a second Retainer (Q-366): his side has two Retainers, Lumidia and Sword Captain Strongoak, both without Upkeep', () => {
     const s = game({ leaders: ['forest-king-illendhevar', 'king-dom'] }), side = e.buildSide(s, 0), rets = side.filter(u => u.isRetainer).map(u => u.id).sort();
-    return all(is(rets.join(), 'kingsblade,lumidia-of-the-culling'), is(e.upkeepOf(s, 0), 0));
+    return all(is(rets.join(), 'lumidia-of-the-culling,sword-captain-strongoak'), is(e.upkeepOf(s, 0), 0));
   });
-  spec('lumidia-of-the-culling', 'Ability', 'Culling Edge: the Forest Elf King\'s next attack deals double damage (44 for his 22), then his swings are 22 again', () => {
-    const s = game({ leaders: ['forest-king-illendhevar', 'king-dom'] }), side = e.buildSide(s, 0), k = side.find(u => u.isLeader), l = side.find(u => u.id === 'lumidia-of-the-culling');
-    const run = o => fight([Object.assign({}, k, front, { ability: undefined }), Object.assign({}, l, front2, o || {})], [D('x', Object.assign({ atk: 1, hp: 5000 }, front))], { fightCap: 8 }); /* no QUICK: it would recast before every swing of his; her bar fills from her own attacks at about 4.5 s */
-    const r = run(), tc = cast(r, l.key)[0].t, kh = hitsBy(r, k.key).map(x => x.dmg), c = hitsBy(run({ ability: undefined }), k.key).map(x => x.dmg);
-    return all(is(k.atk, 22), is(kh.filter(d => d === 44).length, 1, kh), is(kh.every(d => d === 44 || d === 22), true, kh), is(c.every(d => d === 22), true, c), is(hitsBy(r, k.key).find(x => x.dmg === 44).t >= tc, true));
+  // Q-366: the bound blade. pair() is the King and his blade as the engine builds them, the King on a set hex.
+  const pair = (x, y) => { const side = e.buildSide(game({ leaders: ['forest-king-illendhevar', 'king-dom'] }), 0); return [Object.assign(side.find(u => u.isLeader), front, x || {}), Object.assign(side.find(u => u.id === 'lumidia-of-the-culling'), y || {})]; };
+  spec('lumidia-of-the-culling', 'Passive', 'no Health and no hex, so nothing hits or heals it; it heals him for half the damage it deals; it stops the moment he falls and is no survivor', () => {
+    const [k, l] = pair({ ability: undefined, armor: 0, ward: 0 }), foe = D('x', Object.assign({ atk: 40, hp: 5000, armor: 0 }, front)), r = fight([k, l, D('a', Object.assign({ hp: 5000 }, front2))], [foe], { fightCap: 12 });
+    const died = ev(r, 'die', x => x.u === k.key)[0].t, mine = hitsBy(r, l.key), heals = ev(r, 'heal', x => x.to === k.key && x.u === l.key), lone = fight(pair({ ability: undefined, hp: 1 }), [foe], { fightCap: 12 });
+    return all(is(l.hp, 0), is(l.slot, null), is(ev(r, 'hit', x => x.to === l.key).length + ev(r, 'heal', x => x.to === l.key).length + ev(r, 'move', x => x.u === l.key).length, 0),
+      is(mine.length > 1 && mine.every(h => h.dmg === l.atk && h.t <= died), true, mine), is(heals.length > 0 && heals.every(h => h.amt === Math.round(l.atk / 2)), true, heals), is(lone.winner, 1), is(lone.survivors[0] || 0, 0));
+  });
+  spec('lumidia-of-the-culling', 'Combat', 'strikes in the same moment as every swing of his, at the same enemy, for its own Attack, and copies Whirling Blade on every enemy beside him (none on one 2 hexes away)', () => {
+    const at = (r, u) => hitsBy(r, u.key).map(h => h.t + ':' + h.to).sort().join(), [k, l] = pair({ ability: undefined }), r = fight([k, l], [D('n', Object.assign({ hp: 60 }, front)), D('m', front2)], { fightCap: 9 });
+    const [k2, l2] = pair({}, { atk: 7 }) /* not Whirling Blade's 12, so its swing in the same moment is not counted as the copy */, q = fight([k2, l2], [D('n', front), D('m', front2), D('far', { slot: { c: 3, r: 2 } })], QUICK), tc = cast(q, k2.key)[0].t, whirl = u => ev(q, 'hit', x => x.u === u.key && x.t === tc && x.dmg === 12).map(x => x.to).sort().join();
+    return all(is(at(r, l), at(r, k)), is(new Set(hitsBy(r, l.key).map(h => h.to)).size, 2), is(hitsBy(r, l.key)[0].dmg, l.atk), is(cast(q, l2.key)[0].t, tc), is(whirl(k2), 'm,n'), is(whirl(l2), 'm,n'));
   });
   spec('forest-king-illendhevar', 'Ability', 'Whirling Blade: 12 Physical damage to every adjacent enemy, none to one 2 hexes away', () => {
     const [k] = leaderSide('forest-king-illendhevar', front), r = fight([k], [D('n', front), D('m', front2), D('far', { slot: { c: 3, r: 2 } })], QUICK);
@@ -410,11 +418,12 @@ module.exports = function (T) {
     const h = ev(r, 'hit', x => x.u === g.key && x.t === tc && x.dmg === 8 && x.ty === 'magic' && x.sc === 'Nature').map(x => x.to).sort().join();
     return is(h, 'm,n');
   }, { keywords: ['Magic schools'] });
-  retAbility('kingsblade', 'Shadowstep: leaps to the lowest-Health enemy and deals 12', () => {
-    const g = e.buildSide(game({ leaders: ['forest-king-illendhevar', 'king-dom'] }), 0).find(u => u.id === 'kingsblade');
-    const r = fight([Object.assign(g, front)], [D('big', Object.assign({ hp: 500 }, front)), D('weak', { hp: 100, slot: { c: 0, r: 2 } })], QUICK), tc = cast(r, g.key)[0].t;
-    const h = ev(r, 'hit', x => x.u === g.key && x.t === tc)[0], mv = ev(r, 'move', x => x.u === g.key && x.t === tc)[0];
-    return all(is(h && h.to, 'weak'), is(h && h.dmg, 12), is(!!mv, true));
+  retAbility('sword-captain-strongoak', 'Stand Like Oak: every enemy beside him must attack him for 2.5 s (not one 2 hexes away), then goes back to its own target', () => {
+    const g = e.buildSide(game({ leaders: ['forest-king-illendhevar', 'king-dom'] }), 0).find(u => u.id === 'sword-captain-strongoak');
+    const run = o => fight([Object.assign({}, g, front, { hp: 5000 }, o || {}), D('bait', Object.assign({ taunt: 1 }, front2))], [D('n', Object.assign({ atk: 1 }, front)), D('m', Object.assign({ atk: 1 }, front2)), D('far', { atk: 1, range: 4, slot: { c: 5, r: 2 } })], { fightCap: 9 });
+    const r = run(), tc = cast(r, g.key)[0].t, on = ev(r, 'taunt', x => x.t === tc).map(x => x.to).sort().join(), c = run({ ability: undefined });
+    const m = hitsBy(r, 'm').filter(h => h.t > tc && h.t <= tc + 2.5), n = hitsBy(r, 'n').filter(h => h.t > tc && h.t <= tc + 2.5);
+    return all(is(on, 'm,n'), is(m.length > 0 && m.concat(n).every(h => h.to === g.key), true, m.concat(n)), is(ev(c, 'taunt').length, 0));
   });
   spec('mine-foreman', 'Passive', 'Retainer: each Mountain Home pays 1 more Gold at Start of Turn while Goldraham leads (3 instead of 2; v0.60, Q-201); King Dom with a Keep gets the plain 2', () => {
     let g = field(game({ leaders: ['goldraham', 'king-dom'] }), 0, [['mountain-home', 1]]), k = field(game(), 0, [['mountain-home', 1]]);
@@ -1666,7 +1675,7 @@ module.exports = function (T) {
   });
   spec('Tank', 'Keyword', 'a Tank is a front line subtype (row 0, range 1) with about twice a Soldier\'s Health at the same cost', () => {
     const tanks = Object.values(db.cards).filter(c => c.subtype === 'Tank' && c.type === 'Army' && c.status !== 'Retired').map(c => c.id);
-    return all(is(V.SUBTYPES.Tank.row, 0), is(V.SUBTYPES.Tank.range, 1), is(V.SUBTYPES.Tank.tank, true), is(tanks.sort().join(), 'anvilguard-warden,bone-hulk,clockwork-bodyguard,dwarven-shieldbearer,glade-bulwark,hill-troll,ironhold-bulwark,ogre-bruiser,orc-brawler,pavise-guard,tower-guard') /* v0.152 (Q-341): Hill Troll */ /* v0.76 (Q-260 T1): Orc Brawler and Pavise Guard are Mercenary Tanks */, is(db.cards['ogre-bruiser'].health - 6 >= 2 * (db.cards['man-at-arms'].health - 6), true) /* printed before v0.90's flat +6 Health, which narrows the ratio (46 vs 26 now) */);
+    return all(is(V.SUBTYPES.Tank.row, 0), is(V.SUBTYPES.Tank.range, 1), is(V.SUBTYPES.Tank.tank, true), is(tanks.sort().join(), 'anvilguard-warden,bone-hulk,clockwork-bodyguard,dwarven-shieldbearer,glade-bulwark,hill-troll,ironhold-bulwark,ogre-bruiser,orc-brawler,pavise-guard,sword-captain-strongoak,tower-guard') /* v0.152 (Q-341): Hill Troll */ /* v0.76 (Q-260 T1): Orc Brawler and Pavise Guard are Mercenary Tanks */, is(db.cards['ogre-bruiser'].health - 6 >= 2 * (db.cards['man-at-arms'].health - 6), true) /* printed before v0.90's flat +6 Health, which narrows the ratio (46 vs 26 now) */);
   });
   spec('Sanctify Earth', 'Keyword', 'every Paladin burns enemies within 2 hexes for 10 Light every 10 s; a full Stack deals 20 and gives allies within 2 hexes 1 Armor a pulse', () => {
     const run = n => { const p = real('gilded-flame-paladin', n, front), r = fight([p, D('a', front2)], [D('x', Object.assign({ hp: 5000 }, front)), D('far', { hp: 5000, slot: { c: 0, r: 3 }, fx: { immobile: true } })], { fightCap: 21 }); // far stays 4 or more hexes away
@@ -1763,7 +1772,7 @@ module.exports = function (T) {
     const h5 = ev(r5, 'hit', x => x.u === u5.key && x.t === t5 && x.dmg === 20 && x.ty === 'phys').map(x => x.to).sort().join();
     return all(is(h5.includes('m') && h5.includes('n'), true, ev(r5, 'hit', x => x.u === u5.key && x.t === t5)), is(h.map(x => x.to).sort().join(), 'm,n,t', ev(r, 'hit', x => x.u === u.key && x.t === tc)), is(ev(r, 'hit', x => x.to === 'far' && x.u === u.key).length, 0));
   });
-  spec('Enrage', 'Keyword', 'v0.71 keyword (Q-237): an Enraged unit deals 20% more damage for the rest of the fight, once (it does not stack); every Retainer card says "Gain Enrage if your Leader dies" and the engine gives it that trigger; an Army unit without a trigger never Enrages; the half Health and ally-dies triggers work for any card that carries them', () => {
+  spec('Enrage', 'Keyword', 'v0.71 keyword (Q-237): an Enraged unit deals 20% more damage for the rest of the fight, once (it does not stack); every Retainer card but a blade bound to its Leader (Q-366) says "Gain Enrage if your Leader dies" and the engine gives it that trigger; an Army unit without a trigger never Enrages; the half Health and ally-dies triggers work for any card that carries them', () => {
     const s = game({ leaders: ['king-dom', 'priestess-kari'] }), side = e.buildSide(s, 0), k = side.find(u => u.isLeader), g = side.find(u => u.id === 'kings-guard');
     const r = fight([Object.assign(k, front, { hp: 1 }), Object.assign(g, front2, { hp: 5000, atk: 10, ability: null, focusMax: 0 }), D('a', { atk: 10, hp: 5000, slot: { c: 4, r: 0 } })], [D('x', Object.assign({ hp: 100000, atk: 50 }, front))], { fightCap: 8, critChance: 0 });
     const died = ev(r, 'die', x => x.u === k.key)[0], rage = ev(r, 'enrage');
@@ -1778,7 +1787,7 @@ module.exports = function (T) {
     const ad = ev(a, 'die', x => x.u === 'weak')[0], ar = ev(a, 'enrage', x => x.u === 'b');
     return all(is(rage.map(x => x.u).join(), g.key), is(rage[0] && rage[0].why, 'leader'), is(V.ENRAGE.damage, 0.2), is(V.ENRAGE.retainer, 'leader'),
       is(after.length > 0 && after.every(h => h.dmg === Math.round(before.length ? before[0].dmg * 1.2 : h.dmg)), true, [before.slice(0, 1), after.slice(0, 1)]), is(by('a').every(h => h.dmg === by('a')[0].dmg), true),
-      is(rets.length >= 13, true, rets.length), is(rets.filter(c => !/Gain Enrage if your Leader dies( or at half Health)?\./.test(c.effects.Passive || '')).map(c => c.id).join(), ''),
+      is(rets.length >= 13, true, rets.length), is(rets.filter(c => !V.isBound(c.id) && !/Gain Enrage if your Leader dies( or at half Health)?\./.test(c.effects.Passive || '')).map(c => c.id).join(), ''),
       is(hr && hr.why, 'half', hr), is(hr && hHits.find(x => x.t === hr.t).hp, 40, hHits.slice(0, 3)), is(V.ENRAGE.taken, 0.1), is(hHits.filter(x => x.t > (hr || {}).t).every(x => x.dmg === 33), true, hHits.slice(0, 5)), is(hHits.filter(x => x.t < (hr || {}).t).every(x => x.hp > 50), true),
       is(ar.length, 1, ar), is(ar[0] && ar[0].why, 'ally'), is(ar[0] && ad && ar[0].t, ad && ad.t));
   });
