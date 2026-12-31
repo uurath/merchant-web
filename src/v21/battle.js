@@ -634,7 +634,7 @@
             if (CRIT && rand() < critChance(x)) { crit = true; dmg = Math.round(dmg * CRIT.mult); }
             hits.push({ x, tg, dmg, crit });
             bladesOf(x).forEach(b => { b.c = x.c; b.r = x.r; hits.push({ x: b, tg, dmg: crit ? Math.round(b.atk * CRIT.mult) : b.atk, crit }); }); // a bound blade strikes with its Leader: the same enemy, the same Critical Strike, its own Attack (Q-366)
-            // v0.171: a swing that came due in this tick hands the part of the tick it was over to the next one, so a 0.95 s unit keeps its pace on 0.1 s
+            // v0.171: a swing that came due in this tick hands the part of the tick it was over to the next one, so a 1.09 s unit keeps its pace on 0.1 s
             // ticks. A swing that was due before and had to wait (a walk, a target still stepping in, a silence) starts the next one from now, so
             // waiting never brings the swing after it forward.
             x.atkCd = (x.atkCd > 1e-9 - B.tick ? x.atkCd : 0) + 1 / Math.max(0.1, speed);

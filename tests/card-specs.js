@@ -452,7 +452,7 @@ module.exports = function (T) {
   });
   retAbility('sister-of-the-dawn', 'Smite Heretic (v0.70, Focus 25): 10 Light damage to the lowest-Health enemy within 3 hexes, not a weaker one farther off', () => {
     const g = e.buildSide(game({ leaders: ['priestess-kari', 'king-dom'] }), 0).find(u => u.id === 'sister-of-the-dawn');
-    const r = fight([Object.assign(g, front)], [D('near', Object.assign({ hp: 300 }, { slot: { c: 3, r: 1 } })), D('weaker', { hp: 200, slot: { c: 1, r: 1 } }), D('far', { hp: 50, slot: { c: 0, r: 3 } })], Object.assign({ fightCap: 4 }, QUICK)), tc = cast(r, g.key)[0].t;
+    const r = fight([Object.assign(g, front)], [D('near', Object.assign({ hp: 300 }, { slot: { c: 3, r: 1 } })), D('weaker', { hp: 200, slot: { c: 1, r: 1 } }), D('far', { hp: 50, slot: { c: 0, r: 3 }, fx: { immobile: true } })], Object.assign({ fightCap: 4 }, QUICK)), tc = cast(r, g.key)[0].t; // the far one stands still, or it steps into reach before she casts
     const h = ev(r, 'hit', x => x.u === g.key && x.t === tc && x.sc === 'Light');
     const sm = h.filter(x => x.to !== 'near'); // her basic attack on the closest enemy lands on the same tick
     return all(is(g.focusMax, 25), is(sm.length, 1, h), is(sm[0] && sm[0].to, 'weaker', h), is(sm[0] && sm[0].dmg, 10));
@@ -485,8 +485,8 @@ module.exports = function (T) {
   }, { keywords: ['Max Stack'] });
   [['town-militia', 10], ['orc-warrior', 10], ['templar', 5], ['mercenary-knight', 5], ['free-company-pikeman', 5], ['pavise-guard', 5], ['sellsword', 5] /* v0.104 (Q-306) */, ['harrow-knight', 5] /* v0.152 (Q-341) */].forEach(([id, n]) => flatBonus(id, 'armor', n, 'Armor'));
   [['man-at-arms', 5], ['goblin-rabble', 5], ['orc-brawler', 5], ['ogre-bruiser', 5], ['trebuchet', 12], ['ballista', 8], ['goblin-mortar', 10] /* v0.166 (Q-349): doubled with the printed Attack */, ['harrow-blight', 5] /* v0.152 (Q-341) */].forEach(([id, n]) => flatBonus(id, 'atk', n, 'Attack'));
-  ['royal-scout', 'elven-bladedancer', 'goblin-sneak', 'ghoul-stalker', 'blight-spectre' /* v0.152 (Q-341) */].forEach(id => spec(id, 'Max Stack', 'a full Stack attacks 20% faster (0.75 s becomes 0.63 s)', () => {
-    const full = real(id, 5), one = real(id, 1); return all(is(Math.round(full.spd * 100), Math.round(one.spd * 1.2 * 100)), is(Math.round(1 / full.spd * 100) / 100, 0.63));
+  ['royal-scout', 'elven-bladedancer', 'goblin-sneak', 'ghoul-stalker', 'blight-spectre' /* v0.152 (Q-341) */].forEach(id => spec(id, 'Max Stack', 'a full Stack attacks 20% faster (0.86 s becomes 0.72 s)', () => {
+    const full = real(id, 5), one = real(id, 1); return all(is(Math.round(full.spd * 100), Math.round(one.spd * 1.2 * 100)), is(Math.round(1 / full.spd * 100) / 100, 0.72));
   }, { keywords: ['Max Stack'] }));
   const rangeBonus = (id, n, note) => spec(id, 'Max Stack', 'a full Stack hits from ' + n + ' hexes' + (note ? ' (' + note + ')' : ''), () => {
     const full = real(id, 5), one = real(id, 1), r = fight([Object.assign(full, { slot: { c: 3, r: 3 } })], [D('x', { slot: { c: 3, r: 3 } })], { fightCap: 3 });
@@ -581,10 +581,10 @@ module.exports = function (T) {
   tokenSpec('elven-hawkmaster', 'Passive', 1, 'hawk', 16, 3, 'starts each fight with a Hawk Token (3/16; v0.90 +6 Health, was 3/10)');
   tokenSpec('elven-hawkmaster', 'Max Stack', 5, 'hawk', 32, 6, 'a full Stack\'s Hawk has double Attack and Health (6/32)');
   spec('elven-hawkmaster', 'Passive', 'the Hawk rises at the start of the fight, before any attack', () => { const u = real('elven-hawkmaster', 1, back), r = fight([u], [D('x', front)]); return is(ev(r, 'spawn', x => x.id === 'hawk')[0].t, 0); });
-  spec('orc-berserker', 'Combat', 'attacks faster the more Health it has lost (half gone: 0.95 s swings become about 0.8 s)', () => {
+  spec('orc-berserker', 'Combat', 'attacks faster the more Health it has lost (half gone: 1.09 s swings become about 0.9 s)', () => {
     const u = real('orc-berserker', 1, front), hurt = fight([u], [D('x', front)], { fightCap: 6, opening: [[], [{ amount: 13, target: 'all' }]] }), fresh = fight([real('orc-berserker', 1, front)], [D('x', front)], { fightCap: 6 });
     const gap = r => { const t = hitsBy(r, u.key).map(h => h.t); return Math.round((t[t.length - 1] - t[1]) / (t.length - 2) * 100) / 100; };
-    return all(is(gap(hurt) < gap(fresh), true, [gap(hurt), gap(fresh)]), is(gap(hurt) <= 0.85, true, gap(hurt)));
+    return all(is(gap(hurt) < gap(fresh), true, [gap(hurt), gap(fresh)]), is(gap(hurt) <= 0.95, true, gap(hurt)));
   });
   spec('orc-berserker', 'Max Stack', 'a full Stack heals 10 the first time it drops below half Health', () => {
     const u = real('orc-berserker', 5, front), r = fight([u], [D('x', Object.assign({ atk: 30 }, front))], { fightCap: 8 }), h = ev(r, 'heal', x => x.to === u.key);
@@ -1185,10 +1185,10 @@ module.exports = function (T) {
   const starfall = n => { const m = real('glade-magus', n, Object.assign({ atk: 1 }, back)), r = fight([m], [D('a', front), D('b', front2), D('c', { slot: { c: 4, r: 0 } }), D('d', { slot: { c: 1, r: 0 } }), D('e', { slot: { c: 5, r: 0 } })], QUICK), tc = cast(r, m.key)[0].t; return ev(r, 'hit', x => x.u === m.key && x.t === tc && x.dmg > 1); };
   spec('glade-magus', 'Ability', 'Starfall: 3 bolts of 15 Arcane damage, each at a different random enemy', () => { const h = starfall(1); return all(is(h.length, 3), is(h.every(x => x.dmg === 15 && x.ty === 'magic' && x.sc === 'Arcane'), true, h), is(new Set(h.map(x => x.to)).size, 3)); }, { keywords: ['Magic schools'] });
   spec('glade-magus', 'Max Stack', 'a full Stack of 3 fires 4 bolts', () => { const h = starfall(3); return all(is(h.length, 4), is(new Set(h.map(x => x.to)).size, 4)); }, { keywords: ['Max Stack'] });
-  spec('dwarven-ironhewer', 'Passive', 'attacks 10% faster for every quarter of its Health lost (two quarters gone: 0.95 s swings become about 0.79 s)', () => {
+  spec('dwarven-ironhewer', 'Passive', 'attacks 10% faster for every quarter of its Health lost (two quarters gone: 1.09 s swings become about 0.9 s)', () => {
     const u = real('dwarven-ironhewer', 1, front), hurt = fight([u], [D('x', front)], { fightCap: 6, opening: [[], [{ amount: 25, target: 'all' }]] }), fresh = fight([real('dwarven-ironhewer', 1, front)], [D('x', front)], { fightCap: 6 });
     const gap = r => { const t = hitsBy(r, u.key).map(h => h.t); return Math.round((t[t.length - 1] - t[1]) / (t.length - 2) * 100) / 100; };
-    return all(is(gap(hurt) < gap(fresh), true, [gap(hurt), gap(fresh)]), is(gap(hurt) <= 0.85, true, gap(hurt)));
+    return all(is(gap(hurt) < gap(fresh), true, [gap(hurt), gap(fresh)]), is(gap(hurt) <= 0.95, true, gap(hurt)));
   });
   spec('orc-warlord', 'Ability', 'War Cry: every ally (itself included) gains 2 Attack for the rest of the fight, again each cast', () => {
     const w = real('orc-warlord', 1, front), m = real('man-at-arms', 1, front2), r = fight([w, m], [D('x', { atk: 1 })], Object.assign({ fightCap: 6 }, QUICK)), casts = cast(r, w.key), gains = ev(r, 'attack', x => x.t === casts[0].t);
@@ -1206,13 +1206,13 @@ module.exports = function (T) {
     const c = used([['man-at-arms', 1]]).st, m0 = c.find(x => x.id === 'man-at-arms' && x.side === 0), k0 = c.find(x => x.leader && x.side === 0); // the same fight without the Rune (King Dom's aura adds 5 to both)
     return all(is(m.armor, m0.armor + 4), is(k.armor, k0.armor), is(pl(s, 0).discard.includes('granite-rune'), true), is(pl(s, 0).field.some(f => f.id === 'granite-rune'), false), is(pl(s, 0).useArmor, 0));
   }, { keywords: ['Magic schools'] });
-  spec('blood-rite', 'Combat', 'used: your Armies attack 10% faster this fight (0.95 s becomes about 0.86 s); the Leader does not', () => {
+  spec('blood-rite', 'Combat', 'used: your Armies attack 10% faster this fight (1.09 s becomes about 0.99 s); the Leader does not', () => {
     const { st } = used([['blood-rite', 1, { armed: true }], ['man-at-arms', 1]]), m = st.find(x => x.id === 'man-at-arms' && x.side === 0), k = st.find(x => x.leader && x.side === 0);
-    return all(is(m.spd, Math.round(1 / 0.95 * 1.1 * 100) / 100), is(k.spd, Math.round(db.leaders['king-dom'].attackSpeed * 100) / 100));
+    return all(is(m.spd, Math.round(1 / 1.09 * 1.1 * 100) / 100), is(k.spd, Math.round(db.leaders['king-dom'].attackSpeed * 100) / 100));
   }, { keywords: ['Magic schools'] });
   spec('moonlit-veil', 'Combat', 'used: the enemy\'s Armies attack 10% slower this fight; their Leader and Heroes are spared', () => {
     const { st } = used([['moonlit-veil', 1, { armed: true }]], [['man-at-arms', 1], ['aldric-the-lightsworn', 1]]), m = st.find(x => x.id === 'man-at-arms' && x.side === 1), h = st.find(x => x.id === 'aldric-the-lightsworn'), k = st.find(x => x.leader && x.side === 1);
-    return all(is(m.spd, Math.round(1 / 0.95 * 0.9 * 100) / 100), is(h.spd, Math.round(db.cards['aldric-the-lightsworn'].attackSpeed * 100) / 100), is(k.spd, Math.round(db.leaders['bandit-king-theratrix'].attackSpeed * 100) / 100));
+    return all(is(m.spd, Math.round(1 / 1.09 * 0.9 * 100) / 100), is(h.spd, Math.round(db.cards['aldric-the-lightsworn'].attackSpeed * 100) / 100), is(k.spd, Math.round(db.leaders['bandit-king-theratrix'].attackSpeed * 100) / 100));
   }, { keywords: ['Magic schools'] });
   spec('dawn-blessing', 'Combat', 'used: your units with an ability start the fight with a quarter of their Focus bar (a Battle Mage casts its first Fireball sooner)', () => {
     const first = r => (r.events.find(x => x.k === 'ability' && x.u === 'p0:f01') || {}).t;
@@ -1271,7 +1271,7 @@ module.exports = function (T) {
   spec('goblin-hornblower', 'Ability', 'War Horn: every ally (itself included) gains 1 Attack for the rest of the fight, again each cast', () => { const h = horn(1); return all(is(h.gains, [h.w + ':1', h.mk + ':1'].sort().join()), is(h.casts >= 2, true), is(h.m, (h.ma + 1) + ',' + (h.ma + 2))); });
   spec('goblin-hornblower', 'Max Stack', 'a full Stack\'s blast gives 2 Attack a cast', () => { const h = horn(5); return all(is(h.gains, [h.w + ':2', h.mk + ':2'].sort().join()), is(h.m, (h.ma + 2) + ',' + (h.ma + 4))); }, { keywords: ['Max Stack'] });
   // Dirge: no QUICK here, so the Piper casts once at 7.5 s (Focus 50, 10 a swing at 1.5 s) and the slow's end can be seen before the next cast.
-  const dirge = n => { const p = real('grave-piper', n, Object.assign({ atk: 1 }, back)), r = fight([p, D('a', front)], [D('x', Object.assign({ atk: 1 }, front))], { fightCap: 14 }), tc = cast(r, p.key)[0].t, hits = hitsBy(r, 'x').map(h => h.t); const gaps = (a, b) => { const w = hits.filter(t => t > tc + a && t <= tc + b); return w.slice(1).map((t, i) => Math.round((t - w[i]) * 10) / 10); }; return { tc, gaps }; };
+  const dirge = n => { const p = real('grave-piper', n, Object.assign({ atk: 1 }, back)), r = fight([p, D('a', front)], [D('x', Object.assign({ atk: 1 }, front))], { fightCap: 18 }), tc = cast(r, p.key)[0].t, hits = hitsBy(r, 'x').map(h => h.t); const gaps = (a, b) => { const w = hits.filter(t => t > tc + a && t <= tc + b); return w.slice(1).map((t, i) => Math.round((t - w[i]) * 10) / 10); }; return { tc, gaps }; };
   spec('grave-piper', 'Ability', 'Dirge: every enemy attacks 20% slower for 4 s (a 1 s attacker swings every 1.2 to 1.3 s), then normally', () => { const d = dirge(1), inW = d.gaps(0, 4), after = d.gaps(4.5, 7.4); return all(is(inW.length > 0 && inW.every(g => g >= 1.2), true, [d.tc, inW]), is(after.length > 0 && after.every(g => g <= 1.0), true, [d.tc, after])); });
   spec('grave-piper', 'Max Stack', 'a full Stack\'s Dirge lasts 8 s', () => { const d = dirge(5), inW = d.gaps(4, 8); return is(inW.length > 0 && inW.every(g => g >= 1.2), true, [d.tc, inW]); }, { keywords: ['Max Stack'] });
 
@@ -1389,8 +1389,8 @@ module.exports = function (T) {
     const c = fight([Object.assign({}, k, { ability: undefined })], [D('x', Object.assign({ atk: 5 }, front))], { fightCap: 8 }); // control: no step
     return all(is(next && next.dmg, 18), is(onIt.length, 0), is(hitsOn(c, k.key).filter(h => h.t > tc && h.t <= tc + 2).length, 2), is(hitsBy(c, k.key).every(h => h.dmg === 9), true));
   });
-  ['duskleaf-blade', 'wraith-knife'].forEach(id => spec(id, 'Max Stack', 'a full Stack of 3 attacks 20% faster (0.75 s becomes 0.63 s)', () => {
-    const full = real(id, 3), one = real(id, 1); return all(is(Math.round(full.spd * 100), Math.round(one.spd * 1.2 * 100)), is(Math.round(1 / full.spd * 100) / 100, 0.63));
+  ['duskleaf-blade', 'wraith-knife'].forEach(id => spec(id, 'Max Stack', 'a full Stack of 3 attacks 20% faster (0.86 s becomes 0.72 s)', () => {
+    const full = real(id, 3), one = real(id, 1); return all(is(Math.round(full.spd * 100), Math.round(one.spd * 1.2 * 100)), is(Math.round(1 / full.spd * 100) / 100, 0.72));
   }, { keywords: ['Max Stack'] }));
   spec('anvilguard-warden', 'Max Stack', 'a full Stack of 3 gives adjacent allies 5 more Armor when the fight starts (not one 2 hexes away)', () => {
     const u = real('anvilguard-warden', 3, front), r = fight([u, D('n', front2), D('far', { slot: { c: 3, r: 2 } })], [D('x')]), at = k => r.start.find(z => z.key === k).armor;
@@ -1441,11 +1441,11 @@ module.exports = function (T) {
     const r = fight([D('a', front)], [monster('silverleaf-stag', Object.assign({ atk: 4, hp: 500 }, front))], { fightCap: 3 }), h = hitsBy(r, 'm:silverleaf-stag');
     return all(is(h[0].dmg, 8), is(h[0].charge, true), is(h[1].dmg, 4), halfEnrage('silverleaf-stag'));
   }, { keywords: ['Charge', 'Enrage'] });
-  spec('guild-enforcer', 'Effect', 'v0.88 (from Jacob, Dec 7 2026): 10 Attack, 60 Health (66 since v0.90 +6), 1.5 s; every enemy within 1 hex of its target takes half the hit (a 10 hit: 5 to the neighbour, none 2 hexes away)', () => {
+  spec('guild-enforcer', 'Effect', 'v0.88 (from Jacob, Dec 7 2026): 10 Attack, 60 Health (66 since v0.90 +6), 1.73 s (1.5 s before v0.198); every enemy within 1 hex of its target takes half the hit (a 10 hit: 5 to the neighbour, none 2 hexes away)', () => {
     const r = fight([D('a', front), D('nb', front2), D('far', { slot: { c: 0, r: 2 }, fx: { immobile: true } })], [monster('guild-enforcer', Object.assign({ hp: 5000 }, front))], { fightCap: 3 }), first = hitsBy(r, 'm:guild-enforcer')[0];
     const nb = hitsOn(r, 'nb').filter(x => x.t === first.t), far = hitsOn(r, 'far');
     const m = db.monsters['guild-enforcer'];
-    return all(is(first.to, 'a'), is(first.dmg, 10), is(nb.length, 1), is(nb[0] && nb[0].dmg, 5), is(far.length, 0), is(m.attack, 10), is(m.health, 66), is(m.attackSec, 1.5));
+    return all(is(first.to, 'a'), is(first.dmg, 10), is(nb.length, 1), is(nb[0] && nb[0].dmg, 5), is(far.length, 0), is(m.attack, 10), is(m.health, 66), is(m.attackSec, 1.73));
   });
   spec('kobold-digger', 'Effect', 'v0.88 (from Jacob, Dec 7 2026): when it dies, 1 in 5 to drop 1 or 2 Gold for the side that beat it (over 400 deaths: about 20%, only 1s and 2s); a turn 2 win pays it on the Ledger', () => {
     let drops = 0; const golds = new Set();
@@ -1465,8 +1465,8 @@ module.exports = function (T) {
     const enc = lv => { for (let seed = 1; seed < 400; seed++) { const s = game({ turn: 6, route: 'ashfang-trail' }); s.rng = seed; s.players[0].lead.level = lv; const u = e.encounter(s, 0).units.find(x => x.id === 'volcanic-beetle'); if (u) return u.fx.explode.radius; } return null; };
     return all(is(!!ch && !!bl, true), is(bl && ch && Math.round((bl.t - ch.t) * 10) / 10, 1.5), is(swings.length, 0), is(blast.map(x => x.to).sort().join(), 'a,two'), is(blast.every(x => x.dmg === 23 && x.sc === 'Fire' && x.crit), true, blast),
       is(enc(1), 1), is(enc(2), 2), is(enc(6), 3), is(!!bl && ev(r, 'die', x => x.u === 'm:volcanic-beetle' && x.t === bl.t).length, 1), is(pairs(), true), is(V.MONSTER_FX['volcanic-beetle'].companionOf, 'magma-beetle'),
-      // Dec 8 2026 audit: the self-destruct is not a hit on itself: the Beetle's damage taken is only what the dummies dealt, its own death is no kill, and the Monster side's "dealt" is the blast alone.
-      is(ev(r, 'hit', x => x.to === 'm:volcanic-beetle' && x.u === 'm:volcanic-beetle').length, 0), is(stat(r, 'm:volcanic-beetle').taken < 100, true, stat(r, 'm:volcanic-beetle').taken), is(stat(r, 'm:volcanic-beetle').kills, 0), is(r.dealt[1], 48));
+      // Dec 8 2026 audit: the self-destruct is not a hit on itself: the Beetle's damage taken is only what the dummies dealt, its own death is no kill, and the Monster side's "dealt" is the blast (2 x 23) and its one bite before it channels.
+      is(ev(r, 'hit', x => x.to === 'm:volcanic-beetle' && x.u === 'm:volcanic-beetle').length, 0), is(stat(r, 'm:volcanic-beetle').taken < 100, true, stat(r, 'm:volcanic-beetle').taken), is(stat(r, 'm:volcanic-beetle').kills, 0), is(r.dealt[1], 47));
   });
   spec('giant-crab', 'Effect', 'starts each fight with 5 Armor on top of its printed Armor (v0.88: 2 + 5 = 7; a 20 hit lands for 19)', () => { const r = fight([D('a', Object.assign({ atk: 20 }, front))], [monster('giant-crab', Object.assign({ hp: 500 }, front))], { fightCap: 3 }); return all(is(r.start.find(u => u.key === 'm:giant-crab').armor, 5 + db.monsters['giant-crab'].armor), is(hitsOn(r, 'm:giant-crab')[0].dmg, 19)); });
   spec('glade-sprite', 'Effect', 'every 4 s heals the most wounded ally 5', () => { const r = fight([D('a', Object.assign({ atk: 10 }, front))], [monster('glade-sprite', Object.assign({ hp: 500 }, back)), D('x', Object.assign({ hp: 500 }, front))], { fightCap: 9 }); const h = ev(r, 'heal', x => x.u === 'm:glade-sprite'); return all(is(h.map(x => x.t).join(), '4,8'), is(h.every(x => x.amt === 5 && x.to === 'x'), true)); });
@@ -1563,7 +1563,7 @@ module.exports = function (T) {
   const withBoon = (id, o) => { const s = game(o); pl(s, 0).boons = [id]; return s; };
   spec('war-banner', 'Effect', 'your units have 5 more Attack (the Leader too)', () => { const s = field(withBoon('war-banner'), 0, [['man-at-arms', 1]]); return all(is(unit(s, 0, 'man-at-arms').atk, 9), is(e.buildSide(s, 0)[0].atk, db.leaders['king-dom'].attack + 5)); });
   spec('tempered-steel', 'Effect', 'your units start each fight with 10 more Armor', () => { const s = field(withBoon('tempered-steel'), 0, [['man-at-arms', 1]]); return is(unit(s, 0, 'man-at-arms').armor, 12); });
-  spec('battle-hymn', 'Effect', 'your units attack 10% faster', () => { const s = field(withBoon('battle-hymn'), 0, [['man-at-arms', 1]]); return is(Math.round(unit(s, 0, 'man-at-arms').spd * 1000), Math.round(1 / 0.95 * 1.1 * 1000)); });
+  spec('battle-hymn', 'Effect', 'your units attack 10% faster', () => { const s = field(withBoon('battle-hymn'), 0, [['man-at-arms', 1]]); return is(Math.round(unit(s, 0, 'man-at-arms').spd * 1000), Math.round(1 / 1.09 * 1.1 * 1000)); });
   spec('trade-charter', 'Effect', 'Base Income is 1 higher', () => is(e.incomeOf(withBoon('trade-charter'), 0).base, 4));
   spec('hidden-cache', 'Effect', 'taking it pays 10 Gold at once', () => { let s = game({ turn: 6 }); s.phase = 'boon'; pl(s, 0).boonOffer = ['hidden-cache']; pl(s, 1).boonOffer = ['war-banner']; const g = pl(s, 0).gold; s = e.apply(s, { type: 'boon', p: 0, id: 'hidden-cache' }); return all(is(pl(s, 0).gold, g + 10), is(ledger(s, 0, /Hidden Cache/)[0].gold, 10), /* the rival's offer keeps the End Phase open, so no Start of Turn income lands */ is(pl(s, 0).boons.includes('hidden-cache'), true)); });
   spec('treasury-seal', 'Effect', 'max Interest is 1 higher (v0.166: 6 at 60 Gold, 5 without it)', () => all(is(e.incomeOf(withBoon('treasury-seal', { gold: 60 }), 0).interest, 6), is(e.incomeOf(game({ gold: 60 }), 0).interest, 5)));
@@ -2176,7 +2176,7 @@ module.exports = function (T) {
   });
   spec('maneless-prowler', 'Effect', 'its first hit each fight deals +4; a Steppe Monster of Sunscorch Trail', () => { const r = fight([D('a', front)], [monster('maneless-prowler', Object.assign({ atk: 5, hp: 500 }, front))], { fightCap: 3, critChance: 0 }); const h = hitsBy(r, 'm:maneless-prowler').map(x => x.dmg);
     return all(is(h[0], 9), is(h[1], 5), is(db.monsters['maneless-prowler'].biomes.includes('steppe'), true), is(db.routes['sunscorch-trail'].monsters.includes('maneless-prowler'), true)); });
-  spec('steppe-man-eater', 'Effect', 'its first hit each fight deals +6, and it Enrages at half Health; an Elite of the Steppe', () => { const r = fight([D('a', Object.assign({ atk: 30 }, front))], [monster('steppe-man-eater', Object.assign({ atk: 7, hp: 50 }, front))], { fightCap: 6, critChance: 0 }); const h = hitsBy(r, 'm:steppe-man-eater').map(x => x.dmg);
+  spec('steppe-man-eater', 'Effect', 'its first hit each fight deals +6, and it Enrages at half Health; an Elite of the Steppe', () => { const r = fight([D('a', Object.assign({ atk: 30, spd: 0.5 }, front))], [monster('steppe-man-eater', Object.assign({ atk: 7, hp: 50 }, front))], { fightCap: 6, critChance: 0 }); /* a slow dummy, so its first hit lands before it Enrages */ const h = hitsBy(r, 'm:steppe-man-eater').map(x => x.dmg);
     return all(is(h[0], 13), is(h[1] === 7 || h[1] === Math.round(7 * 1.2), true, h), is(ev(r, 'enrage', x => x.u === 'm:steppe-man-eater').length, 1), is(db.monsters['steppe-man-eater'].tier, 'Elite')); }, { keywords: ['Enrage'] });
   spec('Vampire', 'Keyword', 'v0.114 (Q-299 10 B, from Jacob, Dec 10 2026): Vampire is a tag in the Tags group with a short line; no card carries it yet and no Faction bans or opens it', () => {
     const tags = V.KEYWORD_GROUPS.find(g => g[0] === 'Tags')[2];
