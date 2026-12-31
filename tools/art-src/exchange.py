@@ -549,6 +549,55 @@ def _library(a):
     a.part(blob((25, 21, 1), (24, 26), (26, 32, 1), (37, 32, 1), (39, 26), (38, 21, 1)), 'holy', 3, shade=1); a.within(ell(31.5, 27, 2.4, 3.6), 'fire', 3); a.within(box(27, 22, 27, 32) | box(36, 22, 36, 32), 'gold', 1)
     a.part(poly((22, 21), (41, 21), (35, 15.5), (28, 15.5)), 'gold', 2); a.part(box(25, 32, 38, 34), 'gold', 2)
 
+@crest('larkspur-and-co-raw-goods', 'Larkspur & Co. Raw Goods', 'A larkspur Azure, its root in a lump of ore', 'tag')
+def _larkspur(a):
+    a.field('parch', base=3)
+    a.part(limb((31.5, 13, .9), (31.5, 50, 1.3)), 'green', 2)
+    for d in (-160, -20): a.part(leaf_(31.5, 48, d, 16, 6.5), 'green', 2)
+    for k, (x, y, r) in enumerate(((23.5, 39, 3), (39.5, 37, 3), (25, 28.5, 2.7), (38, 26.5, 2.7), (27, 19.5, 2.2), (36, 17.5, 2.2))):   # the spike: open florets up both sides of the stalk, buds at the top
+        q = [(round(x + r * 1.15 * cos(np.radians(72 * n - 90)), 2), round(y + r * 1.15 * sin(np.radians(72 * n - 90)), 2)) for n in range(5)]; m = ell(x, y, r * .9)
+        for u, v in q: m |= ell(u, v, r * .82)
+        a.part(m, 'blue', 2 if k % 2 else 3, shade=1); a.within(ell(x, y, r * .45), 'bone', 4)
+    a.part(blob((31.5, 9.5, 1), (34, 13), (31.5, 16.5), (29, 13)), 'blue', 3, shade=0)
+    a.part(poly((14, 57), (17, 50), (25, 47), (36, 46.5), (46, 50), (49.5, 57)), 'cloth', 3, shade=2)
+    a.within(poly((17, 50), (25, 47), (28, 51), (20, 54)) | poly((36, 46.5), (46, 50), (41, 53)), 'cloth', 4)
+    for x, y in ((23, 54), (34, 51), (41, 55)): a.within(ell(x, y, 2, 1.3), 'gold', 3)
+
+@crest('ashfang-safe-passage-company', 'The Ashfang Safe Passage Company', 'A covered wagon, its hood Gules, on it two tusks Argent and a coin Or', 'tag')
+def _ashfang(a):
+    a.field('parch', base=3)
+    hood = blob((14, 44, 1), (10, 25, 1), (18, 20), (31, 18.5), (44, 20.5), (52, 26, 1), (48, 44, 1)); a.part(hood, 'red', 2, shade=3)
+    a.within((box(14, 18, 15, 44) | box(47, 18, 48, 44)) & hood, 'red', 1)
+    for m in (0, 1):
+        t = blob((19, 22, 1), (17.5, 30), (22, 37), (31, 40.5, 1), (31, 34, 1), (25, 31.5), (21.5, 27)); a.part(flip(t) if m else t, 'bone', 4, shade=1)
+    a.part(ell(31.5, 36, 5.2), 'gold', 3, shade=1); a.within(box(31, 34, 32, 38), 'gold', 1)
+    a.part(poly((11, 43.5), (51, 43.5), (49, 48.5), (13, 48.5)), 'wood', 2)
+    for x in (19.5, 42.5): a.part(ell(x, 50.5, 6.2), 'wood', 1); a.within(ell(x, 50.5, 4.4) & ~((np.abs(X - x) < .8) | (np.abs(Y - 50.5) < .8)), 'gold', 2); a.within(ell(x, 50.5, 1.4), 'wood', 3)
+
+@crest('kingsbarrow-estate', 'The Kingsbarrow Estate', 'A barrow Vert, its door open and a cold light in it, crowned Or', 'tag')
+def _kingsbarrow(a):
+    a.field('parch', base=3)
+    a.part(blob((8, 57, 1), (13, 47), (20, 37.5), (31.5, 31.5), (43, 37.5), (50, 47), (55, 57, 1)), 'green', 2, shade=3)
+    a.part(box(20, 43, 24, 56), 'stone', 3); a.part(box(39, 43, 43, 56), 'stone', 3); a.part(box(17, 38, 46, 43), 'stone', 3, shade=1); a.ink(box(25, 44, 38, 56))
+    for x in (29, 34): a.put(box(x, 48, x + 1, 49), 'blue', 4)
+    crown(a, 31.5, 32, 25, 15); a.within(dots((31, 30), (32, 30)), 'violet', 2)
+
+@crest('willing-hands-company', 'The Willing Hands Company', 'A hand of bone on the haft of a spade', 'tag')
+def _willinghands(a):
+    a.field('parch', base=3); haft = box(23, 13, 27, 46)
+    a.part(haft, 'wood', 3); a.part(box(17, 11, 33, 14), 'wood', 3)
+    a.part(blob((16.5, 44, 1), (33.5, 44, 1), (33.5, 51), (25, 59.5, 1), (16.5, 51)), 'steel', 2, shade=3); a.within(box(25, 46, 25, 55), 'steel', 1)
+    a.part(poly((43, 24), (50, 21), (50, 43), (43, 40)), 'violet', 2, shade=2); a.within(box(43, 23, 44, 41), 'violet', 4)
+    for y in (29.5, 34): a.part(limb((37, y, 1.1), (42, y, 1.1)), 'bone', 3, shade=0)   # the two bones of the arm
+    a.part(limb((37, 28, 1.7), (33, 21, 1.6), (29.5, 18.5, 1.5)), 'bone', 4, shade=0)   # the thumb, up along the haft
+    m = blob((30, 23.5), (35, 25), (38.5, 29), (38.5, 34), (35, 39), (30, 41))
+    for y in (25, 30, 35, 40): m |= box(17, y - 1, 32, y + 1) | box(16, y, 16, y)   # four fingers round the haft
+    a.part(m, 'bone', 4, shade=1)
+    for y in (27, 32, 37):
+        a.ink(box(16, y, 30, y + 1)); a.within(box(23, y, 27, y + 1), 'wood', 3)   # the haft shows between them
+        a.within(limb((31, y + .5, .5), (36, 31.5 + (y - 32) * .35, .5)), 'bone', 2)
+    for y in (25, 30, 35, 40): a.within(box(21, y - 1, 21, y + 1) | box(29, y - 1, 29, y + 1), 'bone', 2)   # its joints
+
 # ---------------- the walks: a banner each, for its index and its fund ----------------
 def _bar(b):
     b.part(box(31, 1, 32, 6), 'darkwood', 2); b.part(poly((31.5, -1), (34, 2), (31.5, 5), (29, 2)), 'gold', 3)
@@ -609,10 +658,10 @@ _new('taleson', taleson_tollroad=('green', 2), barkwright_and_sons_timber=('parc
 _new('dimia', lanternfall_road=('violet', 1), rock_of_dimia=('violet', 1), dimia_sovereignty_fund=('violet', 2), lanternfall_glass_company=('parch', 3), lantern_library=('parch', 3))
 _guild('lightwood', 'sylvan-circle', 'Sylvan Circle', ('green', 2)); _new('lightwood', silverleaf_road=('parch', 3), illendhevars_court=('bone', 3), moonbloom_trading_company=('parch', 3))
 _guild('kheldrin', 'dwarven-mining-guild', 'Dwarven Mining Guild', ('fire', 2)); _new('kheldrin', amberdeep_pass=('cloth', 1), kharad_stoneway=('fire', 2), amberdeep=('cloth', 1), kharad_gate=('fire', 2), illibart_and_goldraham=('parch', 3), solace_peak_mining_company=('parch', 3))
-_guild('florandum', 'merchant-guild', 'Merchant Guild', ('red', 2), 'iron'); _new('florandum', house_calendre=('parch', 3), saltcliff_crossing=('parch', 3), florandum=('red', 2), corvin_casinos=('parch', 3), thalassar_trading_company=('parch', 3))
+_guild('florandum', 'merchant-guild', 'Merchant Guild', ('red', 2), 'iron'); _new('florandum', house_calendre=('parch', 3), saltcliff_crossing=('parch', 3), florandum=('red', 2), corvin_casinos=('parch', 3), thalassar_trading_company=('parch', 3), larkspur_and_co_raw_goods=('parch', 3))
 _guild('warclans', 'firebomb-guild', 'Firebomb Guild', ('blue', 2)); _guild('warclans', 'black-iron-raiders', 'Black Iron Raiders', ('bone', 3))
-_new('warclans', skullgate=('red', 1), thrakmar=('gold', 2), redwater_docks=('bone', 3))
-_new('mournwater', mournwater_causeway=('blue', 1), gravesalt_road=('ghoul', 2)); _guild('mournwater', 'ruined-kingdom', 'Ruined Kingdom', ('violet', 2)); _new('mournwater', greywater_salvage_and_trade=('parch', 3))
+_new('warclans', skullgate=('red', 1), thrakmar=('gold', 2), redwater_docks=('bone', 3), ashfang_safe_passage_company=('parch', 3))
+_new('mournwater', mournwater_causeway=('blue', 1), gravesalt_road=('ghoul', 2)); _guild('mournwater', 'ruined-kingdom', 'Ruined Kingdom', ('violet', 2)); _new('mournwater', greywater_salvage_and_trade=('parch', 3), kingsbarrow_estate=('parch', 3), willing_hands_company=('parch', 3))
 _new('frontier', wellsend=('blue', 3), sunscorch_trail=('fire', 2), cloudstep_road=('blue', 2), kept_sword_company=('parch', 3))
 # The lines of the board that carry a working label. Each gets its crest when it has a name.
 UNNAMED = ["Taleson's paper", "the court's paper (Dimia)", "the Mountain Guilds' vault paper"]
