@@ -167,9 +167,10 @@
   };
 
   // ---------- the totals sheet (Ledger rows behind the 41 of 55 count) ----------
-  // Shape targets from the deck composition study: 30 / 9 / 8 / 5 / 3 for 55 cards, 3 to 6 healers, Upkeep at most 5 Gold on turn 8 and 7 on turn 12
-  // with 5 or more Gold a turn left after it, average Gold cost 2.8 to 3.2. Cards seen by turns 8 and 12 (16.5 and 24.5 of 55) are measured averages.
-  V.DECK_SHAPE = { army: 30, civilians: 9, economy: 8, spice: 5, hero: 3 };
+  // The shape every Standard and starter deck keeps (v0.200, v0.201), as [least, most] for 55 cards: about 25 Army in deep Stacks, 22 Civilians, 4 economy
+  // cards (2 Farms, the Almanac, Windfall) and 2 Heroes with 2 searches for them. The Civilians pay for the Upkeep, so a deck can run up to 7 Gold a turn by
+  // turn 8 and 8 by turn 12. Cards seen by those turns (16.5 and 24.5 of 55) are measured averages.
+  V.DECK_SHAPE = { army: [24, 26], healers: [4, 10], civilians: [21, 22], economy: [4, 4], spice: [0, 1], hero: [4, 4], cost: [1.6, 2.4], upkeep8: 7, upkeep12: 8 };
   V.DECK_SEEN = { 8: 16.5, 12: 24.5 };
   // Not every card seen is played by then: the share that is, set so the standard King Dom deck reads 5.0 on turn 8 against the measured 4 to 6.
   V.DECK_PLAYED = 0.75;
@@ -217,21 +218,22 @@
     const line = (label, mine, guide, bad) => rows.push({ label, mine: String(mine), guide: String(guide), bad: !!bad });
     rows.push({ sec: 'Gold cost' });
     V.DECK_COSTS.forEach(k => line(k === '6+' ? '6 Gold or more' : k + ' Gold', S.byCost[k], ''));
-    line('Average Gold cost', S.avgCost || '0', '2.8 to 3.2');
-    rows.push({ sec: 'Shape, the 30 / 9 / 8 / 5 / 3 deck' });
-    line('Army', S.groups.army, T.army, S.groups.army > T.army + 4);
-    line('Healers (in the Army)', S.healers, '3 to 6', S.healers > 6);
-    line('Civilians', S.groups.civilians, T.civilians);
-    line('Economy', S.groups.economy, T.economy, S.groups.economy > T.economy + 3);
-    line('Spice (Magic, Technology, Comeback)', S.groups.spice, T.spice, S.groups.spice > T.spice + 3);
-    line('Hero package (Heroes and their searches)', S.groups.hero, T.hero + ' to 6');
+    const span = ([lo, hi]) => lo === hi ? lo : lo ? `${lo} to ${hi}` : `up to ${hi}`;
+    line('Average Gold cost', S.avgCost || '0', span(T.cost));
+    rows.push({ sec: 'Shape of a Standard deck' });
+    line('Army', S.groups.army, span(T.army), S.groups.army > T.army[1] + 6);
+    line('Healers (in the Army)', S.healers, span(T.healers), S.healers > T.healers[1] + 2);
+    line('Civilians', S.groups.civilians, span(T.civilians));
+    line('Economy', S.groups.economy, span(T.economy), S.groups.economy > T.economy[1] + 5);
+    line('Spice (Magic, Technology, Comeback)', S.groups.spice, span(T.spice), S.groups.spice > T.spice[1] + 5);
+    line('Hero package (Heroes and their searches)', S.groups.hero, span(T.hero));
     rows.push({ sec: 'Limits' });
     line('Legendary cards', S.legendaries, cfg.legendaryMax + ' at most', S.legendaries > cfg.legendaryMax);
     line('Hero cards', S.heroes, cfg.heroMax + ' at most', S.heroes > cfg.heroMax);
     line('Comeback cards', S.comeback, cfg.comebackMax + ' at most', S.comeback > cfg.comebackMax);
     rows.push({ sec: 'Upkeep (about, from the cards seen by then)' });
-    line('Upkeep a turn by turn 8', S.upkeep8, '5 at most', S.upkeep8 > 5);
-    line('Upkeep a turn by turn 12', S.upkeep12, '7 at most', S.upkeep12 > 7);
+    line('Upkeep a turn by turn 8', S.upkeep8, `about ${T.upkeep8} at most`, S.upkeep8 > T.upkeep8 + 1);
+    line('Upkeep a turn by turn 12', S.upkeep12, `about ${T.upkeep12} at most`, S.upkeep12 > T.upkeep12 + 1);
     return { rows, size: S.size, deckSize: cfg.deckSize, problems: V.deckProblemsOf(engine, deck), shape: S };
   };
 })(globalThis.Merchant = globalThis.Merchant || {});

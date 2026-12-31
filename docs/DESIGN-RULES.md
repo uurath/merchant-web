@@ -23,6 +23,12 @@ Standing design rules for cards, balance, modes, screens and art: the ones the c
 - Attack Speed is written as seconds between attacks: a bigger number is slower.
 - Deck limits are in CLAUDE.md. Besides those: opening hand 4, one free Mulligan and no more; a Legendary never Stacks; Comeback cards are Rare quality; a Hero costs 5 Upkeep and goes only in decks of a Faction it serves; Heroes and Legendaries can't be sold from hand.
 - A Civilian usually costs 0 Gold, but may cost Gold when its story, lore or theme fits.
+- The Standard, starter and themed decks live in the workbook (Test Decks, Leader Decks, Starter Decks, Themed Decks) and their CSVs. `node tools/deck-lab.js` checks a list and sizes it; the merchant-deck-builder skill holds the method in full. In short (v0.200 and v0.201, Q-368):
+  - 25 Army in 3 to 5 deep Stacks, 22 Civilians, 4 economy cards (2 Farms, the Almanac, Windfall), 2 Heroes and 2 searches for them. `V.DECK_SHAPE` holds the numbers, the deck builder shows them as its guide and `tests/v21.js` keeps every Standard and starter deck to them.
+  - The 22 Civilians: 10 of the race's worker, 5 of its pilgrim, clerk, poet, fence or smuggler, 4 or 5 of its merchant, Caravan Master, Village Reeve and, outside the starter decks, the Tabby Cat.
+  - The Army: 6 to 10 healers, about 8 casters or Ballistas, and a cheap Militia or Tank line in front. Heals and spells grow with the turn, basic attacks don't, so a theme of Archers, Cavalry, Assassins or Artillery takes 8 to 12 cards and leaves the rest to healers and casters.
+  - A starter deck keeps the shape in fewer different cards, without the Tabby Cat: it is the first card to add.
+  - Compare decks of one quality: a new, stronger list in an old field reads 80% and more. Name a winner only on seeds its search never saw.
 - Player text is short. Don't copy a design qualifier ("not every game") into a card or a route; say what the player sees.
 
 ## Balance
