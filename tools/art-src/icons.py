@@ -6775,7 +6775,7 @@ def ordinary(m, kind, x0, y0, w, h):
         return m & fm
 
 # Guild emblems: field tincture, ordinary or charge, its tincture, rim. Ten Guilds over seven tinctures; the shared fields
-# are azure (a chevron for the Crown, a cog for the Tinkers), gules (a bend for the Bandit Gang, a flame for the Gilded Flame) and Or (a red
+# are azure (a chevron for the Crown, a cog for the Firebomb Guild), gules (a bend for the Bandit Gang, a flame for the Gilded Flame) and Or (a red
 # sun with a steel rim for the Church of Light, a black flower with a red heart and an iron rim for the Merchant Guild, v0.109).
 ROSE = {'edge': None, 'heart': 'red'}  # the Merchant Guild rose: a tincture that edges its petals (None = the petals' own dark tone) and its heart
 
@@ -6826,7 +6826,7 @@ GUILD_ARMS = {
     'sylvan-circle': ('vert', 'annulet', 'argent', 'gold'),
     'dwarven-mining-guild': ('tenne', 'saltire', 'silver', 'gold'),   # crossed picks read as a saltire
     'black-iron-raiders': ('argent', 'piles', 'sable', 'gold'),       # black iron spikes driven down into silver
-    'tinkers-consortium': ('azure', 'cog', 'or', 'gold'),
+    'firebomb-guild': ('azure', 'cog', 'or', 'gold'),            # v0.189: was the Tinkers' Consortium, whose cog it keeps
     'ruined-kingdom': ('purpure', 'brokencrown', 'argent', 'gold'),
     'bandit-gang': ('gules', 'bendsinister', 'or', 'gold'),
     'order-of-the-gilded-flame': ('gules', 'flame', 'or', 'gold'),  # v0.107 (Q-300 B, from Jacob, Dec 11 2026): a gilded flame on fire red
@@ -6854,8 +6854,8 @@ def _g4(ic): draw_shield(ic, 'sylvan-circle', 10, 6, 44, 52)  # vert, an annulet
 def _g5(ic): draw_shield(ic, 'dwarven-mining-guild', 10, 6, 44, 52)  # tenne, a saltire argent
 @icon('emblem-black-iron-raiders', 'Neutral')
 def _g6(ic): draw_shield(ic, 'black-iron-raiders', 10, 6, 44, 52)  # argent, three piles sable
-@icon('emblem-tinkers-consortium', 'Neutral')
-def _g7(ic): draw_shield(ic, 'tinkers-consortium', 10, 6, 44, 52)  # azure, a cog Or
+@icon('emblem-firebomb-guild', 'Neutral')
+def _g7(ic): draw_shield(ic, 'firebomb-guild', 10, 6, 44, 52)  # azure, a cog Or
 @icon('emblem-ruined-kingdom', 'Neutral')
 def _g8(ic): draw_shield(ic, 'ruined-kingdom', 10, 6, 44, 52)  # purpure, a broken crown argent
 @icon('emblem-bandit-gang', 'Neutral')
@@ -6992,7 +6992,9 @@ SEED_IDS = {'hallowed-ground': 'holy-ground',  # v0.104 (Holy -> Light rename): 
             'flag-blightborne-bandits': 'flag-bandit-kings', 'heraldry-blightborne-bandits-bandit-gang': 'heraldry-bandit-kings-bandit-gang', 'heraldry-blightborne-bandits-ruined-kingdom': 'heraldry-bandit-kings-ruined-kingdom',
             'emblem-church-of-light': 'emblem-church-of-the-dawnbell', 'heraldry-human-kingdoms-church-of-light': 'heraldry-human-kingdoms-church-of-the-dawnbell',
             # Dec 13 2026 (from Jacob): Saltcliff Crossing (was Saltwind Crossing) keeps its old seed, so the art is unchanged
-            'saltcliff-crossing': 'saltwind-crossing'}
+            'saltcliff-crossing': 'saltwind-crossing',
+            # v0.189 (from Jacob, Dec 30 2026): the Firebomb Guild (was Tinkers' Consortium) keeps its old seeds, so the art is unchanged
+            'emblem-firebomb-guild': 'emblem-tinkers-consortium', 'heraldry-orc-goblin-warclans-firebomb-guild': 'heraldry-orc-goblin-warclans-tinkers-consortium'}
 
 def render(id_):
     race, fn = ICONS[id_]

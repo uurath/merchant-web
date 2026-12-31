@@ -930,7 +930,7 @@
     'Sylvan Circle': { name: 'Noble Lineage', openingHand: 1, noMulligan: true },
     'Dwarven Mining Guild': { mineGold: 1 },
     'Black Iron Raiders': { fullStackAtk: 1 },
-    "Tinkers' Consortium": { techCut: 1 },
+    'Firebomb Guild': { techCut: 1 },
     'Ruined Kingdom': { avenge: 2 },
     'Bandit Gang': { tagAtk: ['Mercenary', 1] },
     'Order of the Gilded Flame': { ward: ['Paladin', 5] },

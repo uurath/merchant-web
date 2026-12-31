@@ -316,7 +316,7 @@
       if (V.hasTag(d, 'Mercenary') && pl.leader === 'corvin-blackpurse' && c > 0) c = Math.max(1, c - 1); // v0.163 (Q-347 item 14): a Mercenary printed at no Gold stays free; the cut never takes a paid one below 1
       if (d.type === 'Army' && decreeNow(s, pl, 'levy') && !pl.decree.used) c = Math.max(0, c - ffx(pl).decree.levy); // v0.78 Royal Decree: Levy
       if ((pl.captives || {})[id] > 0) c = Math.max(0, c - ((ffx(pl).captives || {}).discount || 1)); // v0.78 a Captive costs 1 less
-      if (d.type === 'Technology' && perk(pl).techCut && pl.techTurn !== s.turn) c = Math.max(0, c - perk(pl).techCut); // v0.109 Tinkers' Consortium (Q-311): the first Technology card each turn
+      if (d.type === 'Technology' && perk(pl).techCut && pl.techTurn !== s.turn) c = Math.max(0, c - perk(pl).techCut); // v0.109 Firebomb Guild (Q-311): the first Technology card each turn
       if (d.type === 'Structure' && c > 0) c = Math.max(0, c - fullStacks(pl, 'structureDiscount').reduce((a, f) => a + V.STACK_BONUS[f.id].structureDiscount, 0)); // v0.68 Ironvault Assayer Max Stack (Q-223)
       // v0.152 (Q-341) Woodworker: Structures cost 1 less for every 2 in a Woodworker Stack, never below 1.
       if (d.type === 'Structure' && c > 1) { const cut = pl.field.reduce((a, f) => a + ((V.CARD_FX[f.id] || {}).structureCutPer ? Math.floor(f.n / V.CARD_FX[f.id].structureCutPer) : 0), 0); if (cut) c = Math.max(1, c - cut); }
@@ -1754,7 +1754,7 @@
       // Every Gold change is a ledger line, so the turn's sheet always sums to Gold now.
       const cost = costOf(s, p, id); pl.gold -= cost; if (cost) ledger(pl, 'buy', 'Bought ' + ((d || {}).name || id), -cost);
       if (d.type === 'Army' && decreeNow(s, pl, 'levy')) pl.decree.used = true; // v0.78 Levy: the first Army card only
-      if (d.type === 'Technology' && perk(pl).techCut) pl.techTurn = s.turn; // v0.109 Tinkers' Consortium: one cheaper Technology card a turn
+      if (d.type === 'Technology' && perk(pl).techCut) pl.techTurn = s.turn; // v0.109 Firebomb Guild: one cheaper Technology card a turn
       const captive = (pl.captives || {})[id] > 0; if (captive) pl.captives[id]--; // v0.78 Take Captives
       const sworn = (pl.sworn || {})[id] > 0; if (sworn) { pl.sworn[id]--; log(s, d.name + ' answers the muster: Sworn, no Gold', p); } // v0.126 (Q-322 1 A)
       pl.hand.splice(idx, 1);

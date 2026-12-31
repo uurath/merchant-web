@@ -76,6 +76,7 @@ Names are Jacob's voice: plain English, concrete, medieval merchant. Title Case 
 
 - A keyword is a verb or a state in one or two capitalised words: Taunt, Charge, Hidden, Volatile, Enrage, Disable, Scry, Deflect, Oathmark, Sanctify Earth. Its full rule lives once (V.KEYWORDS), its short line once (V.KEYWORD_TEXT), and the rules doc glossary repeats the same words. The Rules screen files V.KEYWORDS under five groups (Keywords, Subtypes, Tags, Faction and Leader bonuses, Concepts; V.KEYWORD_GROUPS, Q-303), and every entry sits in exactly one.
 - A Faction bonus is named like a decree or a saying (Royal Decree, The Grave Remembers, Canopy Volley) and is called a bonus, never a keyword.
+- A Faction or a Guild carries "the" in a sentence (the Merchant Guild, the Firebomb Guild), never in its stored name and never in the id.
 - A tag is one word, an adjective or a role noun: Mercenary, Bandit, Blessed, Corrupted.
 - A magic school is one word. A school is never also a tag (Holy was both until v0.104: the school became Light and the tag Blessed, ruling 6 A; the word Blessed is Claude's draft, Q-306).
 

@@ -510,7 +510,7 @@ _g('merchant-guild', 4, '''
 ..666677776666..
 .....677776.....
 ......6666......''')
-_g('tinkers-consortium', 4, '''
+_g('firebomb-guild', 4, '''
 ......GG......
 ..G..GGGG..G..
 .GGGGGGGGGGGG.
