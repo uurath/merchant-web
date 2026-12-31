@@ -498,7 +498,7 @@ Dec 10 2026 (names answer 7) except chapters 6 and 7, which must not spoil the s
 picks from the lore thread's drafts). The chapter 8 fight is The Ritual Chamber inside Nyx's Maw (ruling 5 C). The Blightborne Bandits chapters are not written yet (his
 scope answer 30 A: Claude drafts an outline in its own thread). where: the chapter's place as { route, leg } (a Trade Route id and a 1-based
 Leg; v0.99 Trade Route journey): the game sets out on that Route; null or missing = Random Route (the playtest level rolls a road as Versus
-does); the chapter placements are Claude's drafts from the world map's campaign pins (Jacob, Dec 11 2026: fine for now; v0.102: chapter titles 6 and 7 and the Bandits' chapter 8 onto Kingsbarrow Road from Jacob, Dec 10 2026, 9:56 PM Vancouver; briefs 6 to 8 no longer spoil the story). pin: the chapter's place on the
+does); the chapter placements are Claude's drafts from the world map's campaign pins (Jacob, Dec 11 2026: fine for now; v0.102: chapter titles 6 and 7 from Jacob, Dec 10 2026, 9:56 PM Vancouver; briefs 6 to 8 no longer spoil the story). pin: the chapter's place on the
 world map in map pixels at 1x (1024 by 640), copied from data/v21/world-map.json campaigns (the map thread owns the pins; tests/v21.js
 checks the two agree). The briefing shows the map around the pin; a chapter without one (The Bandit King plays any road) shows no map.
 from (batch 4, the loading screen, Dec 12 2026): where the road to the chapter starts on its loading screen when no chapter comes before it

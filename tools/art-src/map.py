@@ -922,7 +922,7 @@ class Map:
         self.bridges()
     def pins(self):
         for c in self.d['campaigns']:
-            if c.get('hidden'): continue   # a campaign still in draft keeps its pins as data, off the renders (Jacob, Dec 15 2026, 2a)
+            if c.get('hidden'): continue   # a campaign still in draft stays off the renders (Jacob, Dec 15 2026, 2a)
             col = BL if c['id'] == 'human-kingdoms' else VI
             for ch in c['chapters']:
                 x, y = ch['at']
