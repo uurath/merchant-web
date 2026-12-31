@@ -1946,8 +1946,8 @@
       if (s.phase === 'mulligan') { if (!pl.kept) {
         const w = windfallOffer(s, p);
         if (w) { if (w.search) A.push({ type: 'windfall', p, pick: 'search' }); A.push({ type: 'windfall', p, pick: 'draw' }); } else A.push({ type: 'keep', p });
-        // v0.65: one free Mulligan, then none (cfg.mulliganMax 1).
-        if (pl.hand.length && pl.mulligans < cfg.mulliganMax && affords(pl, mulliganPrice(pl)) && !perk(pl).noMulligan && !locked(p, 'mulligan')) A.push({ type: 'mulligan', p }); } return A; } // v0.106: chapter 1 keeps its scripted hand
+        // v0.65: one free Mulligan, then none (cfg.mulliganMax 1). v0.194 (Q-363): and none once Windfall's choice is used.
+        if (pl.hand.length && !pl.windfallDone && pl.mulligans < cfg.mulliganMax && affords(pl, mulliganPrice(pl)) && !perk(pl).noMulligan && !locked(p, 'mulligan')) A.push({ type: 'mulligan', p }); } return A; } // v0.106: chapter 1 keeps its scripted hand
       if (s.phase === 'boon') { if (pl.resOffer) { pl.resOffer.forEach(id => A.push({ type: 'routeRes', p, id })); return A; } (pl.boonOffer || []).forEach(id => A.push({ type: 'boon', p, id })); return A; } // v0.135 (Q-330): the route's Resource first
       if (s.phase === 'upkeep') {
         if (pl.upkeepDone) return A;

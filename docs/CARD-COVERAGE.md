@@ -399,7 +399,7 @@ Retired: Night Raid.
 - **Trade Charter** (Excursion boon): Effect ok
 - **Traveling Masons** (Excursion boon): Effect ok; also in v21.js
 - **Treasury Seal** (Excursion boon): Effect ok
-- **Veteran's Path** (Excursion boon): Effect ok
+- **Veteran's Path** (Excursion boon): Effect ok; also in v21.js
 - **War Banner** (Excursion boon): Effect ok
 
 ## Resources (12)

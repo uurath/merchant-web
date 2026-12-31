@@ -53,17 +53,19 @@
       if (app.result) return resultHTML();
       if (s.phase === 'over') return trail.queueEnd() ? sceneHTML(app.scenes[0]) : gameOverHTML(); // v0.105: a won storied chapter plays its end card first
       if (s.phase === 'mulligan' && !pl.kept) {
-        // v0.65: one free Mulligan, then the button goes.
+        // v0.65: one free Mulligan, then the button goes. v0.194 (Q-363): once Windfall's choice is used there is none, and the button stays, greyed
+        // out, with the reason (noneWhy), as Noble Lineage's does.
         const canMull = e.legalActions(s, ME).some(a => a.type === 'mulligan'), perk = e.perk(pl), wf = e.windfallOffer(s, ME);
         // v0.41 Windfall: the opening-hand choice comes before Keep.
-        const wfHTML = wf ? `<p><b>Windfall</b> is in your opening hand. ${wf.search ? 'Find Caravan Master and play it to your Field for free (Windfall goes to the bottom of your deck), or shuffle Windfall back and draw 2 cards.' : (pl.hand.includes('caravan-master') ? 'Caravan Master is already in your hand, so Windfall is shuffled back for 2 cards.' : 'Caravan Master is not in your deck, so Windfall is shuffled back for 2 cards.')}</p>` : '';
+        const wfHTML = wf ? `<p><b>Windfall</b> is in your opening hand. ${wf.search ? 'Find Caravan Master and play it to your Field for free (Windfall goes to the bottom of your deck), or shuffle Windfall back and draw 2 cards.' : (pl.hand.includes('caravan-master') ? 'Caravan Master is already in your hand, so Windfall is shuffled back for 2 cards.' : 'Caravan Master is not in your deck, so Windfall is shuffled back for 2 cards.')} After that there is no Mulligan.</p>` : '';
         const wfBtns = wf ? (wf.search ? '<button class="btn" data-a="windfall" data-pick="search">Find Caravan Master</button>' : '') + '<button class="btn alt" data-a="windfall" data-pick="draw">Shuffle back, draw 2</button>' : '<button class="btn" data-a="keep">Keep</button>';
         // v0.69 (Q-216 A): Noble Lineage keeps its 5 cards and no Mulligan; the Mulligan button stays on screen, greyed out, and the text says
         // why.
-        const noMull = perk.noMulligan ? esc(perk.name) + ' (' + esc((app.db.leaders[pl.leader] || {}).guild || 'your Guild') + '): you drew ' + pl.hand.length + ' cards, 1 more than the usual 4, so there is no Mulligan. Keep it.' : '';
+        const usedWf = pl.windfallDone && !pl.mulligans, noneWhy = perk.noMulligan ? perk.name : usedWf ? 'Windfall' : '';
+        const noMull = perk.noMulligan ? esc(perk.name) + ' (' + esc((app.db.leaders[pl.leader] || {}).guild || 'your Guild') + '): you drew ' + pl.hand.length + ' cards, 1 more than the usual 4, so there is no Mulligan. Keep it.' : usedWf ? 'You used Windfall, so there is no Mulligan. Keep it.' : '';
         return `<div class="ov21"><div class="box"><h2>Your opening hand</h2>${wfHTML}<p>${noMull || (canMull ? 'Keep it, or Mulligan once for free: a new hand of ' + pl.hand.length + ', and that one is final.' : pl.mulligans ? 'That was your one Mulligan. Keep it.' : 'Keep it.')}${pl.hand.includes('caravan-master') ? ' Caravan Master joins your Field for free.' : ''}</p>
         <div class="mul21">${pl.hand.map(id => miniCard(entry(id))).join('')}</div><p class="tiny">Tap a card to read it.</p>
-        <div class="btnrow foot21">${canMull ? `<button class="btn alt" data-a="mulligan">Mulligan (free)</button>` : perk.noMulligan ? `<button class="btn alt off21" disabled aria-disabled="true" title="${esc(perk.name)}: a 5th card instead of a Mulligan">Mulligan<small>${esc(perk.name)}: none</small></button>` : ''}${wfBtns}</div></div></div>`;
+        <div class="btnrow foot21">${canMull ? `<button class="btn alt" data-a="mulligan">Mulligan (free)</button>` : noneWhy ? `<button class="btn alt off21" disabled aria-disabled="true" title="${esc(perk.noMulligan ? perk.name + ': a 5th card instead of a Mulligan' : 'Windfall is used: no Mulligan')}">Mulligan<small>${esc(noneWhy)}: none</small></button>` : ''}${wfBtns}</div></div></div>`;
       }
       if (needsTurnCard()) return turnCardHTML();
       // v0.135 (Q-330): beating the boss round completes the route: choose one of its Resources first, then the boon.
