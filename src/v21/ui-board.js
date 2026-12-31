@@ -350,7 +350,7 @@
     function growPct(id, n, key) { return Math.round((app.engine.stackGrowthOf(id, n, key) - 1) * 100); }
     function rivalCard(P, id, uid) {
       const f = rivalView().players[P], x = uid ? f.field.find(y => y.uid === uid) : null, d = entry(id), max = app.engine.stackMaxOf(id);
-      const why = id === f.leader ? `${shortName(P)}'s Leader, level ${f.lead.level}. ${gearWhy(rivalView(), P, 'leader')}`.trim() : x ? [max > 1 ? `Their Stack ${x.n}/${max}${growPct(id, x.n) ? ', +' + growPct(id, x.n) + '% Stack growth' : ''}${x.n >= max ? ': Max Stack bonus on.' : '.'}` : x.n > 1 ? `Their Stack of ${x.n}.` : '', x.bench ? 'On the bench: it sits out fights.' : '', x.armed ? 'Armed for this fight.' : '', offWhy(rivalView(), x), gearWhy(rivalView(), P, uid)].filter(Boolean).join(' ') : 'Retainer: never Stacks, costs no Upkeep, not a deck card.';
+      const why = id === f.leader ? `${shortName(P)}'s Leader, level ${f.lead.level}. ${gearWhy(rivalView(), P, 'leader')}`.trim() : x ? [max > 1 ? `Their Stack ${x.n}/${max}${growPct(id, x.n) ? ', +' + growPct(id, x.n) + '% Stack growth' : ''}${x.n >= max && d.maxStackBonus ? ': Max Stack bonus on.' : '.'}` : x.n > 1 ? `Their Stack of ${x.n}.` : '', x.bench ? 'On the bench: it sits out fights.' : '', x.armed ? 'Armed for this fight.' : '', offWhy(rivalView(), x), gearWhy(rivalView(), P, uid)].filter(Boolean).join(' ') : 'Retainer: never Stacks, costs no Upkeep, not a deck card.';
       zoom(d, '', why, { stack: x && max > 1 ? x.n + '/' + max : '', stackTitle: 'Copies in their Stack / Max Stack' });
     }
     // Their numbers, one tap from any stat cell. Reads like a spreadsheet: each line of a turn's income with a running total, Upkeep

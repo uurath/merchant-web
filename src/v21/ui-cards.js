@@ -93,7 +93,7 @@
     }
     // Cost-slot marks: a Retainer or Token has no Gold cost, so its corner shows its own mark.
     function costMark(x, px, cls) {
-      const k = x.rarity === 'Retainer' ? 'retainer-mark' : x.type === 'Token' ? 'token-mark' : ''; if (!k || !UI[k]) return '';
+      const k = x.rarity === 'Retainer' ? 'retainer-mark' : (x.typeLabel || x.type) === 'Token' ? 'token-mark' : ''; if (!k || !UI[k]) return '';
       const what = k === 'retainer-mark' ? 'Retainer: comes with your Leader, no Gold cost' : 'Token: made by a card, no Gold cost';
       return `<span class="${cls}" title="${what}" aria-label="${what}"><img class="px" width="${px}" height="${px}" alt="" src="${UI[k]}"></span>`;
     }

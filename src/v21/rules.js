@@ -646,8 +646,10 @@
     { id: 'tower', name: 'The Tower', up: { open: [{ amount: 12, target: 'all' }] }, rev: { open: [{ amount: 8, target: 'all' }, { amount: 8, target: 'all', self: true }] },
       text: ['Deal 12 Umbral damage to every enemy.', 'Deal 8 Umbral damage to every unit on both sides.'] },
   ];
-  // v0.152 (Q-341): the Worker card a Village Reeve's token copies, by the Leader's race.
-  V.WORKER_OF = { 'Human': 'peasant', 'Elf': 'city-elf', 'Orcs & Goblins': 'drudge', 'Blightborne': 'corpse-walker', 'Dwarf': 'ore-hauler' };
+  // v0.207 (Q-372): the Civilian token a Village Reeve makes, by the Leader's Faction. It prints Type Token but counts as a Civilian and as
+  // Population, and does nothing else: no row in V.CARD_FX, V.STACK_BONUS or a muster.
+  V.FACTION_FOLK = { 'human-kingdoms': 'crofter', 'elven-forest-kingdoms': 'bough-dweller', 'dwarven-mountain-guilds': 'holdborn', 'orc-goblin-warclans': 'camp-goblin',
+    'drowned-kingdoms': 'grave-tenant', 'blightborne-bandits': 'hanger-on' };
   V.CARD_FX = {
     // v0.91 Tarot Deck and Swamp Hag Srah (Q-289). Used before a fight, each card flips one seeded Arcana: Upright 2 in 3, Reversed 1 in 3; a full Stack
     // (Max Stack 3) never lands Reversed. Srah's On Play plays up to 3 Tarot Decks from the deck free (one Stack); her Passive gives every Witch's attacks
@@ -655,7 +657,7 @@
     'tarot-deck': { use: 'tarot', reversed: 1 / 3 },
     'swamp-hag-srah': { tarotTutor: { id: 'tarot-deck', count: 3 }, witchShadow: 5 },
     // v0.179 (Q-358): On Play effects on Army cards. playScry: look at that many cards on top of the deck; playDrawWith: draw 1 card when another Army
-    // card of that subtype is on your Field of Play.
+    // card of that subtype is on your Field of Play. scryDraw (v0.207, Q-372): cards drawn once the looks are answered.
     'royal-longbowman': { playScry: 1 }, 'royal-raiding-party': { playDrawWith: 'Cavalry' },
     // v0.24: Technology and Magic cards with an active effect wait in the Field of Play until you use them. use: what
     // happens in the next fight when you choose to use the Stack (or Exhaust). idle: Upkeep per card for every turn it
@@ -731,10 +733,10 @@
     'tax-office': { perTwoCivilians: 1 }, // v0.95: Legendary, 7 Gold
     'tax-collector': { handTutor: 'tax-office' }, // v0.95: On Play, a Tax Office from the deck to hand, then shuffle (the Siege Foundry's Forge model)
     // v0.152 (Q-341): Pilgrim fetches a Blessed card (v0.185, Q-356: never a Tithe), Poet gives Leader XP, Clerk cuts Upkeep, the Woodworker cuts Structure costs and its race
-    // kin buff Archers (Elven Woodcrafter) or cut Technology costs (Goblin Hewer), the Village Reeve brings a Worker token of the Leader's race each
-    // turn, and the Ore Hauler is the Dwarf Worker, mustering into Dwarven Miners.
+    // kin buff Archers (Elven Woodcrafter) or cut Technology costs (Goblin Hewer), and the Ore Hauler is the Dwarf Worker, mustering into Dwarven
+    // Miners. The Village Reeve brings the Civilian token of the Leader's Faction every folkEvery turns, and on play a Scry 1, then a draw (v0.207, Q-372).
     'pilgrim': { handTutorTag: 'Blessed', handTutorNot: ['tithe'] }, 'poet': { sotXp: { per: 1, xp: 1 } }, 'clerk': { upkeepPerTwo: 1 }, 'woodworker': { structureCutPer: 2 },
-    'village-reeve': { workerToken: 1 }, 'elven-woodcrafter': { craftAttack: { subtype: 'Archer', per: 2 } }, 'goblin-hewer': { techCutPer: 2, craftAttack: { subtype: 'Artillery', per: 0 } },
+    'village-reeve': { folkEvery: 1, playScry: 1, scryDraw: 1 }, 'elven-woodcrafter': { craftAttack: { subtype: 'Archer', per: 2 } }, 'goblin-hewer': { techCutPer: 2, craftAttack: { subtype: 'Artillery', per: 0 } },
     'ore-hauler': { civGold: { per: 2, gold: 1 }, muster: 'dwarven-miner' }, // v0.152 (Q-341 item 2 B): no draw on play, unlike the other Workers
     'gilded-strongroom': { sot: { heldPer: 10, heldMax: 2 } }, // v0.84 (Q-273): Farhollow's Seat, 1 Gold per 10 Gold held before income, max 2
     // v0.58 (Q-210): Magic cards that wait to be used, one per race. use kinds: focusStart (units with an ability start with this share of their Focus,

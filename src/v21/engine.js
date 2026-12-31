@@ -367,26 +367,26 @@
     const sellable = pl => pl.field.filter(f => f.id !== 'bank-loan' && !f.raid && !V.isReprisal(f.id) /* v0.180: set, and it stays set */ && (def(f.id) || {}).type !== 'Structure');
     // v0.95 (Q-293 A): a card sold from the Field of Play the turn it was played sells for what was paid for it (a Levy, Captive or Corvin discount is not
     // free Gold; a copy an effect played for free sells for 0). f.paid lists this turn's plays into the Stack; the Start of Turn forgets them.
-    // v0.163 (Q-347 item 15): a play that musters its Stack leaves no note (every copy is then a token or a mustered copy, which sell for nothing).
-    const paidNote = (s, f, cost) => { if (!f || (f.token || 0) + (f.mustered || 0) >= f.n) return null; const note = { turn: s.turn, cost }; (f.paid = f.paid || []).push(note); return note; };
+    // v0.163 (Q-347 item 15): a play that musters its Stack leaves no note (every copy is then a mustered copy, which sells for nothing).
+    const paidNote = (s, f, cost) => { if (!f || (f.mustered || 0) >= f.n) return null; const note = { turn: s.turn, cost }; (f.paid = f.paid || []).push(note); return note; };
     const paidIndex = (s, f) => { const P = f.paid || []; for (let i = P.length - 1; i >= 0; i--) if (P[i].turn === s.turn) return i; return -1; };
     // v0.126 (Q-322 1 A, Q-324): a copy that marched on from the chapter before, or a Sworn copy, sells for half its cost.
-    // v0.163 (Q-347 item 15): a Stack counts its Worker tokens (f.token, the copies a Village Reeve made) and the copies that formed at a muster from
-    // Civilians that cost no Gold (f.mustered). Both sell for no Gold on every turn and leave the game: no Discard Pile, so nothing brings them back.
-    // A sale takes this turn's play first, then a Captive, then a token, then a mustered copy, then the Stack's other cards.
-    const freeCopy = (s, f) => (paidIndex(s, f) >= 0 || f.captive > 0 ? '' : f.token > 0 ? 'token' : f.mustered > 0 ? 'mustered' : '');
+    // v0.163 (Q-347 item 15): a Stack counts the copies that formed at a muster from Civilians that cost no Gold (f.mustered). They sell for no Gold on
+    // every turn and leave the game: no Discard Pile, so nothing brings them back. A sale takes this turn's play first, then a Captive, then a mustered
+    // copy, then the Stack's other cards.
+    const freeCopy = (s, f) => paidIndex(s, f) < 0 && !(f.captive > 0) && f.mustered > 0;
     // v0.179 Promote (Q-358): f.promo is the Gold paid into a promoted Stack, less what its sales gave back; the copies that share it carry the
     // mustered mark (they leave the game), and the last one sold gets what rounding left over.
     const salePriceOf = (s, f, pl) => { const i = paidIndex(s, f), free = freeCopy(s, f); if (i >= 0) return playsEffect(def(f.id) || {}) && !(pl && pl.marketDay) ? Math.floor(f.paid[i].cost * cfg.sellFraction) : f.paid[i].cost;
-      if (free) return free === 'mustered' && f.promo > 0 ? Math.floor(f.promo / f.mustered) : 0; const g = sellPrice(f.id, 'field', pl);
+      if (free) return f.promo > 0 ? Math.floor(f.promo / f.mustered) : 0; const g = sellPrice(f.id, 'field', pl);
       return g > 0 && f.carried > 0 && !(pl && pl.marketDay) ? Math.floor(((def(f.id) || {}).cost || 0) * cfg.sellFraction) : g; }; // v0.137: a carried Civilian still sells for 0
     // One copy leaves the Stack by a sale: what it sells for (g), and whether it was a copy that leaves the game (free) or a Captive (cap).
     function sellOne(s, f, pl) {
       const g = salePriceOf(s, f, pl);
-      const free = freeCopy(s, f); // v0.163 (Q-347 item 15): a token or a mustered copy is the one sold; it leaves the game
+      const free = freeCopy(s, f); // v0.163 (Q-347 item 15): a mustered copy is the one sold; it leaves the game
       { const i = paidIndex(s, f); if (i >= 0) { if (f.paid[i].sworn && f.carried > 0) f.carried--; f.paid.splice(i, 1); } else if (f.carried > 0) f.carried--; } // v0.95 (Q-293 A): the copy played this turn goes first, for what was paid; v0.126: then a carried copy, for half
-      if (free === 'mustered' && f.promo) f.promo -= g; // v0.179 Promote (Q-358)
-      if (free === 'token') f.token--; else if (free === 'mustered') f.mustered--;
+      if (free && f.promo) f.promo -= g; // v0.179 Promote (Q-358)
+      if (free) f.mustered--;
       if (!f.mustered) delete f.promo;
       // v0.87 (Q-281 A): a Captive never joins your deck. A Stack holding Captive cards sells them first, and a sold Captive goes
       // to the Exhaust Pile.
@@ -408,20 +408,27 @@
     function draw(s, p, n, why) {
       const pl = s.players[p];
       // v0.28: a Scry looks at the card on top right now. v0.68: looks still owed carry on to the new top card after any draw.
-      const left = n > 0 && pl.scry ? pl.scry.left : 0; if (n > 0) pl.scry = null; if (n > 0) pl.knownTop = null; // v0.83: the known top card is gone once anything is drawn
+      const owed = n > 0 ? pl.scry : null; if (n > 0) { pl.scry = null; pl.knownTop = null; } // v0.83: the known top card is gone once anything is drawn
       for (let i = 0; i < n; i++) {
         if (!pl.deck.length) { pl.emptyDraws++; damageLife(s, p, pl.emptyDraws, 'empty deck'); continue; }
         const id = pl.deck.shift();
         pl.hand.push(id);
         if (why) ledger(pl, 'draw', why, 0, { card: id });
       }
-      if (left > 0 && pl.deck.length && s.phase === 'market') pl.scry = { card: pl.deck[0], left }; // v0.68: the looks still owed move to the new top card
+      if (owed) lookAgain(s, p, owed, owed.left || 1); // v0.68: the looks still owed move to the new top card
+    }
+    // v0.207 (Q-372): the next look of a Scry, q as pl.scry held it with left looks to go. With none left, or no card to look at, the draw a Village
+    // Reeve's look ends in (q.draw, named q.by) is made.
+    function lookAgain(s, p, q, left) {
+      const pl = s.players[p];
+      if (left > 0 && pl.deck.length && s.phase === 'market') pl.scry = Object.assign({}, q, { card: pl.deck[0], left });
+      else { pl.scry = null; if (q.draw) draw(s, p, q.draw, q.by); }
     }
 
     // ---------- units for the battle ----------
     // v0.74 Stack growth (Q-261 A): the multiplier an Army Stack of n gets on printed Attack and Health (1 for one card, Heroes and Tokens).
-    // v0.75: Tokens scale too; Armor and Magic Resist by the smaller stackGrowthArmor (key 'armor').
-    function stackGrowthOf(id, n, key) { const d = def(id) || {}; return (d.type === 'Army' || d.type === 'Token' || d.rarity === 'Token') && n > 1 ? 1 + (cfg[key === 'armor' ? 'stackGrowthArmor' : 'stackGrowth'] || 0) * (n - 1) : 1; }
+    // v0.75: Tokens scale too; Armor and Magic Resist by the smaller stackGrowthArmor (key 'armor'). v0.207 (Q-372): a Civilian token never fights, so it has none.
+    function stackGrowthOf(id, n, key) { const d = def(id) || {}; return (d.type === 'Army' || d.type === 'Token' || (d.rarity === 'Token' && d.type !== 'Civilian')) && n > 1 ? 1 + (cfg[key === 'armor' ? 'stackGrowthArmor' : 'stackGrowth'] || 0) * (n - 1) : 1; }
     function statsOf(id, n, raw) {
       const d = def(id) || {};
       const b = n >= stackMaxOf(id) && stackMaxOf(id) > 1 ? (V.STACK_BONUS[id] || {}) : {};
@@ -976,8 +983,8 @@
           // never goes (Odile passes over the Hermit's Tabby Cat)
           const gone = D.card ? pool.slice(0, 1) : D.largest ? pool.slice().sort((a, b) => b.n - a.n || a.uid.localeCompare(b.uid)).slice(0, 1) : D.smallest ? pool.slice().sort((a, b) => a.n - b.n || cost(a) - cost(b) || a.uid.localeCompare(b.uid)).slice(0, 1)
             : D.weakest ? pool.map(f => [f, power(f)]).sort((a, b) => a[1] - b[1] || a[0].n - b[0].n || cost(a[0]) - cost(b[0]) || a[0].uid.localeCompare(b[0].uid)).slice(0, 1).map(x => x[0]) : pool;
-          let n = 0; gone.forEach(f => { const k = D.largest || D.smallest || D.weakest || D.card ? f.n : Math.min(f.n, Math.max(D.min || 1, Math.floor(f.n * (D.share || 0.5)))); const tok = Math.min(k, f.token || 0); if (tok) f.token -= tok; /* v0.163 (Q-347 item 15): a token that goes leaves the game, so it skips the Exhaust Pile */ if (f.mustered > f.n - k - (f.token || 0)) { const m = Math.max(0, f.n - k - (f.token || 0)); if (f.promo) f.promo = Math.floor(f.promo * m / f.mustered); f.mustered = m; }
-            for (let i = 0; i < k - tok; i++) pl.exhaust.push(f.id); f.n -= k; n += k; (pl.deserted = pl.deserted || []).push({ turn: s.turn, id: f.id, n: k }); });
+          let n = 0; gone.forEach(f => { const k = D.largest || D.smallest || D.weakest || D.card ? f.n : Math.min(f.n, Math.max(D.min || 1, Math.floor(f.n * (D.share || 0.5)))); if (f.mustered > f.n - k) { const m = Math.max(0, f.n - k); if (f.promo) f.promo = Math.floor(f.promo * m / f.mustered); f.mustered = m; }
+            for (let i = 0; i < k; i++) pl.exhaust.push(f.id); f.n -= k; n += k; (pl.deserted = pl.deserted || []).push({ turn: s.turn, id: f.id, n: k }); });
           pl.field = pl.field.filter(f => f.n > 0);
           if (n && D.card && ev.why) { ledger(pl, 'event', ev.why, 0); log(s, ev.why, 0); } // v0.149: a named card's row says it all
           else if (n) { const what = gone.length === 1 ? n + ' ' + (def(gone[0].id) || {}).name : n + ' Mercenaries'; ledger(pl, 'event', (ev.why || 'Deserters') + ': ' + what + ' gone', 0); log(s, (ev.why || 'Deserters') + ': ' + what + ' left in the night', 0); }
@@ -1082,12 +1089,11 @@
           if (b.goldPerTurn) add(b.goldPerTurn, 'structure', nm + ' (Max Stack)');
           if (fx.sotXp) { const xp = Math.floor(f.n / fx.sotXp.per) * fx.sotXp.xp + (b.xpPerTurn || 0); if (xp) gainXp(s, p, xp); if (xp) ledger(pl, 'civilian', nm + ': ' + xp + ' Leader XP', 0); } // v0.152 (Q-341) Poet
         });
-        // v0.152 (Q-341) Village Reeve: each turn after it is played, a Worker token of the Leader's race joins that Worker's Stack (a new Stack when none has room);
-        // v0.168 (Q-350 B): of several Stacks, the fullest with room, as every copy an effect puts into play (effectStack).
-        builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).workerToken && s.turn > f.turn && (s.turn - f.turn) % V.CARD_FX[f.id].workerToken === 0).forEach(f => {
-          const wid = V.WORKER_OF[racesOf(pl)[0]] || 'peasant', own = effectStack(s, p, wid);
-          const wn = (def(wid) || {}).name || wid, line = (def(f.id) || {}).name + ': ' + (/^[AEIOU]/.test(wn) ? 'an ' : 'a ') + wn + ' joins';
-          addToField(s, p, wid, own ? own.uid : 'new', true); ledger(pl, 'token', line, 0); log(s, line, p); // v0.163 (Q-347 item 15): the copy is a token wherever it goes
+        // v0.152 (Q-341) Village Reeve: each turn after it is played, the Civilian token of the Leader's Faction joins (v0.207, Q-372; one Stack of
+        // it, up to its Max Stack, as every Token, so a full Stack takes no more and says nothing).
+        builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).folkEvery && s.turn > f.turn && (s.turn - f.turn) % V.CARD_FX[f.id].folkEvery === 0).forEach(f => {
+          const id = V.FACTION_FOLK[L(pl).faction], nm = (def(id) || {}).name; if (!nm || !addToField(s, p, id, 'new')) return;
+          const line = (def(f.id) || {}).name + ': ' + (/^[AEIOU]/.test(nm) ? 'an ' : 'a ') + nm + ' joins'; ledger(pl, 'token', line, 0); log(s, line, p);
         });
         // v0.28 Scry (Q-129): a Lens Crafter placed before this turn lets you look at your top card and keep it or bottom it.
         // v0.35: each Lens Crafter card in a Stack gives its own Scry 1, one after the other.
@@ -1701,7 +1707,7 @@
     }
 
     // ---------- playing cards ----------
-    function addToField(s, p, id, into, token) {
+    function addToField(s, p, id, into) {
       const pl = s.players[p], max = stackMaxOf(id), d = def(id);
       // v0.70 (Q-226): one Stack of each Token, up to its Max Stack; a Token with no room is not made.
       if (isToken(id)) { const own = pl.field.find(x => x.id === id); if (own && own.n >= max) return null; if (own) into = own.uid; }
@@ -1712,7 +1718,6 @@
         pl.field.push(f);
       }
       f.n++;
-      if (token) f.token = (f.token || 0) + 1; // v0.163 (Q-347 item 15): a Village Reeve's Worker token, counted on its Stack
       if (f.n >= max) stackFilled(s, p, f);
       return f;
     }
@@ -1723,9 +1728,9 @@
       if (stackMaxOf(id) > 1) tallyOf(pl).maxStack++;
       if (mu) {
         f.id = mu; f.turn = s.turn; f.slot = null;
-        // v0.163 (Q-347 item 15): copies mustered from a Civilian that costs no Gold are marked (tokens keep their own mark), and the notes of this
-        // turn's plays go, so every one of them sells for nothing from the turn the Stack forms. A Civilian that costs Gold musters as before.
-        if (!(d.cost > 0)) { f.mustered = f.n - (f.token || 0); delete f.paid; }
+        // v0.163 (Q-347 item 15): copies mustered from a Civilian that costs no Gold are marked, and the notes of this turn's plays go, so every one
+        // of them sells for nothing from the turn the Stack forms. A Civilian that costs Gold musters as before.
+        if (!(d.cost > 0)) { f.mustered = f.n; delete f.paid; }
         f.bench = armyStacks(pl).filter(x => x !== f && !x.bench).length >= unitCap(pl);
         log(s, d.name + ' muster into ' + f.n + ' ' + (def(mu) || {}).name, p);
       }
@@ -1742,11 +1747,12 @@
       return s.players[p].field.filter(f => f.id === id && f.n < max).reduce((best, f) => !best || f.n > best.n || f.n === best.n && best.bench && !f.bench ? f : best, null);
     }
     // v0.179 (Q-358): the On Play effects of the Royal Raiding Party (draw 1 with another card of its subtype on the Field of Play, a copy in its own
-    // Stack included) and the Royal Longbowman (Scry 1, added to any looks still owed).
+    // Stack included) and the Royal Longbowman (Scry 1, added to any looks still owed). v0.207 (Q-372): the Village Reeve's Scry 1 ends in a draw, which
+    // comes at once when there is no card to look at.
     function armyOnPlay(s, p, d, fx) {
       const pl = s.players[p];
       if (fx.playDrawWith && pl.deck.length && pl.field.reduce((a, x) => a + ((def(x.id) || {}).type === 'Army' && def(x.id).subtype === fx.playDrawWith ? x.n : 0), 0) > 1) draw(s, p, 1, d.name);
-      if (fx.playScry && pl.deck.length && s.phase === 'market') pl.scry = { card: pl.deck[0], left: (pl.scry ? pl.scry.left || 1 : 0) + fx.playScry };
+      if (fx.playScry && (s.phase === 'market' || fx.scryDraw)) { const q = pl.scry || { left: 0 }, more = fx.scryDraw ? { draw: (q.draw || 0) + fx.scryDraw, by: d.name } : {}; lookAgain(s, p, Object.assign({}, q, more), (q.left || 0) + fx.playScry); }
     }
     // What a card's own On Play finds, for a card played from the hand and for one an effect puts into play (a Civilian the Tabby Cat finds gets its own
     // On Play, as the Cat's card says).
@@ -1892,7 +1898,7 @@
       if ((pl.captives || {})[id] > 0) pl.captives[id]--;
       pl.hand.splice(idx, 1); pl.plays = (pl.plays || 0) + 1;
       f.id = id; f.n = Math.min(f.n, stackMaxOf(id)); f.turn = s.turn; f.slot = null; f.mustered = f.n; f.promo = worth + P.cost;
-      delete f.paid; delete f.token; delete f.captive; delete f.carried;
+      delete f.paid; delete f.captive; delete f.carried;
       log(s, 'Promoted ' + f.n + ' ' + was + ' to ' + d.name + ' for ' + P.cost + ' Gold', p);
     }
     // v0.179 Barter (Q-358): the cards in hand that may be bartered now, one entry per card name: once a turn, for cfg.barterCost Gold, while the deck
@@ -2016,7 +2022,7 @@
         const C = !f.armed && (V.CARD_FX[f.id] || {}).choices; if (C) { C.forEach((_, pick) => A.push({ type: 'use', p, uid: f.uid, pick })); return; } // v0.180 (Q-359): choose one as you ready it
         if (!f.raid || pl.gold >= raidCost(f)) A.push({ type: 'use', p, uid: f.uid });
       });
-      pl.field.forEach(f => { if ((def(f.id) || {}).type === 'Civilian' && f.n >= 2) A.push({ type: 'split', p, uid: f.uid }); });
+      pl.field.forEach(f => { if ((def(f.id) || {}).type === 'Civilian' && f.n >= 2 && !isToken(f.id) /* one Stack of each Token (Q-226) */) A.push({ type: 'split', p, uid: f.uid }); });
       if (pl.gold >= cfg.equipMove) pl.field.filter(f => V.equipOf(f.id)).forEach(f => freeBearers(pl).forEach(into => A.push({ type: 'equip', p, uid: f.uid, into }))); // v0.184 (Q-360)
       if (ffx(pl).decree && !locked(p, 'decree') && !(pl.decree && pl.decree.turn === s.turn)) V.DECREES.forEach(([pick]) => A.push({ type: 'decree', p, pick })); // v0.78 Royal Decree
       Object.keys(pl.resources || {}).forEach(id => { if (canUseResource(s, p, id)) A.push({ type: 'resource', p, id }); });
@@ -2087,10 +2093,10 @@
       else if (a.type === 'operate') operate(s, a.p, a.uid, a.id);
       else if (a.type === 'tutor') resolveTutor(s, a.p, a.pick);
       else if (a.type === 'scry') {
-        const id = pl.scry.card, left = (pl.scry.left || 1) - 1; pl.scry = null;
+        const q = pl.scry, id = q.card, left = (q.left || 1) - 1; pl.scry = null;
         if (a.pick === 1 && pl.deck[0] === id) { pl.deck.push(pl.deck.shift()); pl.knownTop = null; log(s, 'Scry: a card goes to the bottom of the deck', a.p); }
         else { pl.knownTop = id; log(s, 'Scry: the top card stays', a.p); } // v0.83: the player now knows the top card (a bought draw takes it)
-        if (left > 0 && pl.deck.length) pl.scry = { card: pl.deck[0], left }; // the next Lens Crafter's look (v0.35)
+        lookAgain(s, a.p, q, left); // the next Lens Crafter's look (v0.35), or the Village Reeve's draw (v0.207)
       }
       else if (a.type === 'train') { const T = cfg.trainXp; pl.gold -= T.cost; gainXp(s, a.p, T.xp); ledger(pl, 'train', 'Trained your Leader: +' + T.xp + ' XP', -T.cost); log(s, 'Trained the Leader: ' + T.cost + ' Gold for ' + T.xp + ' XP', a.p); }
       else if (a.type === 'draw') { const c = drawPrice(s, a.p); pl.gold -= c; if (c) ledger(pl, 'buy', 'Bought a draw', -c); pl.drawsBought++; pl.haggle = 0; draw(s, a.p, 1); log(s, 'Bought a draw for ' + c + ' Gold', a.p); }
@@ -2135,8 +2141,8 @@
         const f = pl.field.find(x => x.uid === a.uid), c = cfg.equipMove, to = a.into === 'leader' ? L(pl).name : def(pl.field.find(x => x.uid === a.into).id).name;
         f.on = a.into; pl.gold -= c; ledger(pl, 'buy', def(f.id).name + ' moves to ' + to, -c); log(s, def(f.id).name + ' moves to ' + to + ' for ' + c + ' Gold', a.p);
       } else if (a.type === 'split') {
-        const f = pl.field.find(x => x.uid === a.uid), tok = f.token > 0; f.n--; if (tok) f.token--; // v0.163 (Q-347 item 15): a token moves first and stays a token
-        pl.field.push(Object.assign({ uid: 'u' + (s.nextUid++), id: f.id, n: 1, turn: f.turn, slot: null, bench: false }, tok ? { token: 1 } : {}));
+        const f = pl.field.find(x => x.uid === a.uid); f.n--;
+        pl.field.push({ uid: 'u' + (s.nextUid++), id: f.id, n: 1, turn: f.turn, slot: null, bench: false });
         log(s, 'Moved 1 ' + def(f.id).name + ' to a new Stack', a.p);
       } else if (a.type === 'mend') {
         // v0.109 Church of Light (Q-311): pay X Gold to heal your Trading Post X, up to 5 a turn, in the Planning phase.
@@ -2182,7 +2188,7 @@
         log(s, 'Resource ' + nm + ': ' + note, a.p);
         grown.filter(g => g.full).forEach(g => stackFilled(s, a.p, g.f)); // v0.193 (Q-363): a Stack Growth fills musters, as playing its last copy does
       }
-      else if (a.type === 'ready') { if (pl.tutor) resolveTutor(s, a.p, null); pl.ready = true; pl.scry = null;
+      else if (a.type === 'ready') { if (pl.tutor) resolveTutor(s, a.p, null); if (pl.scry) lookAgain(s, a.p, pl.scry, 0); /* v0.207: a Village Reeve's draw is never lost */ pl.ready = true; pl.scry = null;
         if (WIN.ready && WIN.ready === s.turn && a.p === 0 && !isDown(s, 0)) chapterOver(s, 0, 'camp made'); // v0.105: a chapter won when Ready is pressed on a turn (the camp placed)
         else if (s.players.every(x => x.ready || isOut(x))) { battlePhase(s); if (s.soloFight !== undefined) return s; } } // v0.182 (Q-357): a lookahead clone stops at its one fight, also when a misfire has brought a seat to 0
       bossFell(s);

@@ -2,7 +2,7 @@
 
 What the engine does with every Leader, card, Monster, Trade Route, roguelike effect, boon, Resource, Guild and keyword in the workbook, and whether a test proves it. Written by `node tests/cards.js --write` from `tests/card-specs.js`; CI runs `node tests/cards.js`, which fails on a BROKEN or UNTESTED slot or a stale copy of this file.
 
-432 live entries (17 retired), 1320 effect slots: 1320 tested, 0 broken, 0 not built, 0 untested. 1381 specs.
+438 live entries (17 retired), 1339 effect slots: 1339 tested, 0 broken, 0 not built, 0 untested. 1399 specs.
 
 A slot is one thing the workbook says the entry does: its printed Stats, that it can be played (Play), its Upkeep, and each effect column (Passive, On Play, Start of Turn, End Phase, Operation, Combat, On Death), its Ability and its Max Stack bonus. "also in v21.js" means tests/v21.js names the card too.
 
@@ -35,7 +35,7 @@ Nothing.
 - **Skreellem de Booma** (Orcs & Goblins): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
 - **Symbrollic the Strong** (Dwarf): Stats ok, Starting cards ok, Passive ok, Ability ok; also in v21.js
 
-## Cards (249)
+## Cards (255)
 
 - **Aimless Retainer** (Army / Soldier, Neutral, Rare): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok, Max Stack ok
 - **Aldric the Lightsworn** (Hero / Paladin, Human, Hero): Stats ok, Play ok, Upkeep ok, Passive ok; also in v21.js
@@ -75,10 +75,12 @@ Nothing.
 - **Bonebound** (Token / Militia, Blightborne, Token): Stats ok, Passive ok; also in v21.js
 - **Bonewright's Workshop** (Structure / Workshop, Blightborne, Basic): Play ok, Upkeep ok, Start of Turn ok, Max Stack ok; also in v21.js
 - **Booma's Bonfire** (Structure / Seat, Orcs & Goblins, Basic): Play ok, Upkeep ok, Operation ok
+- **Bough Dweller** (Civilian, Elf, Token): Play ok, Upkeep ok, Passive ok
 - **Bounty Commission** (Economy / Commission, Neutral, Basic): Play ok, Upkeep ok, Passive ok
 - **Bowyer's Workshop** (Structure / Workshop, Elf, Basic): Play ok, Upkeep ok, Start of Turn ok, Max Stack ok; also in v21.js
 - **Brannoc Stonevow** (Hero / Soldier, Dwarf, Hero): Stats ok, Play ok, Upkeep ok, Ability ok; also in v21.js
 - **Caltrops** (Technology / Trap, Neutral, Basic): Play ok, Upkeep ok, Passive ok, Combat ok; also in v21.js
+- **Camp Goblin** (Civilian, Orcs & Goblins, Token): Play ok, Upkeep ok, Passive ok
 - **Camp Surgeon** (Army / Cleric, Neutral, Rare): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok, Max Stack ok; also in v21.js
 - **Captain Odile Varrow** (Hero / Soldier, Human, Hero): Stats ok, Play ok, Upkeep ok, Ability ok; also in v21.js
 - **Caravan Master** (Civilian / Merchant, Neutral, Legendary): Play ok, Upkeep ok, Passive ok; also in v21.js
@@ -90,6 +92,7 @@ Nothing.
 - **Clockwork Bodyguard** (Army / Tank, Orcs & Goblins, Retainer): Stats ok, Upkeep ok, Passive ok, Combat ok, Ability ok; also in v21.js
 - **Corpse Walker** (Civilian / Worker, Blightborne, Basic): Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Counting House** (Structure / Market, Neutral, Basic): Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
+- **Crofter** (Civilian, Human, Token): Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Crown Charter** (Economy, Neutral, Legendary): Play ok, Upkeep ok, On Play ok; also in v21.js
 - **Crown Factor** (Civilian / Merchant, Human, Basic): Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Crown Vanguard** (Army / Soldier, Human, Legendary): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
@@ -157,12 +160,14 @@ Nothing.
 - **Grave Piper** (Army / Bard, Blightborne, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Grave Priest** (Army / Priest, Blightborne, Rare): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Grave Summons** (Magic / Summons, Blightborne, Epic): Play ok, Upkeep ok, On Play ok; also in v21.js
+- **Grave Tenant** (Civilian, Blightborne, Token): Play ok, Upkeep ok, Passive ok
 - **Gretchka Boltwhistle** (Hero / Engineer, Orcs & Goblins, Hero): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok
 - **Grove** (Structure / Seat, Elf, Basic): Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Grove Cleric** (Army / Cleric, Elf, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Grove Keeper** (Army / Militia, Elf, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Hall of Champions** (Structure / Defense, Neutral, Legendary): Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Hammer Paladin** (Army / Paladin, Dwarf, Rare): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
+- **Hanger-On** (Civilian, Human / Blightborne, Token): Play ok, Upkeep ok, Passive ok
 - **Hargra Ashtusk** (Hero / Soldier, Orcs & Goblins, Hero): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Harrow Blight** (Army / Soldier, Blightborne, Rare): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok
 - **Harrow Knight** (Army / Soldier, Human, Rare): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
@@ -172,6 +177,7 @@ Nothing.
 - **Hired Sellsword** (Army / Soldier, Human, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Hiring Hall** (Structure / Seat, Human, Basic): Play ok, Upkeep ok, Start of Turn ok, Operation ok; also in v21.js
 - **Hodric Palebane** (Hero / Archer, Dwarf, Hero): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
+- **Holdborn** (Civilian, Dwarf, Token): Play ok, Upkeep ok, Passive ok
 - **Hushblade** (Army / Assassin, Neutral, Rare): Stats ok, Play ok, Upkeep ok, Combat ok, Max Stack ok
 - **Ilsabeth Greymourn** (Hero / Priest, Blightborne, Hero): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Infirmary** (Structure / Defense, Neutral, Basic): Play ok, Upkeep ok, End Phase ok; also in v21.js
@@ -273,7 +279,7 @@ Nothing.
 - **Trebuchet** (Army / Artillery, Human / Neutral, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Turret** (Token / Archer, Orcs & Goblins, Token): Stats ok, Passive ok; also in v21.js
 - **Varethin Lionsbane** (Hero / Archer, Elf, Hero): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok
-- **Village Reeve** (Civilian / Worker, Neutral, Legendary): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
+- **Village Reeve** (Civilian / Worker, Neutral, Legendary): Play ok, Upkeep ok, On Play ok, Start of Turn ok; also in v21.js
 - **Wall** (Structure / Defense, Neutral, Basic): Play ok, Upkeep ok, Passive ok, Operation ok; also in v21.js
 - **War Shaman's Lodge** (Structure / Library, Orcs & Goblins, Rare): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
 - **Warband Blacksmith** (Structure / Seat, Orcs & Goblins, Basic): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
@@ -470,7 +476,7 @@ A keyword is tested when a passing spec names it; the line lists which cards exe
 - **Reprisal** (Keyword): Keyword ok (one goes off a fight, the oldest Stack first, one copy of a Stack; Monsters never set it off; it can't be used, sold or aimed at; the printed cards are the ones the engine fires, royal-relief, emergency-muster, bar-the-doors, Reprisal)
 - **Royal Decree** (Keyword): Keyword ok (Human Kingdoms: one Decree a Planning phase. Tax pays 1 per 3 Civilians (6 Population: +2); Levy takes 1 Gold off the first Army card only; Muster gives Soldiers 5 Armor this turn; Theratrix has none)
 - **Sanctify Earth** (Keyword): Keyword ok (every Paladin burns enemies within 2 hexes for 10 Light every 10 s; a full Stack deals 20 and gives allies within 2 hexes 1 Armor a pulse)
-- **Scry** (Keyword): Keyword ok (lens-crafter, goblin-lensgrinder, ossuary-seer, the-deadheader, moonmere-sanctum, silverleaf-broker, pilgrim)
+- **Scry** (Keyword): Keyword ok (lens-crafter, goblin-lensgrinder, ossuary-seer, the-deadheader, moonmere-sanctum, silverleaf-broker, pilgrim, village-reeve)
 - **Shakedown** (Keyword): Keyword ok (v0.77 (doc 5c Q-255 A): Corvin wins a player fight and takes 1 Gold from the beaten rival (v0.82 Q-270, was 2), logged on both Ledgers; King Dom winning takes none)
 - **Spellguard** (Keyword): Keyword ok (one cast is one ability: a stun, a slow, a silence and a Taunt that come with it miss too; basic attacks, opening shots and On Death effects are not abilities and never use it up, elven-raiding-party, glade-bulwark, hammer-paladin, Spellguard)
 - **Stack growth** (Keyword): Keyword ok (v0.74 (Q-261 A) and v0.75: an Army or Token Stack gets 5% more Attack and Health and 2% more Armor and Magic Resist per card past the first, before its Max Stack bonus (5 Men-at-Arms: 20 x 1.2 + 5 = 29 Attack, 156 Health, 10 x 1.08 = 11 Armor; 3 Elven Spearmen: 12 x 1.1 = 13, 53 Health; 5 Templars, a Token: 24 Attack, 144 Health; Health with the v0.90 +6 a card); one card and Heroes get none)

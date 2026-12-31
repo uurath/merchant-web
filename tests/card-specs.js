@@ -1598,10 +1598,10 @@ module.exports = function (T) {
   spec('amethyst', 'Active', 'v0.193 (Q-363): Attune sets the bar, so Theratrix, who starts at 70 of 100, starts at 50', () => { const s = withRes('amethyst', 1, { leaders: ['bandit-king-theratrix', 'king-dom'] }), F = x => e.buildSide(x, 0)[0].focus0; return all(is(F(s), 70), is(F(useRes(s, 'amethyst')), 50)); });
   spec('fertilizer', 'Passive', '+1 Gold each Start of Turn per 4 Population per copy', () => { const s = field(withRes('fertilizer', 1), 0, [['peasant', 4], ['drudge', 4]]); return is(Object.fromEntries(e.economyOf(s, 0).other)['Fertilizer (Resource)'], 2); });
   spec('fertilizer', 'Active', 'Growth: every different Civilian gains 1 card, up to its Max Stack', () => { let s = useRes(field(withRes('fertilizer', 1), 0, [['peasant', 2], ['lens-crafter', 4]]), 'fertilizer'); return is(pl(s, 0).field.map(f => f.n).join(), '3,4'); });
-  spec('fertilizer', 'Active', 'v0.193 (Q-363): a Worker Stack that Growth fills musters as a last copy played by hand does (same Stack, its copies marked free, a Village Reeve\'s token still a token), counts for Full Stack and costs a Population; a Merchant Stack only fills, and one still short of its Max Stack only grows', () => {
-    const start = () => field(withRes('fertilizer', 1), 0, [['peasant', 4, { token: 1 }], ['drudge', 2], ['crown-factor', 4]]), a = start(), b = hand(start(), 0, ['peasant']);
-    const g = useRes(a, 'fertilizer'), h = play(b, 0, 0, 'f00'), F = (s, i) => pl(s, 0).field[i], shape = f => [f.id, f.n, f.token, f.mustered, f.bench, f.turn].join();
-    return all(is(e.musterOnUse(a, 0, 'fertilizer').map(m => m.from.id + ' ' + m.to.id + ' ' + m.n).join(), 'peasant town-militia 5'), is(shape(F(g, 0)), 'town-militia,5,1,4,false,' + a.turn), is(shape(F(g, 0)), shape(F(h, 0))), is(F(g, 1).id + F(g, 1).n, 'drudge3'), is(F(g, 2).id + F(g, 2).n, 'crown-factor5'),
+  spec('fertilizer', 'Active', 'v0.193 (Q-363): a Worker Stack that Growth fills musters as a last copy played by hand does (same Stack, its copies marked free), counts for Full Stack and costs a Population; a Merchant Stack only fills, and one still short of its Max Stack only grows', () => {
+    const start = () => field(withRes('fertilizer', 1), 0, [['peasant', 4], ['drudge', 2], ['crown-factor', 4]]), a = start(), b = hand(start(), 0, ['peasant']);
+    const g = useRes(a, 'fertilizer'), h = play(b, 0, 0, 'f00'), F = (s, i) => pl(s, 0).field[i], shape = f => [f.id, f.n, f.mustered, f.bench, f.turn].join();
+    return all(is(e.musterOnUse(a, 0, 'fertilizer').map(m => m.from.id + ' ' + m.to.id + ' ' + m.n).join(), 'peasant town-militia 5'), is(shape(F(g, 0)), 'town-militia,5,5,false,' + a.turn), is(shape(F(g, 0)), shape(F(h, 0))), is(F(g, 1).id + F(g, 1).n, 'drudge3'), is(F(g, 2).id + F(g, 2).n, 'crown-factor5'),
       is(pl(g, 0).tally.maxStack - pl(a, 0).tally.maxStack, 2), is(g.log.slice(-2).map(l => l.text).join(' / '), 'Resource Fertilizer: +3 Civilians / Peasant muster into 5 Town Militia'), is(e.apply(g, { type: 'sell', p: 0, uid: 'f00' }).players[0].gold, pl(g, 0).gold));
   });
   spec('fertilizer', 'Active', 'v0.193 (Q-363): two Stacks filled at once both muster, and the one with no Army Stack room starts on the bench', () => {
@@ -1844,7 +1844,7 @@ module.exports = function (T) {
     return is(bad.join(' / '), '');
   });
   spec('Mercenary', 'Keyword', 'v0.193 (Q-363): a Mercenary that sells for 0 never leaves the End Phase stuck: with a Debt that would fell the Trading Post it can be sold for 0 one card at a time, and the step ends when the last is gone', () => {
-    let s = shortEnd({}, [['raider', 2, { uid: 'm', token: 2 }]], -400), n = 0; const must = !e.legalActions(s, 0).some(a => a.type === 'owe'), price = e.salePrice(s, 0, 'm');
+    let s = shortEnd({}, [['raider', 2, { uid: 'm', mustered: 2 }]], -400), n = 0; const must = !e.legalActions(s, 0).some(a => a.type === 'owe'), price = e.salePrice(s, 0, 'm');
     while (s.phase === 'upkeep' && n < 9) { const a = e.legalActions(s, 0)[0]; if (!a) return ['stuck after ' + n]; s = e.apply(s, a); n++; }
     return all(is(must, true), is(price, 0), is(n, 2), is(s.phase !== 'upkeep', true));
   });
@@ -2269,38 +2269,39 @@ module.exports = function (T) {
     const a = n => unit(field(game(), 0, [['goblin-mortar', 2]].concat(n ? [['goblin-hewer', n]] : [])), 0, 'goblin-mortar').atk;
     return all(is(a(5) - a(0), 2), is(a(4), a(0)));
   }, { keywords: ['Max Stack'] });
-  spec('village-reeve', 'Start of Turn', "each turn a Worker token of the Leader's race joins its Worker Stack: a Peasant for King Dom, an Ore Hauler for Goldraham; a 5th musters", () => {
-    let a = field(game({ leaders: ['king-dom', 'priestess-kari'] }), 0, [['village-reeve', 1], ['peasant', 2]]); a = endTurn(a);
-    let b = field(game({ leaders: ['goldraham', 'king-dom'] }), 0, [['village-reeve', 1]]); b = endTurn(b);
-    let c = field(game({ leaders: ['king-dom', 'priestess-kari'] }), 0, [['village-reeve', 1], ['peasant', 4]]); c = endTurn(c);
-    return all(is((pl(a, 0).field.find(f => f.id === 'peasant') || {}).n, 3), is((pl(b, 0).field.find(f => f.id === 'ore-hauler') || {}).n, 1), is(ledger(b, 0, /^Village Reeve: an Ore Hauler joins/).length, 1),
-      is((pl(c, 0).field.find(f => f.id === 'town-militia') || {}).n, 5), is(db.cards['village-reeve'].cost, 4), is(db.cards['village-reeve'].fieldLimit, 1));
+  // v0.207 (Q-372): the Reeve's own Scry and draw, and the Civilian token of the Leader's Faction, which only counts.
+  const FOLK = Object.values(V.FACTION_FOLK), folkOf = (s, p) => pl(s, p).field.filter(f => FOLK.includes(f.id)), folkN = s => folkOf(s, 0).map(f => f.id + f.n).join();
+  spec('village-reeve', 'On Play', 'you look at the top card, keep it or put it on the bottom, then draw 1 either way; a second look owed comes first; pressing Ready still draws; with one card in the deck it is drawn', () => {
+    const go = (deck, extra) => { const s = hand(field(game(), 0, []), 0, ['village-reeve']); pl(s, 0).deck = deck.slice(); if (extra) pl(s, 0).scry = extra; return play(s, 0); };
+    const s = go(['wall', 'militia', 'sellsword']), pick = (x, k) => e.apply(x, e.legalActions(x, 0).find(a => a.type === 'scry' && a.pick === k)), kept = pick(s, 0), under = pick(s, 1), rdy = e.apply(s, { type: 'ready', p: 0 });
+    const two = go(['wall', 'peasant', 'sellsword'], { card: 'wall', left: 1 }), mid = pick(two, 1), end = pick(mid, 0), one = pick(go(['wall']), 1);
+    return all(is(pl(s, 0).scry.card, 'wall'), is(pl(s, 0).hand.length, 0), is(pl(kept, 0).hand.join(), 'wall'), is(pl(kept, 0).scry, null), is(pl(under, 0).hand.length, 1), is(pl(under, 0).hand[0], pl(s, 0).deck[1]), is(pl(under, 0).deck.join(), 'sellsword,wall'),
+      is(pl(rdy, 0).hand[0], 'wall'), is(pl(mid, 0).hand.length, 0), is(pl(mid, 0).scry.card, 'peasant'), is(pl(end, 0).hand.join(), 'peasant'), is(pl(one, 0).hand.join(), 'wall'), is(ledger(kept, 0, /^Village Reeve/).length, 1));
+  }, { keywords: ['Scry'] });
+  spec('village-reeve', 'On Play', 'found by the Tabby Cat it gives its Scry and draw too, on top of the Cat\'s draw', () => {
+    let s = hand(field(game(), 0, []), 0, ['tabby-cat']); pl(s, 0).deck = ['village-reeve', 'wall', 'wall', 'wall']; s = play(s, 0); s = e.apply(s, { type: 'tutor', p: 0, pick: 'village-reeve' });
+    const cat = pl(s, 0).hand.length, look = !!pl(s, 0).scry; s = e.apply(s, e.legalActions(s, 0).find(a => a.type === 'scry'));
+    return all(is(cat, 1), is(look, true), is(pl(s, 0).hand.length, 2), is(pl(s, 0).scry, null));
   });
-  spec('village-reeve', 'Start of Turn', 'the Worker token joins the fullest Worker Stack with room (Q-350 B): beside Stacks of 1 and 3 Peasants it makes the 3 a 4; with no Peasant it starts a Stack', () => {
-    const go = ns => pl(endTurn(field(game({ leaders: ['king-dom', 'priestess-kari'] }), 0, [['village-reeve', 1]].concat(ns.map(n => ['peasant', n])))), 0).field.filter(f => f.id === 'peasant').map(f => f.n).join();
-    return all(is(go([1, 3]), '1,4'), is(go([3, 1]), '4,1'), is(go([]), '1'));
+  spec('village-reeve', 'Start of Turn', "each turn after it is played, the Civilian token of the Leader's Faction joins, for each Leader; the turn sheet names it", () => {
+    const bad = Object.values(db.leaders).filter(l => l.status !== 'Retired').map(l => { const s = endTurn(field(game({ leaders: [l.id, l.id === 'king-dom' ? 'goldraham' : 'king-dom'] }), 0, [['village-reeve', 1]])), got = folkN(s); return got === V.FACTION_FOLK[l.faction] + '1' ? '' : l.id + ' ' + got; }).filter(Boolean);
+    const g = endTurn(field(game({ leaders: ['goldraham', 'king-dom'] }), 0, [['village-reeve', 1]])), i = endTurn(field(game({ leaders: ['corvin-blackpurse', 'king-dom'] }), 0, [['village-reeve', 1]]));
+    return all(is(bad.join('; '), ''), is(FOLK.length, 6), is(ledger(g, 0, /^Village Reeve: a Holdborn joins$/).length, 1), is(ledger(i, 0, /^Village Reeve: a Hanger-On joins$/).length, 1), is(db.cards['village-reeve'].cost, 4), is(db.cards['village-reeve'].fieldLimit, 1));
   });
-  // v0.163 (Q-347 item 15): the Reeve's Worker token is a token wherever it goes. Sold, it leaves the game; mustered, it stays a token.
-  spec('village-reeve', 'Start of Turn', 'its Worker token counts as Population and pays like its card; sold for 0 Gold it leaves the game (no Discard Pile, so the Resin Seal finds nothing), and in a Stack with real Peasants the token is sold first', () => {
-    const quiet = s => { pl(s, 0).deck = Array(12).fill('wall'); pl(s, 1).deck = Array(12).fill('wall'); return s; };
-    let a = quiet(field(game({ leaders: ['king-dom', 'priestess-kari'] }), 0, [['village-reeve', 1]])); pl(a, 0).resources = { amber: 1 }; a = endTurn(a);
-    const tok = pl(a, 0).field.find(f => f.id === 'peasant'), pop = e.economyOf(a, 0).population, g = pl(a, 0).gold; a = e.apply(a, e.legalActions(a, 0).find(x => x.type === 'sell' && x.uid === tok.uid));
-    const seal = e.legalActions(a, 0).find(x => x.type === 'resource' && x.id === 'amber'); if (seal) a = e.apply(a, seal);
-    let b = quiet(field(game({ leaders: ['king-dom', 'priestess-kari'] }), 0, [['village-reeve', 1], ['peasant', 1]])); b = endTurn(b); const st = pl(b, 0).field.find(f => f.id === 'peasant'), pay = e.economyOf(b, 0).other.filter(x => /^Peasant x2/.test(x[0])).map(x => ({ gold: x[1] }));
-    b = e.apply(b, e.legalActions(b, 0).find(x => x.type === 'sell' && x.uid === st.uid)); const first = pl(b, 0).discard.slice();
-    b = e.apply(b, e.legalActions(b, 0).find(x => x.type === 'sell' && x.uid === st.uid));
-    return all(is(tok.n, 1), is(pop, 2), is(pl(a, 0).gold, g), is(pl(a, 0).discard.includes('peasant'), false), is(pl(a, 0).exhaust.length, 0), is(((pl(a, 0).tutor || {}).picks || []).includes('peasant'), false),
-      is(st.n, 2), is(pay.length, 1), is(pay[0] && pay[0].gold, 1), is(first.includes('peasant'), false), is(pl(b, 0).discard.filter(x => x === 'peasant').length, 1), is(tok.token, 1), is(st.token, 1));
+  spec('village-reeve', 'Start of Turn', 'no token the turn it is played; one Stack of it, up to 5 (Q-226), and a sixth is not made and not named', () => {
+    const start = n => { const s = field(game({ leaders: ['king-dom', 'priestess-kari'] }), 0, [['village-reeve', 1]].concat(n ? [['crofter', n]] : [])); pl(s, 0).deck = Array(12).fill('wall'); return s; };
+    const four = endTurn(start(4)), five = endTurn(start(5)), fresh = play(hand(field(game({ leaders: ['king-dom', 'priestess-kari'] }), 0, []), 0, ['village-reeve']), 0);
+    return all(is(folkN(fresh), ''), is(folkN(four), 'crofter5'), is(folkN(five), 'crofter5'), is(ledger(four, 0, /Crofter joins/).length, 1), is(ledger(five, 0, /Crofter joins/).length, 0));
   });
-  spec('village-reeve', 'Start of Turn', 'tokens that muster stay tokens: Town Militia formed from 5 Reeve tokens sell for 0 Gold each and leave the game; a split moves the token; the campaign company leaves tokens behind', () => {
-    const quiet = s => { pl(s, 0).deck = Array(20).fill('wall'); pl(s, 1).deck = Array(20).fill('wall'); return s; };
-    let a = quiet(field(game({ leaders: ['king-dom', 'priestess-kari'] }), 0, [['village-reeve', 1]])); for (let k = 0; k < 5; k++) a = endTurn(a);
-    const m = pl(a, 0).field.find(f => f.id === 'town-militia') || {}, marks = [m.n, m.token, m.mustered || 0].join(), co = JSON.stringify(V.companyOf(db, pl(a, 0))); let got; [a, got] = sellStack(a, m.uid);
-    let b = quiet(field(game({ leaders: ['king-dom', 'priestess-kari'] }), 0, [['village-reeve', 1], ['peasant', 2]])); b = endTurn(b); const co3 = JSON.stringify(V.companyOf(db, pl(b, 0)).filter(x => x.id === 'peasant'));
-    b = e.apply(b, e.legalActions(b, 0).find(x => x.type === 'split')); const parts = pl(b, 0).field.filter(f => f.id === 'peasant').map(f => f.n + ':' + (f.token || 0)).join();
-    return all(is(got.join(), '0,0,0,0,0'), is(pl(a, 0).discard.includes('town-militia'), false), is(pl(a, 0).exhaust.length, 0), is(co, JSON.stringify([{ id: 'village-reeve', n: 1 }])),
-      is(co3, JSON.stringify([{ id: 'peasant', n: 2 }])), is(parts, '2:0,1:1'), is(marks, '5,5,0'));
-  });
+  FOLK.forEach(id => spec(id, 'Passive', 'counts as a Civilian and as Population, pays nothing, costs no Upkeep and never fights or musters; sold for 0 Gold it leaves the game; no deck holds it, no Stack of it splits and a campaign company leaves it behind', () => {
+    const faction = Object.keys(V.FACTION_FOLK).find(k => V.FACTION_FOLK[k] === id), leader = Object.values(db.leaders).find(l => l.faction === faction && l.status !== 'Retired').id, o = { leaders: [leader, leader === 'king-dom' ? 'goldraham' : 'king-dom'] };
+    const at = n => field(game(o), 0, n ? [[id, n]] : []), pay = s => e.economyOf(s, 0).other.filter(x => !/^Population/.test(x[0])).map(x => x.join(' ')).join('; '), c = db.cards[id];
+    const s = at(5), popGold = n => e.economyOf(at(n), 0).popGold, cat = n => Object.fromEntries(e.economyOf(field(game(o), 0, [['tabby-cat', 1]].concat(n ? [[id, n]] : [])), 0).other)['Tabby Cat'] || 0;
+    const [sold, got] = sellStack(at(2), 'f00'), A = e.legalActions(s, 0);
+    return all(is(c.type + ' ' + c.typeLabel + ' ' + c.rarity + ' ' + c.stackMax, 'Civilian Token Token 5'), is(e.economyOf(s, 0).population, 5), is(popGold(4), 2), is(popGold(1), 0), is(pay(at(4)), pay(at(0))), is(cat(1) - cat(0), 1), is(e.upkeepOf(s, 0), e.upkeepOf(at(0), 0)), is(e.stackGrowthOf(id, 5), 1),
+      is(e.buildSide(s, 0).length, e.buildSide(at(0), 0).length), is(folkN(s), id + '5'), is(got.join(), '0,0'), is(folkN(sold), ''), is(pl(sold, 0).discard.length + pl(sold, 0).exhaust.length, 0), is(A.some(a => a.type === 'split'), false),
+      is(V.deckPool(db, e, null, true).some(x => x.id === id), false), is(JSON.stringify(V.companyOf(db, pl(field(game(o), 0, [['village-reeve', 1], [id, 3]]), 0))), JSON.stringify([{ id: 'village-reeve', n: 1 }])));
+  }));
   spec('aimless-retainer', 'Passive', 'it gains Enrage when its Leader dies', () => {
     const s = field(game({ leaders: ['priestess-kari', 'king-dom'] }), 0, [['aimless-retainer', 1]]), side = e.buildSide(s, 0), k = side.find(u => u.isLeader), g = side.find(u => u.id === 'aimless-retainer');
     const r = fight([Object.assign(k, front, { hp: 1 }), Object.assign(g, front2, { hp: 5000, ability: null, focusMax: 0 })], [D('x', Object.assign({ hp: 100000, atk: 50 }, front))], { fightCap: 6, critChance: 0 });

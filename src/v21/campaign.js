@@ -82,11 +82,11 @@
   // v0.160 (Q-347 item 6): an Army card's Max Stack, as the engine counts it (engine.js stackMaxOf): a Legendary holds 1
   const stackMax = (db, id) => { const d = cardOf(db, id); return d.rarity === 'Legendary' ? 1 : d.stackMax || 1; };
   // v0.137 (Q-333): the Civilians march too (a Peasant is company; a Structure is the camp, V.campStacks).
-  // v0.163 (Q-347 item 15): a Village Reeve's Worker tokens (f.token) stay behind as every Token does, and copies mustered from Civilians that cost no
-  // Gold keep their mark (mustered), so they still sell for nothing in the chapter they march into.
+  // v0.163 (Q-347 item 15): a Token stays behind, and copies mustered from Civilians that cost no Gold keep their mark (mustered), so they still sell
+  // for nothing in the chapter they march into.
   const marked = (x, n) => (x.mustered > 0 && n > 0 ? { id: x.id, n, mustered: Math.min(n, x.mustered) } : { id: x.id, n });
   V.companyOf = (db, pl) => (pl && pl.field || []).filter(f => { const d = cardOf(db, f.id); return (d.type === 'Army' || d.type === 'Hero' || d.type === 'Civilian') && d.rarity !== 'Token' && !f.raid; })
-    .map(f => marked(f, f.n - (f.captive || 0) - (f.token || 0))).filter(x => x.n > 0);
+    .map(f => marked(f, f.n - (f.captive || 0))).filter(x => x.n > 0);
   V.campStacks = (db, pl) => (pl && pl.field || []).filter(f => cardOf(db, f.id).type === 'Structure' && !f.raid).map(f => ({ id: f.id, n: f.n }));
   V.chapterCompany = function (db, camp, levelId, before) {
     const at = V.chapterOfLevel && V.chapterOfLevel(levelId), L = V.campaignLevel(levelId), C = L && L.company; if (!at || at.index < 1 || !C) return null;
