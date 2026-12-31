@@ -202,7 +202,7 @@ module.exports = function (T) {
   });
   spec('lumidia-of-the-culling', 'Combat', 'strikes in the same moment as every swing of his, at the same enemy, for its own Attack, and copies Whirling Blade on every enemy beside him (none on one 2 hexes away)', () => {
     const at = (r, u) => hitsBy(r, u.key).map(h => h.t + ':' + h.to).sort().join(), [k, l] = pair({ ability: undefined }), r = fight([k, l], [D('n', Object.assign({ hp: 60 }, front)), D('m', front2)], { fightCap: 9 });
-    const [k2, l2] = pair(), q = fight([k2, l2], [D('n', front), D('m', front2), D('far', { slot: { c: 3, r: 2 } })], QUICK), tc = cast(q, k2.key)[0].t, whirl = u => ev(q, 'hit', x => x.u === u.key && x.t === tc && x.dmg === 12).map(x => x.to).sort().join();
+    const [k2, l2] = pair({}, { atk: 7 }) /* not Whirling Blade's 12, so its swing in the same moment is not counted as the copy */, q = fight([k2, l2], [D('n', front), D('m', front2), D('far', { slot: { c: 3, r: 2 } })], QUICK), tc = cast(q, k2.key)[0].t, whirl = u => ev(q, 'hit', x => x.u === u.key && x.t === tc && x.dmg === 12).map(x => x.to).sort().join();
     return all(is(at(r, l), at(r, k)), is(new Set(hitsBy(r, l.key).map(h => h.to)).size, 2), is(hitsBy(r, l.key)[0].dmg, l.atk), is(cast(q, l2.key)[0].t, tc), is(whirl(k2), 'm,n'), is(whirl(l2), 'm,n'));
   });
   spec('forest-king-illendhevar', 'Ability', 'Whirling Blade: 12 Physical damage to every adjacent enemy, none to one 2 hexes away', () => {
