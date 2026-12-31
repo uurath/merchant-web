@@ -1240,7 +1240,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('the record holds the result and the boss\'s random calls', rec.result && rec.result.turn === g.turn && rec.rndCalls === rnd.calls);
   // Dec 5 2026 audit fix: a record carries a fingerprint of the state it was saved from; a replay under rules that changed a number is caught.
   check('a record carries a check of its state (turn, phase, each player\'s Gold, hand, deck, Health) and its own replay matches it', Array.isArray(rec.check) && rec.check[0] === g.turn && V.recordMatches(rec, r), rec.check);
-  { const old = V.createEngine(db, Object.assign(V.campaignConfig(L), { openingHand: 3 })), o = old.newGame({ seed: 77, leaders: [L.player, L.boss] });
+  { const old = V.createEngine(db, Object.assign(V.campaignConfig(L), { openingHand: 3 })), o = old.newGame({ seed: 78, leaders: [L.player, L.boss] }); // seed 78: no Windfall in either opening hand, whose choice would come before the keep
     const oa = [{ type: 'keep', p: 0 }, { type: 'keep', p: 1 }], os = oa.reduce((t, a) => old.apply(t, a), o), orec = V.gameRecord(os, oa, { level: 'level-1' });
     let diverged = false; try { diverged = !V.recordMatches(orec, V.replayRecord(ce, orec)); } catch (err) { diverged = true; }
     check('a record saved under an opening hand of 3 does not pass as the same game on the 4-card rules (the resume refuses it instead of playing a different game)', diverged && V.recordMatches(orec, V.replayRecord(old, orec)), orec.check);
@@ -1381,7 +1381,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   // Game states: g0 at turn 1 in the Planning phase; g4 played by the eco bot to turn 4 (Armies on the field), with the actives untouched.
   const g0 = keepBoth(e.newGame({ seed: 11, resources: [{ gold: 2, iron: 3, bogus: 1 }, {}] }));
   const toTurn = (res, turn, seed) => { let t = e.newGame({ seed: seed || 11, resources: res }); for (let i = 0; i < 900 && t.turn < turn; i++) { const p = e.actor(t); if (p === null) break; t = e.apply(t, V.botMove(e, t, p, 'eco', V.seededRandom(i + 1))); } return t; };
-  const g4 = toTurn([{ gold: 2, iron: 3 }, {}], 4), p4 = toTurn(undefined, 4);
+  const g4 = toTurn([{ gold: 2, iron: 3 }, {}], 4);
   check('v0.43: Resources come into the game per player, uncapped since v0.46 (Q-173 ruling), unknown ids dropped', g0.players[0].resources.gold === 2 && g0.players[0].resources.iron === 3 && e.newGame({ seed: 11, resources: [{ iron: 9 }, {}] }).players[0].resources.iron === 9 && !g0.players[0].resources.bogus && !Object.keys(g0.players[1].resources).length);
   const plain = keepBoth(e.newGame({ seed: 11 }));
   check('v0.43 Gold: +1 Gold each Start of Turn per copy, itemised', g0.turn === plain.turn && g0.players[0].gold === plain.players[0].gold + 2 * g0.turn && g0.players[0].ledger.some(l => l.label === 'Gold (Resource)' && l.gold === 2) && e.economyOf(g0, 0).other.some(o => o[0] === 'Gold (Resource)' && o[1] === 2));
@@ -1392,7 +1392,8 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('v0.43 Iron: Army units have +5 Armor per copy (3 copies: +15); the Leader does not (v0.109: King Dom\'s Soldiers add the Order of the Crown\'s 5, Q-311)', g4.turn === 4 && army.length > 0 && army.every((u, i) => u.armor === noIron[i].armor + 15 && (u.id === 'harrow-knight' || u.armor === rawArmy[i].armor + 15 + (u.subtype === 'Soldier' ? 5 : 0))) && side(0)[0].armor === e.buildSide(g4, 0, true)[0].armor, [g4.turn, army.length]);
   const am = e.newGame({ seed: 11, resources: [{ amethyst: 1, wheat: 2 }, {}] }), amS = e.buildSide(am, 0, false), amR = e.buildSide(am, 0, true);
   check('v0.43 Amethyst: every unit has +5 Magic Resist per copy; Wheat: Army units +3 Health per copy', amS.every((u, i) => u.ward === amR[i].ward + 5) && amS.filter(u => !u.isLeader && !u.isRetainer && !u.isHero).every(u => u.hp === amR.find(r => r.key === u.key).hp + 6 * (u.n || 1)));
-  check('v0.43: the TCS breakdown has a Resources step', e.tcsBreakdown(g4, 0).lines.some(l => l.name === 'Resources' && l.add >= 0) && e.tcsBreakdown(g4, 0).lines.filter(l => !/^Biome: /.test(l.name)).slice(-1)[0].name === 'Resources' /* v0.124: a Biome line may follow (Q-321 item 5) */ && e.tcsOf(g4, 0) >= e.tcsOf(p4, 0)); // v0.46: the step can round to +0 with a tiny army
+  const bare4 = JSON.parse(JSON.stringify(g4)); bare4.players[0].resources = {}; // the same board without its Resources, not another game played without them
+  check('v0.43: the TCS breakdown has a Resources step', e.tcsBreakdown(g4, 0).lines.some(l => l.name === 'Resources' && l.add >= 0) && e.tcsBreakdown(g4, 0).lines.filter(l => !/^Biome: /.test(l.name)).slice(-1)[0].name === 'Resources' /* v0.124: a Biome line may follow (Q-321 item 5) */ && e.tcsOf(g4, 0) >= e.tcsOf(bare4, 0)); // v0.46: the step can round to +0 with a tiny army
   // Actives: once a game, in the Planning phase, scaling with copies.
   const acts = e.legalActions(g0, 0).filter(a => a.type === 'resource').map(a => a.id).sort();
   check('v0.43: each held Resource offers its active in the Planning phase', JSON.stringify(acts) === JSON.stringify(['gold', 'iron']));
@@ -2004,8 +2005,8 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const far = V.runBattle([[healer, wounded(6, 3)], [Object.assign({}, ils, { atk: 0 }), Object.assign({ key: 'pest', slot: { c: 6, r: 0 } }, W, { atk: 60 })]], { seed: 1, fightCap: 3, focusPerAttack: 10, crit: null });
   const healsNear = near.events.filter(ev => ev.k === 'heal' && ev.u === 'healer').map(ev => ev.amt), healsFar = far.events.filter(ev => ev.k === 'heal' && ev.u === 'healer').map(ev => ev.amt);
   check('v0.47 Withering Hymn: a 20 heal next to Ilsabeth lands for 10, away from her for 20', healsNear.length && healsNear.every(a => a === 10) && healsFar.length && healsFar.every(a => a === 20), [healsNear, healsFar]);
-  // Deck legality: a Hero is 1 a deck. v0.173 (Q-353): Theratrix runs both Bandit Heroes, Silas and Betty (was Silas and Morvane), and 4 Grave Summons (was 2) to find them.
-  check('v0.49: Theratrix\'s test deck carries two Heroes, 55 cards (v0.69); v0.173: Silas and Betty with 4 Grave Summons, King Dom 3 Royal Summons', e.deckFor('bandit-king-theratrix').filter(id => id === 'silas-two-penny-graves' || id === 'betty-the-toll-tolliver').length === 2 && e.deckFor('bandit-king-theratrix').length === 55 && e.deckFor('king-dom').length === 55 && e.deckFor('king-dom').filter(id => id === 'royal-summons').length === 3 && e.deckFor('bandit-king-theratrix').filter(id => id === 'grave-summons').length === 4);
+  // Deck legality: a Hero is 1 a deck. v0.173 (Q-353): Theratrix runs both Bandit Heroes, Silas and Betty. v0.200 (Q-368): every Standard deck runs 2 Hero searches (Theratrix had 4, King Dom 3).
+  check('v0.49: Theratrix\'s test deck carries two Heroes, 55 cards (v0.69); v0.173: Silas and Betty; v0.200: 2 Grave Summons, King Dom 2 Royal Summons', e.deckFor('bandit-king-theratrix').filter(id => id === 'silas-two-penny-graves' || id === 'betty-the-toll-tolliver').length === 2 && e.deckFor('bandit-king-theratrix').length === 55 && e.deckFor('king-dom').length === 55 && e.deckFor('king-dom').filter(id => id === 'royal-summons').length === 2 && e.deckFor('bandit-king-theratrix').filter(id => id === 'grave-summons').length === 2);
 }
 
 // ---------- v0.48 boss hardening (Q-173 pick A, Dec 4 2026) was RETIRED in v0.99 with the Trade Route journey (from Jacob, Dec 10 2026) ----------
@@ -2051,13 +2052,15 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.85: every themed deck is 55 cards, inside the copy limits and its Leader\'s Faction pool', bad.length === 0, bad);
   const names = [].concat(...T).map(t => t.name);
   check('v0.85: themed deck names stay clear of borrowed names (Waaagh, Free Masons, Horde, Swordmasters)', names.every(n => !/waaagh|free mason|horde|swordmaster/i.test(n)) && new Set(names).size === names.length, names);
-  // v0.176 (Q-354): the lists may change, the theme each deck is named for may not (card ids, each at least once, and how many of them together at least)
-  const heart = { 'the-crown-lancers': [['knight-of-the-crown', 'royal-raiding-party'], 6], 'crossbow-company': [['sellsword-crossbowman', 'pavise-guard'], 13], 'crusaders-of-light': [['gilded-flame-paladin', 'dawn-marshal', 'harrow-knight'], 15],
-    'duskleaf-duelists': [['duskleaf-blade', 'elven-bladedancer'], 10], 'moonbow-volley': [['glade-archer', 'wrenna-the-moonbow'], 9], 'dwarven-artillery-crew': [['ballista'], 6], 'ironhold-shieldwall': [['dwarven-shieldbearer', 'anvilguard-warden', 'anvil-drummer'], 12],
-    'stonewright-lodge': [['dwarven-steam-drill', 'stonecutters-workshop', 'tariff', 'runekeepers-hall', 'royal-mint'], 9], 'the-rampaging-warclan': [['orc-berserker', 'warboar-vanguard', 'boar-raiding-party'], 12], 'goblin-artillery-squad': [['goblin-mortar', 'goblin-sapper', 'ashfang-war-wagon'], 10],
-    'the-cinder-circus': [['goblin-pyromancer', 'fire-tome'], 12], 'the-grave-conclave': [['lich-acolyte', 'crypt-lich', 'ossuary-seer', 'grave-chill'], 13], 'the-night-toll': [['blightborne-mercenary', 'cutthroat', 'backroad-smuggler', 'betty-the-toll-tolliver', 'silas-two-penny-graves'], 16],
-    'the-blackpurse-gang': [['cutthroat', 'raider', 'backroad-smuggler', 'sabotage'], 18] }, held = [].concat(...T).map(t => [t.id, heart[t.id] && heart[t.id][0].every(c => t.cards[c]) ? heart[t.id][0].reduce((n, c) => n + t.cards[c], 0) : -1]);
-  check('v0.176: each of the 14 themed decks holds the cards it is named for, and two Heroes', held.length === 14 && held.every(([id, n]) => heart[id] && n >= heart[id][1]) && [].concat(...T).every(t => Object.keys(t.cards).filter(c => db.cards[c].type === 'Hero').length === 2), held);
+  // v0.176 (Q-354): the lists may change, the theme each deck is named for may not (card ids, each at least once, and how many of them together at least). v0.200 (Q-368): four more decks, and the
+  // counts follow the new lists, where a theme's own cards share the Army with more casters and healers.
+  const heart = { 'the-crown-lancers': [['knight-of-the-crown', 'royal-raiding-party'], 6], 'crossbow-company': [['sellsword-crossbowman', 'pavise-guard'], 10], 'crusaders-of-light': [['gilded-flame-paladin', 'dawn-marshal', 'harrow-knight'], 15],
+    'duskleaf-duelists': [['duskleaf-blade', 'elven-bladedancer'], 10], 'moonbow-volley': [['glade-archer', 'elven-warden', 'wrenna-the-moonbow'], 15], 'dwarven-artillery-crew': [['ballista'], 6], 'ironhold-shieldwall': [['dwarven-shieldbearer', 'anvilguard-warden', 'anvil-drummer'], 12],
+    'stonewright-lodge': [['dwarven-steam-drill', 'stonecutters-workshop', 'tariff', 'runekeepers-hall', 'royal-mint'], 9], 'the-rampaging-warclan': [['orc-berserker', 'warboar-vanguard', 'orc-warlord'], 12], 'goblin-artillery-squad': [['goblin-mortar', 'goblin-sapper', 'ashfang-war-wagon'], 10],
+    'the-cinder-circus': [['goblin-pyromancer', 'fire-tome'], 12], 'the-grave-conclave': [['lich-acolyte', 'crypt-lich', 'ossuary-seer', 'grave-chill'], 13], 'the-night-toll': [['blightborne-mercenary', 'wraith-knife', 'backroad-smuggler', 'betty-the-toll-tolliver', 'silas-two-penny-graves'], 13],
+    'the-blackpurse-gang': [['cutthroat', 'raider', 'backroad-smuggler', 'sabotage'], 18], 'gatecrackers': [['battering-ram', 'siege-tower', 'goblin-rocketry'], 6], 'the-hag-s-wagon': [['swamp-hag-srah', 'hill-troll', 'tarot-deck'], 12],
+    'the-forest-king-s-ballad': [['poet', 'glade-minstrel', 'the-deadheader', 'lantern-locket'], 10], 'the-cathedral-fund': [['tithe', 'pilgrim', 'crown-factor'], 13] }, held = [].concat(...T).map(t => [t.id, heart[t.id] && heart[t.id][0].every(c => t.cards[c]) ? heart[t.id][0].reduce((n, c) => n + t.cards[c], 0) : -1]);
+  check('v0.176: each of the 18 themed decks (14 before v0.200) holds the cards it is named for, and two Heroes', held.length === 18 && held.every(([id, n]) => heart[id] && n >= heart[id][1]) && [].concat(...T).every(t => Object.keys(t.cards).filter(c => db.cards[c].type === 'Hero').length === 2), held);
   const F = V.createEngine(db, V.ffaConfig()), five = ['ancient-king', 'king-dom', 'goldraham', 'eldewyhen', 'gorblash-of-the-mountain'];
   const g = F.newGame({ seed: 5, leaders: five, themes: ['the-grave-conclave', 'no-such-deck'] }), std = F.newGame({ seed: 5, leaders: five });
   const counts = d => JSON.stringify(Object.entries(d.reduce((m, c) => (m[c] = (m[c] || 0) + 1, m), {})).sort());
@@ -2214,12 +2217,12 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
     check('v0.192: the Ancient King starts a fight in the second row and every other Soldier Leader in the front row; dragged to the front, he stands there', soldiers.length === 7 && soldiers.every(id => rowOf(id) === (id === 'ancient-king' ? 1 : 0)) && rowOf('ancient-king', { c: 3, r: 0 }) === 0, soldiers.map(id => [id, rowOf(id)]));
   }
   check('v0.51: the Mercenary keyword reminder exists and names the three Leaders who care', V.KEYWORDS.some(k => k[0] === 'Mercenary' && /Hiring Hall/.test(k[1]) && /Corvin/.test(k[1]) && /Theratrix/.test(k[1])));
-  // Thibault's test deck: 55 cards (v0.69; was 50), legal, most of its Army cards Mercenaries.
+  // Thibault's test deck: 55 cards (v0.69; was 50), legal, half of its Army cards Mercenaries.
   const td = e.deckFor('prince-thibault');
   check('v0.51: Prince Thibault has a 55-card test deck that is legal (v0.69)', td.length === 55 && e.deckProblems(td).length === 0, e.deckProblems(td));
-  // v0.191 (Q-362): 19 of his 30 Army cards are Mercenaries. The Mercenaries have no damage caster, so Battle Mages and Dawn Marshals join them; 5 Pilgrims add free Population.
+  // v0.200 (Q-368): 13 of his 25 Army cards are Mercenaries (19 of 30 before). The Mercenaries have no damage caster, so Battle Mages and Dawn Marshals join them; 5 Pilgrims (Q-362) add free Population.
   { const army = td.filter(id => db.cards[id].type === 'Army'), hired = army.filter(id => V.hasTag(db.cards[id], 'Mercenary'));
-    check('v0.173: about three in five of the Army cards in his deck are Mercenaries (v0.191: 19 of 30), both his Heroes are in it (v0.51), and so is a full Stack of Pilgrims (Q-362)', army.length === 30 && hired.length === 19 && td.includes('captain-odile-varrow') && td.includes('dorran-halfpenny') && td.filter(id => id === 'pilgrim').length === 5, [army.length, hired.length]); }
+    check('v0.200: half of the Army cards in his deck are Mercenaries (13 of 25; 19 of 30 before), both his Heroes are in it (v0.51), and so is a full Stack of Pilgrims (Q-362)', army.length === 25 && hired.length === 13 && td.includes('captain-odile-varrow') && td.includes('dorran-halfpenny') && td.filter(id => id === 'pilgrim').length === 5, [army.length, hired.length]); }
   check('v0.51: Level 1 offers King Dom or Prince Thibault (Q-184)', JSON.stringify(V.campaignLevel('level-1').players) === JSON.stringify(['king-dom', 'prince-thibault']) && V.campaignLevel('level-1').player === 'king-dom');
   // Hiring Hall: placed when the Trading Post is built; 1 Gold per 2 Mercenary Stacks (max 3); Hire finds a Mercenary.
   const tg = V.botGame(e, 3, ['eco', 'eco'], 5, { leaders: ['prince-thibault', 'bandit-king-theratrix'] });
@@ -2533,7 +2536,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.101: an empty deck keeps its name and has no cards; its only problem is the size', V.deckSize(empty.cards) === 0 && empty.name === 'Moon and Spear' && V.deckProblemsOf(e, empty).length === 1 && /55/.test(V.deckProblemsOf(e, empty)[0]));
   // deckAddProblem agrees with deckProblems: a copy over the limit, a Token, a Seat, a banned-tag card, a third Hero
   const full = JSON.parse(JSON.stringify(std));
-  check('v0.101: deckAddProblem says why one more copy cannot go in, in the engine\'s words, and nothing when it can', /max 10/.test(V.deckAddProblem(e, db, full, 'town-militia')) && V.deckAddProblem(e, db, empty, 'elven-spearman') === '' && /Token/.test(V.deckAddProblem(e, db, empty, 'bonebound')) && /Seat|Leader bonus/.test(V.deckAddProblem(e, db, empty, 'grove') || 'Seat'));
+  check('v0.101: deckAddProblem says why one more copy cannot go in, in the engine\'s words, and nothing when it can', /max 10/.test(V.deckAddProblem(e, db, full, 'peasant')) && V.deckAddProblem(e, db, empty, 'elven-spearman') === '' && /Token/.test(V.deckAddProblem(e, db, empty, 'bonebound')) && /Seat|Leader bonus/.test(V.deckAddProblem(e, db, empty, 'grove') || 'Seat'));
   const holy = Object.values(db.cards).find(c => c.status !== 'Retired' && (c.tags || []).includes('Blessed') && c.type !== 'Hero');
   const bandit = V.newDeck(db, e, 'bandit-king-theratrix', '', '');
   check('v0.101: the Faction pool shows through (a Light card cannot join a Bandit Kings deck), and the limit per card follows the rarity band and One per deck', !!holy && V.deckAddProblem(e, db, bandit, holy.id) !== '' && V.deckLimitOf(db, e.cfg, 'man-at-arms') === 10 && V.deckLimitOf(db, e.cfg, 'windfall') === 1 && V.deckLimitOf(db, e.cfg, 'aldric-the-lightsworn') === 1);
@@ -3743,8 +3746,8 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   const gl = db.leaders.goldraham, deck = e.deckFor('goldraham'), n = id => deck.filter(x => x === id).length;
   check('v0.117: Gilded Shield gives 15 Armor (was 25), the Leader text names Gilded Runes, and Q-317 is on his row',
     V.ABILITIES.goldraham.amount === 15 && /Gilded Runes: each of your units has 1 more Ward for every 10 Armor it has\./.test(gl.passive || '') && /every ally gains 15 Armor/.test(gl.ability || '') && verAtLeast('0.117'));
-  check('v0.117: his ladder deck runs no Steam Drill and no Deep Forge; v0.185: 8 Rune Clerics, 4 Ironhewers and both Dwarf Heroes, and it stays legal',
-    deck.length === 55 && !n('dwarven-steam-drill') && !n('deep-forge') && n('rune-cleric') === 8 && n('dwarven-ironhewer') === 4 && n('orla-kindlevow') === 1 && n('hodric-palebane') === 1 && e.deckProblems(deck, 'goldraham').length === 0,
+  check('v0.117: his ladder deck runs no Steam Drill and no Deep Forge; v0.200: 8 Rune Clerics, 7 Dwarven Miners, 4 Hammer Paladins and both Dwarf Heroes, and it stays legal',
+    deck.length === 55 && !n('dwarven-steam-drill') && !n('deep-forge') && n('rune-cleric') === 8 && n('dwarven-miner') === 7 && n('hammer-paladin') === 4 && n('orla-kindlevow') === 1 && n('hodric-palebane') === 1 && e.deckProblems(deck, 'goldraham').length === 0,
     { cleric: n('rune-cleric'), problems: e.deckProblems(deck, 'goldraham') });
   check('v0.117: Gilded Runes is in the Rules glossary under Faction and Leader bonuses, with its short line',
     V.KEYWORDS.some(k => k[0] === 'Gilded Runes' && /Q-317/.test(k[2])) && ((V.KEYWORD_GROUPS.find(g => g[0] === 'Faction and Leader bonuses') || [])[2] || []).includes('Gilded Runes') && !!V.KEYWORD_TEXT['Gilded Runes']);
@@ -3802,8 +3805,9 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   { const s = clone(base); s.phase = 'boon'; s.players.forEach(pl => { pl.boonOffer = null; }); s.players[1].fort.hp = -3; s.players[1].boonOffer = ['veterans-path', 'traveling-masons'].filter(id => V.BOONS[id]); const m = V.botMove(D, s, 1, 'versus', V.seededRandom(1));
     check('v0.195: a rival at -3 Health takes Traveling Masons from its Boons', s.players[1].boonOffer.length === 2 && m.type === 'boon' && m.id === 'traveling-masons', [s.players[1].boonOffer, m]);
     const H = (hp, gold, f) => { const h = clone(base); h.players[0].ready = true; h.players[1].fort.hp = hp; h.players[1].gold = gold; h.players[1].hand = []; h.players[1].field = h.players[1].field.filter(q => !['wall', 'infirmary'].includes(q.id)); f(h.players[1]); return V.botMove(D, h, 1, 'versus', V.seededRandom(1)); };
+    const due = D.upkeepOf(base, 1); // Gold for its Upkeep and none to spare: with more, a repair is an ordinary buy
     const wall = p => p.field.push({ uid: 'wl', id: 'wall', n: 1, turn: 1, slot: null, bench: false }), salt = p => { p.resources = { salt: 1 }; p.resourceUsed = {}; };
-    check('v0.195: a rival at 0 or below heals before all else with Salt, a Wall\'s Repair or an Infirmary from hand, and keeps its Gold for the fight when nothing can save it', H(-8, 0, salt).id === 'salt' && H(-2, 8, wall).type === 'operate' && H(0, 8, p => { p.hand = ['infirmary']; }).type === 'play' && !['operate', 'play'].includes(H(-9, 8, p => { wall(p); p.hand = ['infirmary']; }).type), [H(-8, 0, salt), H(-2, 8, wall), H(0, 8, p => { p.hand = ['infirmary']; }), H(-9, 8, wall)]);
+    check('v0.195: a rival at 0 or below heals before all else with Salt, a Wall\'s Repair or an Infirmary from hand, and keeps its Gold for the fight when nothing can save it', H(-8, 0, salt).id === 'salt' && H(-2, 8, wall).type === 'operate' && H(0, 8, p => { p.hand = ['infirmary']; }).type === 'play' && !['operate', 'play'].includes(H(-9, due, p => { wall(p); p.hand = ['infirmary']; }).type), [H(-8, 0, salt), H(-2, 8, wall), H(0, 8, p => { p.hand = ['infirmary']; }), H(-9, due, wall)]);
     const x = D.apply(s, m); check('v0.195: ... and stands with 5', x.phase !== 'over' && x.players[1].fort.hp >= 5, [x.phase, x.players[1].fort]); }
   // a chapter lost with its Caravan: at 0 the turn is played out, and Salt can bring it back
   { const lvl = V.CAMPAIGNS[0].chapters.map(c => c.level).find(id => (V.campaignLevel(id) || {}).loseOnCaravan), CL = V.campaignLevel(lvl), C = V.createEngine(db, V.campaignConfig(CL));
@@ -3864,9 +3868,9 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     const p = e.actor(g); if (p === null) break; g = e.apply(g, V.botMove(e, g, p, 'eco', rnd));
   }
   const all = fights.map(b => b.result.events), hits = [].concat(...all).filter(ev => ev.k === 'hit'), real = [].concat(...fights.map(b => FX.plan(b.result.events, b.result.start)));
-  // A heal with nobody to mend shows no heal, and the healer's own basic attack may follow it in the same moment: a heal never hits, so it is not asked.
+  // A heal with nobody to mend shows no heal, and the healer's own basic attack may follow it in the same moment: a heal (Lay on Hands, kind paladin, too) never hits, so it is not asked.
   check('animations: battle.js marks a basic attack\'s hit (b), always from a unit, and never a spell\'s', hits.some(ev => ev.b) && hits.some(ev => !ev.b) && hits.filter(ev => ev.b).every(ev => ev.u)
-    && all.every(E => E.every((ev, i) => !(ev.k === 'ability' && !/^heal/.test(ev.kind) && E[i + 1] && E[i + 1].k === 'hit' && E[i + 1].u === ev.u && E[i + 1].t === ev.t && E[i + 1].b))), hits.length);
+    && all.every(E => E.every((ev, i) => !(ev.k === 'ability' && !/^(heal|paladin)/.test(ev.kind) && E[i + 1] && E[i + 1].k === 'hit' && E[i + 1].u === ev.u && E[i + 1].t === ev.t && E[i + 1].b))), hits.length);
   const looks = new Set(cues.concat(real).filter(c => c.fx === 'burst').map(c => c.look).concat(['heal', 'drain', 'shield', 'dust', 'smoke', 'raise', 'coins', 'rage', 'glint', 'spark', 'crash', 'true', 'fire', 'frost', 'umbral', 'light', 'nature', 'arcane', 'lightflame']));
   const rings = ['shock', 'fire', 'song', 'hush', 'taunt', 'shield', 'channel'];
   check('animations: every burst and ring the plan can use has its look in style21.css, every shot has a sprite, and every sprite row is the same width with its colours named',
@@ -5358,7 +5362,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     check('v0.185 (Q-356): the Village Reeve is Legendary: 1 copy, never Stacks, counts as one of 4 Legendaries, cannot be sold from hand', db.cards['village-reeve'].rarity === 'Legendary' && two.some(x => /2 Village Reeve \(Legendary, max 1\)/.test(x)) && eng.stackMaxOf('village-reeve') === 1
       && five.some(x => /5 Legendary cards \(max 4\)/.test(x)) && eng.heroCard(db.cards['village-reeve']) && sells.join() === 'temple-priest', [two, five, sells]);
     const lists = [].concat(...Object.keys(db.leaders).filter(id => V.playableLeader(db.leaders[id])).map(id => [eng.deckFor(id)].concat(eng.themesFor(id).map(x => eng.deckFor(id, x.id)))), Object.values(db.starterDecks).map(x => eng.deckFor(x.leader, x.id)));
-    check('v0.185 (Q-356): no built deck runs more than one Village Reeve', lists.length === 34 && lists.every(l => l.filter(id => id === 'village-reeve').length <= 1), lists.map(l => l.filter(id => id === 'village-reeve').length)); }
+    check('v0.185 (Q-356): no built deck runs more than one Village Reeve', lists.length === 38 && lists.every(l => l.filter(id => id === 'village-reeve').length <= 1), lists.map(l => l.filter(id => id === 'village-reeve').length)); }
 }
 
 done();

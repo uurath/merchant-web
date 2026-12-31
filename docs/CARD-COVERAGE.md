@@ -68,7 +68,7 @@ Nothing.
 - **Blood Pit** (Structure / Defense, Orcs & Goblins, Epic): Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Blood Rite** (Magic / Umbral, Orcs & Goblins, Basic): Play ok, Upkeep ok, Passive ok, Combat ok; also in v21.js
 - **Boar Farm** (Structure / Farm, Orcs & Goblins, Basic): Play ok, Upkeep ok, Start of Turn ok; also in v21.js
-- **Boar Raiding Party** (Army / Cavalry, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Combat ok, Max Stack ok; also in v21.js
+- **Boar Raiding Party** (Army / Cavalry, Orcs & Goblins, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Combat ok, Max Stack ok
 - **Bone Caller** (Army / Summoner, Blightborne, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Bone Hulk** (Army / Tank, Blightborne, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Bone Raiding Party** (Army / Cavalry, Blightborne, Basic): Stats ok, Play ok, Upkeep ok, Combat ok, On Death ok, Max Stack ok; also in v21.js
@@ -179,7 +179,7 @@ Nothing.
 - **Ironvault Assayer** (Civilian / Merchant, Dwarf, Basic): Play ok, Upkeep ok, On Play ok, Start of Turn ok, Max Stack ok; also in v21.js
 - **Knight of the Crown** (Army / Cavalry, Human, Epic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Krugg and Mawl** (Hero / Tank, Orcs & Goblins, Hero): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok
-- **Lantern Locket** (Technology / Heirloom, Neutral, Rare): Play ok, Upkeep ok, Passive ok
+- **Lantern Locket** (Technology / Heirloom, Neutral, Rare): Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Lens Crafter** (Civilian / Artisan, Elf / Human / Dwarf, Epic): Play ok, Upkeep ok, Start of Turn ok, Max Stack ok; also in v21.js
 - **Lich Acolyte** (Army / Warlock, Blightborne, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Lumidia, the Culling** (Army / Soldier, Elf, Retainer): Stats ok, Upkeep ok, Passive ok, Combat ok; also in v21.js
@@ -213,7 +213,7 @@ Nothing.
 - **Peasant** (Civilian / Worker, Human, Basic): Play ok, Upkeep ok, Passive ok, On Play ok, Max Stack ok; also in v21.js
 - **Pilgrim** (Civilian / Worker, Human, Epic): Play ok, Upkeep ok, On Play ok, Max Stack ok; also in v21.js
 - **Pit Champion** (Army / Soldier, Orcs & Goblins, Rare): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok
-- **Poet** (Civilian / Artisan, Elf, Rare): Play ok, Upkeep ok, Start of Turn ok, Max Stack ok
+- **Poet** (Civilian / Artisan, Elf, Rare): Play ok, Upkeep ok, Start of Turn ok, Max Stack ok; also in v21.js
 - **Quartermaster's Crate** (Technology / Supply, Neutral, Basic): Play ok, Upkeep ok, Combat ok
 - **Ragpicker** (Civilian / Artisan, Neutral, Rare): Play ok, Upkeep ok, On Play ok; also in v21.js
 - **Raider** (Army / Soldier, Neutral, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
@@ -249,7 +249,7 @@ Nothing.
 - **Snik the Lookout** (Army / Archer, Orcs & Goblins, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Stonecutter's Workshop** (Structure / Workshop, Dwarf, Basic): Play ok, Upkeep ok, Start of Turn ok, Max Stack ok; also in v21.js
 - **Strangling Vines** (Magic / Sabotage, Elf, Rare): Play ok, Upkeep ok, Passive ok, Combat ok
-- **Swamp Hag Srah** (Army / Witch, Neutral, Legendary): Stats ok, Play ok, Upkeep ok, Passive ok, On Play ok, Ability ok
+- **Swamp Hag Srah** (Army / Witch, Neutral, Legendary): Stats ok, Play ok, Upkeep ok, Passive ok, On Play ok, Ability ok; also in v21.js
 - **Sword Captain Strongoak** (Army / Tank, Elf, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok
 - **Tabby Cat** (Civilian / Worker, Neutral, Legendary): Play ok, Upkeep ok, On Play ok, Start of Turn ok; also in v21.js
 - **Tariff** (Economy, Neutral, Basic): Play ok, Upkeep ok, On Play ok; also in v21.js

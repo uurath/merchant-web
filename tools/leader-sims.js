@@ -3,7 +3,8 @@
 // the deck it plays in a game (engine deckFor: its workbook Test Deck in data/v21/test-decks.csv for King Dom, Theratrix and
 // Thibault, else its free-for-all deck in data/v21/leader-decks.csv). Since v0.81 (Dec 6 2026; from Jacob: "consistently be
 // improving the test decks so we get accurate numbers") all twelve are built with the merchant-deck-builder skill (doc 5b
-// cheat sheet: about 30 Army, 9 Civilians, 8 cheap economy, 5 Leader synergy, a Hero package), inside the Faction pool.
+// cheat sheet: about 30 Army, 9 Civilians, 8 cheap economy, 5 Leader synergy, a Hero package), inside the Faction pool. Since v0.200 (Q-368) each
+// holds 25 Army, 22 Civilians, 2 Heroes, 2 Hero searches, 2 Farms, the Almanac and Windfall.
 // --cast runs the old Hero-less parity frame for every Leader from tools/leader-sims/decks.csv (no Heroes, tutors or Comeback
 //   cards; 24 to 27 Army with 6 healers, the Dec 3 2026 economy core, Caravan Master, Workshop x3, 7 race Civilians): it
 //   measures a Leader's own cast and passive with nothing else to lean on. Read it as a diagnostic, not the ladder.
