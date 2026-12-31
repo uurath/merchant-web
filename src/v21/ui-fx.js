@@ -210,8 +210,8 @@
     box.appendChild(img); return box;
   }
   function runStrip(box, s, k, dur, loop) {
-    const img = box.firstChild; if (!img || !img.animate) return;
-    img.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-s.n * s.w * k}px)` }], { duration: dur, easing: `steps(${s.n}, end)`, fill: 'forwards', iterations: loop ? Infinity : 1 });
+    const img = box.firstChild; if (!img || !img.animate) return null;
+    return img.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-s.n * s.w * k}px)` }], { duration: dur, easing: `steps(${s.n}, end)`, fill: 'forwards', iterations: loop ? Infinity : 1 });
   }
   // A looping strip as HTML (the camp bonfire; any screen can place one): a window one frame wide whose image slides behind it with
   // a stepped CSS animation (style21.css .loop21), so it needs no script after render. Empty when the strip is missing, so the
@@ -223,13 +223,14 @@
   // Unit sprites (ui21.js SPRITES21, on by default; tools/art-src/sprites.py): a figure strikes when it swings or shoots (wind-up, then strike:
   // frames 3 and 4 of its strip) and flinches when it is hit (frame 5); its CSS idle comes back when the pose ends. seq: [frame, offset],
   // or 'cast': a Leader's or Hero's strip has two cast frames (7 and 8) for its ability, everyone else casts with the wind-up and strike.
-  // A frame is the strip's width over its frame count (a 48x40 frame is wider than it is tall).
+  // The strip is n frames wide, so frame f stands f/n of the strip to the left, whatever a frame's own width. Said in percent of the strip, no size is
+  // read from the page (a read makes the browser lay it out again, and a fight poses a figure at every blow).
   function pose(B, key, seq, dur) {
     const img = key && B.querySelector(`.u.spr[data-u="${CSS.escape(key)}"] .st`); if (!img || !img.animate) return;
-    const n = +((img.dataset || {}).n || 0), fw = (n && img.offsetWidth ? img.offsetWidth / n : 0) || img.offsetHeight || 32;
+    const n = +((img.dataset || {}).n || 0); if (!n) return;
     if (seq === 'cast') seq = n >= 8 ? [[6, 0], [7, 0.35]] : [[2, 0], [3, 0.35]];
     if (seq === 'splash') { if (n < 8) return; seq = [[6, 0], [7, 0.6]]; } // a Leader gathers its ability under its splash
-    const kf = seq.map(([f, o]) => ({ transform: `translateX(${-f * fw}px)`, offset: o, easing: 'steps(1, end)' }));
+    const kf = seq.map(([f, o]) => ({ transform: `translateX(${-100 * f / n}%)`, offset: o, easing: 'steps(1, end)' }));
     kf.push({ transform: kf[kf.length - 1].transform, offset: 1 });
     img.animate(kf, { duration: dur });
   }
@@ -237,7 +238,18 @@
   const MAX_FX = 48; // effects on the board at once; past this a new one is dropped (a crowded 4x fight)
   const lastJolt = {}, casting = {}; // casting: when each figure's ability pose ends, so a hit in the middle of it knocks the caster back without wiping the move
 
-  // ctx: { board, units (the replay's units by key), pos(c, r) -> {x, y} in % of the board, speed, cols, now (fight time) }
+  // A lunge and a jolt add up when they meet on one figure (composite 'add'), and the browser draws an adding animation itself, frame by frame. Most play
+  // alone, where a plain one looks the same and runs without the page: so one is added only while an earlier one may still be moving the figure (busy:
+  // until when, by element) or its own style holds a transform (.kneel, a story figure on one knee).
+  const busy = new WeakMap();
+  function shove(el, kf, o) {
+    const now = performance.now(), on = busy.get(el) > now || !!(el.closest && el.closest('.kneel'));
+    busy.set(el, Math.max(busy.get(el) || 0, now + o.duration + 100)); // it starts with the next frame, so it ends a little after its own length
+    el.animate(kf, on ? Object.assign({ composite: 'add' }, o) : o);
+  }
+
+  // ctx: { board, size (the board's { w, h } in px; read from the page when missing), units (the replay's units by key), pos(c, r) -> {x, y} in % of
+  // the board, speed, cols, now (fight time) }
   function play(c, ctx) {
     const B = ctx.board; if (!B) return;
     const fast = ctx.speed > 2;
@@ -246,7 +258,7 @@
     const late = ctx.now - c.at;
     if (c.fx !== 'bolt' && late > 0.3) return; // a cue the player fell behind on (a hidden tab) is dropped, not played late
     if (!body && B.querySelectorAll(':scope > .fx21').length >= MAX_FX) return;
-    const U = ctx.units, W = B.clientWidth, H = B.clientHeight; if (!W || !H) return;
+    const U = ctx.units, W = ctx.size ? ctx.size.w : B.clientWidth, H = ctx.size ? ctx.size.h : B.clientHeight; if (!W || !H) return;
     const px = u => { const p = ctx.pos(u.c, u.r); return { x: p.x / 100 * W, y: p.y / 100 * H, pc: p }; };
     const S = W >= 584 ? 2 : 1, fxu = W >= 584 ? 70 : 36, hexW = W / ((ctx.cols || 7) + 0.5), slow = Math.min(ctx.speed || 1, 2);
     const ms = base => Math.max(60, Math.round(base / slow));
@@ -258,8 +270,8 @@
       if (!a || !b || !(a.hp > 0)) return; const fr = frOf(c.u); if (!fr || !fr.animate) return;
       const p = px(a), q = px(b), dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy) || 1, L = c.dive ? Math.max(len * 0.35, len - fxu * 0.6) : Math.min(len * (c.big ? 0.5 : 0.35), fxu * (c.big ? 0.6 : 0.4));
       const dur = c.dive ? DIVE_LEAD * 2000 : c.big ? 280 : 220;
-      fr.animate([{ transform: 'translate(0, 0)' }, { transform: `translate(${(dx / len * L).toFixed(1)}px, ${(dy / len * L).toFixed(1)}px)`, offset: c.dive ? 0.5 : 0.35 }, { transform: 'translate(0, 0)' }],
-        { duration: ms(dur), easing: 'ease-out', composite: 'add' });
+      shove(fr, [{ transform: 'translate(0, 0)' }, { transform: `translate(${(dx / len * L).toFixed(1)}px, ${(dy / len * L).toFixed(1)}px)`, offset: c.dive ? 0.5 : 0.35 }, { transform: 'translate(0, 0)' }],
+        { duration: ms(dur), easing: 'ease-out' });
       if (!c.still) pose(B, c.u, [[2, 0], [3, 0.3]], ms(dur) + (c.dive ? 0 : 160));
       return;
     }
@@ -270,7 +282,7 @@
       let dx = k, dy = 0; if (p) { const ux = q.x - p.x, uy = q.y - p.y, l = Math.hypot(ux, uy) || 1; dx = ux / l * k; dy = uy / l * k; }
       const kf = p ? [{ transform: 'translate(0, 0)', filter: 'brightness(2.4) saturate(.3)' }, { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`, offset: 0.3 }, { transform: 'translate(0, 0)', filter: 'none' }]
         : [{ transform: 'translate(0, 0)', filter: 'brightness(2.4) saturate(.3)' }, { transform: `translate(${-dx}px, 0)`, offset: 0.25 }, { transform: `translate(${dx}px, 0)`, offset: 0.6 }, { transform: 'translate(0, 0)', filter: 'none' }];
-      fr.animate(kf, { duration: ms(c.crit ? 260 : 180), easing: 'ease-out', composite: 'add' });
+      shove(fr, kf, { duration: ms(c.crit ? 260 : 180), easing: 'ease-out' });
       if (b.hp > 0 && !(casting[c.to] > now)) pose(B, c.to, [[4, 0]], ms(c.crit ? 260 : 180) + 80);
       return;
     }
@@ -282,7 +294,10 @@
       const name = c.look === 'orb' ? 'orb' : c.look, sc = c.sc && c.sc !== 'phys' ? c.sc : 'phys';
       const orb = c.look === 'orb' && strip('orb-' + sc), k = S * (c.big ? 2 : 1);
       const el = add('bolt21 ' + c.look + (c.big ? ' big' : '') + (orb ? ' spr' : ''), p, orb ? '' : sprite(name, k), left * 1000);
-      if (orb) { const box = stripEl(orb, k); el.appendChild(box); runStrip(box, orb, k, 180, true); } // a drawn orb flickers between its two frames
+      if (orb) { const box = stripEl(orb, k); el.appendChild(box); // a drawn orb flickers between its two frames
+        // The flicker has no end of its own, so it is cancelled as the orb leaves the board (add). An endless animation outlives the element it plays on: the
+        // browser goes on drawing the page for it, frame after frame, until the page is closed, and a Versus game throws a thousand orbs.
+        const loop = runStrip(box, orb, k, 180, true); if (loop) setTimeout(() => loop.cancel(), left * 1000 + 80); }
       el.style.setProperty('--c', COL[sc] || COL.arcane);
       const lob = c.look === 'shot' || c.look === 'purse', dur = left * 1000, rot = lob ? '' : ` rotate(${ang.toFixed(1)}deg)`;
       const at = f => { const x = sx + (dx - sx) * f; let y = sy + (dy - sy) * f;
@@ -335,8 +350,8 @@
     }
     if (c.fx === 'rise') { const life = ms(900), el = add('sig21 lift21 l-' + c.look, p, sprite(c.look, S * (c.look === 'crown' ? 3 : 2)), life); el.style.animationDuration = life + 'ms'; return; } // a crown, a rune
     if (c.fx === 'shake') { if (!B.animate) return; const k = (c.big ? 4 : 2) * S; // Ground Slam, Booma!: the board jolts
-      B.animate([{ transform: 'translate(0, 0)' }, { transform: `translate(0, ${k}px)` }, { transform: `translate(${-k}px, ${-k / 2}px)` }, { transform: `translate(${k / 2}px, ${k / 2}px)` }, { transform: 'translate(0, 0)' }],
-        { duration: ms(c.big ? 320 : 220), easing: 'linear', composite: 'add' }); return; }
+      shove(B, [{ transform: 'translate(0, 0)' }, { transform: `translate(0, ${k}px)` }, { transform: `translate(${-k}px, ${-k / 2}px)` }, { transform: `translate(${k / 2}px, ${k / 2}px)` }, { transform: 'translate(0, 0)' }],
+        { duration: ms(c.big ? 320 : 220), easing: 'linear' }); return; }
     if (c.fx === 'fade') { const fr = frOf(c.u); if (!fr || !fr.animate) return; // Smoke Bomb: he can't be targeted, so he fades for its 2 s
       fr.animate([{ opacity: 1 }, { opacity: 0.35, offset: 0.12 }, { opacity: 0.35, offset: 0.88 }, { opacity: 1 }], { duration: Math.round((c.dur || 2) * 1000 / (ctx.speed || 1)) }); return; }
     if (c.fx === 'dash') { const f = px({ c: c.from.c, r: c.from.r }), g = px({ c: c.hex.c, r: c.hex.r }), len = Math.hypot(g.x - f.x, g.y - f.y); if (len < 2) return; // Ambush: a streak from where he stood
