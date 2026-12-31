@@ -27,10 +27,12 @@ From Jacob, Dec 30 2026: "Forest King Illendhevar gets additional health and arm
 **On screen.** Lumidia floats at Illendhevar's shoulder, moves with him and has no Health bar; its card shows Attack alone. Its hits and its copy of Whirling Blade are in the fight's log and on the damage meter under its own name. The Elven Warden's battle figure holds the bow its portrait always had.
 
 **Numbers**
-- One on one against the 13 other Standard decks, 780 games in each frame (noise about 3.5 points): Forest King Illendhevar wins 55% with the eco bots and 55% with the boss bots, before 43% and 40%.
-- Eldewyhen, whose deck holds 9 Wardens: 48% and 50%, before 54% and 54%. The bow alone, with the Warden's old 4 Attack and 26 Health, gave 48% and 49%; with 4 and 20 she fell to 43%.
+- One on one against the 13 other Standard decks, 780 games in each frame (noise about 3.5 points): Forest King Illendhevar wins 55% with the eco bots and 55% with the boss bots, before 41% and 38% on v0.193.
+- Eldewyhen, whose deck holds 9 Wardens: 48% and 50%, before 54% and 53%. Both swings are meant. The bow alone, with the Warden's old 4 Attack and 26 Health, gave 48% and 49%; with 4 and 20 she fell to 43%.
 - Drafts tried for him: Lumidia at 14 Attack and the rest as built, 56% and 57%; Lumidia at 14, the King still at 78 Health and Armor 9 and the Warden at 4 and 26, 48% and 48%.
 - Human Kingdoms chapter 7, 40 seeds: 98% won with the eco bot and 95% with the rush bot, before 95% and 95%.
+- Human Kingdoms chapter 8 is harder for the bots, since its two lent Wardens no longer stand in the front row. Played alone, 200 seeds: 41% with the eco bot and 38% with the rush bot, before 49% and 47%. As the end of the whole campaign, 60 runs: 42 of 60 won at the first try, before 48 of 60, and no run got stuck.
+- The pull request's balance check, King Dom against Theratrix, came out the same in every game: eco 300 games, King Dom 50%, turn 16.0; eco against rush 200 games, 43%, turn 14.7.
 
 **Decks.** No deck list changed. Illendhevar's Standard deck has 9 Elven Wardens, Eldewyhen's 9, Grove and Spear 10, Duskleaf Duelists 8 and Moonbow Volley 10. In the Human Kingdoms chapters 7 and 8 the two Wardens lent by the Elves shoot from the second row.
 
