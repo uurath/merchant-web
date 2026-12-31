@@ -22,4 +22,4 @@ From Jacob, Dec 30 2026, his pick on the decision card "Weaken Priestess Kari's 
 
 **Decks.** No list changed here. Dorran is in King Dom's and Prince Thibault's Standard decks and in the King Dom starter deck Crown and Shield.
 
-**Tests.** The specs for Hymn of Light and Bounty Shot and the two Bounty Shot checks in tests/v21.js read the new numbers.
+**Tests.** The specs for Hymn of Light and Bounty Shot and the two Bounty Shot checks in tests/v21.js read the new numbers. The check in tests/bot.js that a Hard rival's new formation fights better finds its sample now, the first 16 moves from seed 101 on, instead of nine listed tables: any card or deck change deals other games, and this one left it a move short (11 of 12).
