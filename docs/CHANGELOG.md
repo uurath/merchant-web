@@ -6,6 +6,106 @@ Since Dec 13 2026 a PR never edits this file: it adds docs/changes/<branch>.md, 
 puts that entry on top with the merge date and PR number (tools/changes.js fold; docs/changes/README.md). One entry per PR:
 what changed, the source ("from Jacob, <date>" or the Q number).
 
+## v0.212 Goldraham's decks rebuilt around ten Rune Clerics and ten Ballistas (Dec 31 2026)
+
+_Merged Dec 31 2026, PR #379._
+
+From Jacob, Dec 31 2026: "Yeah", to "Goldraham lost about 6 points with the new Reeve and now wins 37 to 40%. Should I rework his deck?" His Standard deck, his starter (Stone and Anvil) and his themed deck (Dwarven Artillery Crew) change. The card picks are Claude's. No card, Leader or rule changes here.
+
+**Win rate against the other Leaders' Standard decks**, old list then new list, the same seeds, seeds the search never saw
+- Goldraham's Standard deck: 37% to 51% (780 games each; eco bots 33 to 47, boss bots 40 to 54)
+- Stone and Anvil: 33% to 44% (416 games each)
+- Dwarven Artillery Crew: 40% to 45% (416 games each)
+
+With Clerics reaching 4 hexes (Q-374, on its way in v0.210) the gain holds, 416 games each: Standard 41% to 54%, Stone and Anvil 36% to 46%, Dwarven Artillery Crew 37% to 44%.
+
+**New lists.** All three keep 2 Terrace Farms, the Almanac, Windfall, Orla, Hodric, 2 Oathstone Horns, 10 Ironvault Assayers, the Caravan Master and the Village Reeve
+- Standard: 10 Rune Clerics (was 8), 10 Ballistas (6), 5 Dwarven Miners (7), 7 Ore Haulers (4), 2 Clerks (5), 1 Tabby Cat; the 4 Hammer Paladins are out
+- Stone and Anvil: 10 Rune Clerics (8), 10 Ballistas (7), 5 Dwarven Miners (5), 8 Ore Haulers (5), 2 Clerks (5); the 5 Anvilguard Wardens are out
+- Dwarven Artillery Crew: 10 Rune Clerics (8), 9 Ballistas (7), 6 Dwarven Shieldbearers (3), 5 Clerks, 4 Ore Haulers, 1 Tabby Cat; the 5 Anvilguard Wardens and 2 Dwarven Miners are out
+
+Stone and Anvil's line in the workbook changes with its list: "Dwarven Miners hold the front in his gilded Armor, Clerics heal and Ballistas shoot from the back, while Ore Haulers pay for it all and join the Miners once five stand together." (was: "Wardens Taunt in front, Clerics heal and Ballistas shoot from the back while a full hall of Civilians pays for it all.")
+
+**Why he was low.** Not the Village Reeve (v0.207), as far as these games can tell. On the same 416 games he wins 38.0% now, 38.1% when her token is an Ore Hauler again, 38.3% when that Ore Hauler cannot muster, and 37.6% with her old text in full. Her Ore Haulers rarely made a Stack of five before turn 12. The ladder for v0.207 had read him 6 points lower (780 games a frame); these games do not show that drop (noise 5 points). The old list was the weak part: about 41% on v0.200 already (765 games).
+
+**Why this works.** Ten Rune Clerics make two full Stacks, and heals grow with the turn. Ballistas were his best damage in every trial, and five Miners in front are enough to cover them. Three more Ore Haulers in place of Clerks add 2 points: five of them become more Miners.
+
+**Tried and worse** (208 games each, his old list 40%): Wardens in front 31, Hammer Paladins kept beside ten Clerics 43, Gold Mines 33 to 37, Runekeeper's Halls 29 to 36, Trebuchets 29, Anvil Drummers 27, Ironhewers 26, Lens Crafters 28, a third healer 37.
+
+**The Elf decks** were tried with ten Grove Clerics too (208 games each) and gain nothing: Eldewyhen 47 to 42%, Grove and Spear 38 to 39%, Illendhevar 58 to 57 or 62%. They stay as they are.
+
+**Easy does not move** (five seats, a careless player on a Standard deck, rivals on starters, 576 games each): the player is first in 20% and in the top three in 60% on main, 20% and 62% with these decks. Playing Goldraham goes from 4% and 46% to 13% and 59%. Main itself has crept away from the 31% and 65% signed off in v0.175 (24% and 61% at v0.206).
+
+docs/DESIGN-RULES.md takes the two lessons in its deck section.
+
+Balance check: this code against origin/main (7fbf1252)
+- eco v eco, the frozen guard decks, 300 games: King Dom wins 51%, the average game ends on turn 14.4. Before: the same, every game came out the same.
+- eco v rush, the workbook Test Decks, 200 games: King Dom wins 46%, turn 14.2. Before: the same, every game came out the same.
+
+Tests: his Standard list is checked by name (10 Rune Clerics, 10 Ballistas, 5 Dwarven Miners, 7 Ore Haulers), the Dwarven Artillery Crew must hold 15 Ballistas and Shieldbearers, and the empty-deck knock-out test deals 150 instead of 100: in the new game that seed deals, a Boon (Traveling Masons) repaired the Trading Post from -3 to 5 before the turn ended.
+
+## v0.210 Wizards, Priests, Clerics and Bards reach 4 hexes (Dec 31 2026, Q-374)
+
+_Merged Dec 31 2026, PR #380._
+
+From Jacob, Dec 31 2026: "Ancient King gets 3 attack range and a cut to his attack and Wizards, Priests, Clerics, and Bards have 4 hex range whereas the others stay at 3 hex range; this adds some variety to the unit types and different strategy." This is the caster half; the Ancient King is v0.211.
+
+**The rule**, attack range by subtype
+- Old: every caster 3 hexes (v0.24, Q-138).
+- New: Wizards, Priests, Clerics and Bards 4 hexes, as an Archer. Warlocks, Summoners, Engineers and the Witch keep 3. Morvane the Pale Pact, a Warlock, keeps his own 4.
+
+**Who reaches 4 now**
+- Leaders: Eldewyhen, Rockbomb the Mad, Skreellem de Booma and Priestess Kari.
+- Wizards: Battle Mage, Glade Magus, Goblin Pyromancer, Singed Apprentice, Saelith Twinfire.
+- Priests: Sister of the Dawn, Temple Priest, Moonmere Priestess, Grave Priest, Ilsabeth Greymourn, Paymaster Hesk.
+- Clerics: Grove Cleric, Rune Cleric, Blood Cleric, Camp Surgeon.
+- Bards: Tavern Bard, Glade Minstrel, Anvil Drummer, Goblin Hornblower, Grave Piper.
+- The seven Wizard Monsters: Glade Sprite, Doom Cultist, Will-o-Wisp, Siren, Bog Hag, Mad Alchemist, Crypt Chanter.
+
+**One card's text**: Camp Surgeon. Old: "Works from the back line, 3 hexes away." New: "Works from the back line, 4 hexes away." He is a Cleric, so the 3 of his own is gone.
+
+**What keeps its printed reach**
+- Sister of the Dawn's Smite Heretic still needs an enemy within 3 hexes. With a full bar and nobody that close she walks in, as before (Q-234). Her walk used to stop at her attack range, which was the same 3; it now goes on to the Smite's own 3. When her own line leaves her no way in, she attacks from 4 and keeps the bar.
+- A Bard's song keeps its printed radius. The Tavern Bard's reaches 2 hexes, and it now stops a hex further back, so from the fourth row it no longer covers the front line; from its usual third row it does until the line moves up. No built deck plays it.
+
+**Numbers**
+- Leader ladder on v0.209, every Leader's Standard deck against every other, 260 games a figure, about 6 points either way (eco bots / boss bots, old to new): Priestess Kari 53/59 to 54/60, Skreellem 52/51 to 54/55, Rockbomb 48/58 to 52/56, Eldewyhen 45/46 to 44/50, Illendhevar 56/51 to 58/52, Thibault 57/50 to 57/53, Gorblash 51/53 to 51/53, the Ancient King 43/58 to 45/56, Symbrollic 50/49 to 49/49, Farhollow 59/49 to 57/45, Corvin 54/46 to 54/44, Theratrix 45/48 to 44/46, King Dom 45/42 to 43/43, Goldraham 41/39 to 39/38. Averaged over both bots nobody moves more than 3 points, which is inside the noise: up are Skreellem, Eldewyhen, Illendhevar and Thibault, down is Farhollow. Games end on the same turn (13.7 and 13.5, now 13.7 and 13.4). Goldraham was at the bottom before; his deck is being rebuilt in v0.212.
+- Before the ruling, on v0.200, 390 games a figure (about 5 points): with Wizards at 4 no Leader moved more than 3 points, with every caster at 4 no more than 4. Casters at 3 already had a target in range 97% of the time, because their starting row is 3 hexes from the enemy front row.
+- The Human Kingdoms campaign, 160 saves played through all eight chapters by the eco bot, first tries won, old to new: chapter 4 157 to 159, chapter 7 142 to 142, chapter 8 110 to 108, the others 160 of 160 both times. One save in 160 stalls in chapter 8, before and after.
+- Balance check (`node tools/balance-check.js origin/main`): eco v eco, 300 games, King Dom wins 49%, was 51%, and a game ends on turn 14.5, was 14.4; 12 games changed winner, 3 to King Dom and 9 to Theratrix. Eco v rush, 200 games, 46% before and after, turn 14.1, was 14.2; 9 games changed winner, 5 to King Dom and 4 to Theratrix. No clear swing.
+
+Tests: tests/v21.js fights with every caster of the eight subtypes, card, Leader and Monster, against a post 4 hexes away: the four hit without a step, the others step once. tests/card-specs.js has the Sister behind her own line, and checks that a card that prints its reach prints the one the engine plays.
+
+## v0.211 The Ancient King strikes from 3 hexes, with 16 Attack (Dec 31 2026, Q-374)
+
+_Merged Dec 31 2026, PR #381._
+
+From Jacob, Dec 31 2026: "Ancient King gets 3 attack range and a cut to his attack and Wizards, Priests, Clerics, and Bards have 4 hex range whereas the others stay at 3 hex range; this adds some variety to the unit types and different strategy." This is the Ancient King's half; the casters are v0.210.
+
+**The change, old and new**
+- Range: 1, now 3. He fights with the staff his figure holds: a pale orb flies from it. The damage stays Physical.
+- Attack: 22, now 16. Jacob asked for a cut; the number is Claude's draft from the ladder, and one cell in the workbook.
+- Where he starts: the front row's sheltered corner (v0.205, Q-373), now the middle of the second row, right behind his line, from where he strikes over it. You can still drag him anywhere.
+- His Health, Armor, Magic Resist, Attack Speed, Raise the Fallen and his passive stay as they are.
+
+**What comes with the reach**
+- He counts as Ranged, as the Elven Warden does (Q-366): a biome's line for Ranged units now holds for him (Ashlands, 10% less Attack) and its line for Melee units no longer does (Deep Mines, 5 more Armor). High Tide, 5 less Attack in the front row, no longer reaches him.
+- On Hard, a rival's Leader with reach used to go to the back row in all four of its plans. New: the furthest row from which it reaches the enemy front row. For him that is the third; Leaders with 4 hexes keep the fourth.
+
+**Numbers**
+- Leader ladder, his Standard deck, casters at 4 hexes (v0.210) in every row, eco bots / boss bots: as he was 45 / 56% (260 games a figure, about 6 points either way), at 3 hexes with 16 Attack 48 / 55% (520 games, about 4 points). That is the aim: the reach without the extra strength.
+- The other thirteen Leaders, 260 games a figure: nobody moves more than 3 points averaged over both bots.
+- Versus, five seats, old to new. Normal, 60 tables, casters at 4 in both: first swing after 1.3 seconds, now 0.6; walking or stuck 8% of the time he stands, now 1%; Raise the Fallen brings back 1.4 allies a fight, now 2.0; he wins 44% of his fights, now 48%. Hard, 40 tables, v0.209 against v0.210 and this together: first swing 1.1, now 0.6; walking or stuck 7%, now 2%; raises 1.2, now 2.6; wins 43%, now 48%. The wins are inside the noise (about 5 points on Normal, 5 on Hard).
+- His other decks against the Standard decks, 416 games each, about 5 points, v0.209 against v0.210 and this together: Grave and Bone (starter) 46 to 49%, The Grave Conclave (themed) 54 to 53%.
+- Balance check (`node tools/balance-check.js origin/main`): eco v eco, 300 games, King Dom wins 51%, turn 14.4; eco v rush, 200 games, 46%, turn 14.2. Every game came out the same as before, as it should: neither line plays the Ancient King.
+
+**Tried and left out** (reach 3, casters at 4, 260 games a figure, about 6 points, eco / boss)
+- 22 Attack: 50 / 61% from the second row, 61 / 70% from the third.
+- 11 Attack: 39 / 54% from the second row, 47 / 62% from the third.
+- 5 Attack: 32 / 48% and 40 / 59%. From the third row he lives so long that Raise the Fallen, not his staff, wins the fights, so there even 5 Attack leaves boss bots at 59%.
+
+**In the code.** `leaderUnit` (src/v21/engine.js) reads a Leader's own reach from `V.RANGE`, which only cards did. `V.shelterOrder` and the `shelter` placement of v0.205 are gone: nobody stands in the corner any more. Tests: tests/v21.js holds his row, his reach (3 hexes without a step, 4 with one) and his numbers; tests/bot.js the Hard plans of all 14 Leaders, on the Siege board too.
+
 ## Exchange crests: four firms of the peoples no market welcomes (Dec 31 2026)
 
 _Merged Dec 31 2026, PR #378._
