@@ -2209,17 +2209,17 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const hp = h.players[0]; hp.gold = 30; hp.hand = ['sellswords-contract'];
   hp.field = [{ uid: 'hh', id: 'hiring-hall', n: 1, turn: 4 }].concat(['raider', 'cutthroat', 'free-company-pikeman', 'pavise-guard', 'hired-lancer'].map((id, i) => ({ uid: 'm' + i, id, n: 1, turn: 4, bench: i > 3 })));
   hp.deck = ['sellsword-crossbowman', 'man-at-arms', 'camp-surgeon', 'market'].concat(hp.deck.filter(id => !V.hasTag(db.cards[id], 'Mercenary')));
-  check('v0.51 Hiring Hall: Income after Upkeep lists 2 Gold for 5 Mercenary Stacks (bench included), 3 for 6 or more', e.economyOf(h, 0).other.some(([nm, g]) => nm === 'Hiring Hall' && g === 2) && (() => { const t = clone(h); t.players[0].field.push({ uid: 'm9', id: 'raider', n: 2, turn: 4 }, { uid: 'm10', id: 'raider', n: 1, turn: 4 }); return e.economyOf(t, 0).other.some(([nm, g]) => nm === 'Hiring Hall' && g === 3); })(), e.economyOf(h, 0).other);
+  check('v0.51 Hiring Hall: Income after Upkeep lists 2 Gold for 4 different Mercenaries that fight and 1 benched, 3 for 6; a second Stack of one adds nothing (v0.197, Q-363)', e.economyOf(h, 0).other.some(([nm, g]) => nm === 'Hiring Hall' && g === 2) && (() => { const t = clone(h); const pay = (...ids) => { const u = clone(t); ids.forEach((id, i) => u.players[0].field.push({ uid: 'x' + i, id, n: 1, turn: 4 })); return (e.economyOf(u, 0).other.find(([nm]) => nm === 'Hiring Hall') || [])[1]; }; return pay('mercenary-knight', 'camp-surgeon') === 3 && pay('raider', 'raider') === 2; })(), e.economyOf(h, 0).other);
   const hire = e.operations(h, 0).find(o => o.id === 'hiring-hall');
   check('v0.51 Hire: an Operation that offers only the Mercenaries in the deck, first use free', hire && hire.ok && hire.cost === 0 && hire.name === 'Hire' && hire.picks.sort().join() === 'camp-surgeon,sellsword-crossbowman', hire);
   let h2 = e.apply(h, { type: 'operate', p: 0, uid: 'hh', id: 'camp-surgeon' });
   check('v0.51 Hire: the Mercenary goes to hand and leaves the deck', h2.players[0].hand.includes('camp-surgeon') && !h2.players[0].deck.includes('camp-surgeon') && h2.players[0].gold === 30);
   let h3 = clone(h2); h3.turn++; h3.players[0].field.find(f => f.uid === 'hh').opTurn = h2.turn;
   check('v0.51 Hire: 2 Gold after the first use', e.operations(h3, 0).find(o => o.id === 'hiring-hall').cost === 2);
-  // Sellsword's Contract: 1 Gold per Mercenary Stack, max 6, for 2 Gold.
+  // Sellsword's Contract: 1 Gold per different Mercenary, max 6, for 2 Gold.
   const ci = h2.players[0].hand.indexOf('sellswords-contract');
   const h4 = e.apply(h2, { type: 'play', p: 0, idx: ci });
-  check('v0.51 Sellsword\'s Contract: pays 1 Gold per fighting Mercenary Stack (5 here, 1 benched: 4 since v0.95, Q-294 A) for its 2 Gold', h4.players[0].gold === 30 - 2 + 4 && h4.players[0].discard.includes('sellswords-contract') && h4.log.some(l => /Sellsword's Contract: \+4 Gold/.test(l.text)), h4.players[0].gold);
+  check('v0.51 Sellsword\'s Contract: pays 1 Gold per different Mercenary that fights (5 here, 1 benched: 4 since v0.95, Q-294 A) for its 2 Gold', h4.players[0].gold === 30 - 2 + 4 && h4.players[0].discard.includes('sellswords-contract') && h4.log.some(l => /Sellsword's Contract: \+4 Gold/.test(l.text)), h4.players[0].gold);
   // Battle: Pay Day, Bounty Shot, the Lancer's Charge, the Surgeon's Max Stack.
   const U = (id, key, slot, extra) => { const d = db.cards[id]; return Object.assign({ key, id, name: d.name, subtype: d.subtype, tags: d.tags, atk: d.attack, hp: d.health, armor: 0, ward: 0, spd: d.attackSpeed, range: V.RANGE[id], slot, fx: Object.assign({}, V.UNIT_FX[id] || {}), bonus: {}, isHero: d.type === 'Hero' }, extra || {}); };
   const dummy = (key, slot, hp) => ({ key, id: 'man-at-arms', name: 'Dummy', subtype: 'Soldier', atk: 0, hp: hp || 400, armor: 0, ward: 0, spd: 1, slot, fx: {} });
@@ -2322,7 +2322,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.58: both Comeback cards count against the 2 a deck limit', e.deckProblems(e.deckFor('king-dom').slice(3).concat(['emergency-muster', 'royal-relief', 'night-raid'])).some(x => /Comeback cards \(max 2\)/.test(x)));
   // Tariff, Royal Mint, Hall of Champions.
   let tf = withHand(s2, 0, ['tariff']); tf.players[0].gold = 10; tf.players[0].field.push({ uid: 's1', id: 'market', n: 1, turn: 1 }, { uid: 's2', id: 'wall', n: 1, turn: 1 }, { uid: 's3', id: 'wall', n: 1, turn: 1 });
-  check('v0.58 Tariff: 1 Gold per Structure Stack (3 Stacks: +3 for 1 Gold)', e.apply(tf, { type: 'play', p: 0, idx: 0 }).players[0].gold === 12);
+  check('v0.58 Tariff: 1 Gold per different Structure (a Market and two Walls: +2 for 1 Gold; v0.197, Q-363)', e.apply(tf, { type: 'play', p: 0, idx: 0 }).players[0].gold === 11);
   let rm = clone(s2); rm.players[0].gold = 70; const i0 = e.incomeOf(rm, 0).interest; rm.players[0].field.push({ uid: 'rm', id: 'royal-mint', n: 1, turn: 1 });
   check('v0.58 Royal Mint: max interest 2 higher (v0.166: 5 becomes 7 at 70 Gold) and 1 Gold at Start of Turn', i0 === 5 && e.incomeOf(rm, 0).interest === 7 && V.CARD_FX['royal-mint'].sot.gold === 1 && db.cards['royal-mint'].rarity === 'Legendary', [i0, e.incomeOf(rm, 0).interest]);
   let hc = clone(s2); hc.turn = 30; hc.players[0].field.push({ uid: 'hc', id: 'hall-of-champions', n: 1, turn: 1 });
@@ -5118,7 +5118,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   // the bot's Tabby Cat pick follows where each Civilian would land
   { const bot = (field, picks) => { const t = at(field); t.players[0].deck = picks.concat(t.players[0].deck); t.players[0].tutor = { by: 'tabby-cat', picks }; return (V.botMove(e, t, 0, 'eco', V.seededRandom(1)) || {}).pick; };
     const b1 = bot([stack('a', 'peasant', 3), stack('b', 'crown-factor', 1)], ['peasant', 'crown-factor']), b2 = bot([stack('a', 'peasant', 3)], ['peasant', 'crown-factor']), b3 = bot([stack('a', 'peasant', e.stackMaxOf('peasant')), stack('b', 'crown-factor', 1)], ['peasant', 'crown-factor']);
-    check('v0.168 (Q-350 B): the bot\'s Tabby Cat pick reads the same rule: a Civilian that would start a new Stack first (one with no Stack, or only full ones), else the one that joins the smallest Stack', b1 === 'crown-factor' && b2 === 'crown-factor' && b3 === 'peasant', [b1, b2, b3]); }
+    check('v0.168 (Q-350 B): the bot\'s Tabby Cat pick takes a Civilian card not on the Field yet first (another Gold a turn from the Cat, v0.197, Q-363), else the one that lands in the smallest Stack, a new one before any', b1 === 'crown-factor' && b2 === 'crown-factor' && b3 === 'peasant', [b1, b2, b3]); }
   { const fs = require('fs'), path = require('path'), ui = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8'), css = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'style21.css'), 'utf8');
     check('v0.168 (Q-350 B): the Tabby Cat\'s pick card says where each Civilian lands (the Stack it joins, counted, or New Stack) from the engine\'s rule, and a pick that fills a mustering Stack asks "Are you sure?" like a play from hand',
       ui.includes("const lands = id => { const f = e.effectStack(s, ME, id), mu = f && e.musterOnPlay(s, ME, id, f.uid), n = f ? f.n + 1 : 1;") && ui.includes("chip: f ? 'Stack ' + f.n + ' → ' + n : 'New Stack'")
