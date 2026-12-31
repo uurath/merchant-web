@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Export the Merchant Workbook (an .xlsx download) into data/v21/*.csv.
 Usage: python3 tools/export_v21.py <workbook.xlsx>
-Cards and Test Decks have no ID column in the workbook, so the ID is the card name in kebab case
+Cards and the deck tabs have no ID column in the workbook, so the ID is the card name in kebab case
 (art/<id>.png). A few IDs keep their old spelling so Leader Starting Cards still match."""
 import csv, re, sys, pathlib, openpyxl
 root = pathlib.Path(__file__).resolve().parent.parent
@@ -16,6 +16,7 @@ cid = lambda n: ALIAS.get(slug(n), slug(n))
 TABS = {'Leaders': 'leaders.csv', 'Cards': 'cards.csv', 'Trade Routes': 'trade-routes.csv', 'Monsters': 'monsters.csv', 'Neutral Monsters': 'monsters.csv',
         'Biomes': 'biomes.csv', 'Resources': 'resources.csv', 'Roguelike Effects': 'roguelike-effects.csv', 'Backlog': 'backlog.csv', 'Guilds': 'guilds.csv', 'Test Decks': 'test-decks.csv',
         'Factions': 'factions.csv',  # v0.76 (Q-241 to Q-266): the six Factions
+        'Leader Decks': 'leader-decks.csv',  # Q-363: the Standard deck of every Leader without a Test Deck, the same columns
         'Themed Decks': 'themed-decks.csv',  # v0.85 (Q-274): Deck, Leader (name), Card (name), Copies, Notes
         'Starter Decks': 'starter-decks.csv',  # v0.175 (Q-355): one starter deck a Faction, the same columns
         'Regions': 'regions.csv',  # Dec 10 2026: the world map's geography sheet (regions, places, rivers); layout lives in data/v21/world-map.json
@@ -49,7 +50,7 @@ for tab, fname in TABS.items():
             w = csv.writer(f, lineterminator='\n'); w.writerow([hdr[i] for i in side]); w.writerows([[r[i] for i in side] for r in body])
         keep = [i for i, h in enumerate(hdr) if h not in ('Notes', 'Source')]
         hdr = [hdr[i] for i in keep]; body = [[r[i] for i in keep] for r in body]
-    if tab == 'Test Decks':
+    if tab in ('Test Decks', 'Leader Decks'):  # a Total column beside them is for whoever edits the sheet, and stays there
         hdr = ['Deck', 'Card', 'Copies', 'Notes']
         body = [r[:4] for r in body if r[0] and r[1] and r[2]]
         body = [[r[0], cid(r[1]), r[2], r[3]] for r in body]
