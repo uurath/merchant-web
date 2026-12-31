@@ -4097,6 +4097,24 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   }
 }
 
+// ---------- A new state shares the last fights and the log with the one before (engine.js nextOf) ----------
+{
+  // A table of four plays six turns twice over: once from the states as they come, once with every state copied whole before each action. The two must
+  // read the same to the letter, so nothing writes to what is shared, and the fights and the log lines of one state are the very objects of the last.
+  const T = V.createEngine(db, V.ffaConfig({ difficulty: 'normal' })), lead = ['king-dom', 'priestess-kari', 'corvin-blackpurse', 'skreellem-de-booma'], whole = x => JSON.parse(JSON.stringify(x));
+  let a = T.newGame({ seed: 77, leaders: lead }), b = whole(a), rnd = V.seededRandom(5), n = 0, same = true, shared = 0, fights = 0;
+  for (; n < 600 && a.turn < 7 && a.phase !== 'over' && same; n++) {
+    const p = a.players.find(x => T.legalActions(a, x.index).length); if (!p) break;
+    const act = V.botMove(T, a, p.index, 'greedy', rnd), before = JSON.stringify(a), next = T.apply(a, act);
+    b = whole(T.apply(b, act)); same = JSON.stringify(next) === JSON.stringify(b) && JSON.stringify(a) === before;
+    if (next.battleTurn === a.battleTurn && a.battles.length) { fights++; const again = T.apply(next, T.legalActions(next, (next.players.find(x => T.legalActions(next, x.index).length) || p).index)[0] || act);
+      if (again.battleTurn === next.battleTurn && again.battles.every((x, i) => x === next.battles[i]) && again.log[0] === next.log[0]) shared++; }
+    a = next;
+  }
+  check('state copies: an action shares the last fights and the log with the state before it instead of copying them, and a game played so is the same to the letter as one copied whole at every action',
+    same && n > 60 && fights > 30 && shared > fights * 0.7, [same, n, fights, shared]);
+}
+
 // ---------- Leader splash and the Leaders' own animations (Dec 13 2026, PR 2 of Jacob's go-ahead "animations and the leader splash is a go"; screen only) ----------
 {
   const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', f), 'utf8');
