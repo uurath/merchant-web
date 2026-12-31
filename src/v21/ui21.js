@@ -165,8 +165,9 @@
     return (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255 < 0.2; };
   // Attack range of a unit card: its own range, else its subtype's (battle.js uses the same order); 1 is melee.
   const rangeOf = x => V.RANGE[x.id] || ((V.PLACEMENT || {})[x.id] || {}).range || ((V.SUBTYPES || {})[x.subtype] || (V.SUBTYPES || {}).Soldier || {}).range || 1;
-  // The record in plain words. Capitals are player fights, lower case Monster rounds (engine record).
-  const recordWords = rec => { const n = (k, lo) => rec.filter(r => (lo ? r === k.toLowerCase() : r === k)).length, part = (lo, what) => { const w = n('W', lo), l = n('L', lo), t = n('T', lo); return w + l + t ? `${what} ${w} won, ${l} lost${t ? ', ' + t + ' tied' : ''}` : ''; };
+  // The record in plain words. Capitals are player fights, lower case Monster rounds (engine record). A fight that timed out is lost for both sides,
+  // and a drawn one is neither won nor lost (v0.193, Q-363).
+  const recordWords = rec => { const n = (k, lo) => rec.filter(r => (lo ? r === k.toLowerCase() : r === k)).length, part = (lo, what) => { const w = n('W', lo), l = n('L', lo) + n('T', lo), d = n('D', lo); return w + l + d ? `${what} ${w} won, ${l} lost${d ? ', ' + d + ' drawn' : ''}` : ''; };
     return [part(false, 'Player fights'), part(true, 'Monster rounds')].filter(Boolean).join('. ') || 'No fights yet'; };
 
   // ---------- toasts ----------
@@ -197,7 +198,7 @@
   // card faces, the top bar, the rail, the Field of Play, the hand, the taps on them and the Resources (src/v21/ui-cards.js), built after the menus below
   let routeFx, lines, GLOSSARY, secs, costMark, cardHTML, zoom, closeZoom, leaderLevelRows, popup, roundName, shownTurn, SHORT_PHASE, roundKind,
     ROUND_PIP, trackSpan, gameClock, bar, shownGold, rail, fopChip, syncFopFx, fopItems, fieldHTML, fitFop, combatSecs, stackOf, pipsHTML, handHTML, placeKey,
-    handZoom, playAsk, promoteAsk, gearPick, gearWhy, fieldZoom, offLeft, offWhy, perkText, perkLive, heraldryInfo, popInfo, resEntry, resourceInfo, campResInfo, unlockHTML,
+    handZoom, playAsk, promoteAsk, resAsk, gearPick, gearWhy, fieldZoom, offLeft, offWhy, perkText, perkLive, heraldryInfo, popInfo, resEntry, resourceInfo, campResInfo, unlockHTML,
     keptHTML, tcsInfo, exportLog, fastForward, togglePause;
   // the battlefield, the rivals panel and the fight replay (src/v21/ui-board.js), built after the menus below
   let BD, boardVars, pos, previewUnits, hpScaleNow, tileRect, fightOnScreen, rivalView, myView, shownLife, mendHTML, campName, lifeBar, boardHTML, fireMap,
@@ -488,12 +489,12 @@
     const result = s.phase === 'over' ? (isFFA() ? standing() : s.winner === 'draw' ? 'A draw' : s.winner === ME ? 'Victory' : 'Defeat') + (s.forfeit === ME ? ' (forfeit)' : '') + ' on turn ' + s.turn : 'In progress: turn ' + s.turn + ', ' + (SHORT_PHASE[s.phase] || s.phase);
     L.push('Merchant v' + V.RULES_VERSION + ' playtest log');
     L.push((app.mode === 'ffa' ? 'Versus, ' + s.players.length + ' merchants' : 'Campaign, ' + (app.level.name || app.level.id)) + ' | ' + names[ME] + ' vs ' + rivals.join(', ') + ' | ' + (entry(s.route).name || s.route) + ' | seed ' + s.seed + (app.debug ? ' | dev game (developer console used)' : ''));
-    L.push(result + ' | record ' + (pl.record.join(' ') || 'none') + ' (W L T player fights, w l Monster rounds)');
+    L.push(result + ' | record ' + (pl.record.join(' ') || 'none') + ' (W L T D player fights: won, lost, timed out, drawn; w l Monster rounds)');
     if (isFFA() && s.phase === 'over') L.push('Table: ' + e.standingsOf(s).map(x => V.ordinal(x.place || 0) + ' ' + names[x.p] + (x.out ? ' (fell turn ' + x.out + ')' : '')).join(', '));
     L.push('');
     L.push('Each turn: Gold at the Start of Turn | Trading Post or Caravan Health | TCS | cards in hand / units on the Field | the fight | what you did');
     const fightOf = t => { const r = pl.record[t - 1]; if (!r) return ''; const who = s.log.find(l => l.p === null && l.turn === t && / beats | loses to | draws with | fight to a standstill/.test(l.text) && l.text.includes(names[ME]));
-      return { W: 'won', L: 'lost', T: 'timed out', w: 'won the Monster round', l: 'lost the Monster round' }[r] + (who ? ' (' + who.text + ')' : isFFA() || 'Ww'.includes(r) && r === r.toLowerCase() ? '' : ' vs ' + names[FOE()]); };
+      return { W: 'won', L: 'lost', T: 'timed out', D: 'drew', w: 'won the Monster round', l: 'lost the Monster round' }[r] + (who ? ' (' + who.text + ')' : isFFA() || 'Ww'.includes(r) && r === r.toLowerCase() ? '' : ' vs ' + names[FOE()]); };
     for (let t = 1; t <= s.turn; t++) {
       const h = pl.history.find(x => x.turn === t) || {};
       const mine = s.log.filter(l => l.p === ME && l.turn === t).map(l => l.text), count = {}; mine.forEach(x => { count[x] = (count[x] || 0) + 1; });
@@ -595,7 +596,7 @@
         closeZoom();
         feedback(before, a);
         render();
-        // A Planning spend of your own (a card, a draw, an Operation, Training, a heal, paying off Mercenaries) counts the Gold tile down. Ready is
+        // A Planning spend of your own (a card, a draw, an Operation, Training, a heal) counts the Gold tile down. Ready is
         // not a spend (the fight and the next Start of Turn move Gold their own way), and a scene's purse or a held screen shows other Gold.
         { const g0 = before.players[ME].gold, g1 = app.s.players[ME].gold;
           if (g1 < g0 && a.type !== 'ready' && before.phase === 'market' && !app.hold && trail.purse() === null) goldOut(g0, g1, a.type === 'owe'); } // owe already plays upkeep
@@ -615,8 +616,7 @@
       else if (d.type === 'Army') { const f = pl.field.filter(x => x.id === id).sort((x, y) => y.n - x.n)[0]; if (f && f.bench) toast(d.name + ' is over the unit cap, so it waits on the bench.', 'warn'); }
     } else if (a.type === 'sell' || a.type === 'sellHand') { sfx('card-sell'); sfx('gold-gain'); } // Ready's sound plays in act, at the tap
     else if (a.type === 'boon') sfx('boon-pick');
-    else if (a.type === 'release') sfx('bench'); // V0.70 Let Mercenaries go, the Stacks leave
-    else if (a.type === 'owe') sfx('upkeep'); // and Pay off Mercenaries (or owe the Royal Coffers): coins out
+    else if (a.type === 'owe') sfx('upkeep'); // the Upkeep step's Pay or Owe button: coins out
     else if (a.type === 'bench') sfx('bench'); else if (a.type === 'mulligan') sfx('mulligan'); else if (a.type === 'resource') sfx('resource-use');
     if (a.type === 'draw' || a.type === 'barter') sfx('card-draw'); // v0.179 (Q-358)
     else if (a.type === 'promote') sfx('stack-max');
@@ -630,7 +630,7 @@
   // v0.35: every Operation on your built Structures, with its cost, effect and a Use button.
   function opsInfo() {
     const s = app.s, pl = s.players[ME], ops = app.engine.operations(s, ME);
-    const why = o => { const f = pl.field.find(x => x.uid === o.uid); return s.phase !== 'market' ? 'Planning phase only' : f && f.opTurn === s.turn ? 'Used this turn' : pl.gold < o.cost ? 'Not enough Gold' : o.picks && !o.picks.length ? 'Nothing to find' : o.id === 'wall' || o.id === 'infirmary' ? 'Already at full Health' : 'Not now'; };
+    const why = o => { const f = pl.field.find(x => x.uid === o.uid); return s.phase !== 'market' ? 'Planning phase only' : f && f.opTurn === s.turn ? 'Used this turn' : o.cost > 0 && pl.gold < o.cost ? 'Not enough Gold' : o.picks && !o.picks.length ? 'Nothing to find' : o.id === 'wall' || o.id === 'infirmary' ? 'Already at full Health' : 'Not now'; };
     const rows = ops.map(o => `<li><span><b>${esc(entry(o.id).name)}</b>: ${esc(o.name)}. ${esc(o.text)}${(V.OPERATIONS[o.id] || {}).kind === 'upgrade' ? ` <button class="lnk" data-a="previewcard" data-id="${esc(V.OPERATIONS[o.id].to)}">See the ${esc(entry(V.OPERATIONS[o.id].to).name)} card</button>` : ''}</span>${o.ok ? (o.picks || [undefined]).map(id => `<button class="btn play" data-a="operate" data-uid="${esc(o.uid)}" data-id="${esc(id || '')}">Use${id ? ' (' + esc(entry(id).name) + ')' : ''} · ${o.cost ? o.cost + ' ' + ICON.gold : 'free'}</button>`).join('') : `<b>${esc(why(o))}</b>`}</li>`);
     popup(`<h2>${ICON.ops} Operations</h2><p>Pay to use a Structure's effect, once a turn in the Planning phase.</p>${rows.length ? `<ul class="ledger ops21">${rows.join('')}</ul>` : '<p>No built Structure of yours has an Operation yet.</p>'}`);
   }
@@ -800,7 +800,7 @@
   // card faces, the bar, the rail, the Field and the hand (src/v21/ui-cards.js)
   ({ routeFx, lines, GLOSSARY, secs, costMark, cardHTML, zoom, closeZoom, leaderLevelRows, popup, roundName, shownTurn, SHORT_PHASE, roundKind,
     ROUND_PIP, trackSpan, gameClock, bar, shownGold, rail, fopChip, syncFopFx, fopItems, fieldHTML, fitFop, combatSecs, stackOf, pipsHTML, handHTML, placeKey,
-    handZoom, playAsk, promoteAsk, gearPick, gearWhy, fieldZoom, offLeft, offWhy, perkText, perkLive, heraldryInfo, popInfo, resEntry, resourceInfo, campResInfo, unlockHTML,
+    handZoom, playAsk, promoteAsk, resAsk, gearPick, gearWhy, fieldZoom, offLeft, offWhy, perkText, perkLive, heraldryInfo, popInfo, resEntry, resourceInfo, campResInfo, unlockHTML,
     keptHTML, tcsInfo, exportLog, fastForward, togglePause } = M.ui21Cards({ V, app, $, esc, ME, FOE, isFFA, UI, ICON, sfx, entry, art, raceBg, dressCls,
     isLeg, uniq, shortName, rangeOf, toast, trail, record, autosave, aiBrain, act, blocking, timeLeft, holdTimer, playerHeld, hpScaleNow: (...a) => hpScaleNow(...a),
     rivalView: (...a) => rivalView(...a), myView: (...a) => myView(...a), fireMap: (...a) => fireMap(...a), growPct: (...a) => growPct(...a),
@@ -827,7 +827,7 @@
     newGame, savedGame, resumeSaved, dropSaved, closeDropped, droppedCard, versusLive, askLeave, leaveVersus, playerHeld, autosave, saveCamp, flushAchievements, copyPlaytest, copyGame, playOut, act, opsInfo, graceDone, blocking, holdTimer, BD, previewUnits,
     mendHTML, campName, standingsInfo, rivalItems, rchip, fitFar, rivalCard, rivalSheet, rivalPile, infoStrip, rankWords, unitsShown, startCountdown, stepReplay, meterHTML,
     renderBoardOnly, fitTiles, myView, rivalView, shownTurn, roundKind, ROUND_PIP, trackSpan, gameClock, shownGold, fopChip, fopItems, fitFop, stackOf, needsTurnCard, roadNow, game,
-    saveCoach, coachDone, placeCoach, kwTip, marketNudge, placeKey, handZoom, playAsk, promoteAsk, gearPick, gearWhy, fieldZoom, perkText, perkLive, heraldryInfo, popInfo,
+    saveCoach, coachDone, placeCoach, kwTip, marketNudge, placeKey, handZoom, playAsk, promoteAsk, resAsk, gearPick, gearWhy, fieldZoom, perkText, perkLive, heraldryInfo, popInfo,
     resourceInfo, campResInfo, tcsInfo, exportLog, fastForward, togglePause }));
   // The fight figures (unit-sprites.js) are the largest file and no menu shows one, so index.html names the file in a script the browser leaves alone and
   // it loads here, once the menu is up. Without it (it failed) a unit stands as its Chip. The single-file build has it inside already.

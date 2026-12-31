@@ -488,7 +488,7 @@
         if (V.equipOf(id)) why = 'Your Leader, Heroes and Army Stacks all carry an Heirloom already.';
         else if (V.commissionOf(id)) why = 'You hold a Commission already: one at a time.';
       }
-      if (V.isReprisal(id)) why += (why ? ' ' : '') + 'It waits Hidden in your Field of Play and goes off by itself when you next lose a player fight. A set card can\'t be sold.';
+      if (V.isReprisal(id)) why += (why ? ' ' : '') + 'It waits Hidden in your Field of Play and goes off by itself when you next lose or draw a player fight. A set card can\'t be sold.';
       if (V.isHeld(id)) why += (why ? ' ' : '') + 'It waits in your Field of Play until you choose to use it before a fight.' + heldStackWhy(id, plays);
       const extra = promos.map(a => `<button class="btn play" data-a="promoteask" data-idx="${idx}" data-uid="${esc(a.uid)}">Promote ${esc(entry(PM.from).name)}${promos.length > 1 && pl.field.find(f => f.uid === a.uid).bench ? ' (bench)' : ''} · ${PM.cost} ${ICON.gold}</button>`).join('')
         + (barter ? `<button class="btn alt play" data-a="barter" data-idx="${idx}">Barter: draw a card · ${e.cfg.barterCost} ${ICON.gold}</button>` : '');
@@ -524,11 +524,21 @@
       const s = app.s, pl = s.players[ME], id = pick || pl.hand[idx], d = entry(id), e = app.engine, f = pick ? e.effectStack(s, ME, id) : pl.field.find(x => x.uid === into), mu = f && e.musterOnPlay(s, ME, id, f.uid);
       if (!mu || !f) return act(pick ? { type: 'tutor', pick } : { type: 'play', idx, into });
       app.cardAt = Date.now();
-      const n = f.n + 1, up = mu.upkeep ? (mu.upkeepBasis === 'Card' ? mu.upkeep * n : mu.upkeep) + ' Upkeep a turn' : 'no Upkeep';
+      const n = f.n + 1;
       const yes = pick ? `<button class="btn play" data-a="tutor" data-id="${esc(pick)}">Yes, muster into ${esc(mu.name)}</button><button class="btn alt play" data-a="closezoom">No, pick again</button>`
         : `<button class="btn play" data-a="play" data-idx="${idx}" data-into="${esc(into)}">Yes, muster into ${esc(mu.name)} · ${e.costOf(s, ME, id)} ${ICON.gold}</button><button class="btn alt play" data-a="closezoom">No, keep the Stack as it is</button>`;
       zoom(d, yes, '',
-        { stack: stackOf(id), pin: true, pre: `<div class="why ask21"><b>Are you sure?</b> Adding this ${esc(d.name)} makes a Stack of ${n}, and a full Stack musters into ${n} ${esc(mu.name)}: an Army Stack that fights, with ${up}. The ${esc(d.name.replace(/Elf$/, 'Elve'))}s and their effects are gone for good.</div>` });
+        { stack: stackOf(id), pin: true, pre: `<div class="why ask21"><b>Are you sure?</b> Adding this ${esc(d.name)} makes a Stack of ${n}, and a full Stack musters into ${n} ${esc(mu.name)}: an Army Stack that fights, with ${musterUpkeep(mu, n)}. The ${esc(civNames(d))} and their effects are gone for good.</div>` });
+    }
+    const musterUpkeep = (mu, n) => mu.upkeep ? (mu.upkeepBasis === 'Card' ? mu.upkeep * n : mu.upkeep) + ' Upkeep a turn' : 'no Upkeep', civNames = d => d.name.replace(/Elf$/, 'Elve') + 's';
+    // v0.193 (Q-363): the same question before a Resource fills a Stack that musters (Fertilizer's Growth). app.cardAt: ui-wiring.js drops the second tap
+    // of a double tap on Use, so it never says Yes.
+    function resAsk(id) {
+      const M = app.engine.musterOnUse(app.s, ME, id), nm = resEntry(id).name; if (!M.length) return act({ type: 'resource', id });
+      const each = M.map(m => `${m.n} ${esc(civNames(m.from))} into ${m.n} ${esc(m.to.name)} (${musterUpkeep(m.to, m.n)})`), one = M.length === 1;
+      zoom(M[0].to, `<button class="btn play" data-a="resuse" data-id="${esc(id)}">Yes, use ${esc(nm)}</button><button class="btn alt play" data-a="closezoom">No, keep ${esc(nm)} for later</button>`, '',
+        { stack: M[0].n + '/' + M[0].to.stackMax, pin: true, pre: `<div class="why ask21"><b>Are you sure?</b> ${esc(nm)} fills ${one ? 'a Stack that musters' : M.length + ' Stacks that muster'}: ${each.length > 1 ? each.slice(0, -1).join(', ') + ' and ' + each[each.length - 1] : each[0]}. An Army Stack fights. Those Civilians and their effects are gone for good.</div>` });
+      app.cardAt = Date.now();
     }
     // v0.179 Promote (Q-358): the same question before a full Militia Stack becomes the card in hand.
     function promoteAsk(idx, uid) {
@@ -565,7 +575,7 @@
       const waitsFight = d.type === 'Technology' && e.cfg.techStacksPerFight && !f.armed && !A.some(a => a.type === 'use' && a.uid === uid) && pl.field.some(x => x !== f && x.id === f.id && x.armed); // v0.145 (Q-337 item 1): another Stack of this card is armed
       const why = [op && !op.ok ? 'Operation ' + op.name + ': ' + op.text + (s.phase !== 'market' ? ' Planning phase only.' : f.opTurn === s.turn ? ' Used this turn.' : '') : '', f.n > 1 ? (['Army', 'Hero', 'Token'].includes(d.type) ? 'Stack of ' + f.n + ': fights as one unit with ' + f.n + 'x the stats' + (growPct(f.id, f.n) ? ', +' + growPct(f.id, f.n) + '% Attack and Health and +' + growPct(f.id, f.n, 'armor') + '% Armor and Magic Resist for Stack growth.' : '.') : V.isHeld(f.id) ? 'Stack of ' + f.n + ', used together' + (V.stackUseText(f.id, f.n, f.pick) ? ': ' + V.stackUseText(f.id, f.n, f.pick) : '') + '. The cards in it are never used one at a time.' : 'Stack of ' + f.n + '.') : '', d.type === 'Structure' && f.turn === s.turn ? 'New this turn: no Upkeep yet; its Operation opens next turn.' : '', benchNote(s, f, d, A), d.type === 'Structure' ? 'Structures can\'t be sold once built.' : '', V.isHeld(f.id) ? (f.armed ? (f.n > 1 ? 'Armed: all ' + f.n + ' are used when the fight starts, then go to your ' : 'Armed: it is used when the fight starts, then goes to your ') + ((V.CARD_FX[f.id] || {}).exhaust ? 'Exhaust Pile.' : 'Discard Pile.') : (waitsFight ? 'Waiting in your Field of Play.' : f.n > 1 ? 'Waiting in your Field of Play. Use the whole Stack before a fight, or keep it for later.' : 'Waiting in your Field of Play. Use it before a fight, or keep it for later.')) + ((V.CARD_FX[f.id] || {}).idle ? ' Idle cost: ' + V.CARD_FX[f.id].idle + ' Upkeep each End Phase it sits unused.' : '') : '',
         f.raid ? 'Night Raid tied. Pay to raid once more, or leave it.' : '', gearWhy(s, ME, uid),
-        V.isReprisal(f.id) ? 'Set: it goes off by itself when you next lose a player fight, then goes to your Discard Pile. One Reprisal goes off a fight, the oldest Stack first.' : '',
+        V.isReprisal(f.id) ? 'Set: it goes off by itself when you next lose or draw a player fight, then goes to your Discard Pile. One Reprisal goes off a fight, the oldest Stack first.' : '',
         f.armed && f.pick !== undefined && f.n === 1 ? 'Chosen: ' + V.stackUseText(f.id, 1, f.pick) + '.' : '',
         waitsFight ? 'Another Stack of ' + d.name + ' is armed for this fight. One Stack of each Technology card is used a fight, so this one waits for a later fight.' : '', // v0.145 (Q-337 item 1)
         d.type === 'Civilian' ? 'Civilians sell for 0 Gold.' : '', offWhy(s, f),
@@ -644,7 +654,7 @@
         + (story ? `<div class="story21">${esc(d.text || 'A story Resource: it rides with you, not for sale.')}</div>` : '')
         // v0.148 (Q-327 item 2 C): a Resource with no active (Starmetal) shows its passive alone.
         + (!story || live ? `<div><span>Passive</span> ${esc(row.passive || '')}${r.n > 1 ? ` <small>(x${r.n})</small>` : ''}</div>${row.active ? `<div><span>Active</span> ${esc(row.active)}${r.n > 1 ? ` <small>(x${r.n})</small>` : ''}</div>` : ''}` : '')
-        + (r.can && !o.plain ? `<div class="btnrow"><button class="btn small" data-a="resuse" data-id="${esc(r.id)}">Use ${esc(d.name)}</button></div>` : '') + '</li>';
+        + (r.can && !o.plain ? `<div class="btnrow"><button class="btn small" data-a="${app.engine.musterOnUse(app.s, ME, r.id).length ? 'resask' : 'resuse'}" data-id="${esc(r.id)}">Use ${esc(d.name)}</button></div>` : '') + '</li>';
     }
     // v0.43 Resources popup: every Resource you hold, its passive, and a Use button for its active while it is legal. The campaign's story
     // Resources and where each was found join the list; opening it clears the New mark.
@@ -689,7 +699,7 @@
       // v0.137 (Q-333): the Purse rides on: the Gold you end with opens the next chapter's Ledger; a struck camp sells its Structures for half into it
       const pl = app.s.players[ME], camp = app.level.camp || {}, strike = camp.end === 'struck' ? V.campStacks(app.db, pl).reduce((a, x) => a + Math.floor((entry(x.id).cost || 0) * app.engine.cfg.sellFraction) * x.n, 0) : 0;
       const campLine = camp.end === 'struck' ? (strike ? `Camp struck: its Structures sell for ${strike} Gold into it.` : 'Camp struck.') : camp.end === 'left' ? `${esc(camp.name || 'The camp')} stays held behind you.` : '';
-      const purse = last ? '' : `<p class="kept21 purse21"><span>${ICON.gold}<b>The Purse: ${Math.max(0, pl.gold)} Gold</b></span><small>Rides on with you into the next chapter. ${campLine}</small></p>`;
+      const purse = last ? '' : `<p class="kept21 purse21"><span>${ICON.gold}<b>The Purse: ${Math.max(0, pl.gold)} Gold</b></span><small>${pl.forgiven ? `Your Debt of ${pl.forgiven} Gold is forgiven.` : 'Rides on with you into the next chapter.'} ${campLine}</small></p>`; // v0.193 (Q-363)
       return res + purse;
     }
     function tcsInfo(p) {
@@ -733,7 +743,7 @@
     }
     return { routeFx, lines, GLOSSARY, secs, costMark, cardHTML, zoom, closeZoom, leaderLevelRows, popup, roundName, shownTurn, SHORT_PHASE,
       roundKind, ROUND_PIP, trackSpan, gameClock, bar, shownGold, rail, fopChip, syncFopFx, fopItems, fieldHTML, fitFop, combatSecs, stackOf, pipsHTML,
-      handHTML, placeKey, handZoom, playAsk, promoteAsk, gearPick, gearWhy, fieldZoom, offLeft, offWhy, perkText, perkLive, heraldryInfo, popInfo, resEntry, resourceInfo,
+      handHTML, placeKey, handZoom, playAsk, promoteAsk, resAsk, gearPick, gearWhy, fieldZoom, offLeft, offWhy, perkText, perkLive, heraldryInfo, popInfo, resEntry, resourceInfo,
       campResInfo, unlockHTML, keptHTML, tcsInfo, exportLog, fastForward, togglePause };
   };
 })(globalThis.Merchant = globalThis.Merchant || {});

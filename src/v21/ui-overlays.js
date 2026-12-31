@@ -114,7 +114,7 @@
     // Upkeep at the end of the turn, before it is taken (v0.21): sell as many cards as you like, then Done.
     function upkeepHTML() {
       const s = app.s, e = app.engine, pl = s.players[ME];
-      const up = e.upkeepLines(s, ME), due = up.total, A = e.legalActions(s, ME), owe = A.find(a => a.type === 'owe'), release = A.find(a => a.type === 'release');
+      const up = e.upkeepLines(s, ME), due = up.total, A = e.legalActions(s, ME), owe = A.find(a => a.type === 'owe');
       const after = pl.gold - due, life = pl.fort || pl.caravan, lethal = after < 0 && life && e.debtDamageFor(s, ME, after) >= life.hp; // v0.129 (review pick 1)
       const tile = (attr, d, n, gold, where) => `<button class="sell21" ${attr} title="Sell 1 ${esc(d.name)}${where}">${art(d, 32)}<span class="nm">${esc(d.name)}${n > 1 ? ' x' + n : ''}${where ? '<i>' + where + '</i>' : ''}</span><b>+${gold}</b></button>`;
       const sells = A.filter(a => a.type === 'sell').map(a => { const f = pl.field.find(x => x.uid === a.uid); return tile(`data-a="sell" data-uid="${esc(a.uid)}"`, entry(f.id), f.n, e.salePrice(s, ME, a.uid), ''); }); // v0.95 (Q-293)
@@ -129,11 +129,10 @@
       const rows = lines.map(l => { bal -= l[1]; return `<li><span>${esc(l[0])}</span><b class="${l[1] > 0 ? 'neg' : 'pos'}">${l[1] > 0 ? '-' + l[1] : l[1] < 0 ? '+' + -l[1] : 'Free'}</b><i${bal < 0 ? ' class="neg"' : ''}>${bal}</i></li>`; }).join('');
       return `<div class="ov21"><div class="box upkeep21"><h2>${ICON.upkeep} End Phase: Upkeep ${due} Gold</h2>
       <p>Tap a card to sell 1.${after < 0 ? ` In debt, your ${pl.fort ? 'Trading Post' : 'Caravan'} takes ${e.debtDamageFor(s, ME, after)} damage each End Phase.` : ''}</p>
-      ${release ? '<p class="mercwarn">Mercenaries will not fight unpaid. Let them go (newest first, to the Exhaust Pile), or pay them off and owe the rest as Debt.</p>' : ''}
       <ul class="ledger sheet21"><li class="cols"><span>${ICON.gold} Gold</span><b>Change</b><i>Balance</i></li><li class="open"><span>Gold now</span><b></b><i${pl.gold < 0 ? ' class="neg"' : ''}>${pl.gold}</i></li>${rows}</ul>
       <div class="sellgrid21">${sells.join('')}${hs.join('')}</div>
       <div class="foot21 upsum sheetfoot21"><ul class="ledger sheet21"><li class="total"><span>${after >= 0 ? 'Gold after Upkeep' : 'Debt after Upkeep'}</span><b>${due ? '-' + due : ''}</b><i${after < 0 ? ' class="neg"' : ''}>${after}</i></li></ul>${owe ? (lethal ? `<p class="mustsell21">That Debt would destroy your ${pl.fort ? 'Trading Post' : 'Caravan'}.</p>` : '') : `<p class="mustsell21">That Debt would destroy your ${pl.fort ? 'Trading Post' : 'Caravan'}, so you must sell.</p>`}
-        <div class="upbtns">${release ? `<button class="btn alt" data-a="release">Let Mercenaries go</button>` : ''}${owe ? `<button class="btn${lethal ? ' alt' : ''}" data-a="owe">${release ? 'Pay off Mercenaries: owe ' + -after : after >= 0 ? 'Pay ' + due + ' Gold' : 'Owe ' + -after + ' Gold'}</button>` : ''}</div></div></div></div>`;
+        <div class="upbtns">${owe ? `<button class="btn${lethal ? ' alt' : ''}" data-a="owe">${after >= 0 ? 'Pay ' + due + ' Gold' : 'Owe ' + -after + ' Gold'}</button>` : ''}</div></div></div></div>`;
     }
     function ledgerList(items, filter) {
       const L = items.filter(filter);
@@ -188,7 +187,8 @@
     function resultHTML() {
       const r = app.result, b = r.b, res = b && b.result, s = app.s;
       if (!res) return `<div class="ov21"><div class="box"><h2>Turn ${r.turn}</h2><button class="btn" data-a="closeResult">OK</button></div></div>`;
-      const won = res.winner === 0, head = res.timedOut ? 'Time ran out: both sides lose' : won ? 'Victory' : 'Defeat';
+      const won = res.winner === 0, drew = res.winner === null && !res.timedOut && (b.kind === 'player' || b.kind === 'ghost'); // v0.193 (Q-363): a drawn player fight hurts nobody
+      const head = res.timedOut ? 'Time ran out: both sides lose' : drew ? 'A draw: nobody is hurt' : won ? 'Victory' : 'Defeat';
       const foeName = b.kind === 'player' ? shortName(r.foe === undefined ? FOE() : r.foe) : b.kind === 'ghost' ? 'the ghost of ' + shortName(b.of) : 'the Monsters';
       const mine = r.ledger[0], theirs = r.ledger[1];
       const rewards = mine.filter(l => l.k === 'reward' || l.k === 'boon');
@@ -256,6 +256,9 @@
       const nm = String(best.ev.name || 'its ability').split(/[:(]/)[0].replace(/[.!\s]+$/, '');
       return `${who}'s ${nm} at ${fmtT(best.ev.t)} killed ${best.kills}${u.side === ME ? '' : ' of yours'}.`;
     }
+    // v0.193 (Q-363): what settled a table whose last Trading Posts fell in the same step (engine.js tieWinner), for the winner and a table of two.
+    const TIE_WORDS = { gold: ['held the most Gold', 'held more Gold'], debt: ['owed the least Gold', 'owed less Gold'], life: ['started the turn with the most Trading Post Health', 'started the turn with more Trading Post Health'], dealt: ['dealt the most damage this turn', 'dealt more damage this turn'] };
+    const tieWords = (s, won) => `The last Trading Posts fell together, and ${won ? 'you' : esc(shortName(s.winner))} ${TIE_WORDS[s.tiebreak === 'gold' && s.players[s.winner].gold < 0 ? 'debt' : s.tiebreak][s.players.length === 2 ? 1 : 0]}.`;
     // v0.52 free-for-all: the standings, 1st to last, with the turn each merchant fell, and your curves against the winner's.
     function ffaOverHTML() {
       const s = app.s, pl = s.players[ME], e = app.engine, duel = s.players.length === 2;
@@ -263,7 +266,7 @@
       const rows = duel && s.winner !== 'draw' ? e.standingsOf(s).sort((a, b) => (b.p === s.winner) - (a.p === s.winner)) : e.standingsOf(s);
       const me = rows.find(x => x.p === ME), place = duel ? (s.winner === 'draw' ? 1 : s.winner === ME ? 1 : 2) : me.place || rows.indexOf(me) + 1;
       const won = duel ? s.winner === ME : place === 1, head = duel && s.winner === 'draw' ? 'A draw' : won ? 'Victory' : duel ? 'Defeat' : V.ordinal(place) + ' place';
-      const sub = s.forfeit === ME ? 'You left the table.' : won ? 'Last merchant standing.' : s.winner === 'draw' && !me.out ? 'The last Trading Posts fell together.' : 'Your Trading Post has fallen.';
+      const sub = s.forfeit === ME ? 'You left the table.' : s.tiebreak && s.winner !== 'draw' && (won || duel) ? tieWords(s, won) : won ? 'Last merchant standing.' : s.winner === 'draw' && !me.out ? 'The last Trading Posts fell together.' : 'Your Trading Post has fallen.';
       const fellOn = x => x.out || (duel && x.life <= 0 ? s.turn : null);
       const list = rows.map(x => { const L = entry(x.leader); return `<li class="${x.p === ME ? 'me' : ''}${fellOn(x) ? ' out' : ''}"><b class="place">${V.ordinal(duel ? (s.winner === 'draw' || x.p === s.winner ? 1 : 2) : x.place || rows.indexOf(x) + 1)}</b>${art(L, 32)}<span>${esc(L.name)}${x.p === ME ? ' (you)' : ''}<small>${fellOn(x) ? 'fell on turn ' + fellOn(x) : 'standing with ' + x.life + ' Health'} · ${x.record.filter(r => r === 'W').length}W ${x.record.filter(r => r === 'L' || r === 'T').length}L</small></span></li>`; }).join('');
       // One line per seat, you first (gold), then the table in standings order.

@@ -579,7 +579,7 @@ async function playScreen(page) {
         a.inspect = was; a.rerender(); return { bad: bad.slice(0, 3).join('; '), kind: a.replay ? 'replay' : 'countdown', raised: a.s.players[0].lead.level !== me.lv }; });
       if (!r) return; tapped[r.kind]++; if (r.raised) tapped.raised++;
       if (r.bad) problems.push(`${name}, a tap in the ${r.kind}: ${r.bad}`); };
-    let placed3 = false, trained = false, extras = false, framed = 0, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false, askedMuster = false, catShown = false, promoShown = false, setShown = false, gearShown = false, repShown = false, shotLedger = false, raided = false, usedShown = false, disableShown = false, stackShown = false;
+    let placed3 = false, trained = false, extras = false, framed = 0, shotReplay = false, shotMull = false, shotHand = false, shotUpkeep = false, placed = false, askedMuster = false, catShown = false, promoShown = false, setShown = false, gearShown = false, growShown = false, repShown = false, shotLedger = false, raided = false, usedShown = false, disableShown = false, stackShown = false;
     const seen = new Set();
     for (let step = 0; step < 400; step++) {
       const st = await S();
@@ -939,6 +939,38 @@ async function playScreen(page) {
               const h = await page.evaluate(() => { const P = Merchant._app21.s.players[0]; return P.hand.join() + ' | ' + P.discard.join() + ' | ' + !!P.tutor; }); if (h !== 'whetstone | peasant,fire-tome | false') problems.push(name + ': after Ragpicker: ' + h); } }
           await page.evaluate(() => { const a = Merchant._app21; a.s = a._keep.s; a.actions = a._keep.actions; delete a._keep; a.timerTurn = null; a.rerender(); });
           await page.evaluate(() => { const z = document.querySelector('.zoom'); if (z) z.remove(); });
+          continue;
+        }
+        // v0.193 (Q-363): Use on Fertilizer asks before Growth musters a Stack, No leaves it unused and Yes musters; with no Stack to muster it asks nothing;
+        // a second tap at once never says Yes; a free first Hire works in Debt. A drawn player fight's result card says nobody is hurt. Staged on turn 4,
+        // then the game is put back.
+        if (st.turn === 4 && !growShown) {
+          growShown = true;
+          await page.evaluate(() => { const a = Merchant._app21, pl = a.s.players[0]; a._keep = { s: JSON.parse(JSON.stringify(a.s)), actions: a.actions.slice() };
+            pl.field = [['peasant', 4], ['city-elf', 4], ['hiring-hall', 1]].map(([id, n], i) => ({ uid: 'gw' + i, id, n, turn: a.s.turn - 1, slot: null, bench: false })); pl.resources = { fertilizer: 1 }; pl.resourceUsed = {}; pl.gold = -3; pl.hand = [];
+            if (!pl.deck.includes('mercenary-knight')) pl.deck.push('mercenary-knight'); a.rerender(); a.deadline = Date.now() + 600000; a.heldMs = null; });
+          const box = () => page.evaluate(() => { const z = document.querySelector('.zoom'); return z ? z.innerText : ''; }), shut = () => page.evaluate(() => { const z = document.querySelector('.zoom'); if (z) z.remove(); }), odd = t => /undefined|\[object|\$\{/.test(t);
+          const tap = async sel => { await page.waitForTimeout(450); await page.click(sel, { timeout: 3000 }).catch(() => problems.push(name + ': nothing to tap at ' + sel)); await page.waitForTimeout(200); };
+          const have = () => page.evaluate(() => { const P = Merchant._app21.s.players[0]; return P.field.slice(0, 2).map(f => f.id + f.n).join() + ' ' + !!P.resourceUsed.fertilizer; });
+          await tap('[data-a=resources]'); await fits('fertilizer row'); await tap('.zoom [data-a=resask]');
+          { const t = (await box()).replace(/\s+/g, ' '); if (!/Are you sure\? Fertilizer fills 2 Stacks that muster: 5 Peasants into 5 Town Militia \(.+?\) and 5 City Elves into 5 Elven Warden \(.+?\)\./.test(t) || odd(t)) problems.push(name + ': the Fertilizer question reads wrong: ' + t.slice(0, 400)); }
+          await fits('fertilizer ask'); await shot('fertilizer-ask');
+          await tap('.zoom [data-a=closezoom]'); if (await have() !== 'peasant4,city-elf4 false') problems.push(name + ': No used the Fertilizer: ' + await have());
+          await tap('[data-a=resources]'); await page.waitForTimeout(450);
+          await page.evaluate(() => { document.querySelector('.zoom [data-a=resask]').click(); document.querySelector('.zoom [data-a=resuse]').click(); });
+          if (await have() !== 'peasant4,city-elf4 false') problems.push(name + ': the second tap of a double tap on Use said Yes: ' + await have());
+          await tap('.zoom [data-a=resuse]'); if (await have() !== 'town-militia5,elven-warden5 true' || await page.$('.zoom')) problems.push(name + ': Yes did not muster both Stacks: ' + await have());
+          await page.evaluate(() => { const a = Merchant._app21, P = a.s.players[0]; P.field[0] = { uid: 'gw0', id: 'peasant', n: 2, turn: a.s.turn - 1, slot: null, bench: false }; P.resourceUsed = {}; a.rerender(); });
+          await tap('[data-a=resources]'); if (await page.$('.zoom [data-a=resask]') || !await page.$('.zoom [data-a=resuse][data-id=fertilizer]')) problems.push(name + ': Fertilizer asks with no Stack to muster, or has no Use button');
+          await tap('.zoom [data-a=resuse][data-id=fertilizer]'); if (await have() !== 'peasant3,elven-warden5 true') problems.push(name + ': one tap on Use did not grow the Peasants: ' + await have()); await shut();
+          await tap('[data-a=ops]'); { const n = await page.$$eval('.zoom [data-a=operate]', L => L.map(b => b.innerText).join(' ')), t = await box(); if (!/free/i.test(n) || /Not enough Gold/.test(t)) problems.push(name + ': a free first Hire is refused in Debt: ' + t.slice(0, 300)); }
+          await fits('hire in debt'); await shot('hire-in-debt'); if (await page.$('.zoom [data-a=operate]')) { await tap('.zoom [data-a=operate]'); const g = await page.evaluate(() => [Merchant._app21.s.players[0].gold, Merchant._app21.s.players[0].hand.length].join()); if (g !== '-3,1') problems.push(name + ': the free Hire in Debt gave ' + g); }
+          await shut(); await tap('[data-a=ops]'); { const t = await box(); if (!/Used this turn/.test(t)) problems.push(name + ': a used Hire does not say so: ' + t.slice(0, 200)); } await shut();
+          await page.evaluate(() => { const a = Merchant._app21, L = { k: 'reward', label: 'Drew the fight', gold: 1 }, u = side => ({ key: 'k' + side, id: ['king-dom', 'corvin-blackpurse'][side], side, hp: 0, max: 50, atk: 5, n: 1, leader: true });
+            a.result = { turn: a.s.turn, foe: 1, ledger: [[L], [L]], b: { kind: 'player', ps: [0, 1], result: { winner: null, timedOut: false, survivors: [0, 0], kills: [1, 1], dealt: [50, 50], duration: 12, events: [], stats: [], start: [u(0), u(1)], end: { k0: u(0), k1: u(1) } } } }; a.rerender(); });
+          { const t = await page.evaluate(() => { const r = document.querySelector('.result21'); return r ? r.innerText.replace(/\s+/g, ' ') : ''; }); if (!/A draw: nobody is hurt/i.test(t) || !/took no damage/.test(t) || !/Drew the fight/.test(t) || odd(t)) problems.push(name + ': the drawn fight card reads wrong: ' + t.slice(0, 400)); }
+          await fits('drawn fight'); await shot('drawn-fight');
+          await page.evaluate(() => { const a = Merchant._app21; a.result = null; a.s = a._keep.s; a.actions = a._keep.actions; delete a._keep; a.timerTurn = null; a.rerender(); });
           continue;
         }
         // v0.184 (Q-360): an Heirloom asks who carries it, its bearer is marked, it moves for 1 Gold, and a Commission counts its task. Staged on turn 4 with

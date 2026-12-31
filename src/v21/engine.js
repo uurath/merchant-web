@@ -436,7 +436,7 @@
     }
     function cardUnit(s, pl, id, n, key, slot, raw) {
       const d = def(id) || {}, st = statsOf(id, n, raw);
-      const u = { key, id, name: d.name, subtype: d.subtype || 'Soldier', race: (d.rarity === 'Retainer' && pickedRace(pl)) || (d.races || [])[0], races: d.rarity === 'Retainer' && pickedRace(pl) ? [pickedRace(pl)] : (d.races || []).slice() /* v0.124 (Q-321 4 A): every race on the card */, atk: st.atk, hp: st.hp, armor: st.armor, ward: st.ward, isRetainer: d.rarity === 'Retainer' || !!(d.leader && d.type === 'Army' && !d.cost), healsLeader: d.rarity === 'Retainer' /* v0.166 (Q-349): Retainer cards only, never a Leader's Token */, isHero: d.type === 'Hero',
+      const u = { key, id, name: d.name, subtype: d.subtype || 'Soldier', race: (d.rarity === 'Retainer' && pickedRace(pl)) || (d.races || [])[0], races: d.rarity === 'Retainer' && pickedRace(pl) ? [pickedRace(pl)] : (d.races || []).slice() /* v0.124 (Q-321 4 A): every race on the card */, atk: st.atk, hp: st.hp, armor: st.armor, ward: st.ward, isRetainer: d.rarity === 'Retainer' /* v0.193 (Q-363): a Leader's Templar is a Token, not a Retainer */, healsLeader: d.rarity === 'Retainer' /* v0.166 (Q-349): Retainer cards only, never a Leader's Token */, isHero: d.type === 'Hero',
         spd: st.spd, range: st.range || V.RANGE[id], slot, bonus: st.bonus, tags: (d.tags || []).slice() /* v0.76 */, fx: Object.assign({}, V.UNIT_FX[id] || {}), school: V.schoolOf(id, d.subtype) };
       if (raw) return u;
       if (V.ABILITIES[id] && d.focus) { u.ability = Object.assign({ name: V.ABILITY_NAMES[id] || (d.ability || '').split(':')[0] }, V.ABILITIES[id]); u.focusMax = d.focus; }
@@ -710,7 +710,7 @@
       if (!exc) return { boons: null, resource: null };
       const pl = s.players[p || 0], due = cfg.legResource && !CHAPTER && isBossTurn(s.turn) && !(pl && pl.routeDone);
       const list = due ? routeResources(s) : [];
-      return { resource: null, resources: list.length ? list : null, boons: boonOffer(s, cfg.boonChoices) };
+      return { resource: null, resources: list.length ? list : null, boons: boonOffer(s, cfg.boonChoices, null, pl) };
     }
     // In a campaign a chapter's Excursions give the boon pick only. A won chapter set on its route's last Leg completes the route and offers the
     // pick as the game ends (s.camp.prizeOffer); the chapter-complete card takes the choice and the campaign banks it for every chapter after
@@ -977,9 +977,16 @@
       if (WIN.turn && s.turn + 1 >= WIN.turn) return chapterOver(s, 0, 'turn ' + WIN.turn + ' reached');
       return false;
     }
+    // v0.193 (Q-363): a campaign chapter won in Debt forgives it: a Ledger row brings the Gold back to 0, which is what the Purse carries on.
+    function forgiveDebt(s) {
+      const pl = s.players[0]; if (!cfg.campaign || s.winner !== 0 || pl.gold >= 0) return;
+      pl.forgiven = -pl.gold; pl.gold = 0; pl.ledger.push({ k: 'event', label: 'Chapter won: your Debt is forgiven', gold: pl.forgiven, at: 'end' });
+      log(s, 'Debt of ' + pl.forgiven + ' Gold forgiven', 0);
+    }
     function chapterOver(s, winner, why) {
       s.phase = 'over'; s.winner = winner;
       log(s, (winner === 0 ? 'Chapter won: ' : 'Chapter lost: ') + why);
+      forgiveDebt(s);
       s.players.forEach((pl, p) => { if (!isOut(pl)) pl.history.push({ turn: s.turn + 1, gold: pl.gold, life: Math.max(0, lifeOf(pl).hp), tcs: tcsOf(s, p), hand: pl.hand.length, field: pl.field.reduce((a, f) => a + f.n, 0) }); });
       return true;
     }
@@ -1009,6 +1016,7 @@
         // Ledger shows it as its first row (income paused or not).
         if (s.turn === 1 && perk(pl).startGold) add(perk(pl).startGold, 'income', perkLabel(pl));
         // (2) income
+        const open = lifeOf(pl).hp; // v0.193 (Q-363): the Health the turn began with, before a draw from an empty deck can hurt
         pl.held0 = pl.gold; // v0.84 Gilded Strongroom (Q-273): counts the Gold held before income
         const inc = incomeOf(s, p);
         // v0.105 (income is paused on the prologue and where it makes sense; the purse shows 100 Gold and falls to the normal start): cfg.noIncome
@@ -1075,6 +1083,7 @@
         });
         gainXp(s, p, cfg.leaderXp.turn);
         pl.history.push({ turn: s.turn, gold: pl.gold, life: lifeOf(pl).hp, tcs: tcsOf(s, p), hand: pl.hand.length, field: pl.field.reduce((a, f) => a + f.n, 0) });
+        if (open !== lifeOf(pl).hp) pl.history[pl.history.length - 1].open = open;
       });
       if (CHAPTER) chapterTurn(s); // v0.105: the chapter's grants and events for this turn, before the Monsters are rolled so the Planning phase shows them
       // Empty-deck damage at the Start of Turn can fell a Trading Post; a Post at 0 loses at once (v0.35), so check here too, before a bigger table pairs up.
@@ -1237,6 +1246,8 @@
     }
     // v0.78 Faction bonuses after the fights (Q-262 A): The Grave Remembers adds a Bone per own unit that died (Tokens too), and a
     // Stack holding Captive cards loses them to the Exhaust Pile when its unit died.
+    // Whether a side lost a fight, for every card that pays when you lose one: beaten, or out of time (both sides lose; v0.193, Q-363).
+    const lostFight = (r, side) => r.timedOut || (r.winner === 0 || r.winner === 1) && r.winner !== side;
     function factionAfterFights(s) {
       s.battles.forEach(b => {
         const r = b.result, seats = b.kind === 'player' ? b.ps : [b.p];
@@ -1251,7 +1262,7 @@
           pl.field = pl.field.filter(f => f.n > 0);
           // v0.113 Amber, Preserved (Q-313 1 B): after a lost fight, gain 2 Gold per copy held.
           const lg = resFx(pl, 'lossGold');
-          if (lg && (r.winner === 0 || r.winner === 1) && r.winner !== i) {
+          if (lg && lostFight(r, i)) {
             const rn = (db.resources.amber || {}).name || 'Amber';
             pl.gold += lg; ledger(pl, 'reward', rn + ' (Preserved): a lost fight', lg); log(s, rn + ' (Preserved): +' + lg + ' Gold after a lost fight', p);
           }
@@ -1330,7 +1341,7 @@
     // v0.68 Merchants (Q-223): after any fight, each Goblin Fence Stack pays 1 Gold per card on a win (full Stack: 2 Gold on a loss); each Charnel Broker
     // Stack 1 Gold per unit of yours that died (Tokens count, the Leader doesn't), up to 1 per card (full Stack: 1 more after every fight).
     function merchantGold(s, p, r, side) {
-      const pl = s.players[p], won = r.winner === side, lost = r.winner !== null && !won;
+      const pl = s.players[p], won = r.winner === side, lost = lostFight(r, side);
       merchants(pl, 'fightWinGold').forEach(m => { if (won) { const g = m.n * m.per; pl.gold += g; ledger(pl, 'reward', m.nm + ': fight won', g); } });
       if (lost) fullStacks(pl, 'lossGold').forEach(f => { const g = V.STACK_BONUS[f.id].lossGold; pl.gold += g; ledger(pl, 'reward', (def(f.id) || {}).name + ' (Max Stack): fight lost', g); });
       const deaths = (r.stats || []).filter(x => x.side === side && x.died !== null && !x.leader).length;
@@ -1354,8 +1365,9 @@
     // v0.180 Reprisal (Q-359): the oldest Reprisal card on the Field of Play of a player who has just lost a player fight (a timeout is a loss for both)
     // goes off and one copy goes to the Discard Pile. Returns its kind; endRewards halves the damage for halfHit. The battle keeps what went off (b.reprisal)
     // for the result screen.
-    function reprisal(s, p, standing, b) {
-      const pl = s.players[p], f = pl.field.find(x => V.isReprisal(x.id)); if (!f) return null;
+    // drew: nobody took damage and no enemy stands, so the two that work on those (Bar the Doors, Royal Relief) stay set (v0.193, Q-363).
+    function reprisal(s, p, standing, b, drew) {
+      const pl = s.players[p], f = pl.field.find(x => V.isReprisal(x.id) && !(drew && ['halfHit', 'goldPerFoe'].includes(V.CARD_FX[x.id].reprisal))); if (!f) return null;
       const fx = V.CARD_FX[f.id], d = def(f.id) || {}, say = x => { log(s, 'Reprisal, ' + d.name + ': ' + x, p); (b.reprisal = b.reprisal || []).push({ p, id: f.id, text: x }); };
       f.n--; if (f.n <= 0) pl.field = pl.field.filter(x => x !== f);
       pl.discard.push(f.id);
@@ -1392,10 +1404,12 @@
               pl.lossStreak++; pl.winStreak = 0;
               const streak = cfg.lossStreak.reduce((a, [n, g]) => pl.lossStreak >= n ? g : a, 0);
               const g = cfg.lossGold[late] + streak;
-              pl.gold += g; pl.record.push(r.timedOut ? 'T' : 'L'); ledger(pl, 'reward', 'Lost the fight' + (streak ? ' (loss streak +' + streak + ')' : ''), g);
-              const set = reprisal(s, p, r.survivors[1 - i], b), hit = fortHit(s, p, r.survivors[1 - i], q); // v0.180 Reprisal (Q-359)
+              // v0.193 (Q-363): both sides wiped out at the same instant is a draw: neither Trading Post is hurt. Gold, the streak and XP stay a lost fight's.
+              const drew = r.winner === null && !r.timedOut, word = drew ? 'Drew the fight' : 'Lost the fight';
+              pl.gold += g; pl.record.push(r.timedOut ? 'T' : drew ? 'D' : 'L'); ledger(pl, 'reward', word + (streak ? ' (loss streak +' + streak + ')' : ''), g);
+              const set = reprisal(s, p, r.survivors[1 - i], b, drew), hit = drew ? 0 : fortHit(s, p, r.survivors[1 - i], q); // v0.180 Reprisal (Q-359)
               damageLife(s, p, set === 'halfHit' ? Math.ceil(hit / 2) : hit, (r.timedOut ? 'the fight timed out' : 'lost the fight') + (set === 'halfHit' ? ', halved' : ''));
-              log(s, 'Lost the fight: +' + g + ' Gold', p);
+              log(s, word + ': +' + g + ' Gold', p);
             }
           });
           // v0.77 Shakedown (Q-255 A): a Leader in V.SHAKEDOWN (Corvin Blackpurse) who wins a player fight takes up to that much Gold from
@@ -1443,7 +1457,7 @@
           if (won) {
             const extra = (routeFx(s).neutralWinGold || 0) + (b.kind !== 'caravan' && retainersOf(pl).includes('dwarven-pathfinder') ? 2 : 0) + resFx(pl, 'winGold');
             if (b.kind === 'caravan') { pl.gold += cfg.caravanWin + extra; log(s, 'Caravan round won: +' + (cfg.caravanWin + extra) + ' Gold', p); ledger(pl, 'reward', 'Caravan round won', cfg.caravanWin + extra); }
-            else { pl.gold += extra; if (extra) ledger(pl, 'reward', 'Excursion won', extra); if (b.enc.resources && !pl.routeDone) { pl.resOffer = b.enc.resources.slice(); pl.routeDone = s.turn; } else if (b.enc.resource && !pl.routeDone) { findResource(s, p, b.enc.resource); pl.routeDone = s.turn; } /* v0.135 (Q-330): a pick; an encounter saved before it may still hold one rolled Resource */ pl.boonOffer = b.enc.boons || boonOffer(s, cfg.boonChoices); }
+            else { pl.gold += extra; if (extra) ledger(pl, 'reward', 'Excursion won', extra); if (b.enc.resources && !pl.routeDone) { pl.resOffer = b.enc.resources.slice(); pl.routeDone = s.turn; } else if (b.enc.resource && !pl.routeDone) { findResource(s, p, b.enc.resource); pl.routeDone = s.turn; } /* v0.135 (Q-330): a pick; an encounter saved before it may still hold one rolled Resource */ pl.boonOffer = b.enc.boons || boonOffer(s, cfg.boonChoices, null, pl); }
             pl.record.push('w');
           } else {
             const lost = Math.min(Math.max(0, pl.gold), cfg.caravanLossGold);
@@ -1457,7 +1471,7 @@
           if (s.camp && won) { s.camp.lastWin = t; if (b.round !== undefined && ROUNDS && ROUNDS.advance) { s.camp.round++; s.camp.won.push(b.round); } } // v0.105: advancing rounds move on a win and repeat on a loss
           // v0.39: a Caravan boon at the end of turn 3, with as many choices as Caravan rounds won (1 to 3). The Leader and
           // Retainer always win round 1, so there is always one.
-          if (b.kind === 'caravan' && t === cfg.caravanTurns && cfg.caravanBoon) { const wins = pl.record.filter(x => x === 'w').length; if (wins > 0) pl.boonOffer = boonOffer(s, cfg.boonChoices).slice(0, Math.min(cfg.boonChoices, wins)); }
+          if (b.kind === 'caravan' && t === cfg.caravanTurns && cfg.caravanBoon) { const wins = pl.record.filter(x => x === 'w').length; if (wins > 0) pl.boonOffer = boonOffer(s, cfg.boonChoices, null, pl).slice(0, Math.min(cfg.boonChoices, wins)); }
         }
       });
       settleCommissions(s); // v0.184 (Q-360)
@@ -1476,8 +1490,9 @@
       pl.history.push({ turn: s.turn + 1, gold: pl.gold, life: Math.max(0, lifeOf(pl).hp), tcs: tcsOf(s, p), hand: pl.hand.length, field: pl.field.reduce((a, f) => a + f.n, 0) });
     }
     // res, a Resource id, stands in the economy slot; since v0.132 no caller passes one (the Leg's Resource is found beside the boons).
-    function boonOffer(s, n, res) {
-      const ids = Object.keys(V.BOONS).filter(id => db.effects[id] || !Object.keys(db.effects).length), pick = kind => { const l = ids.filter(id => V.BOONS[id].kind === kind); return l[randInt(s, l.length)]; };
+    // pl, the seat it is for: while that seat has no Trading Post, a boon that heals the Post (Traveling Masons) is never offered (v0.193, Q-363).
+    function boonOffer(s, n, res, pl) {
+      const ids = Object.keys(V.BOONS).filter(id => (db.effects[id] || !Object.keys(db.effects).length) && !(V.BOONS[id].fortHeal && pl && !pl.fort)), pick = kind => { const l = ids.filter(id => V.BOONS[id].kind === kind); return l[randInt(s, l.length)]; };
       const offer = [pick('combat'), res || pick('economy'), pick('other')].filter(Boolean);
       while (offer.length < n) { const rest = ids.filter(id => !offer.includes(id)); if (!rest.length) break; offer.push(rest[randInt(s, rest.length)]); }
       return offer;
@@ -1501,10 +1516,6 @@
       log(s, 'Boon: ' + ((db.effects[id] || {}).name || id), p);
     }
 
-    // v0.70 Mercenary desertion (Q-227): Mercenary Stacks that are owed Upkeep (they fight, or were benched this turn) leave for the Exhaust Pile, newest
-    // first, when you cannot pay Upkeep; or you pay them off and owe the rest as Debt.
-    const mercsAtRisk = (s, p) => { const pl = s.players[p]; if (pl.gold - upkeepOf(s, p) >= 0) return [];
-      return pl.field.filter(f => { const d = def(f.id) || {}; return d.type === 'Army' && V.hasTag(d, 'Mercenary') /* Q-234: Hero Mercenaries stay */ && (!f.bench || benchedNow(s, f)) && !(f.loanTurns !== undefined); }).reverse(); };
     // v0.106 (Q-308): a seat's payLabels ({ card id: label }) split that card's Upkeep into its own Ledger row.
     function payRows(s, p, due) {
       const labels = PAY[p]; if (!labels) return [['Upkeep', due]];
@@ -1518,7 +1529,7 @@
       s.players.forEach((pl, p) => {
         if (isOut(pl)) { pl.upkeepDone = true; return; }
         pl.upkeepDue = upkeepOf(s, p);
-        pl.upkeepDone = pl.gold - pl.upkeepDue >= 0 || locked(p, 'debt') || ((locked(p, 'sell') || (!sellable(pl).length && !handSellable(pl).length)) && !mercsAtRisk(s, p).length); // v0.106: no Debt yet, no Upkeep step
+        pl.upkeepDone = pl.gold - pl.upkeepDue >= 0 || locked(p, 'debt') || locked(p, 'sell') || (!sellable(pl).length && !handSellable(pl).length); // v0.106: no Debt yet, no Upkeep step
       });
       if (s.players.some(pl => !pl.upkeepDone)) { s.phase = 'upkeep'; return; }
       finishEnd(s);
@@ -1590,6 +1601,22 @@
       else if (s.phase === 'boon' && !s.players.some(x => x.boonOffer)) upkeepPhase(s);
       else if (s.phase === 'upkeep' && s.players.every(x => x.upkeepDone)) finishEnd(s);
     }
+    // The tiebreak of merchants who fall in the same step (v0.70, Q-232): best first, by the most Gold when nobody is left standing (Q-234), then by
+    // Trading Post Health at the start of the turn, then by the damage their units dealt this turn.
+    const TIE_KEYS = ['gold', 'life', 'dealt'];
+    function rankFallen(s, fallen, noneLeft) {
+      const startLife = p => { const h = s.players[p].history.find(x => x.turn === s.turn); return !h ? 0 : h.open !== undefined ? h.open : h.life; };
+      const dealtNow = p => (s.battleTurn === s.turn ? s.battles || [] : []).reduce((a, b) => { if (!b.ps || !b.result || !b.result.dealt) return a; if (b.kind === 'ghost') return a + (b.ps[0] === p ? b.result.dealt[0] : 0); const i = b.ps.indexOf(p); return a + (i >= 0 ? b.result.dealt[i] : 0); }, 0);
+      return fallen.map(p => ({ p, gold: noneLeft ? s.players[p].gold : 0, life: startLife(p), dealt: dealtNow(p) })).sort((a, b) => b.gold - a.gold || b.life - a.life || b.dealt - a.dealt || a.p - b.p);
+    }
+    // The first key two of them differ on; undefined for a full tie, which shares a place.
+    const tieKey = (a, b) => TIE_KEYS.find(k => a[k] !== b[k]);
+    // The seat that wins when nobody is left standing: the one clear best, or null when the top is a full tie (a draw). s.tiebreak keeps what
+    // decided it for the end card (v0.193, Q-363).
+    function tieWinner(s, keyed) {
+      if (keyed.length > 1) { s.tiebreak = tieKey(keyed[0], keyed[1]); if (!s.tiebreak) { delete s.tiebreak; return null; } }
+      return keyed[0].p;
+    }
     function checkOver(s) {
       if (TRAIL) return s.phase === 'over'; // v0.104: a trail chapter ends only when its last fight is won
       if (s.players.length > 2) {
@@ -1597,18 +1624,10 @@
         // game ends when one player is left standing (none left: a draw between those who fell last).
         const fallen = alivePs(s).filter(p => !!s.players[p].fort && s.players[p].fort.hp <= 0);
         if (!fallen.length) return false;
-        // v0.70 tiebreak (Q-232): players who fall together are placed by Post Health at the start of the turn, then by damage dealt this turn; only a full tie
-        // shares a place. If nobody is left standing, the one clear best wins (a full tie at the top is a draw).
-        const base = alivePs(s).length - fallen.length + 1;
-        const startLife = p => { const h = s.players[p].history.find(x => x.turn === s.turn); return h ? h.life : 0; };
-        const dealtNow = p => (s.battleTurn === s.turn ? s.battles || [] : []).reduce((a, b) => { if (!b.ps || !b.result || !b.result.dealt) return a; if (b.kind === 'ghost') return a + (b.ps[0] === p ? b.result.dealt[0] : 0); const i = b.ps.indexOf(p); return a + (i >= 0 ? b.result.dealt[i] : 0); }, 0);
-        // Q-234: with nobody left standing, the most Gold goes first.
-        const G = alivePs(s).length === fallen.length;
-        const keyed = fallen.map(p => ({ p, gold: G ? s.players[p].gold : 0, life: startLife(p), dealt: dealtNow(p) })).sort((a, b) => b.gold - a.gold || b.life - a.life || b.dealt - a.dealt || a.p - b.p);
-        const same = (a, b) => a.gold === b.gold && a.life === b.life && a.dealt === b.dealt;
+        const base = alivePs(s).length - fallen.length + 1, keyed = rankFallen(s, fallen, base === 1);
         let place = base;
-        keyed.forEach((k, i) => { if (i && !same(k, keyed[i - 1])) place = base + i; k.place = place; });
-        const lastStand = base === 1 && (keyed.length === 1 || !same(keyed[0], keyed[1])) ? keyed[0].p : null;
+        keyed.forEach((k, i) => { if (i && tieKey(k, keyed[i - 1])) place = base + i; k.place = place; });
+        const lastStand = base === 1 ? tieWinner(s, keyed) : null;
         keyed.filter(k => k.p !== lastStand).forEach(k => dropOut(s, k.p, 'fell', k.place));
         if (lastStand !== null) log(s, L(s.players[lastStand]).name + ' falls last and wins the tiebreak', lastStand);
         return finishIfOne(s);
@@ -1616,9 +1635,14 @@
       if (cfg.loseOnCaravan && !s.players[0].fort && s.players[0].caravan.hp <= 0) return chapterOver(s, 1, 'the Caravan is lost'); // v0.105: a Caravan chapter
       const dead = s.players.map(pl => !!pl.fort && pl.fort.hp <= 0);
       if (!dead[0] && !dead[1]) return false;
-      s.winner = dead[0] && dead[1] ? 'draw' : dead[0] ? 1 : 0;
+      // v0.193 (Q-363): a Versus game of two settles a shared fall by the bigger tables' tiebreak, and only a full tie is a draw. A campaign chapter in
+      // which both Posts fall is still a draw.
+      const last = dead[0] && dead[1] && cfg.mode === 'ffa' ? tieWinner(s, rankFallen(s, [0, 1], true)) : null;
+      s.winner = last !== null ? last : dead[0] && dead[1] ? 'draw' : dead[0] ? 1 : 0;
       s.phase = 'over';
+      if (last !== null) log(s, L(s.players[last]).name + ' falls last and wins the tiebreak', last);
       log(s, s.winner === 'draw' ? 'Both Trading Posts fall: a draw' : L(s.players[s.winner]).name + ' wins');
+      forgiveDebt(s);
       s.players.forEach((pl, p) => pl.history.push({ turn: s.turn + 1, gold: pl.gold, life: Math.max(0, lifeOf(pl).hp), tcs: tcsOf(s, p), hand: pl.hand.length, field: pl.field.reduce((a, f) => a + f.n, 0) }));
       return true;
     }
@@ -1651,10 +1675,15 @@
       }
       f.n++;
       if (token) f.token = (f.token || 0) + 1; // v0.163 (Q-347 item 15): a Village Reeve's Worker token, counted on its Stack
-      if (max > 1 && f.n === max) tallyOf(pl).maxStack++; // v0.115 (Q-315): Full Stack
-      // Muster (Civilians, Q-126 draft): a full Stack of 5 becomes a Stack of 5 of an Army card, which pays Upkeep and fights.
-      const mu = (V.CARD_FX[id] || {}).muster;
-      if (mu && f.n >= stackMaxOf(id)) {
+      if (f.n >= max) stackFilled(s, p, f);
+      return f;
+    }
+    // A Stack that has just reached its Max Stack, by a play, an effect or Fertilizer's Growth (v0.193, Q-363): counted for Full Stack (v0.115, Q-315),
+    // and a mustering one (Civilians, Q-126 draft) becomes a Stack of 5 of an Army card, which pays Upkeep and fights.
+    function stackFilled(s, p, f) {
+      const pl = s.players[p], id = f.id, d = def(id), mu = (V.CARD_FX[id] || {}).muster;
+      if (stackMaxOf(id) > 1) tallyOf(pl).maxStack++;
+      if (mu) {
         f.id = mu; f.turn = s.turn; f.slot = null;
         // v0.163 (Q-347 item 15): copies mustered from a Civilian that costs no Gold are marked (tokens keep their own mark), and the notes of this
         // turn's plays go, so every one of them sells for nothing from the turn the Stack forms. A Civilian that costs Gold musters as before.
@@ -1662,7 +1691,6 @@
         f.bench = armyStacks(pl).filter(x => x !== f && !x.bench).length >= unitCap(pl);
         log(s, d.name + ' muster into ' + f.n + ' ' + (def(mu) || {}).name, p);
       }
-      return f;
     }
     // v0.41: Windfall in the opening hand offers its choice until it is taken (a Mulligan that draws it again offers it again).
     // v0.63: the opening hand is 4 (cfg.openingHand) and Mulligans are free; the Noble Lineage perk still adds 1 and forbids the Mulligan.
@@ -1792,10 +1820,13 @@
       if (!V.CARD_FX[id] && !['Army', 'Hero', 'Civilian'].includes(d.type)) notBuilt.add(id);
       log(s, 'Played ' + d.name, p);
     }
+    // Whether a seat can pay a price now. A price of 0 is always paid, in Debt too: a card (v0.95, Q-295 A), an Operation's free first use, a draw cut
+    // to 0 and a free Mulligan (v0.193, Q-363).
+    const affords = (pl, price) => !(price > 0) || pl.gold >= price;
     function canPlay(s, p, idx) {
       const pl = s.players[p], id = pl.hand[idx], d = def(id);
       if (!d || d.status === 'Retired' || d.type === 'Token' || d.type === 'Leader') return false;
-      { const c = costOf(s, p, id); if (c > 0 && c > pl.gold) return false; } // v0.95 (Q-295 A): a 0-Gold card (Bank Loan, Peasant, Tithe) is always playable, in Debt too
+      if (!affords(pl, costOf(s, p, id))) return false;
       if (atFieldLimit(pl, id)) return false; // v0.95 Field limit (Tarot Deck 3, the only-one Structures 1)
       if (d.type === 'Hero' && heroStacks(pl).length >= heroSlots(s, pl)) return false; // Hero slots (v0.24): no Hero beyond your open slots
       if ((V.CARD_FX[id] || {}).play === 'heroTutor' && !pl.deck.some(x => (def(x) || {}).type === 'Hero')) return false;
@@ -1841,6 +1872,15 @@
       const f = pl.field.find(x => x.uid === into && x.id === id);
       return f && f.n + 1 >= stackMaxOf(id) ? def(mu) || null : null;
     }
+    // v0.193 (Q-363): what a Resource's Growth adds: one Stack of each different Civilian card, the copies it gains and whether that fills it. Of two
+    // Stacks of one card the fuller one with room grows (the older one when they are even), so splitting a Stack gains nothing.
+    function growth(s, p, id) {
+      const pl = s.players[p], by = (resActive(id).grow || 0) * resN(pl, id);
+      const open = pl.field.filter(f => (def(f.id) || {}).type === 'Civilian' && f.n < stackMaxOf(f.id));
+      return open.filter(f => open.filter(x => x.id === f.id).reduce((m, x) => x.n > m.n ? x : m) === f).map(f => { const add = Math.min(by, stackMaxOf(f.id) - f.n); return { f, add, full: f.n + add >= stackMaxOf(f.id) }; }).filter(g => g.add > 0);
+    }
+    // The Stacks a Resource would muster if used now, each as { from, to, n }, for the screen's "Are you sure?" (as musterOnPlay).
+    const musterOnUse = (s, p, id) => growth(s, p, id).filter(g => g.full && (V.CARD_FX[g.f.id] || {}).muster).map(g => ({ from: def(g.f.id), to: def(V.CARD_FX[g.f.id].muster), n: g.f.n + g.add }));
     function intoOptions(s, p, id) {
       const pl = s.players[p], fx = V.CARD_FX[id] || {}, d = def(id);
       const open = pl.field.filter(f => f.id === id && f.n < stackMaxOf(id)).map(f => f.uid);
@@ -1858,7 +1898,7 @@
       const pl = s.players[p];
       return settledField(s, pl).filter(f => V.OPERATIONS[f.id]).map(f => { // Operations open the turn after the Structure is played (v0.38)
         const O = V.OPERATIONS[f.id], cost = opCost(f), life = lifeOf(pl);
-        let ok = f.opTurn !== s.turn && pl.gold >= cost && !isOff(s, f), picks; // v0.79: a Disabled Structure's Operation can't be used
+        let ok = f.opTurn !== s.turn && affords(pl, cost) && !isOff(s, f), picks; // v0.79: a Disabled Structure's Operation can't be used
         if (O.kind === 'tutor') { picks = [...new Set(pl.deck.filter(id => { const d = def(id) || {}; return (!O.type || d.type === O.type) && (!O.subtype || d.subtype === O.subtype) && (!O.tag || V.hasTag(d, O.tag)); }))]; ok = ok && picks.length > 0; } // v0.51: by subtype too (Hiring Hall)
         if (O.kind === 'exhume') ok = ok && exhumePicks(pl, O).length > 0; // v0.180 (Q-359)
         if (O.kind === 'heal') ok = ok && life && life.hp < life.max;
@@ -1879,14 +1919,15 @@
     }
     const raidCost = f => V.CARD_FX[f.id].reuse + ((def(f.id) || {}).cost || 0);
     // v0.43 Resources: Start of Turn Gold from Gold (per copy) and Fertilizer (per copy, per 3 Population), itemised for the screen.
-    // v0.113 (Q-313): Spices per 20 Gold held (the Gold before income; the forecast uses Gold now), Silk per Merchant Stack on the Field.
+    // v0.113 (Q-313): Spices per 20 Gold held (the Gold before income; the forecast uses Gold now), Silk per
+    // different Merchant card on the Field, however many Stacks of it (v0.193, Q-363).
     function resourceGold(s, p, held) {
       const pl = s.players[p], out = [];
       Object.entries(pl.resources || {}).forEach(([id, n]) => { const P = (V.RESOURCES[id] || {}).passive || {}, nm = (db.resources[id] || {}).name || id;
         if (P.sotGold) out.push([nm, P.sotGold * n]);
         if (P.popGoldPer) { const g = Math.floor(population(pl) / P.popGoldPer) * n; if (g) out.push([nm, g]); }
         if (P.heldGoldPer) { const g = Math.floor(Math.max(0, held === undefined ? pl.gold : held) / P.heldGoldPer) * n; if (g) out.push([nm, g]); }
-        if (P.merchantStackGold) { const k = pl.field.filter(f => { const d = def(f.id) || {}; return d.type === 'Civilian' && d.subtype === 'Merchant'; }).length, g = k * P.merchantStackGold * n; if (g) out.push([nm, g]); } });
+        if (P.merchantStackGold) { const k = new Set(pl.field.map(f => f.id).filter(x => { const d = def(x) || {}; return d.type === 'Civilian' && d.subtype === 'Merchant'; })).size, g = k * P.merchantStackGold * n; if (g) out.push([nm, g]); } });
       return out;
     }
     // What the screen shows for each Resource a player holds: copies, whether its active is still unused and usable now.
@@ -1906,12 +1947,11 @@
         const w = windfallOffer(s, p);
         if (w) { if (w.search) A.push({ type: 'windfall', p, pick: 'search' }); A.push({ type: 'windfall', p, pick: 'draw' }); } else A.push({ type: 'keep', p });
         // v0.65: one free Mulligan, then none (cfg.mulliganMax 1). v0.194 (Q-363): and none once Windfall's choice is used.
-        if (pl.hand.length && !pl.windfallDone && pl.mulligans < cfg.mulliganMax && pl.gold >= mulliganPrice(pl) && !perk(pl).noMulligan && !locked(p, 'mulligan')) A.push({ type: 'mulligan', p }); } return A; } // v0.106: chapter 1 keeps its scripted hand
+        if (pl.hand.length && !pl.windfallDone && pl.mulligans < cfg.mulliganMax && affords(pl, mulliganPrice(pl)) && !perk(pl).noMulligan && !locked(p, 'mulligan')) A.push({ type: 'mulligan', p }); } return A; } // v0.106: chapter 1 keeps its scripted hand
       if (s.phase === 'boon') { if (pl.resOffer) { pl.resOffer.forEach(id => A.push({ type: 'routeRes', p, id })); return A; } (pl.boonOffer || []).forEach(id => A.push({ type: 'boon', p, id })); return A; } // v0.135 (Q-330): the route's Resource first
       if (s.phase === 'upkeep') {
         if (pl.upkeepDone) return A;
         if (!locked(p, 'sell')) { sellable(pl).forEach(f => A.push({ type: 'sell', p, uid: f.uid })); handSellable(pl).forEach(h => A.push({ type: 'sellHand', p, idx: h.idx })); } // v0.106
-        if (mercsAtRisk(s, p).length) A.push({ type: 'release', p }); // v0.70: let the Mercenaries go
         if (!mustSell(s, p)) A.push({ type: 'owe', p });
         return A;
       }
@@ -1922,7 +1962,7 @@
       pl.hand.forEach((id, idx) => { if (V.PROMOTE[id] && pl.hand.indexOf(id) === idx) promoteOptions(s, p, idx).forEach(uid => A.push({ type: 'promote', p, idx, uid })); }); // v0.179 (Q-358)
       barterable(s, p).forEach(h => A.push({ type: 'barter', p, idx: h.idx }));
       if (pl.scry) [0, 1].forEach(pick => A.push({ type: 'scry', p, pick })); // v0.28 Scry: 0 keeps the card on top, 1 puts it on the bottom
-      if (pl.deck.length && drawPrice(s, p) <= pl.gold) A.push({ type: 'draw', p });
+      if (pl.deck.length && affords(pl, drawPrice(s, p))) A.push({ type: 'draw', p });
       if (canTrain(s, p)) A.push({ type: 'train', p });
       if (!locked(p, 'sell')) { sellable(pl).forEach(f => A.push({ type: 'sell', p, uid: f.uid })); handSellable(pl).forEach(h => A.push({ type: 'sellHand', p, idx: h.idx })); } // v0.106: selling arrives in chapter 3
       armyStacks(pl).forEach(f => { if (!f.bench || fighting(pl).length < unitCap(pl)) A.push({ type: 'bench', p, uid: f.uid }); });
@@ -1996,13 +2036,6 @@
       } else if (a.type === 'boon') {
         takeBoon(s, a.p, a.id);
         if (!s.players.some(x => x.boonOffer)) upkeepPhase(s);
-      } else if (a.type === 'release') {
-        const gone = [];
-        for (const f of mercsAtRisk(s, a.p)) { if (pl.gold - upkeepOf(s, a.p) >= 0) break; pl.field = pl.field.filter(x => x !== f); for (let i = 0; i < f.n; i++) pl.exhaust.push(f.id); gone.push((def(f.id) || {}).name + (f.n > 1 ? ' x' + f.n : '')); }
-        log(s, 'Unpaid Mercenaries leave: ' + gone.join(', '), a.p); ledger(pl, 'upkeep', 'Mercenaries left unpaid: ' + gone.join(', '), 0);
-        pl.upkeepDue = upkeepOf(s, a.p);
-        pl.upkeepDone = pl.gold - pl.upkeepDue >= 0 || !mustSell(s, a.p);
-        if (s.players.every(x => x.upkeepDone)) finishEnd(s);
       } else if (a.type === 'owe') {
         pl.upkeepDone = true;
         if (s.players.every(x => x.upkeepDone)) finishEnd(s);
@@ -2027,9 +2060,10 @@
         const f = pl.field.find(x => x.uid === a.uid), { g, free, cap } = sellOne(s, f, pl);
         pl.gold += g; if (cap) pl.exhaust.push(f.id); else if (!isToken(f.id) && !free) pl.discard.push(f.id); pl.sold += g;
         if (!f.n) pl.field = pl.field.filter(x => x !== f);
+        if (s.phase === 'upkeep') pl.upkeepDue = upkeepOf(s, a.p); // v0.193: a sale that ends a Stack cuts what is still owed
         log(s, 'Sold ' + def(f.id).name + ' for ' + g + ' Gold', a.p);
         ledger(pl, 'sell', 'Sold ' + def(f.id).name, g, { at: s.phase === 'upkeep' ? 'end' : 'plan' }); // a Planning-phase sale is a Gold change too, so it is a ledger line in every phase
-        if (s.phase === 'upkeep' && !sellable(pl).length && !handSellable(pl).length && !mercsAtRisk(s, a.p).length) { pl.upkeepDone = true; if (s.players.every(x => x.upkeepDone)) finishEnd(s); }
+        if (s.phase === 'upkeep' && !sellable(pl).length && !handSellable(pl).length) { pl.upkeepDone = true; if (s.players.every(x => x.upkeepDone)) finishEnd(s); }
       } else if (a.type === 'sellHand') {
         const id = pl.hand[a.idx], g = sellPrice(id, 'hand', pl);
         // v0.87 (Q-281 A): copies in hand look alike, so a Captive copy is the one sold first; it goes to the Exhaust Pile and takes
@@ -2038,7 +2072,7 @@
         pl.hand.splice(a.idx, 1); (cap ? pl.exhaust : pl.discard).push(id); pl.gold += g; pl.sold += g;
         log(s, 'Sold ' + def(id).name + ' from hand for ' + g + ' Gold', a.p);
         ledger(pl, 'sell', 'Sold ' + def(id).name, g, { at: s.phase === 'upkeep' ? 'end' : 'plan' }); // logged in every phase, as above
-        if (s.phase === 'upkeep' && !sellable(pl).length && !handSellable(pl).length && !mercsAtRisk(s, a.p).length) { pl.upkeepDone = true; if (s.players.every(x => x.upkeepDone)) finishEnd(s); }
+        if (s.phase === 'upkeep' && !sellable(pl).length && !handSellable(pl).length) { pl.upkeepDone = true; if (s.players.every(x => x.upkeepDone)) finishEnd(s); }
       } else if (a.type === 'bench') {
         // v0.185 (Q-356): benchedOn is the turn a unit left the fight (benchedNow: it owes that turn's Upkeep). A unit that began the turn on the bench
         // (rested) and goes back there the same turn owes nothing, so a look at it on the battlefield is free.
@@ -2094,13 +2128,13 @@
         if (!canUseResource(s, a.p, a.id)) throw new Error('cannot use Resource ' + a.id + ' now');
         const n = resN(pl, a.id), A = resActive(a.id), nm = (db.resources[a.id] || {}).name || a.id;
         pl.resourceUsed[a.id] = true;
-        let note = '';
+        let note = '', grown = [];
         if (A.gold) { const g = A.gold * n; pl.gold += g; ledger(pl, 'resource', nm + ' (Resource)', g); note = '+' + g + ' Gold'; }
         if (A.popGold) { const g = A.popGold * n * population(pl); pl.gold += g; ledger(pl, 'resource', nm + ' (Resource)', g); note = '+' + g + ' Gold'; }
         if (A.armor) { pl.forge += A.armor * n; note = '+' + A.armor * n + ' Armor this fight'; }
         if (A.bigHealth) { pl.feast += A.bigHealth * n; note = '+' + A.bigHealth * n + ' Health for the Leader, Retainers and Heroes this fight'; }
         if (A.focusShare) { pl.attune = Math.min(1, A.focusShare * n); note = 'Focus bars start ' + Math.round(pl.attune * 100) + '% full this fight'; }
-        if (A.grow) { let k = 0; pl.field.forEach(f => { if ((def(f.id) || {}).type === 'Civilian') { const add = Math.min(A.grow * n, stackMaxOf(f.id) - f.n); if (add > 0) { f.n += add; k += add; } } }); note = '+' + k + ' Civilians'; }
+        if (A.grow) { grown = growth(s, a.p, a.id); grown.forEach(g => { g.f.n += g.add; }); note = '+' + grown.reduce((k, g) => k + g.add, 0) + ' Civilians'; }
         if (A.heal) { const life = lifeOf(pl), h = Math.min(A.heal * n, life.max - life.hp); life.hp += h; note = (pl.fort ? 'Trading Post' : 'Caravan') + ' +' + h + ' Health'; }
         // v0.113 (Q-313): Market Day, Court Dress, Resin Seal (a pick from the Discard Pile, one card at a time, through the search panel) and Shatter.
         if (A.marketDay) { pl.marketDay = s.turn; note = 'cards you sell pay their full cost this turn'; }
@@ -2108,6 +2142,7 @@
         if (A.fromDiscard) { pl.tutor = { by: a.id, from: 'discard', left: A.fromDiscard * n, picks: discardPicks(pl) }; note = 'up to ' + A.fromDiscard * n + ' cards back from the Discard Pile'; }
         if (A.shatter) { pl.shatter = A.shatter * n; pl.shatterCost = (A.shatterCost || 0) * n; note = '+' + Math.round(pl.shatter * 100) + '% Attack this fight' + (pl.shatterCost ? '; ' + pl.shatterCost + ' Gold at the End Phase' : ''); } // v0.151: a free Shatter names no cost
         log(s, 'Resource ' + nm + ': ' + note, a.p);
+        grown.filter(g => g.full).forEach(g => stackFilled(s, a.p, g.f)); // v0.193 (Q-363): a Stack Growth fills musters, as playing its last copy does
       }
       else if (a.type === 'ready') { if (pl.tutor) resolveTutor(s, a.p, null); pl.ready = true; pl.scry = null;
         if (WIN.ready && WIN.ready === s.turn && a.p === 0) chapterOver(s, 0, 'camp made'); // v0.105: a chapter won when Ready is pressed on a turn (the camp placed)
@@ -2197,7 +2232,7 @@
 
     return { cfg, db, def, benchedNow, stackOwes, locked, lockOf: (p, k) => (LOCKS[p] || {})[k] || null, fortHit, operations, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, mulliganPrice, sellPrice,
       tcsOf, buildSide, biomeUnits, evilGlow, encounter, disableTargets, aimable, isOff, deckFor, themesFor, starterFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, debtDamageFor, mustSell, biomeOf, effectPool, unitCap, stackGrowthOf, perk, heroCard, deckProblems, poolProblem, windfallOffer, placeByEffect,
-      heroSlots, resourceInfo, canUseResource, guildPerk: (s, p) => perk(s.players[p]), perkLabel: (s, p) => perkLabel(s.players[p]), mendRoom, raidCost, stackMaxOf, musterOnPlay, promoteOptions, barterable, effectStack, fieldCount, tcsBreakdown, xpInfo, canTrain, leaderGrowth, bossTurn: BOSS, lastExcursion: LAST,
+      heroSlots, resourceInfo, canUseResource, guildPerk: (s, p) => perk(s.players[p]), perkLabel: (s, p) => perkLabel(s.players[p]), mendRoom, raidCost, stackMaxOf, musterOnPlay, musterOnUse, promoteOptions, barterable, effectStack, fieldCount, tcsBreakdown, xpInfo, canTrain, leaderGrowth, bossTurn: BOSS, lastExcursion: LAST,
       bearerOf, heirloomOn, freeBearers, commissionDone, // v0.184 Heirlooms and Commissions (Q-360)
       fieldLimitOf, atFieldLimit, salePrice, // v0.95: Field limit keyword, same-turn sale price (Q-293)
       foeOf, alivePs, isOut, standingsOf, // v0.52 free-for-all

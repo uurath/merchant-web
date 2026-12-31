@@ -3,7 +3,7 @@
 // the tables below (ABILITIES, STACK_BONUS...) for the battle.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.191'; // set on main after each merge from the PR's docs/changes note (tools/changes.js fold); a PR never edits it. History: docs/CHANGELOG.md
+  V.RULES_VERSION = '0.193'; // set on main after each merge from the PR's docs/changes note (tools/changes.js fold); a PR never edits it. History: docs/CHANGELOG.md
   // v0.100: the Era column of the Luminara Lore Glossary (data/v21/glossary.csv = the Sheet); age names from the Chronicle of the Ages.
   V.ERAS = ['Fractured Age', 'Equilibrium', 'Curse', 'Age of the Order', 'Sundering', 'Long Quiet', 'Age of Coin', 'All ages'];
   const J = 'From Jacob, Dec 1 2026';
@@ -121,7 +121,7 @@
     ['tcsCountsBuffs', true, 'Q-89', 'Whether TCS counts auras and passives.', 'v0.24 (TCS audit after Jacob\'s review said it looked wrong): yes, TCS now counts Structures, Technology, boons, the route and Leader passives, so it matches the Chips that fight. It still leaves out timed auras, abilities and range. ' + J8 + ' (Q-140): yes, and the TCS popup shows a detailed breakdown (each kind of buff and every unit) so players see what their decisions do.'],
     // v0.167 (Q-351, ruled A): whom an Assassin walks at with nobody in reach; battle.js reads it as opts.assassinWalk.
     ['assassinWalk', 'closest', 'Q-351', 'Whom an Assassin walks at when no enemy is in its reach.',
-      'RULED A by Jacob, Dec 23 2026, 04:17 UTC (Dec 22, 9:17 PM Kelowna), on the decision card in the thread "Fix units wandering in fights": "Closest enemy, like every unit". Built in v0.167: an Assassin with nobody in reach walks at the closest enemy, the one the fewest steps away, as every other unit. Was (from Jacob, Dec 1 2026; since v0.36 it walked to that pick): the lowest-Health enemy, or a nearer caster with less Health than the Assassin, anywhere on the board. The answers not taken stay one setting away: B (weakest), the old rule outside Thick Fog; C (leaders), Leaders walk at the closest enemy and Assassin cards and Monsters keep the hunt. The same under every setting: a walking Assassin with an enemy in reach starts on one of those, by its own taste (the lowest Health, or a nearer caster with less Health than itself; v0.167, from Jacob\'s pathing note of Dec 23 2026: a unit that can already hit an enemy starts on it); the Blight Spectre flies to the back line as before; leap abilities (Ambush, Golden Dagger Flourish, Kingsblade\'s Shadowstep) go for the lowest-Health enemy anywhere; and in Thick Fog nobody hunts or leaps: an Assassin there picks and walks as every other unit, and a leap ability strikes its current target. A value that is none of the three plays as closest.'],
+      'RULED A by Jacob, Dec 23 2026, 04:17 UTC (Dec 22, 9:17 PM Kelowna), on the decision card in the thread "Fix units wandering in fights": "Closest enemy, like every unit". Built in v0.167: an Assassin with nobody in reach walks at the closest enemy, the one the fewest steps away, as every other unit. Was (from Jacob, Dec 1 2026; since v0.36 it walked to that pick): the lowest-Health enemy, or a nearer caster with less Health than the Assassin, anywhere on the board. The answers not taken stay one setting away: B (weakest), the old rule outside Thick Fog; C (leaders), Leaders walk at the closest enemy and Assassin cards and Monsters keep the hunt. The same under every setting: a walking Assassin with an enemy in reach starts on one of those, by its own taste (the lowest Health, or a nearer caster with less Health than itself; v0.167, from Jacob\'s pathing note of Dec 23 2026: a unit that can already hit an enemy starts on it); the Blight Spectre flies at the enemy standing furthest back (v0.193, Q-363); leap abilities (Ambush, Golden Dagger Flourish, Kingsblade\'s Shadowstep) go for the lowest-Health enemy anywhere; and in Thick Fog nobody hunts or leaps: an Assassin there picks and walks as every other unit, and a leap ability strikes its current target. A value that is none of the three plays as closest.'],
     // v0.115 (Q-315): about 20 starters under the Collection, progress local.
     ['achievements', true, 'Q-315', 'Achievements: the list of 22 (one a Human Kingdoms chapter, 8 feats, 5 Versus), no rewards for 1.0, where they show, what counts, none hidden, chapters won before v0.115 counting.',
       'RULED A on all six by Jacob, Dec 12 2026, 21:35 UTC ("yes to all you suggested"). Built in v0.115: the workbook\'s Achievements tab (data/v21/achievements.csv) holds the list and its numbers; src/v21/achievements.js the tests and the store (localStorage merchant-achievements); the Collection\'s Achievements tab, a toast when one lands mid-game and a line on the score card; Campaign and Versus games count, never a game the developer console touched; chapters already won count on load.'],
@@ -181,7 +181,10 @@
   V.GOLD_EDGE = { 'merchant-king-farhollow': { atkPer: 5, atkMax: 10, dmgPer: 2, retainer: 'gilded-coinguard', retArmorPer: 10 } };
   // v0.84 Skreellem de Booma (Q-273): your Wizards start each fight with this share of their Focus.
   V.WIZARD_FOCUS = { 'skreellem-de-booma': 0.25 };
-  V.PLACEMENT = { 'sellsword-crossbowman': { row: 2 }, 'camp-surgeon': { row: 2 }, 'dorran-halfpenny': { row: 2 }, 'silas-two-penny-graves': { row: 2 } /* v0.80 */ };
+  // The starting row of a card or Leader that stands apart from its subtype's (0 front, 1 middle, 2 back), until the player drags it elsewhere.
+  // The Ancient King starts behind his own line (v0.192, Q-364): in the front row he fell before any ally had, so Raise the Fallen had nobody to
+  // bring back.
+  V.PLACEMENT = { 'sellsword-crossbowman': { row: 2 }, 'camp-surgeon': { row: 2 }, 'dorran-halfpenny': { row: 2 }, 'silas-two-penny-graves': { row: 2 } /* v0.80 */, 'ancient-king': { row: 1 } };
   // v0.24 magic schools: every school is cut by Magic Resist the same way. A magic attack or ability uses its unit's school: card or Leader first, then
   // subtype.
   V.SCHOOLS = ['Fire', 'Frost', 'Umbral', 'Light', 'Nature', 'Arcane'];
@@ -367,7 +370,7 @@
   // Unit passives in the battle.
   const SEAL = { radius: 2, bonus: 5, races: ['Human', 'Elf', 'Dwarf'] };
   V.UNIT_FX = {
-    // v0.152 (Q-341): Blight Spectre drifts to the back row, Blight Knight's aura cuts heals, Harrow Knight and Harrow Blight grow with
+    // v0.152 (Q-341): Blight Spectre drifts to the enemy standing furthest back, Blight Knight's aura cuts heals, Harrow Knight and Harrow Blight grow with
     // Population, Aimless Retainer enrages when its Leader falls, Hill Troll regenerates, Pit Champion hits the wounded harder.
     'blight-spectre': { flying: true, drift: true }, 'blight-knight': { witherHeal: { radius: 1, cut: 0.5 } },
     'harrow-knight': { popBonus: { per: 1, attack: 1, armor: 2, max: 4 } }, 'aimless-retainer': { enrage: 'leader' },
@@ -549,7 +552,7 @@
     ['Barter', 'Once a turn in the Planning phase, pay 1 Gold and discard a card with Barter from your hand to draw 1 card. It works on the card in your hand, never on one already in your Field of Play.', 'v0.179, approved by Jacob, Dec 30 2026 ("I like them all", the ten card ideas; Q-358)'],
     ['Promote', 'Promote N from a Militia: instead of paying the card\'s Gold cost, pay N Gold and play it onto a full Stack of that Militia. The whole Stack becomes this card, at the same size and in the same place in your Army. Nothing that cuts a card\'s Gold cost cuts the Promote cost. A promoted Stack sells for what you paid into it and no more, shared evenly between its cards, and a card sold from it leaves the game, so Militia that mustered for free still sell for nothing.', 'v0.179, approved by Jacob, Dec 30 2026 ("I like them all", the ten card ideas; Q-358); keeps Q-347 item 15 (mustered copies sell for nothing)'],
     ['Spellguard', 'The first enemy ability that would hit this unit each fight does nothing to it: no damage, stun, slow, silence, Taunt or bleed. An ability is what a unit casts with a full Focus bar. Basic attacks, auras, opening shots and On Death effects are not abilities.', 'v0.179, approved by Jacob, Dec 30 2026 ("I like them all", the ten card ideas; Q-358)'],
-    ['Reprisal', 'A card with Reprisal is set: play it and it waits Hidden in your Field of Play. The next time you lose a player fight, a timed out fight included, it goes off by itself before the damage lands, then goes to your Discard Pile. One goes off per fight, the oldest Stack first. A set card can\'t be sold.', 'v0.180, approved by Jacob, Dec 30 2026 ("I like them all", the ten card ideas; Q-359)'],
+    ['Reprisal', 'A card with Reprisal is set: play it and it waits Hidden in your Field of Play. The next time you lose a player fight, a timed out fight included, it goes off by itself before the damage lands, then goes to your Discard Pile. One goes off per fight, the oldest Stack first. A drawn fight sets it off too, but Bar the Doors and Royal Relief stay set: there is no damage and no enemy left standing. A set card can\'t be sold.', 'v0.180, approved by Jacob, Dec 30 2026 ("I like them all", the ten card ideas; Q-359)'],
     ['Plunder', 'Plunder N: if this Stack is still standing when you win a player fight, gain N Gold. It counts once per Stack, whatever its size. Monsters pay nothing.', 'v0.180, approved by Jacob, Dec 30 2026 ("I like them all", the ten card ideas; Q-359)'],
     ['Equip', 'An Heirloom goes on one of your Army Stacks, one of your Heroes or your Leader: the bearer. It works for that unit alone, whatever the size of its Stack. A bearer carries one Heirloom. In the Planning phase you may move it to another bearer for 1 Gold. A bearer on the bench keeps it there with it. If the bearer leaves play the Heirloom stays in your Field of Play, and its bonus comes back once you move it.', 'v0.184, approved by Jacob, Dec 30 2026 ("I like them all", the ten card ideas; Q-360)'],
     ['Commission', 'An Economy card with a task. It waits in your Field of Play until the task is done, then pays at the end of that turn\'s fight and goes to your Discard Pile. You can hold one Commission at a time. Wins count from the turn you play it.', 'v0.184, approved by Jacob, Dec 30 2026 ("I like them all", the ten card ideas; Q-360)'],
@@ -613,7 +616,7 @@
       'Barter': `Once a turn, pay ${num('barterCost')} Gold and discard this from your hand to draw 1 card.`,
       'Promote': 'Pay the Promote cost and play this card onto a full Stack of the named Militia. The whole Stack becomes this card. It sells for only what you paid into it.',
       'Spellguard': 'The first enemy ability that would hit this unit each fight does nothing to it.',
-      'Reprisal': 'Play it and it waits face down in your Field of Play. When you next lose a player fight it goes off by itself, then goes to your Discard Pile. One a fight, the oldest Stack first.',
+      'Reprisal': 'Play it and it waits face down in your Field of Play. When you next lose or draw a player fight it goes off by itself, then goes to your Discard Pile. One a fight, the oldest Stack first.',
       'Plunder': 'Plunder N: gain N Gold when you win a player fight with this Stack still standing.',
       'Equip': `Goes on one Army Stack, a Hero or your Leader, one Heirloom each. Moving it to another bearer costs ${num('equipMove')} Gold.`,
       'Commission': 'Waits in your Field of Play until its task is done, then pays and goes to your Discard Pile. One at a time.',
@@ -888,7 +891,7 @@
   // v0.43 Resources (Q-173): per copy held, no cap. passive: sotGold = Gold each Start of Turn; armyArmor / armyHealth = Army units only; ward = every
   // unit; winGold = per fight won; fortGuard = a lost fight costs the Post this much less; popGoldPer = +1 Gold a turn per this many Population.
   // active (once a game, Planning phase): gold; armor = every unit this fight; focusShare = ability units start with that share of Focus; bigHealth =
-  // Leader, Retainers and Heroes this fight; popGold = Gold per Population; grow = cards added to each Civilian Stack; heal = Post (or Caravan) Health.
+  // Leader, Retainers and Heroes this fight; popGold = Gold per Population; grow = cards added to one Stack of each different Civilian card; heal = Post (or Caravan) Health.
   V.RESOURCES = {
     gold: { passive: { sotGold: 1 }, active: { gold: 5 } },
     iron: { passive: { armyArmor: 5 }, active: { armor: 10 } },
@@ -898,8 +901,8 @@
     wheat: { passive: { armyHealth: 3 }, active: { popGold: 1 } },
     salt: { passive: { fortGuard: 1 }, active: { heal: 10 } },
     // v0.113 four new Resources (Q-313).
-    // heldGoldPer: +1 Gold each Start of Turn per this much Gold held before income (outside the Interest cap). merchantStackGold: Gold a turn per Merchant
-    // Stack. lossGold: Gold after a lost fight (Q-313 1 B). debtAttack: more Attack while in Debt (a share); debtDamageMult: Debt damage multiplied.
+    // heldGoldPer: +1 Gold each Start of Turn per this much Gold held before income (outside the Interest cap). merchantStackGold: Gold a turn per different
+    // Merchant card. lossGold: Gold after a lost fight (Q-313 1 B). debtAttack: more Attack while in Debt (a share); debtDamageMult: Debt damage multiplied.
     // Actives: marketDay = cards sold this turn pay full cost; draw = cards; fromDiscard = cards of your choice from the Discard Pile to hand; shatter =
     // more Attack this fight; shatterCost (optional) = Gold paid at the End Phase with Upkeep, into Debt if need be. v0.151 (Q-327 follow-up, ruled 2 B):
     // Curseglass's Shatter has no cost; its risk is the Debt passive.
