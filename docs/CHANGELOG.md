@@ -6,6 +6,83 @@ Since Dec 13 2026 a PR never edits this file: it adds docs/changes/<branch>.md, 
 puts that entry on top with the merge date and PR number (tools/changes.js fold; docs/changes/README.md). One entry per PR:
 what changed, the source ("from Jacob, <date>" or the Q number).
 
+## v0.196 Illendhevar's enchanted blade, a ranged Elven Warden and Sword Captain Strongoak (Dec 30 2026, Q-366)
+
+_Merged Dec 31 2026, PR #359._
+
+From Jacob, Dec 30 2026: "Forest King Illendhevar gets additional health and armor. Also his sword Retainer Lumidia the Culling no longer has health or an ability, instead it gains a passive that heals Illendhevar for half of the damage it deals and dies when Illendhevar dies. It also mirrors Illendhevars attacks, including his ability and always attacks the same target as Illendhevar." And: "the Elven Warden shows a ranged weapon yet it's a melee unit. But I actually like the idea of a militia that is a ranged unit. ... the Elven frontline is a bit weak so let's change Illendhevars other Retainer to a strong Tank Elven Swordsman, maybe something like Sword Captain Strong oak, idk." On whether Lumidia hits for his Attack or for its own: "Your pick". Jacob then chose "your pick for all" (Dec 30 2026): the Retainer is Sword Captain Strongoak, Lumidia doesn't count as a survivor and the Elven Warden counts as Ranged. The numbers, the card texts and Strongoak's ability are Claude's draft.
+
+**Cards, old and new**
+- Forest King Illendhevar. Was: 78 Health, Armor 9, Passive "Lumidia, the Culling, his enchanted blade, fights beside him as a second Retainer." Now: 88 Health, Armor 12, Passive "Lumidia, the Culling, his enchanted blade, mirrors his attacks and heals him." Attack 22, Magic Resist 9, 1.3 s and Whirling Blade stay.
+- Lumidia, the Culling. Was: 6 Attack, 24 Health, Armor 3, Magic Resist 8, 0.75 s, Focus 60, Passive "Retainer. Gain Enrage if your Leader dies.", Ability "Culling Edge: Forest King Illendhevar's next attack deals double damage." Now: 12 Attack and nothing else. Passive "Retainer. Heals Forest King Illendhevar for half the damage it deals. Dies when he dies." Combat "Strikes whenever he strikes, at the same enemy, and copies Whirling Blade."
+- Elven Warden. Was: 4 Attack, 26 Health, melee, front row. Now: 5 Attack, 24 Health, a bow that reaches 3 hexes, starting in the second row. Cost, Armor, Magic Resist, 0.95 s, no Upkeep and the Max Stack heal stay, and so do its ways in and out: a full Stack of City Elves still forms one, and a full Stack still promotes to the Glade Bulwark.
+- Kingsblade (8 Attack, 32 Health, Armor 1, Assassin, Shadowstep). Retired.
+- Sword Captain Strongoak, new, his second Retainer: a Tank with 8 Attack, 60 Health, Armor 10, Magic Resist 6, 1.3 s, Focus 50. Passive "Retainer. Gain Enrage if your Leader dies." Ability "Stand Like Oak: Taunt, every adjacent enemy must attack him for 2.5 s."
+
+**How the blade plays**
+- It has no Health and takes no hex. Nothing can target, hit, heal, move or curse it, and nobody places it: it goes where he stands.
+- Each time he attacks it strikes the same enemy with its own Attack. His Critical Strikes are its Critical Strikes, and a slower or faster King makes a slower or faster blade.
+- When he casts Whirling Blade it casts it too: 12 more damage to every enemy next to him.
+- He heals for half of what gets through Armor and Magic Resist, in place of the 10% a Leader gets from any other Retainer. Overtime, Foul Water, Wither and whatever else cuts a heal cut this one.
+- What raises the Attack of every unit or every Retainer before a fight raises the blade's too.
+- It is not a survivor (Jacob, Q-366 3 A), so a win with him deals the damage of one unit less to the rival's Trading Post. The Retainer limit, Total Combat Strength and the damage meter count it.
+
+**Readings**
+- "Dies when Illendhevar dies" ends the Enrage that every other Retainer has.
+- The Elven Warden stays Militia, so Eldewyhen's Grove still feeds it, and it now counts as Ranged where a rule or a filter asks (Jacob, Q-366 4 A): Canopy Volley (one free attack when a player fight starts), the Steppe and Ashlands lines, and the Ranged filter in the deck builder. The rule is general: a card with a reach of its own of 3 hexes or more is Ranged.
+- Taunt has pulled one enemy, the target, on every card until now. Stand Like Oak pulls every enemy next to him, and Leaders can't be taunted, as before.
+
+**On screen.** Lumidia floats at Illendhevar's shoulder, moves with him and has no Health bar; its card shows Attack alone. Its hits and its copy of Whirling Blade are in the fight's log and on the damage meter under its own name. The Elven Warden's battle figure holds the bow its portrait always had.
+
+**Numbers**
+- One on one against the 13 other Standard decks, 780 games in each frame (noise about 3.5 points): Forest King Illendhevar wins 55% with the eco bots and 55% with the boss bots, before 41% and 38% on v0.193.
+- Eldewyhen, whose deck holds 9 Wardens: 48% and 50%, before 54% and 53%. Both swings are meant. The bow alone, with the Warden's old 4 Attack and 26 Health, gave 48% and 49%; with 4 and 20 she fell to 43%.
+- Drafts tried for him: Lumidia at 14 Attack and the rest as built, 56% and 57%; Lumidia at 14, the King still at 78 Health and Armor 9 and the Warden at 4 and 26, 48% and 48%.
+- Human Kingdoms chapter 7, 40 seeds: 98% won with the eco bot and 95% with the rush bot, before 95% and 95%.
+- Human Kingdoms chapter 8 is harder for the bots, since its two lent Wardens no longer stand in the front row. Played alone, 200 seeds: 41% with the eco bot and 38% with the rush bot, before 49% and 47%. As the end of the whole campaign, 60 runs: 42 of 60 won at the first try, before 48 of 60, and no run got stuck.
+- The pull request's balance check, King Dom against Theratrix, came out the same in every game: eco 300 games, King Dom 50%, turn 16.0; eco against rush 200 games, 43%, turn 14.7.
+
+**Decks.** No deck list changed. Illendhevar's Standard deck has 9 Elven Wardens, Eldewyhen's 9, Grove and Spear 10, Duskleaf Duelists 8 and Moonbow Volley 10. In the Human Kingdoms chapters 7 and 8 the two Wardens lent by the Elves shoot from the second row.
+
+**Tests.** New card specs for Illendhevar's Passive, Lumidia's Passive and Combat, and Stand Like Oak; the Retainer checks in tests/v21.js now cover a blade that takes no hex (placement, targets, heals, survivors, strength, the figure on the board) and the Ranged reading of the Elven Warden.
+
+## v0.195 You lose by ending your turn at 0, not by reaching it (Dec 30 2026, Q-365)
+
+_Merged Dec 31 2026, PR #361._
+
+From Jacob, Dec 30 2026, question 30 of the December audit: "And would it make sense to write that you lose by ending your turn with 0? Not by simply reaching zero?" Asked where that holds, he picked B: "Everywhere. After a losing fight you'd still get your boon, Upkeep and heals, and lose only if you end the turn at 0."
+
+**The rule, old and new**
+- Was (his ruling of Dec 4 2026): "If your Trading Post reaches 0 Health, you lose at once, before any boon, Upkeep or selling."
+- Now: a Trading Post at 0 Health or less when its turn ends is lost. Until then the turn goes on: the Boon, a heal, Upkeep, and the Infirmary at the end of the turn. It holds in Versus and in the campaign, for you and for the rivals.
+
+**What that changes in play**
+- A lost fight at 0 no longer skips the Boon and the Upkeep step. The Infirmary's 1 Health at the end of the turn counts before the loss is checked.
+- Everyone whose Post is at 0 or less when a turn ends falls together, whether a fight, an empty deck or Debt did it, and the tiebreak places them. Before, a Post felled by a fight went out ahead of one felled by the same turn's Debt.
+- The Upkeep step: a Debt you would still stand through, the Infirmary counted, may be owed. One that would leave you at 0 must be sold for, as before.
+
+**Readings that are Claude's, for Jacob to change**
+- Damage from an empty deck and from a misfired card in the Planning phase follows the same rule: at 0 you play on, fight, and are out only if the turn ends there. The question he answered named the fight only.
+- Damage past 0 counts. A Post at -4 needs 5 Health to stand. If it stopped at 0, one Infirmary a turn would cancel any loss.
+- A player nothing can still save is not shown the sell screen: with no heal left but the Infirmary's, and that one too small, the turn just ends.
+- A chapter against a boss is still won the moment his Trading Post falls while yours stands. His own Boon and Upkeep are not played out. With both down the turn goes on, and ends in a draw if neither stands.
+- A chapter won by its turn, its fight or its rounds is not won with your Post at 0: a loss in that turn comes first. Debt alone still can't take a chapter that is already won (v0.129).
+- A chapter lost with its Caravan is checked at the end of the turn too. Only Salt heals a Caravan, so only Salt can save one at 0.
+- The tiebreak reads your Gold when the turn ends. That is after Upkeep now, for everyone who falls that turn; before, a merchant felled by the fight was placed by the Gold held before Upkeep.
+- You can win the fight and still fall with the loser: if your own Debt brings you to 0 in that same turn, the tiebreak decides between you.
+- The rivals follow it. At 0 or less they take Traveling Masons when it is offered, and before anything else they use what brings the Post above 0: Salt, the Trading Post's own Mend, a Wall's Repair, or an Infirmary from hand. When nothing can, they spend their Gold on the fight as usual. An Easy rival heals on a turn it sits out too.
+
+**On screen.** The Health bar, the seats of the table and the Ledger show Health below 0. The turn card, the result card, the Boon pick and the Upkeep screen say so while your Post is down ("Your Trading Post is at -2 Health. Bring it above 0 before the turn ends, or you lose."), and say when your Infirmary will bring it back. The result card says the same of a rival who is down and not out yet, and at a bigger table it names the others who are down. The guide's first and last pages carry the new rule.
+
+**Numbers**
+Rare, and no win rate moves. No REAL SWING, and none was meant.
+- Balance check: all 500 games came out the same (King Dom 50% eco v eco, 43% eco v rush).
+- Versus games of two between the 14 Standard decks, 546 games: every winner and every last turn the same. No built deck holds an Infirmary, and a Post that falls to a fight late in the game is far below 0.
+- The same 546 games with 2 Infirmaries in one of the decks: 4 games went on because of the rule, and 1 of them changed its winner. That deck wins 43% before and after.
+- Versus tables of five, 160 games: 11 played out differently, 6 of them with another winner. In most of them an empty deck brought a Post to 0 at the Start of Turn: before, that merchant was out on the spot; now they play the turn, fight, and fall with everyone else who is down when it ends, by the tiebreak. The average game ends on turn 21.5 before and after.
+
+**Tests.** tests/v21.js: a turn ended at exactly 0, one Infirmary from 0 and from -1, two from -1, the Debt that must be sold for with and without an Infirmary, Salt from -2, a rival at -3 with Traveling Masons on offer, the end of a chapter with the boss down, and with both down, a Caravan at 0 with and without Salt, the rivals' heals, and no Health below 0 once a table is finished. Eight older checks held the old rule and were brought to the new one: the sell screen after a fatal fight, the empty deck at the Start of Turn and in the Planning phase, the pairing of a merchant who leaves mid-turn, which is a forfeit now, and two Posts that empty decks bring down together (tests/card-specs.js).
+
 ## v0.194 The audit answers: saved games, Windfall's Mulligan and the small phone's rail (Dec 30 2026, Q-363)
 
 _Merged Dec 31 2026, PR #358._
