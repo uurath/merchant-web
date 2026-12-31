@@ -5254,6 +5254,10 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     T3 === 3 && g1 === 'trebuchet:3' && g2 === 'trebuchet:3,trebuchet:2' && gNone === 'trebuchet:2', [g1, g2, gNone]);
   { const g = grant([stack('a', 'peasant', 4), stack('b', 'peasant', 2)], ['peasant', 'peasant']);
     check('v0.168 (Q-350 B): a granted Civilian that fills a Stack musters it, and the next copy joins the Stack that is left', g === 'town-militia:5,peasant:3', g); }
+  { // v0.207 (Q-372): what a rival's card says of its Stack, read from the screen's own lines: a Civilian token shows its count and no more
+    const ui = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'v21', 'ui-board.js'), 'utf8'), line = /max > 1 \? (`Their Stack .*?`) : x\.n > 1/.exec(ui), grow = /function growPct\(.*\n/.exec(ui);
+    const say = (id, n) => line && grow ? new Function('app', 'id', 'x', 'max', 'd', grow[0] + 'return ' + line[1])({ engine: e }, id, { n }, e.stackMaxOf(id), db.cards[id]) : '';
+    check('v0.207 (Q-372): a rival\'s Civilian tokens claim no Stack growth and no Max Stack bonus (Crofter 3 and 5); a full Man-at-Arms Stack still reads both', say('crofter', 3) === 'Their Stack 3/5.' && say('crofter', 5) === 'Their Stack 5/5.' && say('man-at-arms', 5) === 'Their Stack 5/5, +20% Stack growth: Max Stack bonus on.', [say('crofter', 3), say('crofter', 5), say('man-at-arms', 5)]); }
   { // v0.207 (Q-372): a Royal Longbowman a chapter puts down before the Planning phase leaves the look your Lens Crafter owes alone; a granted Village Reeve still draws
     const owed = card => { const en = V.createEngine(db, Object.assign(V.defaultConfig(), { chapter: 'x', startWithPost: true, grants: card ? [{ turn: 2, cards: [card] }] : [] })); let s = en.newGame({ seed: 4, leaders: ['king-dom', 'bandit-king-theratrix'] });
       s = clone(s); s.players[0].field = [stack('a', 'lens-crafter', 1)]; ['deck', 'hand'].forEach(k => { s.players[0][k] = s.players[0][k].map(x => x === 'village-reeve' ? 'wall' : x); }); // his deck's own Reeve would refuse the granted one: a Legendary
