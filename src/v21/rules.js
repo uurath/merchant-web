@@ -213,7 +213,7 @@
     'swamp-hag-srah': { kind: 'hex', amount: 25, slow: 0.2, duration: 3, school: 'Umbral' }, // v0.91 Evil Eye (Q-289)
     // Leaders (v0.21: converted to Focus)
     'prince-thibault': { kind: 'loyalty', duration: 1 }, // v0.56 (Q-185): 1 s; with two Heroes the 3 s silence on an Assassin Leader won 94.5% v Theratrix
-    'priestess-kari': { kind: 'healAll', amount: 10 },
+    'priestess-kari': { kind: 'healAll', amount: 5 },
     'eldewyhen': { kind: 'roots', slow: 0.15, duration: 4 }, // v0.82 (Q-270): 15% slower
     'forest-king-illendhevar': { kind: 'whirl', amount: 12 },
     'lumidia-of-the-culling': { kind: 'twin' }, // v0.55 (Q-189, Q-192): Culling Edge, Forest King Illendhevar's next attack deals double damage
@@ -260,7 +260,7 @@
     'paymaster-hesk': { kind: 'heal', amount: 15, targets: 1 },
     'vorrakh-the-sealed': { kind: 'whirl', amount: 12, radius: 2, magic: true, school: 'Umbral', selfHeal: 20 },
     'captain-odile-varrow': { kind: 'payday', tag: 'Mercenary' /* v0.76 (Q-260 T1): a tag */, amount: 3 }, // Pay Day: every Mercenary you field (her included) gains 3 Attack for the rest of the fight, stacking each cast
-    'dorran-halfpenny': { kind: 'bounty', amount: 15, gold: 2 },             // Bounty Shot: 15 to the lowest-Health enemy; 2 Gold after the fight if it dies
+    'dorran-halfpenny': { kind: 'bounty', amount: 15, gold: 1 },             // Bounty Shot: 15 to the lowest-Health enemy; 1 Gold after the fight if it dies
     // v0.80 Bandit Heroes (Q-268)
     'betty-the-toll-tolliver': { kind: 'bounty', amount: 20, gold: 1 },       // Toll Due: 20 to the lowest-Health enemy; 1 Gold after the fight if it dies
     'silas-two-penny-graves': { kind: 'rockets', amount: 12, count: 3 },      // Dead Man's Volley: 12 to 3 random enemies

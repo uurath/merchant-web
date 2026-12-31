@@ -171,10 +171,10 @@ module.exports = function (T) {
     for (let i = 0; i < 4; i++) s = endTurn(s);
     return all(is(s.turn, 6), is(pl(s, 0).field.some(f => f.id === 'church'), true), is(pl(s, 0).hand.includes('tithe'), true));
   });
-  spec('priestess-kari', 'Ability', 'Blessing: every ally is healed 10', () => {
+  spec('priestess-kari', 'Ability', 'Hymn of Light: every ally is healed 5', () => {
     const [k] = leaderSide('priestess-kari', back), r = fight([k, D('a', front), D('b', front2)], [D('x', { atk: 1 })], Object.assign({ opening: [[], [{ amount: 50, target: 'all' }]] }, QUICK));
     const tc = cast(r, k.key)[0].t, h = ev(r, 'heal', x => x.u === k.key && x.t === tc);
-    return all(is(h.filter(x => x.amt === 10).map(x => x.to).sort().join(), ['a', 'b', k.key].sort().join()));
+    return all(is(h.filter(x => x.amt === 5).map(x => x.to).sort().join(), ['a', 'b', k.key].sort().join()));
   });
   spec('eldewyhen', 'Passive', 'Grove: Militia Stacks get +1 Attack and +1 Health per card (5 Elven Spearmen: 25/85 with the Grove, 20/80 without; v0.90 +6 Health a card, was 25/55 and 20/50)', () => {
     const s = field(game({ leaders: ['eldewyhen', 'king-dom'] }), 0, [['grove', 1], ['elven-spearman', 5]]), u = unit(s, 0, 'elven-spearman');
@@ -808,10 +808,10 @@ module.exports = function (T) {
     const r = fight([o, m, s], [D('x', { atk: 1 })], Object.assign({ fightCap: 4 }, QUICK)), casts = cast(r, o.key), gains = ev(r, 'attack', x => x.t === casts[0].t);
     return all(is(gains.map(x => x.u + ':' + x.gain).sort().join(), [o.key + ':3', m.key + ':3'].sort().join()), is(casts.length >= 2, true), is(ev(r, 'attack', x => x.u === m.key).map(x => x.atk).slice(0, 2).join(), (m.atk + 3) + ',' + (m.atk + 6)));
   }, { keywords: ['Mercenary'] });
-  spec('dorran-halfpenny', 'Ability', 'Bounty Shot: 15 to the lowest-Health enemy and 2 Gold after the fight if it dies', () => {
+  spec('dorran-halfpenny', 'Ability', 'Bounty Shot: 15 to the lowest-Health enemy and 1 Gold after the fight if it dies', () => {
     const u = Object.assign(heroReal('dorran-halfpenny'), back), r = fight([u], [D('big', Object.assign({ hp: 900 }, front)), D('weak', { hp: 10, slot: { c: 0, r: 2 } })], QUICK), tc = cast(r, u.key)[0].t;
     const h = ev(r, 'hit', x => x.u === u.key && x.t === tc && x.dmg === 15)[0];
-    return all(is(h && h.to, 'weak'), is(r.bounty[0], 2), is(ev(r, 'bounty').length, 1));
+    return all(is(h && h.to, 'weak'), is(r.bounty[0], 1), is(ev(r, 'bounty').length, 1));
   });
 
   // v0.80 Bandit Heroes (Q-268, Claude's drafts ruled "fine as is, open to testing" by Jacob, Dec 6 2026). The ability specs switch Wild Card off.
