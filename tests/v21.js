@@ -2248,7 +2248,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.51 Pay Day: every Mercenary (Odile and the Raider, not the Man-at-Arms) gains 3 Attack for the fight, stacking each cast', gains.length >= 2 && gains.every(ev => ['od', 'ra'].includes(ev.u) && ev.gain === 3) && gains.some(ev => ev.u === 'ra') && pd.events.some(ev => ev.k === 'hit' && ev.u === 'ra' && ev.dmg >= 7), gains.slice(0, 4));
   const dh = U('dorran-halfpenny', 'dh', { c: 3, r: 2 }, { ability: Object.assign({ name: 'Bounty Shot' }, V.ABILITIES['dorran-halfpenny']), focusMax: 10 });
   const bs = V.runBattle([[dh], [dummy('weak', { c: 3, r: 0 }, 10), dummy('tough', { c: 2, r: 0 }, 4000)]], { seed: 1, fightCap: 10, focusPerAttack: 10, crit: null });
-  check('v0.51 Bounty Shot: 15 to the lowest-Health enemy, and the kill books 2 Gold for the fight (out.bounty)', bs.events.some(ev => ev.k === 'ability' && ev.u === 'dh') && bs.events.some(ev => ev.k === 'bounty' && ev.gold === 2) && JSON.stringify(bs.bounty) === '[2,0]', [bs.bounty, bs.events.filter(ev => ev.k === 'bounty')]);
+  check('v0.51 Bounty Shot: 15 to the lowest-Health enemy, and the kill books 1 Gold for the fight (out.bounty; v0.199, was 2)', bs.events.some(ev => ev.k === 'ability' && ev.u === 'dh') && bs.events.some(ev => ev.k === 'bounty' && ev.gold === 1) && JSON.stringify(bs.bounty) === '[1,0]', [bs.bounty, bs.events.filter(ev => ev.k === 'bounty')]);
   check('v0.51: a fight with no bounty reports [0, 0]', JSON.stringify(pd.bounty) === '[0,0]');
   const la = V.runBattle([[U('hired-lancer', 'la', { c: 3, r: 0 })], [dummy('d1', { c: 3, r: 0 })]], { seed: 1, fightCap: 4, focusPerAttack: 10, crit: null }).events.filter(ev => ev.k === 'hit' && ev.u === 'la').map(ev => ev.dmg);
   check('v0.51 Hired Lancer: its first hit is doubled (14), the rest 7', la[0] === 14 && la.slice(1).every(d => d === 7), la);
@@ -2260,7 +2260,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   // The bounty is paid after the fight: a bot game as Thibault books it in the ledger at least once across a few seeds.
   let paid = null;
   for (let seed = 1; seed <= 12 && !paid; seed++) { const g = V.botGame(e, seed, ['eco', 'eco'], 25, { leaders: ['prince-thibault', 'bandit-king-theratrix'] }); const l = g.players[0].ledger.find(x => x.label === 'Bounty Shot'); if (l) paid = { seed, gold: l.gold, log: g.log.some(x => /Bounty Shot: \+\d Gold/.test(x.text)) }; }
-  check('v0.51: Bounty Shot Gold reaches the ledger after a fight (Thibault bot games)', paid && paid.gold >= 2 && paid.log, paid);
+  check('v0.51: Bounty Shot Gold reaches the ledger after a fight (Thibault bot games)', paid && paid.gold >= 1 && paid.log, paid);
   const full = V.botGame(e, 2, ['eco', 'eco'], 40, { leaders: ['prince-thibault', 'bandit-king-theratrix'] });
   check('v0.51: a Thibault v Theratrix bot game finishes and he used Hire or the Contract', full.phase === 'over' && (full.log.some(l => /Operation: Hiring Hall, Hire/.test(l.text)) || full.log.some(l => /Sellsword's Contract: \+/.test(l.text))), [full.phase, full.turn]);
 }
