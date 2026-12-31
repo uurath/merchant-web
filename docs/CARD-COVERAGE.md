@@ -425,12 +425,12 @@ Guilds are tags apart from the Sylvan Circle perk (Q-48); the others are listed 
 - **Black Iron Raiders** (Guild): Passive ok; also in v21.js
 - **Church of Light** (Guild): Passive ok; also in v21.js
 - **Dwarven Mining Guild** (Guild): Passive ok
+- **Firebomb Guild** (Guild): Passive ok; also in v21.js
 - **Merchant Guild** (Guild): Passive ok; also in v21.js
 - **Order of the Crown** (Guild): Passive ok
 - **Order of the Gilded Flame** (Guild): Passive ok
 - **Ruined Kingdom** (Guild): Passive ok
 - **Sylvan Circle** (Guild): Passive ok
-- **Tinkers' Consortium** (Guild): Passive ok
 
 ## Keywords (46)
 
