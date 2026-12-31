@@ -135,7 +135,7 @@
       if (ghost) return `<div class="life21 top ghost21" data-a="lifeinfo" data-p="${p}"><span class="who">${esc(label)}</span><i><s style="width:${w}%"></s></i><b>A ghost: its owner takes no damage</b></div>`;
       // v0.109 Church of Light (Q-311): while Gold can heal your Trading Post this turn, the bar carries a small Heal mark that opens the same popup.
       const mend = p === ME && app.engine.mendRoom(s, p) > 0 ? '<em class="mend21">+ Heal</em>' : '';
-      return `<div class="life21 ${p ? 'top' : 'bottom'}${shake ? ' shake' : ''}" data-a="lifeinfo" data-p="${p}"><span class="who">${esc(label)}</span><i><s style="width:${w}%"></s></i><b>${L.fort ? (p === ME && campName()) || 'Trading Post' : 'Caravan'} ${Math.max(0, L.hp)}/${L.max}</b>${mend}</div>`;
+      return `<div class="life21 ${p ? 'top' : 'bottom'}${shake ? ' shake' : ''}${L.hp <= 0 && (L.fort || (p === ME && app.engine.cfg.loseOnCaravan)) ? ' down' : ''}" data-a="lifeinfo" data-p="${p}"><span class="who">${esc(label)}</span><i><s style="width:${w}%"></s></i><b>${L.fort ? (p === ME && campName()) || 'Trading Post' : 'Caravan'} ${L.hp}/${L.max}</b>${mend}</div>`;
     }
     function boardHTML() {
       const s = app.s, R = app.replay, e = app.engine, B = BD(), myFrom = B.rows - B.depth; // v0.104: the game's board; my half is its last depth rows

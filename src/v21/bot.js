@@ -120,6 +120,7 @@
       return A.find(a => a.type === 'keep');
     }
     if (s.phase === 'boon') {
+      if (pl.fort && pl.fort.hp <= 0) { const save = A.find(a => (V.BOONS[a.id] || {}).fortHeal); if (save) return save; } // v0.195 (Q-365): a Post at 0 or below falls when the turn ends, so the heal comes first
       if (A.some(a => a.type === 'routeRes')) { const id = V.botResourcePick(A.map(a => a.id)); return A.find(a => a.id === id); } // v0.135 (Q-330)
       const want = s.turn >= 13 ? ['combat', 'economy', 'other'] : ['economy', 'combat', 'other'];
       const kindOf = id => (V.BOONS[id] || {}).kind || (V.RESOURCES[id] ? 'economy' : 'other'); // a Resource only in an offer saved before v0.132
@@ -196,6 +197,7 @@
     // room for the card it hopes to draw; Train comes last, and after it the formation, where the level answers yours (V.botAnswers).
     // v0.150 (Q-338 ruled, Q-340): an Easy rival plays loosely instead of earning less (V.botEase, from its level's edge): it buys nothing on
     // the Planning phases V.botSitsOut names, and never reads the fight ahead, so it banks to its style's tier whatever is coming.
+    const save = V.botSave(engine, s, p, A); if (save) return save;
     const ease = V.botEase(engine, p);
     if (ease.sitOut && V.botSitsOut(s, p, ease.sitOut)) { const idle = A.find(a => a.type === 'ready'); if (idle) return idle; }
     const eco = engine.economyOf(s, p), TU = V.BOT_TUNE;
@@ -383,6 +385,23 @@
   // v0.182 (Q-357): whether this AI seat answers a formation in the fight it reads ahead (O, V.botOutlook): the level's edge says so (V.DIFFICULTIES,
   // answer) and seat 0, yours, is the one it meets. Rivals never answer each other: nobody sees it, and the reads would lengthen every Planning phase.
   V.botAnswers = (engine, p, O) => p > 0 && !!O && O.foeQ === 0 && V.botSharp(engine) && !!(V.difficultyOf(engine.cfg).edge || {}).answer;
+  // v0.195 (Q-365): a seat whose Trading Post is at 0 or below in the Planning phase falls when the turn ends, so it heals before all else, on a turn an
+  // Easy rival sits out too: Salt, the Church of Light's Gold, a Wall's Repair, then an Infirmary from hand. Only when these together bring it above
+  // 0; otherwise its Gold goes to the fight as ever.
+  V.botSave = function (engine, s, p, A) {
+    const pl = s.players[p]; if (s.phase !== 'market' || !engine.isDown(s, p)) return null;
+    const hp = (pl.fort || pl.caravan).hp, end = engine.endHealOf(s, p), healOf = id => ((V.RESOURCES[id] || {}).active || {}).heal || 0;
+    const salt = A.find(a => a.type === 'resource' && healOf(a.id)), mend = A.find(a => a.type === 'mend');
+    const op = engine.operations(s, p).find(o => o.ok && V.OPERATIONS[o.id].kind === 'heal'), fix = op && A.find(a => a.type === 'operate' && a.uid === op.uid);
+    const ward = pl.fort && A.find(a => a.type === 'play' && (V.CARD_FX[pl.hand[a.idx]] || {}).endHeal);
+    let gold = Math.max(0, pl.gold), sum = hp + end; const pay = (cost, heal) => { if (cost > gold) return; gold -= cost; sum += heal; };
+    if (salt) pay(0, healOf(salt.id) * (pl.resources[salt.id] || 1));
+    if (fix) pay(op.cost, V.OPERATIONS[op.id].amount);
+    if (ward) pay((engine.def(pl.hand[ward.idx]).cost || 0), V.CARD_FX[pl.hand[ward.idx]].endHeal);
+    if (mend) { const n = Math.min(mend.n, gold); sum += n; }
+    if (sum <= 0) return null;
+    return salt || fix || (mend && hp + end <= 0 ? mend : null) || (hp + end <= 0 && ward) || null;
+  };
   // What a Boon does for this seat now, 0 to 3, read from its own numbers. 3: more Attack or speed for every unit, Gold while economy is still bought,
   // Base Income before the late game, XP when every Stack slot is full and a level can still open one. 2: other XP or Gold, a heal the Trading Post can use in full. 1: Armor, a cheaper
   // first draw, late Base Income, a heal half used, a higher Interest cap for a seat at the cap. 0: a heal, a cap or XP it has no use for.

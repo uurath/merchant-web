@@ -65,6 +65,7 @@
 .g21 .life21.bottom { border: 1px solid var(--mine); } .g21 .life21.bottom .who { color: var(--mine); } .g21 .life21.bottom i s { background: linear-gradient(90deg, var(--gold-dark), var(--gold-light)); }
 .g21 .life21.wild { border: 1px solid var(--wild); justify-content: space-between; cursor: default; } .g21 .life21.wild .who { color: var(--wild); max-width: 70%; }
 .g21 .life21.shake { animation: shake .5s; }
+.g21 .life21.down b { color: var(--hp-light); } /* v0.195 (Q-365): at 0 or below, lost when the turn ends */
 @keyframes shake { 0%, 100% { transform: none; } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
 
 /* Units: gold ring yours, red the rival, amber wild monsters; Leaders a thick crowned ring, Retainers silver-blue, Heroes violet */
@@ -1016,6 +1017,7 @@ details.tiny { text-align: left; }
 .ledger21 .foot21 { background: linear-gradient(#e2d8bc00, #e2d8bc 14px); }
 .ledger21 .notes21 li { border: 0; background: #d9c79a66; border-radius: 6px; }
 .ledger21 .note21 { background: #d9c79a66; border-left-color: #78512e; }
+.down21 { margin: 8px 0; padding: 6px 8px; border-left: 3px solid var(--hp); background: #110c0e33; font-size: 13px; text-align: left; } .ledger21 .down21 { border-left-color: #a8320c; } /* v0.195 (Q-365) */
 .ledger21 .fxcard { background: #3a5fa822; border-color: #3a5fa8; color: #2c1a0c; } .ledger21 .fxcard b { color: #2c4888; }
 .ledger21 .btn { --gold: #d4af37; --gold-light: #f3d469; --parch: #fff9e8; --parch-2: #e2d8bc; }
 
