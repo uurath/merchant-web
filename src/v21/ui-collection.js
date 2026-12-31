@@ -157,7 +157,7 @@
       const rows = T.rows.map(r => r.sec ? `<li class="sec"><span>${esc(r.sec)}</span></li>` : `<li class="${r.bad ? 'over' : ''}"><span>${esc(r.label)}</span><b>${esc(r.mine)}</b><i>${esc(r.guide)}</i></li>`).join('');
       const probs = T.problems.length ? `<ul class="ledger notes21 dkprobs21">${T.problems.map(p => `<li><span>${esc(p)}</span></li>`).join('')}</ul>` : '';
       return `<div class="ov21 ledger21 dktotals21"><div class="box"><div class="kicker">${esc(d.name)}</div><h2 class="big">Totals</h2>
-        <p class="tiny">The guide column is the deck composition study's shape for ${T.deckSize} cards; a deck can win outside it.</p>
+        <p class="tiny">The guide column is how the Standard decks are built, for ${T.deckSize} cards; a deck can win outside it.</p>
         <ul class="ledger sheet21"><li class="cols"><span>Row</span><b>Deck</b><i>Guide</i></li>${rows}</ul>${probs}
         <div class="foot21 sheetfoot21"><ul class="ledger sheet21"><li class="total"><span>Cards</span><b>${T.problems.length ? 'not ready' : 'ready'}</b><i>${T.size} of ${T.deckSize}</i></li></ul><button class="btn" data-a="dk" data-k="totals">Close</button></div></div></div>`;
     }
