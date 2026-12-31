@@ -18,3 +18,5 @@ From Jacob, Dec 30 2026, his pick on the decision card "Put 5 Pilgrims in Prince
 - Also tried: 5 Crown Factors instead of the Pilgrims 53%. Five Pilgrims with 3 more Dawn Marshals went to 59% (for 3 Battle Mages) and 66% (for 3 Pavise Guards, out of the band).
 
 Only this deck changes. The Human campaign's chapters deal their own decks, and his themed deck, the Crossbow Company, stays as it is.
+
+**Balance check** (`node tools/balance-check.js`, against v0.187): eco v eco King Dom wins 49%, turn 16.1; eco v rush 44%, turn 14.7. Every game came out the same, as it should: neither frame plays Thibault.
