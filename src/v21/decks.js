@@ -131,7 +131,8 @@
     const t = (V.SUBTYPES || {})[subtype]; if (!t) return '';
     return t.caster ? 'caster' : t.range >= 4 ? 'ranged' : 'melee';
   };
-  V.cardRole = c => V.armyRole(c && c.subtype);
+  // v0.196 (Q-366): a card whose own reach is 3 hexes or more (V.RANGE) is Ranged, though its subtype fights in melee (the Elven Warden, a Militia bow).
+  V.cardRole = c => { const r = V.armyRole(c && c.subtype); return r === 'melee' && V.shoots(c.id) ? 'ranged' : r; };
   V.roleName = id => (V.ARMY_ROLES.find(r => r[0] === id) || [id, id])[1];
   V.cardMatches = function (c, f, q, inDeck) {
     f = f || {};
@@ -172,7 +173,7 @@
   V.DECK_SEEN = { 8: 16.5, 12: 24.5 };
   // Not every card seen is played by then: the share that is, set so the standard King Dom deck reads 5.0 on turn 8 against the measured 4 to 6.
   V.DECK_PLAYED = 0.75;
-  const ECON_KEYS = ['sot', 'interestMax', 'farm', 'farmTutor', 'popGoldPer', 'perCivilianStack', 'heldPer', 'civGold', 'upkeepCut', 'armyUpkeepCut'];
+  const ECON_KEYS = ['sot', 'interestMax', 'farm', 'farmTutor', 'popGoldPer', 'perCivilian', 'heldPer', 'civGold', 'upkeepCut', 'armyUpkeepCut'];
   // Which of the five groups a card counts in: Heroes and the Hero tutors are the Hero package; Army; Civilians; Economy cards and the
   // Structures and Technology that pay or save Gold; everything else (Magic, Comeback, fighting Structures and Technology) is spice.
   V.deckGroupOf = function (c) {
@@ -181,7 +182,7 @@
     if (c.type === 'Hero' || fx.play === 'heroTutor') return 'hero';
     if (c.type === 'Army') return 'army';
     if (c.type === 'Civilian') return 'civilians';
-    if (c.type === 'Economy' || fx.play === 'income' || fx.play === 'gold' || sb.goldPerTurn || ECON_KEYS.some(k => fx[k] && (k !== 'sot' || fx.sot.gold || fx.sot.mercGoldPer || fx.sot.stackGoldPer || fx.sot.structureGoldPer || fx.sot.heldPer))) return 'economy';
+    if (c.type === 'Economy' || fx.play === 'income' || fx.play === 'gold' || sb.goldPerTurn || ECON_KEYS.some(k => fx[k] && (k !== 'sot' || fx.sot.gold || fx.sot.mercGoldPer || fx.sot.kindGoldPer || fx.sot.structureGoldPer || fx.sot.heldPer))) return 'economy';
     return 'spice';
   };
   V.isHealer = id => ((V.ABILITIES || {})[id] || {}).kind === 'heal';

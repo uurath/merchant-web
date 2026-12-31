@@ -13,8 +13,14 @@
     // v0.104 boards: the board this game fights on (engine boardId: Standard 7 x 8, Large, Gauntlet or Siege, battle.js V.BOARDS). Its geometry reaches the
     // style sheet as variables on .g21: --bar the board's aspect ratio, --hexw and --uw a hex's and a Chip's width, --mid the line between the halves.
     const BD = () => { if (!app.engine || !app.s) return HX; const b = app.replay && app.replay.b; return V.boardOf((b && b.board) || app.engine.boardId(app.s)); }; // v0.110: a fight replays on the board it was fought on (chapter 8 changes board between rounds)
-    const boardVars = () => { const B = BD(), h = (B.rows * 0.75 + 0.25) / 0.868; return `--bar:${((B.cols + 0.5) / h).toFixed(4)};--hexw:${(13.1 * 7.5 / (B.cols + 0.5)).toFixed(3)}%;--uw:${(10 * 7.5 / (B.cols + 0.5)).toFixed(3)}%;--mid:${(100 * ((B.rows - B.depth) * 0.75 + 0.125) / (B.rows * 0.75 + 0.25)).toFixed(3)}%`; };
+    const barOf = B => +((B.cols + 0.5) / ((B.rows * 0.75 + 0.25) / 0.868)).toFixed(4); // --bar, the board's aspect ratio
+    const boardVars = () => { const B = BD(); return `--bar:${barOf(B).toFixed(4)};--hexw:${(13.1 * 7.5 / (B.cols + 0.5)).toFixed(3)}%;--uw:${(10 * 7.5 / (B.cols + 0.5)).toFixed(3)}%;--mid:${(100 * ((B.rows - B.depth) * 0.75 + 0.125) / (B.rows * 0.75 + 0.25)).toFixed(3)}%`; };
     const pos = (c, r) => { const B = BD(); return { x: (c + (r & 1) * 0.5 + 0.5) / (B.cols + 0.5) * 100, y: (r * 0.75 + 0.5) / (B.rows * 0.75 + 0.25) * 100 }; };
+    // v0.196 (Q-366): a blade bound to its Leader (battle.js boundTo) has no Health and no hex of its own. On screen it stands while its Leader does
+    // (hp 1, or 0 once the Leader has fallen; no bar, no plate, no base) and hangs at the Leader's shoulder (style21.css .bound21). follow keeps it
+    // there while a fight plays.
+    const withBlades = list => list.map(u => { if (!u.bound) return u; const L = list.find(x => x.key === u.bound); return Object.assign({}, u, { hp: L && L.hp > 0 ? 1 : 0 }); });
+    const follow = (units, L) => Object.values(units).forEach(b => { if (b.bound === L.key) { b.c = L.c; b.r = L.r; b.hp = L.hp > 0 ? 1 : 0; if (!b.hp) b.tgt = null; } });
     function previewUnits() {
       const s = app.s, e = app.engine, me = e.buildSide(s, ME), pl = s.players[ME];
       let foe = [], veil = null, wild = false;
@@ -24,7 +30,7 @@
       } else foe = e.buildSide(rivalView(), FOE());
       const r = V.runBattle([me, foe], { fightCap: 0.01, tokens: {}, hpScale: hpScaleNow(), speedScale: e.cfg.speedScale, board: e.boardId(s), // v0.104: on the game's board
         biomeFx: (V.BIOME_FX || {})[e.biomeOf(s)] || null }); // The Leg's Biome line too, so a unit's numbers in the Planning phase are the ones it fights
-      return { units: r.start, veil, wild };
+      return { units: withBlades(r.start), veil, wild };
     }
     const hpScaleNow = () => Math.round(app.engine.cfg.healthScale * (1 + app.engine.cfg.healthGrowth * ((app.engine.trail && app.s.trail ? app.s.trail.fight + 1 : app.s.turn) - 1)) * 1000) / 1000; // v0.104: a trail fight's pacing follows its place in the list
     // A tile map sits on the board at the largest whole number of device pixels per map pixel (never smoothed) that shows its window (`view`
@@ -47,6 +53,18 @@
       const x = along(bw, w, cam[0], m.size[0]), y = along(bh, h, cam[1], m.size[1]);
       return { w, h, x: x / bw * 100, y: y / bh * 100, pw: w / bw * 100, ph: h / bh * 100, px: x, py: y, box: Math.round(bw) + 'x' + Math.round(bh), n };
     }
+    // A box's size on screen (the board's, the box it stands in). Reading clientWidth after the page has changed makes the browser lay it out again on the
+    // spot, and a fight asks for these sizes at every blow, so while one plays the size is measured once and then kept by a ResizeObserver. The observer
+    // speaks a frame after a change, too late for a redraw that follows one at once: so outside a fight the page is always asked, and a resized window
+    // makes a fight ask again too (forgetSizes, from ui21.js).
+    let sizes = new WeakMap(); const forgetSizes = () => { sizes = new WeakMap(); };
+    const sizeWatch = typeof ResizeObserver === 'function' ? new ResizeObserver(L => L.forEach(x => sizes.set(x.target, { w: x.target.clientWidth, h: x.target.clientHeight }))) : null;
+    function sizeOf(el) {
+      let z = app.replay && sizes.get(el); if (z) return z;
+      z = { w: el.clientWidth, h: el.clientHeight };
+      if (sizeWatch && app.replay) { sizes.set(el, z); sizeWatch.observe(el); }
+      return z;
+    }
     // After a paint pass: when the town board's box is not the one its map was drawn for (the first frame after a map swap, a reload, a resize), draw it once more.
     function fitTiles(depth) {
       const b = $('.g21 .fieldwrap .boardbox .board.tiles21'); if (!b || (depth || 0) > 1) return;
@@ -67,9 +85,8 @@
     // (V.PLACE_SKINS, art/places). skinStyle takes 'places/<id>' for one.
     const skinSrc = id => { const k = id.includes('/') ? id : 'biomes/' + id; return titleArt()[k] || 'art/' + k + '.png'; };
     function skinStyle(id) {
-      const box = $('.g21 .fieldwrap .boardbox'), g = $('.g21'), dpr = window.devicePixelRatio || 1;
-      const bar = (g && parseFloat(getComputedStyle(g).getPropertyValue('--bar'))) || 1.0417;
-      const bw = box && box.clientWidth ? box.clientWidth : Math.min(innerWidth - 80, 640), bh = bw / bar;
+      const box = $('.g21 .fieldwrap .boardbox'), dpr = window.devicePixelRatio || 1, at = box ? sizeOf(box).w : 0;
+      const bw = at || Math.min(innerWidth - 80, 640), bh = bw / barOf(BD());
       const n = Math.max(1, Math.ceil(Math.max(bw * dpr / 160, bh * dpr / 154))), w = 160 * n / dpr, h = 154 * n / dpr;
       return `;--skinn:${n};background:#110c0e url('${skinSrc(id)}') center / ${w.toFixed(2)}px ${h.toFixed(2)}px no-repeat`;
     }
@@ -77,7 +94,9 @@
     // (A boss who rides up in a scene comes straight from his seat, engine.js buildSide, with isLeader and isRetainer.)
     const rankOf = (u, x) => u.leader || u.isLeader ? 'leader' : u.ret || u.isRetainer ? 'retainer' : x.type === 'Hero' ? 'hero' : '';
     const rankWords = (u, x) => ({ leader: 'Leader' + (u.lv ? ', level ' + u.lv : ''), retainer: 'Retainer', hero: 'Hero' }[rankOf(u, x)] || '');
-    function unitHTML(u, opts) {
+    // One Chip in pieces: what a fight changes from one moment to the next (its class, place, bars and aim) and the whole of it (html). A running fight
+    // writes only the pieces that changed (patchFight); every other paint takes the whole.
+    function unitBits(u, opts) {
       const p = u.at || pos(u.c, u.r), x = entry(u.id), hpw = u.max ? 100 * Math.max(0, u.hp) / u.max : 0;
       const fo = u.focusMax ? Math.min(100, 100 * (u.fo || 0) / u.focusMax) : 0;
       const side = u.side === 0 ? 'mine' : opts.wild && !(opts.trail && /^p\d/.test(u.key)) ? 'wild' : 'foe'; // v0.104: on the trail the road's Monsters are wild, a boss's own Chips foes
@@ -86,22 +105,27 @@
       const aw = M.ARRIVE && !opts.R ? M.ARRIVE.css(app, u, pos) : null, q = aw ? aw.at : p; // the walk-on: a Chip on its way in, hex by hex from past the board's edge (ui-arrive.js)
       // What hangs on a Chip (a rank's badge, a Leader's level, a Stack's count, your pennant) shows only while you plan (opts.tags). In a fight and in a
       // story scene the figures stand bare: the aura says who leads, the base whose side they are on, and a tap gives the rest.
-      const tags = !!opts.tags, lv = tags && u.leader && u.lv ? u.lv : 0; // the level a Leader's unit was built at (engine.js leaderUnit)
+      const tags = !!opts.tags && !u.bound, lv = tags && u.leader && u.lv ? u.lv : 0; // the level a Leader's unit was built at (engine.js leaderUnit)
       const crowd = opts.crowd && opts.crowd.has(u.key), sig = [u.id, u.n, side, role, u.enr ? 'enr' : '', crowd ? 'c' : '', aw ? 'a' : '', tags ? 't' : '', lv || ''].join('|'); // what the Chip's picture shows; bars, aim and position patch in place (renderBoardOnly)
       // v0.69: a small arrow on each Chip points at its target; the Health bar turns amber, then red, as Health runs low; Focus has its own gold bar.
       const R = opts.R, tg = R && u.tgt && R.units[u.tgt];
       let aim = '';
-      if (tg && u.hp > 0 && tg.hp > 0) { const a = pos(tg.c, tg.r), b = pos(u.c, u.r); aim = `<i class="aim" style="--a:${Math.round(Math.atan2((a.y - b.y) * 0.96, a.x - b.x) * 180 / Math.PI)}deg"></i>`; }
+      if (tg && !u.bound && u.hp > 0 && tg.hp > 0) { const a = pos(tg.c, tg.r), b = pos(u.c, u.r); aim = `<i class="aim" style="--a:${Math.round(Math.atan2((a.y - b.y) * 0.96, a.x - b.x) * 180 / Math.PI)}deg"></i>`; }
       // Blazing marks the top damage dealer, but only on the Field of Play card (a flame on the chip could pass for a fire spell); see fopFx below.
       // v0.29: sides read by shape, not only colour: yours rounded (with a gold pennant while you plan), a rival cut corners, wild Monsters a hexagon; crown,
       // star and shield badges for Leader, Hero and Retainer. Frame colour by side (style21.css --side-me, --side-foe).
       const badge = tags && rank ? { leader: ICON.crown, retainer: ICON.ret, hero: ICON.star }[rank] : '';
       // Sprites pilot (6 A): a figure faces its target; with none it faces across the board (yours look right, the rest left).
       const sp = unitSprite(u.id, opts.fig), face = !sp ? '' : u.face ? (u.face === 'left' ? ' left' : '') : tg && u.hp > 0 ? ((tg.at || pos(tg.c, tg.r)).x < p.x - 0.5 ? ' left' : '') : side === 'mine' ? '' : ' left';
-      return `<div class="u ${side}${role}${sp ? ' spr' + face : ''}${isLeg(x) ? ' legendary' : ''}${sel ? ' sel' : ''}${u.hp <= 0 ? ' dead' : ''}${u.enr ? ' enraged' : ''}${crowd ? ' crowd' : ''}${opts.big && opts.big.has(u.key) ? ' big' : ''}${opts.trail ? trail.unitCls(u) : ''}${aw ? aw.cls : ''}" data-u="${esc(u.key)}" data-sig="${esc(sig)}" style="left:${q.x}%;top:${q.y}%${aw ? aw.style : ''}${opts.fig ? ';z-index:' + (2 + (u.r | 0)) : ''}${u.hop > 1 && opts.mv ? ';--mv:' + opts.mv * u.hop + 's' : ''}">
+      const cls = `u ${side}${role}${sp ? ' spr' + face : ''}${u.bound ? ' bound21' : ''}${isLeg(x) ? ' legendary' : ''}${sel ? ' sel' : ''}${u.hp <= 0 ? ' dead' : ''}${u.enr ? ' enraged' : ''}${crowd ? ' crowd' : ''}${opts.big && opts.big.has(u.key) ? ' big' : ''}${opts.trail ? trail.unitCls(u) : ''}${aw ? aw.cls : ''}`;
+      const left = q.x + '%', top = q.y + '%', walk = aw ? aw.style : '', z = opts.fig ? String(2 + (u.r | 0)) : '', hop = u.hop > 1 && opts.mv ? opts.mv * u.hop + 's' : '';
+      const style = `left:${left};top:${top}${walk}${z ? ';z-index:' + z : ''}${hop ? ';--mv:' + hop : ''}`;
+      const bars = u.bound ? '' : `<i class="hp${hpw <= 25 ? ' low' : hpw <= 50 ? ' mid' : ''}"><s style="width:${hpw}%"></s></i>${u.focusMax ? `<i class="fo"><s style="width:${fo}%"></s></i>` : ''}`;
+      const html = () => `<div class="${cls}" data-u="${esc(u.key)}" data-sig="${esc(sig)}" style="${style}">
       <span class="fr">${sp ? spriteFig(sp, side, aw && M.UNIT_SPRITES['walk-' + u.id], opts.fig ? '' : rank || sp.g) : art(x, 64)}</span>${tags && side === 'mine' ? '<i class="pen"></i>' : ''}${tags && u.n > 1 ? `<span class="n">x${u.n}</span>` : ''}${badge ? `<span class="lead">${badge}</span>` : ''}${lv ? `<b class="lvl21" aria-label="Leader level ${lv}">${lv}</b>` : ''}
-      <div class="bars"><i class="hp${hpw <= 25 ? ' low' : hpw <= 50 ? ' mid' : ''}"><s style="width:${hpw}%"></s></i>${u.focusMax ? `<i class="fo"><s style="width:${fo}%"></s></i>` : ''}</div>
-      <span class="aimw">${aim}</span><span class="np">${esc(u.label || x.name || u.name || u.id)}</span></div>`;
+      <div class="bars">${bars}</div>
+      <span class="aimw">${aim}</span>${u.bound ? '' : `<span class="np">${esc(u.label || x.name || u.name || u.id)}</span>`}</div>`;
+      return { key: u.key, sig, cls, left, top, walk, z, hop, bars, aim, html };
     }
     const fightOnScreen = () => !!(app.replay || app.countdown || app.pendingReplay);
     // Your own side while a fight is on screen: the game as it went into that fight. The engine has already settled the fight and paid its XP, so the
@@ -135,9 +159,10 @@
       if (ghost) return `<div class="life21 top ghost21" data-a="lifeinfo" data-p="${p}"><span class="who">${esc(label)}</span><i><s style="width:${w}%"></s></i><b>A ghost: its owner takes no damage</b></div>`;
       // v0.109 Church of Light (Q-311): while Gold can heal your Trading Post this turn, the bar carries a small Heal mark that opens the same popup.
       const mend = p === ME && app.engine.mendRoom(s, p) > 0 ? '<em class="mend21">+ Heal</em>' : '';
-      return `<div class="life21 ${p ? 'top' : 'bottom'}${shake ? ' shake' : ''}" data-a="lifeinfo" data-p="${p}"><span class="who">${esc(label)}</span><i><s style="width:${w}%"></s></i><b>${L.fort ? (p === ME && campName()) || 'Trading Post' : 'Caravan'} ${Math.max(0, L.hp)}/${L.max}</b>${mend}</div>`;
+      return `<div class="life21 ${p ? 'top' : 'bottom'}${shake ? ' shake' : ''}${L.hp <= 0 && (L.fort || (p === ME && app.engine.cfg.loseOnCaravan)) ? ' down' : ''}" data-a="lifeinfo" data-p="${p}"><span class="who">${esc(label)}</span><i><s style="width:${w}%"></s></i><b>${L.fort ? (p === ME && campName()) || 'Trading Post' : 'Caravan'} ${L.hp}/${L.max}</b>${mend}</div>`;
     }
-    function boardHTML() {
+    // The board in pieces: its opening tag, its hexes, what lies under and over the Chips, and each Chip (unitBits). boardHTML is all of it as one string.
+    function boardBits() {
       const s = app.s, R = app.replay, e = app.engine, B = BD(), myFrom = B.rows - B.depth; // v0.104: the game's board; my half is its last depth rows
       const canMove = !R && !app.countdown && s.phase === 'market' && !s.players[ME].ready && !app.finalBoard && !app.scenes.length;
       let hexes = '';
@@ -158,7 +183,7 @@
       const ST = trail.staging(); // v0.104: a trail scene draws its cast where the script has them (ui-trail.js)
       if (ST) { units = trail.stageUnits(); wild = true; }
       else if (R) { units = Object.values(R.units); wild = R.b.kind !== 'player'; }
-      else if (CB) { units = AR === 'hide' ? [] : CB.result.start; wild = CB.kind !== 'player'; }
+      else if (CB) { units = AR === 'hide' ? [] : withBlades(CB.result.start); wild = CB.kind !== 'player'; }
       else if (after) { units = Object.values(after); wild = app.result.b.kind !== 'player'; }
       else { const pv = previewUnits(); units = pv.units; veil = pv.veil; wild = pv.wild; tags = !trail.on() || e.trailPlace(s); } // a trail fight with no formation to set goes from its scene to the countdown: no badges in between
       if (trail.on() && !ST) units = units.concat(trail.standing()); // v0.104: a trail fight's bystanders stand by through it
@@ -173,17 +198,22 @@
       const fog = plan && !wild && !FB && s.phase === 'market' && !app.finalBoard && !s.players[ME].ready ? '<div class="fog21" aria-hidden="true"><span>Hidden until combat</span></div>' : '';
       // A nameplate would cover the art of a unit diagonally above it on a crowded board; those plates wait for a tap or hover (style21.css).
       const crowd = new Set();
-      if (plan) units.forEach(a => { if (units.some(b => b.side === a.side && b.r === a.r - 1 && Math.abs(pos(b.c, b.r).x - pos(a.c, a.r).x) < 100 / (B.cols + 0.5))) crowd.add(a.key); });
+      if (plan) units.forEach(a => { if (units.some(b => !b.bound && b.side === a.side && b.r === a.r - 1 && Math.abs(pos(b.c, b.r).x - pos(a.c, a.r).x) < 100 / (B.cols + 0.5))) crowd.add(a.key); });
       const BIO = biome && !TMap && app.db.biomes[biome], tint = trail.tint(), place = !TMap && tint && (V.PLACE_SKINS || {})[tint]; // v0.116 (Q-316): the Biome skin, and its Combat chip (top left; a tap opens the line)
       const skin = place ? 'places/' + place : BIO && !tint ? biome : ''; // a story place's own skin wins over the Leg's Biome
       const bchip = BIO && BIO.combat ? `<button class="bfx21" data-card="${esc(biome)}" aria-label="${esc(BIO.name + '. ' + BIO.combat)}">${art(BIO, 32)}<span>${esc(BIO.name)}</span></button>` : '';
-      return `<div class="board${bg}${np ? ' np-on' : ''}${plan ? ' plan21' : ''}${fight ? ' fight21' : ''}${app.settings.shapes === false ? ' noshapes' : ''}${TMap ? ' tiles21' : ''}${TMap && trail.roaming() ? ' roam21' : ''}${skin ? ' skin21' : ''}${AR === 'walk' ? ' arrive21' : ''}" data-biome="${esc(biome || '')}" data-tint="${esc(tint)}"${place ? ` data-place="${esc(place)}"` : ''}${TMap ? ` data-box="${tileRect(TMap).box}"` : ''} style="--mv:${mv.toFixed(2)}s${TMap ? tileStyle(TMap) : skin ? skinStyle(skin) : ''}">${hexes}${R || CB || after ? arcanaRow(s) : ''}<div class="midline"></div>${bchip}
+      const head = `<div class="board${bg}${np ? ' np-on' : ''}${plan ? ' plan21' : ''}${fight ? ' fight21' : ''}${app.settings.shapes === false ? ' noshapes' : ''}${TMap ? ' tiles21' : ''}${TMap && trail.roaming() ? ' roam21' : ''}${skin ? ' skin21' : ''}${AR === 'walk' ? ' arrive21' : ''}" data-biome="${esc(biome || '')}" data-tint="${esc(tint)}"${place ? ` data-place="${esc(place)}"` : ''}${TMap ? ` data-box="${tileRect(TMap).box}"` : ''} style="--mv:${mv.toFixed(2)}s${TMap ? tileStyle(TMap) : skin ? skinStyle(skin) : ''}">`;
+      const under = `${R || CB || after ? arcanaRow(s) : ''}<div class="midline"></div>${bchip}
       ${veil ? `<div class="veil">${veil}</div>` : ''}${fog}
-      ${units.map(u => unitHTML(u, { sel: app.sel, inspect: app.inspect, wild, R, mv: R ? mv : 0, crowd, tags, trail: trail.live(), big: trail.live() ? trail.bigKeys() : null, fig: !!TMap })).join('')}${trail.stageHTML()}
+      `;
+      const over = `${trail.stageHTML()}
       ${R && R.banner ? `<div class="banner21">${esc(R.banner)}</div>` : ''}
       ${app.countdown && app.countdown.text ? `<div class="count21">${esc(app.countdown.text)}</div>` : ''}
       ${R && R.t >= (R.ot || 1e9) ? '<div class="ot21">Overtime: +50% damage</div>' : ''}</div>`;
+      return { still: head + hexes + under + over, head, hexes, under, over, units: units.map(u => unitBits(u, { sel: app.sel, inspect: app.inspect, wild, R, mv: R ? mv : 0, crowd, tags, trail: trail.live(), big: trail.live() ? trail.bigKeys() : null, fig: !!TMap })) };
     }
+    const wholeBoard = P => P.head + P.hexes + P.under + P.units.map(u => u.html()).join('') + P.over;
+    const boardHTML = () => wholeBoard(boardBits());
     // Blazing: the unit dealing the most damage on its side this fight, growing with its share of that side's damage (25%, 40%, 55%).
     function fireMap(R) {
       const M = R.meter; if (!M) return {};
@@ -386,7 +416,7 @@
     // countdown (the engine has settled the fight and rolled the next one by then), its last frame under the result card, else the side you plan with.
     function unitsShown() {
       const b = app.replay ? null : app.countdown ? app.countdown.b : app.pendingReplay || encounterScene(), end = !app.replay && !b ? lastFrame() : null;
-      return app.replay ? Object.values(app.replay.units) : b ? b.result.start : end ? Object.values(end) : previewUnits().units;
+      return app.replay ? Object.values(app.replay.units) : b ? withBlades(b.result.start) : end ? Object.values(end) : previewUnits().units;
     }
     function infoStrip() {
       const key = app.sel || app.inspect;
@@ -395,7 +425,7 @@
       if (!u) return '';
       const x = entry(u.id), mine = u.side === ME;
       const ab = x.ability ? `<div class="ab">${ICON.focus} ${esc(x.ability)}</div>` : '';
-      const st = [`${ICON.atk} ${u.atk}`, `${ICON.spd} ${secs(u.spd)} s`, `${ICON.hp} ${Math.max(0, Math.round(u.hp))}/${u.max}`, `${ICON.armor} ${u.armor || 0} Armor`, `${ICON.ward} ${u.ward || 0} Magic Resist`, `${ICON.range} Range ${u.range || 1}`];
+      const st = u.bound ? [`${ICON.atk} ${u.atk}`, `${ICON.spd} ${secs(u.spd)} s`] : [`${ICON.atk} ${u.atk}`, `${ICON.spd} ${secs(u.spd)} s`, `${ICON.hp} ${Math.max(0, Math.round(u.hp))}/${u.max}`, `${ICON.armor} ${u.armor || 0} Armor`, `${ICON.ward} ${u.ward || 0} Magic Resist`, `${ICON.range} Range ${u.range || 1}`];
       const hint = mine && app.sel && !fightOnScreen() ? 'Tap a gold hex to move it, or another of your units to swap.' : '';
       // v0.35 screen fixes (v0.32): the unit's art and name lead; on desktop the panel stands beside the board on the left, with the
       // card's text, like the rival panel on the right.
@@ -449,7 +479,7 @@
     }
     function startReplay(b) {
       const units = {};
-      b.result.start.forEach(u => { units[u.key] = Object.assign({ fo: 0 }, u); });
+      withBlades(b.result.start).forEach(u => { units[u.key] = Object.assign({ fo: 0 }, u); });
       const turn = app.s.battleTurn;
       // A short buffer before anyone moves (0.5 to 1 s after START).
       app.replay = { b, turn, units, t: FAST ? 0 : -0.75, ev: 0, speed: app.settings.speed || 1, last: null, banner: null, feed: [], ot: app.engine.cfg.overtime };
@@ -468,8 +498,11 @@
     function stepReplay(now) {
       const R = app.replay;
       if (!R || location.hash !== '#play') { if (R) R.running = false; return; }
-      if (fightHeld()) { R.last = now; requestAnimationFrame(stepReplay); return; }
-      if (R.hold) { if (now < R.hold && R.speed <= 2) { R.last = now; requestAnimationFrame(stepReplay); return; } R.hold = 0; } // a Leader splash holds the clock
+      // A held fight is looked at a few times a second, so the time since the last look may be held time, and none of that is played: after a pause the
+      // clock starts from the first look, after a Leader splash from the moment the splash ends.
+      if (fightHeld()) { R.last = null; stepIn(R, STEP_MAX); return; }
+      if (R.hold) { if (now < R.hold && R.speed <= 2) { R.last = now; stepIn(R, R.hold - now); return; }
+        if (R.last !== null && now - R.last < FRAME_GAP) R.last = Math.max(R.last, Math.min(now, R.hold)); R.hold = 0; }
       if (R.last !== null && now - R.last < FRAME_GAP) R.t += (now - R.last) / 1000 * R.speed;
       R.last = now;
       while (R.sp && R.si < R.sp.length && R.sp[R.si].at <= R.t) { const c = R.sp[R.si++]; if (splashOn(R)) { R.t = c.at; R.hold = now + splashMs(R); break; } }
@@ -479,17 +512,18 @@
         const ev = evs[R.ev++], u = R.units[ev.u], tg = R.units[ev.to];
         changed = true; done.push(ev);
         battleSound(ev);
-        if (ev.k === 'move' && u) { u.c = ev.c; u.r = ev.r; u.hop = ev.n || 1; } // hop: hexes a flying unit crosses at once, at a step's pace each (v0.193, Q-363)
+        if (ev.k === 'move' && u) { u.c = ev.c; u.r = ev.r; u.hop = ev.n || 1; follow(R.units, u); } // hop: hexes a flying unit crosses at once, at a step's pace each (v0.193, Q-363)
         else if (ev.k === 'hit' && tg) { tg.hp = ev.hp; if (u && u !== tg) u.tgt = ev.to; if (u && ev.fo !== undefined) u.fo = ev.fo; if (ev.tfo !== undefined) tg.fo = ev.tfo; floatAt(board, tg, ev.dmg ? '-' + ev.dmg + (ev.crit ? '!' : '') : ev.im ? 'Immune' : 'Blocked', schoolCls(ev) + (ev.crit ? ' crit' : '')); meterAdd(R, ev); // v0.166 (Q-349): im = a hit on a unit mid-leap
           if (ev.crit && ev.dmg) feed(R, 'crit', ev.t, `${nameOf(ev.u)} crits ${nameOf(ev.to)} for ${ev.dmg}`, schoolCls(ev)); } // v0.44: crits pop and go in the log
         // v0.166 (Q-349): a Leader's share of its Retainers' damage (ev.share) lands a point or two a hit, so its number gathers (floated below the loop).
         else if (ev.k === 'heal' && tg) { tg.hp = ev.hp; meterAdd(R, ev); if (ev.share) tg.shareSum = (tg.shareSum || 0) + ev.amt; else floatAt(board, tg, '+' + ev.amt, 'heal'); }
         else if (ev.k === 'armor' && u) { const gain = ev.armor - (u.armor || 0); u.armor = ev.armor; if (gain > 0) floatAt(board, u, '+' + gain + ' ' + 'Armor', 'armor'); }
-        else if (ev.k === 'die' && u) { u.hp = 0; u.tgt = null; Object.values(R.units).forEach(o => { if (o.tgt === ev.u) o.tgt = null; }); skullAt(board, u); feed(R, 'death', ev.t, `${nameOf(ev.u)} falls${ev.by ? ' to ' + nameOf(ev.by) : ''}`); }
+        else if (ev.k === 'die' && u) { u.hp = 0; u.tgt = null; Object.values(R.units).forEach(o => { if (o.tgt === ev.u) o.tgt = null; }); follow(R.units, u); skullAt(board, u); feed(R, 'death', ev.t, `${nameOf(ev.u)} falls${ev.by ? ' to ' + nameOf(ev.by) : ''}`); }
         else if (ev.k === 'revive' && u) { // on another hex it stands up there: the old Chip goes, so nothing slides across the board
           if (ev.c !== u.c || ev.r !== u.r) { const old = board && [...board.querySelectorAll('.u')].find(n => n.dataset.u === ev.u); if (old) old.remove(); }
-          u.hp = ev.hp; u.c = ev.c; u.r = ev.r; feed(R, 'ability', ev.t, `${nameOf(ev.u)} rises again${ev.why ? ' (' + ev.why + ')' : ''}`); }
+          u.hp = ev.hp; u.c = ev.c; u.r = ev.r; follow(R.units, u); feed(R, 'ability', ev.t, `${nameOf(ev.u)} rises again${ev.why ? ' (' + ev.why + ')' : ''}`); }
         else if (ev.k === 'spawn') { R.units[ev.u] = { key: ev.u, id: ev.id, side: ev.side, c: ev.c, r: ev.r, hp: ev.hp, max: ev.max, armor: ev.armor, ward: ev.ward, atk: ev.atk, n: 1, token: !ev.ally, hero: !!ev.ally }; feed(R, 'ability', ev.t, `${entry(ev.id).name} joins the fight`); } // v0.108: a survive round's ally is a Hero, not a Token
+        else if (ev.k === 'ability' && u && u.bound) feed(R, 'ability', ev.t, `${nameOf(ev.u)} copies ${ev.name}`); // its Leader's own cast calls the name out (Q-366)
         else if (ev.k === 'ability' && u) { u.fo = 0; pulse(board, u, ev.name, u.magic ? 'sc-' + String(u.school || 'arcane').toLowerCase().replace(/\s+/g, '') : ''); feed(R, 'ability', ev.t, `${nameOf(ev.u)} casts ${ev.name}`, u.magic ? 'sc-' + String(u.school || 'arcane').toLowerCase() : ''); }
         else if (ev.k === 'aura' && u) { pulse(board, u, null, 'aura'); feed(R, 'ability', ev.t, `${nameOf(ev.u)}'s ${ev.name || 'aura'}: ${[ev.amt ? '+' + ev.amt + ' Armor' : '', ev.atk ? '+' + ev.atk + ' Attack' : '', ev.heal ? 'heals ' + ev.heal : ''].filter(Boolean).join(', ') || 'pulses'}`); }
         else if (ev.k === 'effect') feed(R, 'ability', ev.t, `${entry(ev.id).name} strikes`);
@@ -515,12 +549,34 @@
       const ct = $('.g21 .timer.ctimer');
       if (ct) { const sec = String(combatSecs()), b = ct.querySelector('b'); if (b.textContent !== sec) b.textContent = sec; ct.classList.toggle('ot', R.t >= (R.ot || 1e9)); }
       if (R.ev >= evs.length && R.t > R.b.result.duration + 0.8) { endReplay(); return; }
-      if (changed || R.t < 1) renderBoardOnly();
+      if (changed || !R.shown) { R.shown = true; renderBoardOnly(); }
       playCues(R);
       // The selected unit's panel (stats and its buffs) follows the fight live.
       if (changed && (app.inspect || app.sel) && now - (R.stripDrawn || 0) > 400) { const st = $('.g21 .strip21'); if (st) { R.stripDrawn = now; const h = infoStrip(); if (h) st.outerHTML = h; } }
       if (changed && app.settings.log && app.logTab === 'meter' && now - (R.meterDrawn || 0) > 300) { R.meterDrawn = now; const lines = $('.log21 .lines'); if (lines) lines.innerHTML = meterHTML(); }
-      requestAnimationFrame(stepReplay);
+      stepIn(R, (nextDue(R) - R.t) / R.speed * 1000);
+    }
+    // A fight has something new to show in 6 to 18 frames of a second and a phone draws 60 or 120, so the clock is not looked at in every frame: the
+    // next look comes when the next thing is due. In between the page is left alone, and what already moves (idle figures, shots, numbers) is moved by
+    // the browser without it. A wait is never longer than STEP_MAX, so a pause, a new speed or another screen is seen at once. Every look is taken in a
+    // frame, whose time is the one clock the fight goes by: a timer only passes the frames in which nothing is due.
+    const STEP_MAX = 100, FRAME_MS = 17;
+    function stepIn(R, ms) {
+      if (!(ms > 2 * FRAME_MS)) { requestAnimationFrame(stepReplay); return; }
+      setTimeout(() => { if (app.replay === R) requestAnimationFrame(stepReplay); else R.running = false; }, Math.min(ms, STEP_MAX) - FRAME_MS);
+    }
+    // The fight time at which something is due: an event, an effect, a Leader splash, the next second on the clock, Overtime, a gathered number (the
+    // shared heals above) or the end.
+    function nextDue(R) {
+      const evs = R.b.result.events, end = R.b.result.duration, at = [];
+      if (R.ev < evs.length) at.push(evs[R.ev].t); else at.push(end + 0.8);
+      if (R.cues && R.ci < R.cues.length) at.push(R.cues[R.ci].at);
+      if (R.sp && R.si < R.sp.length) at.push(R.sp[R.si].at);
+      if (R.t < end) at.push(Math.floor(R.t) + 1);
+      if (R.ot && R.t < R.ot) at.push(R.ot);
+      Object.values(R.units).forEach(o => { if (o.shareSum) at.push(o.shareAt + R.speed); });
+      if (R.b.kind === 'trail') at.push(R.t); // a trail fight's tips can come at any moment (ui-trail.js fightTick): every frame
+      return Math.min(...at);
     }
     const HIT = { Fire: 'hit-fire', Frost: 'hit-frost', Umbral: 'hit-shadow', Light: 'hit-holy', 'Light Flame': 'hit-fire' /* v0.114 */, Nature: 'hit-nature', Arcane: 'hit-arcane' };
     // v0.44: the colour class of a hit, by damage kind (magic school, Physical, True); see V.SCHOOL_COLOURS.
@@ -529,13 +585,14 @@
     // v0.69: the ability's kind (from battle.js) picks the extra sound; a Leader's cast and a Bard's song replace the whoosh.
     // v0.167: an Ambush-kind cast has no extra sound of its own; the leap sound plays on the leap's move event (below), so a cast that strikes
     // from where the caster stands, or in Thick Fog, plays no leap.
-    const KIND_SOUND = { guard: 'buff', armorAll: 'buff', payday: 'buff', twin: 'buff', song: 'buff', loyalty: 'debuff', roots: 'debuff', silence: 'debuff', slam: 'stun', wall: 'shield', smoke: 'shield', drain: 'drain' };
+    const KIND_SOUND = { guard: 'buff', armorAll: 'buff', payday: 'buff', song: 'buff', loyalty: 'debuff', roots: 'debuff', silence: 'debuff', slam: 'stun', wall: 'shield', smoke: 'shield', drain: 'drain' };
     // v0.84: Wild Card faces 1 Bad Hand, 3 Fast Hands, 4 full Focus, 5 Marked Coin, 6 Jackpot.
     const WILD_SOUND = { 1: 'debuff', 3: 'buff', 4: 'buff', 5: 'gold-gain', 6: 'stack-max' };
     function battleSound(ev) {
       const R = app.replay, u = R && R.units[ev.u];
       if (ev.k === 'hit') { sfx(!ev.dmg ? 'hit-blocked' : ev.ty === 'magic' ? HIT[ev.sc] || 'hit-arcane' : 'hit-physical'); if (ev.crit && ev.dmg) sfx('hit-crit'); if (ev.charge && ev.dmg) sfx('charge'); }
       else if (ev.k === 'ability') {
+        if (u && u.bound) return; // a bound blade's copy sounds with its Leader's cast
         if (ev.kind === 'taunt') return; // the taunt event that follows carries the sound (silent when it fizzles on a Leader)
         // every Bard sings in place of the whoosh (Shield Beat, War Horn and Dirge played cast)
         sfx(u && u.leader ? 'cast-leader' : u && u.sub === 'Bard' ? 'bard-song' : 'cast');
@@ -606,7 +663,7 @@
     function playCues(R) {
       const C = R.cues; if (!C || R.ci >= C.length) return;
       const calm = calmNow(), board = $('.g21 .board');
-      const ctx = calm || !board ? null : { board, units: R.units, pos, speed: R.speed, cols: BD().cols, now: R.t, splashMs: splashMs(R), nameOf,
+      const ctx = calm || !board || !(C[R.ci].at <= R.t) ? null : { board, size: sizeOf(board), units: R.units, pos, speed: R.speed, cols: BD().cols, now: R.t, splashMs: splashMs(R), nameOf,
         art: id => ({ src: (app.art && app.art[id]) || 'art/' + id + '.png', get ph() { return M.placeholderURL(entry(id)); } }) };
       while (R.ci < C.length && C[R.ci].at <= R.t) { const c = C[R.ci++]; if (ctx) try { M.FX21.play(c, ctx); } catch (err) { app.fxErrors = (app.fxErrors || []).concat(c.fx + ': ' + err.message).slice(-5); } } // an effect never stops the fight (the shot tests read app.fxErrors)
     }
@@ -633,8 +690,10 @@
     // v0.24: patch the board in place instead of rebuilding it, so each Chip keeps its node, its picture never reloads, and CSS slides it from hex to hex.
     function renderBoardOnly(depth) {
       const w = $('.g21 .fieldwrap .boardbox'); if (!w) return;
-      const old = $('.board', w), tmp = document.createElement('div');
-      tmp.innerHTML = boardHTML();
+      const old = $('.board', w), P = boardBits();
+      if (patchFight(old, P)) { syncFopFx(); return; }
+      const tmp = document.createElement('div');
+      tmp.innerHTML = wholeBoard(P);
       const nb = tmp.firstElementChild;
       if (!old) { w.innerHTML = ''; w.appendChild(nb); fitTiles(depth); return; }
       old.className = nb.className; old.dataset.biome = nb.dataset.biome; old.dataset.tint = nb.dataset.tint; if (nb.dataset.place) old.dataset.place = nb.dataset.place; else delete old.dataset.place;
@@ -661,10 +720,32 @@
       oldU.forEach((n, k) => { if (!seen.has(k)) n.remove(); });
       newOther.forEach((n, i) => { const o = oldOther[i]; if (!o) old.appendChild(n); else if (o.outerHTML !== n.outerHTML) o.replaceWith(n); });
       oldOther.slice(newOther.length).forEach(n => n.remove());
+      drawn = app.replay ? { board: old, R: app.replay, still: P.still, units: new Map(P.units.map(n => [n.key, n])), nodes: new Map(kids(old).filter(n => n.matches('.u')).map(n => [n.dataset.u, n])) } : null;
       fitTiles(depth);
+    }
+    // A running fight redraws the board at every blow, and nearly always only a few Chips have changed. drawn keeps the pieces the board on screen was
+    // last drawn from in this fight: while nothing but the Chips differs, each piece that changed is written straight to its Chip and nothing else is
+    // built, so the browser has no board of a hundred pictures to read and throw away. Anything else (a new fight, a full render, the Overtime
+    // banner) answers false, and renderBoardOnly compares the whole board as it always does.
+    let drawn = null;
+    function patchFight(old, P) {
+      const D = drawn; if (!D || !old || D.board !== old || D.R !== app.replay || D.still !== P.still) return false;
+      if (P.units.length !== D.units.size || P.units.some(n => { const k = D.units.get(n.key), o = D.nodes.get(n.key); return !k || k.sig !== n.sig || k.walk !== n.walk || !o || o.parentNode !== old; })) return false;
+      P.units.forEach(n => {
+        const k = D.units.get(n.key), o = D.nodes.get(n.key);
+        if (o.className !== n.cls) o.className = n.cls;
+        if (k.hop !== n.hop) o.style.setProperty('--mv', n.hop); // before the place: the slide takes the pace it finds
+        if (k.left !== n.left) o.style.left = n.left;
+        if (k.top !== n.top) o.style.top = n.top;
+        if (k.z !== n.z) o.style.zIndex = n.z;
+        if (k.bars !== n.bars) $('.bars', o).innerHTML = n.bars;
+        if (k.aim !== n.aim) $('.aimw', o).innerHTML = n.aim;
+        D.units.set(n.key, n);
+      });
+      return true;
     }
     return { BD, boardVars, pos, previewUnits, hpScaleNow, tileRect, fightOnScreen, rivalView, myView, shownLife, mendHTML, campName, lifeBar, boardHTML,
       fireMap, standingsInfo, gaugeHTML, hiddenNow, rivalItems, rchip, rivalHTML, fitFar, growPct, rivalCard, rivalSheet, rivalPile, xpHTML,
-      infoStrip, rankWords, unitsShown, startCountdown, stepReplay, meterHTML, LOGICON, fmtT, renderBoardOnly, fitTiles };
+      infoStrip, rankWords, unitsShown, startCountdown, stepReplay, meterHTML, LOGICON, fmtT, renderBoardOnly, fitTiles, forgetSizes };
   };
 })(globalThis.Merchant = globalThis.Merchant || {});

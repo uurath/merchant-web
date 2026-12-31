@@ -6,6 +6,264 @@ Since Dec 13 2026 a PR never edits this file: it adds docs/changes/<branch>.md, 
 puts that entry on top with the merge date and PR number (tools/changes.js fold; docs/changes/README.md). One entry per PR:
 what changed, the source ("from Jacob, <date>" or the Q number).
 
+## v0.198 Every unit attacks 15% slower (Dec 30 2026, Q-367)
+
+_Merged Dec 31 2026, PR #363._
+
+From Jacob, Dec 30 2026: "I think Units are attacking slightly too fast? Increase ALL units attack speed by 15% to create more balanced and entertaining combat?" He picked "15% slower" on the decision card the same day, after the test below. It replaces his ruling of Dec 2 2026 that the average unit attacks every 1.0 s (v0.27).
+
+**Attack Speed, old and new** (seconds between attacks, so a bigger number is slower)
+- Fast: 0.75 to 0.86.
+- Normal: 0.95 to 1.09.
+- Slow: 1.3 to 1.5.
+- Army and Monster casters, Krugg and Mawl, and the Guild Enforcer: 1.5 to 1.73.
+- Gorblash and Artillery: 2 to 2.3, 2.5 to 2.88, 3 to 3.45.
+- Merchant King Farhollow 0.6 to 0.69, Glade Sprite 1 to 1.15.
+- The average unit: 1.0 s to 1.15 s.
+
+The printed number changes on 130 cards, 16 Leaders and 53 Monsters, and the card shows what the fight plays: `speedScale` stays 1. What does not change: Attack, Health, Focus per attack, abilities, Monster effects that run on their own clock ("Every 5 s ..."), walking, the time limit and overtime.
+
+**Monster rounds stay as hard as before**
+- An attack 15% slower takes about 7% off a unit's Total Combat Strength, and a Monster round is built up to a target. With the old targets the game would have added about 7% to every Monster's Attack and Health. New targets by turn (2, 3, 6, 10, 14, 18): 42, 51, 126, 173, 266, 345. Old: 45, 55, 135, 185, 285, 370.
+- The rivals' guess of how fast a board grows follows the same scale: `foeGrow` 2.5 to 2.3.
+- Human Kingdoms chapter 4, Corvin's assault with a company marched in: Corvin 1.05 to 1.18. Never lost in the first try in 152 of 200 chained runs (150 before this change, 170 without the retune).
+- Human Kingdoms chapter 6, the Lakebog rises with a company marched in: 3.9 to 4.2. Thibault has to stand for 12 seconds, and slower Monsters hit him less in that time. 171 of 200 (168 before, 197 without the retune).
+- Every other chapter reads the same: chapter 8 is won first try in 150 of 200 chained runs (152 before).
+- Measured again with v0.194 to v0.197 in, without and with this change: the assault 151 and 150, the Lakebog 169 and 171, chapter 8 128 and 121 of 200 (Illendhevar's rework in v0.196 made chapter 8 harder; the last step is inside the noise, about 10 games either way).
+
+**Numbers from the test** (the same fights fought again at the new speed, v0.191 and v0.193)
+- A player fight in an 8-player Hard Versus game lasts 30.4 s on average, was 28.1 s. Overtime is reached in 18.3% of them, was 16.4%. The time limit ends 4.7%, was 4.1%.
+- It does not bring the Leaders closer together: best to worst stays about 21 to 22 points. One Leader clearly moves, Symbrollic the Strong, down 1 to 3 points. He may want a small lift later.
+- On the Leader ladder (3,640 games) every Leader stays within 5 points of where it was, which is the noise of that ladder.
+
+**Balance check** (`node tools/balance-check.js origin/main`)
+- Eco v eco, the frozen guard decks, 300 games: King Dom wins 50% (before 50%), the average game ends on turn 15.9 (16.0). 45 games changed winner, 22 to King Dom and 23 to Theratrix. No clear swing.
+- Eco v rush, the workbook Test Decks, 200 games: King Dom wins 48% (before 43%), turn 14.5 (14.7). 20 games changed winner, 15 to King Dom and 5 to Theratrix. The check calls that A REAL SWING (by luck about 1 time in 24), so it was played again with 500 games (`--games=500`): 44% (before 43%), 31 to King Dom and 22 to Theratrix. No clear swing. It was mostly the luck of the first 200 seeds, and nothing is tuned for it.
+- Every game finished, and the safety net was never needed.
+
+**Tests.** tests/v21.js and tests/card-specs.js name the new speeds, targets and chapter numbers. Three specs were timed to the old speeds and are set up again (Smite Heretic's far dummy stands still, Dirge's fight runs 18 s, the Steppe Man-Eater's dummy hits later). The check that a Hard rival's answer to your formation is a better one stays as it is on main; measured wider, over 406 positions, a move gains 0.17 on average and 14 of 173 are worse, the same as main (0.18, 16 of 165). In tests/v21.js the saved game check of v0.194 swaps a card in whichever pile still holds one, since a longer game can end with an empty deck.
+
+**Merging it with other pull requests.** It changes the Attack Speed cell of nearly every unit row, so a pull request that touches a unit row in data/v21/cards.csv, leaders.csv or monsters.csv conflicts with it, and a unit that one adds takes the new speeds too. Sword Captain Strongoak (v0.196) goes from 1.3 to 1.5 here.
+
+## v0.197 Six more cards count each different card once (Dec 30 2026, Q-363)
+
+_Merged Dec 31 2026, PR #360._
+
+From Jacob, Dec 30 2026. v0.193 gave Silk and Fertilizer his rule from question 48 of the December audit: "Only pays for unique stacks so multiples of the same won't stack that way". Asked if the six other cards that pay per Stack should follow it, he answered "1. A": yes.
+
+**The six texts, old and new**
+- Tabby Cat, Start of Turn. Was: "Gain 1 Gold for each Civilian Stack you control, up to 4." Now: "Gain 1 Gold for each different Civilian card you control, up to 4." Details, was: "Each Civilian Stack counts once whatever its size." Now: "More copies or Stacks of the same Civilian card add nothing."
+- Hiring Hall, Start of Turn. Was: "Contracts: gain 1 Gold for every 2 Mercenary Stacks in your Field of Play (max 3)." Now: "Contracts: gain 1 Gold for every 2 different Mercenary Army cards in your Field of Play (max 3)."
+- Sellsword's Contract, On Play. Was: "Gain 1 Gold for each Mercenary Stack in your Field of Play (max 6)." Now: "Gain 1 Gold for each different Mercenary Army card in your Field of Play (max 6)."
+- Tariff, On Play. Was: "Gain 1 Gold for each Structure Stack in your Field of Play (max 5)." Now: "Gain 1 Gold for each different Structure in your Field of Play (max 5)."
+- Elderwood Court, Start of Turn. Was: "Gain 1 Gold for every 2 Militia Stacks in your Field of Play (max 3)." Now: "Gain 1 Gold for each different Militia card in your Field of Play (max 3)."
+- Ironvault Assayer, Start of Turn. Was: "Gain 1 Gold for every 2 Structure Stacks you control, up to the number of Ironvault Assayers you control. Only one Stack of Assayers pays." Now it says "for every 2 different Structures you control"; the rest stays.
+- The Mercenary keyword's line on the Hiring Hall says the same.
+
+**What stays.** Every maximum. Mercenary Heroes never counted and still don't, which is why the two texts say Army cards. Benched Stacks don't count for Mercenaries and Militia (v0.95, Q-294).
+
+**Elderwood Court pays for each card, not for every 2.** An Elf can have only 3 different Militia in play: Elven Spearman, Elven Warden and, for Eldewyhen, her Retainer the Grove Keeper. At 1 Gold for every 2 different cards the Court would pay 1 Gold a turn at most and its maximum of 3 could not be reached. Asked, Jacob chose "1 Gold per different Militia" (Dec 31 2026). So it pays up to 2 for most Elves and 3 for Eldewyhen.
+
+Prince Thibault's Standard deck fields 4 different Mercenaries, so his Hiring Hall pays up to 2 there; with other cards it still reaches 3.
+
+**The rivals.** With the Tabby Cat they look first for a Civilian card they don't have in play yet; before, for one that would start a new Stack, which pays nothing extra now.
+
+**Numbers**
+Small, because the Standard decks rarely split a card over two Stacks. No REAL SWING, and none was meant.
+- Balance check: all 500 games came out the same (King Dom 50% eco v eco, 43% eco v rush).
+- Versus games of two between the 14 Standard decks, 546 games against v0.196: 526 came out the same and 5 changed their winner. No Leader moves by more than 1 of 78 games: Corvin Blackpurse and Eldewyhen 60% (before 59%), Rockbomb 54% (53%), Goldraham 41% (42%), Priestess Kari 45% (46%), Symbrollic 50% (51%); the other eight are the same.
+
+**Tests.** The specs of all six in tests/card-specs.js use different cards, and each checks that a second Stack of one card adds nothing. The older checks of the Hiring Hall, Tariff and the rivals' Tabby Cat pick in tests/v21.js follow. In tests/bot.js the check that a Hard rival's new formation fights better than the old one now reads 16 moves; it read 7, with a bar of at most 1 worse. The new pay moved one table on by a few Gold, and that gave a second worse move (-0.081). The rivals are no worse: over 135 tables 50 moves gained 0.17 on average with 6 worse, on this branch and on main alike. The new bar (clearly worse in a quarter of them at most, 0.05 better on average) fails sound play in about 1 of 200 random sets; the old one failed it in more than 1 of 3.
+
+## Cards and menus come up once, with no flash between them (Dec 31 2026, screen only)
+
+_Merged Dec 31 2026, PR #367._
+
+From Jacob, Dec 31 2026, after a Hard Versus game against 7 rivals on his Motorola Moto G 2025: "the menus would sometimes flash or seem like they were loading
+twice or reloading as they came up during the game (ledger, end screen, etc.)". Filmed frame by frame with the processor slowed 6 times and a slow network, these
+things did it:
+
+- The Ledger after a fight: the result card went, the bright board showed for a tenth to a third of a second, then the Start of Turn card faded in over it. A card
+  that follows another card now keeps the dark ground up, and only its box comes in. A card that comes up on its own still fades in.
+- The curtain between a card and the board: it began clear, so the board showed, went dark and showed again. It now covers the screen from its first frame and
+  draws away once, in 0.5 s where it took 0.7.
+- Begin combat on turn 1: the curtain ran over an open board that stays as it is. It now comes only when a card goes.
+- The end screen of a player who is knocked out: the curtain ran over the finished end card. That card now takes the result card's place with no curtain.
+
+The same card painted again while it is up (a rival's move, the clock) no longer plays its entrance a second time. Pictures were not the cause: 6 were asked for in
+34 seconds of play. With Calm motion on there is no curtain at all, where a still one used to lie over the screen for 0.7 s. No rule, card or number changes.
+
+## The rivals take their turns a third faster, with the same moves (Dec 31 2026, no rule change)
+
+_Merged Dec 31 2026, PR #366._
+
+From Jacob, Dec 31 2026: a Hard Versus game against 7 rivals was "very laggy" on his Motorola Moto G 2025. This is the wait after you press Ready, when the
+rivals plan and the screen stands still.
+
+Every action works on a copy of the whole game. At a full table most of that copy is the last fights blow by blow and the log (seed 7, turn 16: 441 of 478 KB),
+and both are only ever added to. A new state now shares them with the one before instead of copying them, so an action copies about 37 KB.
+
+- The rivals' share of a whole game (seed 7, a Hard game with 8 merchants, 20 turns, 777 actions): 6.1 s before, 4.2 s after. Seed 4242 (17 turns, 628 actions):
+  5.3 s before, 4.1 s after.
+- The longest wait after Ready, in Chromium with the processor slowed 6 times (about a Moto G 2025), turn 12: 3.6 s before, 2.5 s after.
+- The rivals choose the same moves: both games came out action for action the same, and a new check in tests/v21.js plays a table of four from shared states and
+  from states copied whole and compares them to the letter.
+
+Balance check against main (de0bb1a9): eco v eco 300 games, King Dom 50%, turn 16.0 before and after, every game the same. Eco v rush 200 games, King Dom 43%,
+turn 14.7 before and after, every game the same.
+
+## The Planning screen no longer keeps a phone busy (Dec 31 2026, screen only)
+
+_Merged Dec 31 2026, PR #365._
+
+From Jacob, Dec 31 2026: a Hard Versus game against 7 rivals on his Motorola Moto G 2025 was "very laggy", "present more and more as the game went on". This is
+the part that runs while nobody touches the screen: three decorations made the browser paint the whole page again in every frame, for the whole Planning phase.
+
+- The fog over the rival's half ("Hidden until combat"): two banks of the same gradients, each wider than the board, slide under a transform. Before, the
+  position of a background moved.
+- The gold pulse around a card you can afford: two rings, the quiet one and the bright one, and only their opacity moves. Before, a box shadow grew and shrank.
+  The two ends of the pulse look as they did; halfway between them the glow fades in where it used to spread.
+- The light that crosses a Legendary in the hand: a strip slides behind the card's window. Before, the position of a background moved. A Legendary opened large
+  or in the Collection keeps the old rule, since it is not on screen for a whole phase.
+
+Measured on the Planning screen with nobody touching it, seed 7, a Hard game with 8 merchants, in Chromium at a phone's size:
+
+- Turn 18, processor slowed 6 times (about a Moto G 2025): the page was busy 65% of the time, now 8%.
+- Page frames drawn: 60 a second, now 4 or 5 (the idle figures and auras need none of them).
+
+Compared pixel by pixel on phone and desktop with every animation stopped at the same moments: the fog and the light match but for a rounding of a few shades,
+the pulse matches at both ends. A new check in tests/v21.js keeps it so: an endless animation may move only a transform or an opacity, except the few marks that
+come and go. No rule, card or number changes.
+
+## Fights play smoother, and a long game no longer slows down (Dec 31 2026, screen only)
+
+_Merged Dec 31 2026, PR #364._
+
+From Jacob, Dec 31 2026, after a Hard Versus game against 7 rivals on his Motorola Moto G 2025: "The game is very laggy", "worst during fights but present more and
+more as the game went on". Two causes, both in how a fight is shown:
+
+- What built up: a spell orb flickers with an animation that has no end, and it was still running when the orb landed and left the board. The browser goes on
+  drawing the page for such an animation until the page is closed. A Hard game with 8 merchants shows about 500 orbs by turn 9 and 1,000 by turn 17. The flicker
+  now ends with its orb.
+- What a fight cost: every blow built the whole board again as text, with about a hundred pictures in it, to find the few Chips that had changed; every effect made
+  the browser measure the page again; and the fight looked at its clock in every frame though it has something new in 6 to 18 of them a second. Now only the Chips
+  that changed are written, the board's size is kept, and the clock waits for the next thing that is due. A lunge, a jolt or a pose runs without the page unless two
+  of them meet on one figure.
+
+Measured in Chromium at a phone's size with the processor slowed 6 times (about a Moto G 2025), seed 7, a Hard game with 8 merchants, 8 seconds of each fight:
+
+- Turn 18: 19 to 24 frames a second before, 34 to 37 after (two runs each). Time lost in stalls over 50 ms: 3.6 to 4.5 s before, 0.5 to 0.7 s after. The slowest
+  frames (1 in 20) took 100 to 117 ms, now 50 ms.
+- Turn 6: 37 frames a second before, 54 after. Stalls: 2.1 s before, 0.1 s after.
+
+What is drawn is the same: 300 redraws in four fights (6,155 Chips) were compared with a board built whole, and none differed. No rule, card or number changes.
+
+## v0.196 Illendhevar's enchanted blade, a ranged Elven Warden and Sword Captain Strongoak (Dec 30 2026, Q-366)
+
+_Merged Dec 31 2026, PR #359._
+
+From Jacob, Dec 30 2026: "Forest King Illendhevar gets additional health and armor. Also his sword Retainer Lumidia the Culling no longer has health or an ability, instead it gains a passive that heals Illendhevar for half of the damage it deals and dies when Illendhevar dies. It also mirrors Illendhevars attacks, including his ability and always attacks the same target as Illendhevar." And: "the Elven Warden shows a ranged weapon yet it's a melee unit. But I actually like the idea of a militia that is a ranged unit. ... the Elven frontline is a bit weak so let's change Illendhevars other Retainer to a strong Tank Elven Swordsman, maybe something like Sword Captain Strong oak, idk." On whether Lumidia hits for his Attack or for its own: "Your pick". Jacob then chose "your pick for all" (Dec 30 2026): the Retainer is Sword Captain Strongoak, Lumidia doesn't count as a survivor and the Elven Warden counts as Ranged. The numbers, the card texts and Strongoak's ability are Claude's draft.
+
+**Cards, old and new**
+- Forest King Illendhevar. Was: 78 Health, Armor 9, Passive "Lumidia, the Culling, his enchanted blade, fights beside him as a second Retainer." Now: 88 Health, Armor 12, Passive "Lumidia, the Culling, his enchanted blade, mirrors his attacks and heals him." Attack 22, Magic Resist 9, 1.3 s and Whirling Blade stay.
+- Lumidia, the Culling. Was: 6 Attack, 24 Health, Armor 3, Magic Resist 8, 0.75 s, Focus 60, Passive "Retainer. Gain Enrage if your Leader dies.", Ability "Culling Edge: Forest King Illendhevar's next attack deals double damage." Now: 12 Attack and nothing else. Passive "Retainer. Heals Forest King Illendhevar for half the damage it deals. Dies when he dies." Combat "Strikes whenever he strikes, at the same enemy, and copies Whirling Blade."
+- Elven Warden. Was: 4 Attack, 26 Health, melee, front row. Now: 5 Attack, 24 Health, a bow that reaches 3 hexes, starting in the second row. Cost, Armor, Magic Resist, 0.95 s, no Upkeep and the Max Stack heal stay, and so do its ways in and out: a full Stack of City Elves still forms one, and a full Stack still promotes to the Glade Bulwark.
+- Kingsblade (8 Attack, 32 Health, Armor 1, Assassin, Shadowstep). Retired.
+- Sword Captain Strongoak, new, his second Retainer: a Tank with 8 Attack, 60 Health, Armor 10, Magic Resist 6, 1.3 s, Focus 50. Passive "Retainer. Gain Enrage if your Leader dies." Ability "Stand Like Oak: Taunt, every adjacent enemy must attack him for 2.5 s."
+
+**How the blade plays**
+- It has no Health and takes no hex. Nothing can target, hit, heal, move or curse it, and nobody places it: it goes where he stands.
+- Each time he attacks it strikes the same enemy with its own Attack. His Critical Strikes are its Critical Strikes, and a slower or faster King makes a slower or faster blade.
+- When he casts Whirling Blade it casts it too: 12 more damage to every enemy next to him.
+- He heals for half of what gets through Armor and Magic Resist, in place of the 10% a Leader gets from any other Retainer. Overtime, Foul Water, Wither and whatever else cuts a heal cut this one.
+- What raises the Attack of every unit or every Retainer before a fight raises the blade's too.
+- It is not a survivor (Jacob, Q-366 3 A), so a win with him deals the damage of one unit less to the rival's Trading Post. The Retainer limit, Total Combat Strength and the damage meter count it.
+
+**Readings**
+- "Dies when Illendhevar dies" ends the Enrage that every other Retainer has.
+- The Elven Warden stays Militia, so Eldewyhen's Grove still feeds it, and it now counts as Ranged where a rule or a filter asks (Jacob, Q-366 4 A): Canopy Volley (one free attack when a player fight starts), the Steppe and Ashlands lines, and the Ranged filter in the deck builder. The rule is general: a card with a reach of its own of 3 hexes or more is Ranged.
+- Taunt has pulled one enemy, the target, on every card until now. Stand Like Oak pulls every enemy next to him, and Leaders can't be taunted, as before.
+
+**On screen.** Lumidia floats at Illendhevar's shoulder, moves with him and has no Health bar; its card shows Attack alone. Its hits and its copy of Whirling Blade are in the fight's log and on the damage meter under its own name. The Elven Warden's battle figure holds the bow its portrait always had.
+
+**Numbers**
+- One on one against the 13 other Standard decks, 780 games in each frame (noise about 3.5 points): Forest King Illendhevar wins 55% with the eco bots and 55% with the boss bots, before 41% and 38% on v0.193.
+- Eldewyhen, whose deck holds 9 Wardens: 48% and 50%, before 54% and 53%. Both swings are meant. The bow alone, with the Warden's old 4 Attack and 26 Health, gave 48% and 49%; with 4 and 20 she fell to 43%.
+- Drafts tried for him: Lumidia at 14 Attack and the rest as built, 56% and 57%; Lumidia at 14, the King still at 78 Health and Armor 9 and the Warden at 4 and 26, 48% and 48%.
+- Human Kingdoms chapter 7, 40 seeds: 98% won with the eco bot and 95% with the rush bot, before 95% and 95%.
+- Human Kingdoms chapter 8 is harder for the bots, since its two lent Wardens no longer stand in the front row. Played alone, 200 seeds: 41% with the eco bot and 38% with the rush bot, before 49% and 47%. As the end of the whole campaign, 60 runs: 42 of 60 won at the first try, before 48 of 60, and no run got stuck.
+- The pull request's balance check, King Dom against Theratrix, came out the same in every game: eco 300 games, King Dom 50%, turn 16.0; eco against rush 200 games, 43%, turn 14.7.
+
+**Decks.** No deck list changed. Illendhevar's Standard deck has 9 Elven Wardens, Eldewyhen's 9, Grove and Spear 10, Duskleaf Duelists 8 and Moonbow Volley 10. In the Human Kingdoms chapters 7 and 8 the two Wardens lent by the Elves shoot from the second row.
+
+**Tests.** New card specs for Illendhevar's Passive, Lumidia's Passive and Combat, and Stand Like Oak; the Retainer checks in tests/v21.js now cover a blade that takes no hex (placement, targets, heals, survivors, strength, the figure on the board) and the Ranged reading of the Elven Warden.
+
+## v0.195 You lose by ending your turn at 0, not by reaching it (Dec 30 2026, Q-365)
+
+_Merged Dec 31 2026, PR #361._
+
+From Jacob, Dec 30 2026, question 30 of the December audit: "And would it make sense to write that you lose by ending your turn with 0? Not by simply reaching zero?" Asked where that holds, he picked B: "Everywhere. After a losing fight you'd still get your boon, Upkeep and heals, and lose only if you end the turn at 0."
+
+**The rule, old and new**
+- Was (his ruling of Dec 4 2026): "If your Trading Post reaches 0 Health, you lose at once, before any boon, Upkeep or selling."
+- Now: a Trading Post at 0 Health or less when its turn ends is lost. Until then the turn goes on: the Boon, a heal, Upkeep, and the Infirmary at the end of the turn. It holds in Versus and in the campaign, for you and for the rivals.
+
+**What that changes in play**
+- A lost fight at 0 no longer skips the Boon and the Upkeep step. The Infirmary's 1 Health at the end of the turn counts before the loss is checked.
+- Everyone whose Post is at 0 or less when a turn ends falls together, whether a fight, an empty deck or Debt did it, and the tiebreak places them. Before, a Post felled by a fight went out ahead of one felled by the same turn's Debt.
+- The Upkeep step: a Debt you would still stand through, the Infirmary counted, may be owed. One that would leave you at 0 must be sold for, as before.
+
+**Readings that are Claude's, for Jacob to change**
+- Damage from an empty deck and from a misfired card in the Planning phase follows the same rule: at 0 you play on, fight, and are out only if the turn ends there. The question he answered named the fight only.
+- Damage past 0 counts. A Post at -4 needs 5 Health to stand. If it stopped at 0, one Infirmary a turn would cancel any loss.
+- A player nothing can still save is not shown the sell screen: with no heal left but the Infirmary's, and that one too small, the turn just ends.
+- A chapter against a boss is still won the moment his Trading Post falls while yours stands. His own Boon and Upkeep are not played out. With both down the turn goes on, and ends in a draw if neither stands.
+- A chapter won by its turn, its fight or its rounds is not won with your Post at 0: a loss in that turn comes first. Debt alone still can't take a chapter that is already won (v0.129).
+- A chapter lost with its Caravan is checked at the end of the turn too. Only Salt heals a Caravan, so only Salt can save one at 0.
+- The tiebreak reads your Gold when the turn ends. That is after Upkeep now, for everyone who falls that turn; before, a merchant felled by the fight was placed by the Gold held before Upkeep.
+- You can win the fight and still fall with the loser: if your own Debt brings you to 0 in that same turn, the tiebreak decides between you.
+- The rivals follow it. At 0 or less they take Traveling Masons when it is offered, and before anything else they use what brings the Post above 0: Salt, the Trading Post's own Mend, a Wall's Repair, or an Infirmary from hand. When nothing can, they spend their Gold on the fight as usual. An Easy rival heals on a turn it sits out too.
+
+**On screen.** The Health bar, the seats of the table and the Ledger show Health below 0. The turn card, the result card, the Boon pick and the Upkeep screen say so while your Post is down ("Your Trading Post is at -2 Health. Bring it above 0 before the turn ends, or you lose."), and say when your Infirmary will bring it back. The result card says the same of a rival who is down and not out yet, and at a bigger table it names the others who are down. The guide's first and last pages carry the new rule.
+
+**Numbers**
+Rare, and no win rate moves. No REAL SWING, and none was meant.
+- Balance check: all 500 games came out the same (King Dom 50% eco v eco, 43% eco v rush).
+- Versus games of two between the 14 Standard decks, 546 games: every winner and every last turn the same. No built deck holds an Infirmary, and a Post that falls to a fight late in the game is far below 0.
+- The same 546 games with 2 Infirmaries in one of the decks: 4 games went on because of the rule, and 1 of them changed its winner. That deck wins 43% before and after.
+- Versus tables of five, 160 games: 11 played out differently, 6 of them with another winner. In most of them an empty deck brought a Post to 0 at the Start of Turn: before, that merchant was out on the spot; now they play the turn, fight, and fall with everyone else who is down when it ends, by the tiebreak. The average game ends on turn 21.5 before and after.
+
+**Tests.** tests/v21.js: a turn ended at exactly 0, one Infirmary from 0 and from -1, two from -1, the Debt that must be sold for with and without an Infirmary, Salt from -2, a rival at -3 with Traveling Masons on offer, the end of a chapter with the boss down, and with both down, a Caravan at 0 with and without Salt, the rivals' heals, and no Health below 0 once a table is finished. Eight older checks held the old rule and were brought to the new one: the sell screen after a fatal fight, the empty deck at the Start of Turn and in the Planning phase, the pairing of a merchant who leaves mid-turn, which is a forfeit now, and two Posts that empty decks bring down together (tests/card-specs.js).
+
+## v0.194 The audit answers: saved games, Windfall's Mulligan and the small phone's rail (Dec 30 2026, Q-363)
+
+_Merged Dec 31 2026, PR #358._
+
+From Jacob, Dec 30 2026, his answers to questions 27, 50 and 52 of the December audit.
+
+**A saved game after an update (27 B).** His pick: "Add the Field of Play, Resources and Leader XP. More games in progress are cleared after an update, and none resumes changed."
+- Was: after an update a saved chapter was played again from its moves and compared on seven numbers: the turn, the phase and each side's Gold, hand size, deck size and Health. A game could pass with other cards in it.
+- Now: the save also keeps what the table holds, and all of it is compared: hand, deck and piles card by card, the Field of Play, Resources, Boons, Leader XP and the road. One difference and the chapter starts over, with the card on the menu that already says so ("Chapter 2 starts over"). The run, its won chapters and its picks stay.
+- A game saved by this version and opened under the same version is not checked twice. A game saved before this version has no table in it, so it is checked the old way, this once.
+- Tried on 265 saves from four older versions (0.176, 0.180, 0.184 and 0.186): 63 could not be played again at all, 22 were caught by the old check, 3 more are caught only now (each had another card in its deck), and 177 come back the same.
+
+**Windfall in the opening hand (50 A).** His pick: "no Mulligan once the choice is used".
+- Was: Windfall's choice (find Caravan Master, or shuffle it in and draw 2) could be followed by the free Mulligan, which dealt a new hand of the larger size.
+- Now: the choice gives the Mulligan up. A Mulligan taken first is as it was: Windfall in the new hand still offers its choice.
+- Card text, On Play. Was: "... shuffle Windfall in and draw 2. Later: gain 20 Gold, then Exhaust it." Now: "... shuffle Windfall in and draw 2; then no Mulligan. Later: gain 20 Gold, then Exhaust it." The Details add: "Either way there is no Mulligan after it."
+- On screen: the choice says "After that there is no Mulligan." The Mulligan button then stays, greyed out, with the reason, as it does for the Sylvan Circle.
+
+**The smallest phone, 360 by 640 (52 A).** His pick: "360x640, and the rail is fixed there".
+- Was: from about turn 8, with Boons and Operations open, the rail on the left scrolled by 50 px, and by 147 px with a Resource and an encounter as well. A 390 by 844 phone scrolled too, by up to 99 px.
+- Now: when its tiles don't fit, each icon moves beside its number, and the rail doesn't scroll on either. With all ten tiles open on the smallest phone, the road and the Resource show their art without the name and the encounter its name without the icon. A tap opens each as before.
+- The menus, the Road, the briefings and the cards over the board were walked at 360 by 640 as well: nothing runs off the screen.
+
+**Numbers.** Nothing moves. The rivals could take the Mulligan after Windfall too, but almost never want it.
+- Balance check: every one of its 500 games came out the same (King Dom 49% eco v eco and 44% eco v rush, before and after).
+- 546 Versus games of two between the 14 Standard decks, all of which hold Windfall: every winner and every last turn the same.
+
+**Tests.** tests/v21.js: Windfall and the Mulligan, a save whose table changed, and a save that is the same. The phone and desktop suite: the rail at its fullest at every size, the opening hand after Windfall, and a chapter whose table alone changed. The suite now fails when a phone's rail scrolls, as it did for a desktop's.
+
 ## v0.193 The audit answers: draws, summons, Growth, Silk, Debt and Mercenaries (Dec 30 2026, Q-363)
 
 _Merged Dec 31 2026, PR #356._

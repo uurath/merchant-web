@@ -96,7 +96,7 @@
     // Monsters while Corvin rides up and speaks): built from his seat, they stand only where a scene's add puts them and never count as the fight's foes.
     const bossCast = cat => {
       if (!app.level || !app.level.boss || !app.s.players[1] || cat.some(u => u.key === 'p1:leader')) return [];
-      return app.engine.buildSide(app.s, 1, true).filter(u => u.isLeader || u.isRetainer).map(u => Object.assign({}, u, { side: 1, c: u.slot ? u.slot.c : 3, r: V.hexRow(1, u.slot ? u.slot.r : 0, B()), max: u.hp, n: 1, fo: 0, cast: true })); // home: his slot, as if he fought
+      return app.engine.buildSide(app.s, 1, true).filter(u => u.isLeader || (u.isRetainer && !(u.fx || {}).bound)).map(u => Object.assign({}, u, { side: 1, c: u.slot ? u.slot.c : 3, r: V.hexRow(1, u.slot ? u.slot.r : 0, B()), max: u.hp, n: 1, fo: 0, cast: true })); // home: his slot, as if he fought
     };
     // The Chips a scene can show: an intro draws from the fight's opening positions, an outro from where the fight left everyone.
     function catalogue(sc) {
@@ -105,7 +105,7 @@
       // intro casts the fight already fought when the game was made, from its opening positions; `end` keeps the last scene's cast.
       const ST = storied(), B0 = ST && sc.part === 'intro' ? shownB() : null;
       const end = (sc.part === 'outro' || sc.part === 'end') && app.lastUnits ? Object.values(app.lastUnits).filter(u => !ST || u.side === 0 || u.hp > 0 || /^p\d/.test(u.key)) : null;
-      sc.cat = (end || (B0 && B0.result ? B0.result.start : previewUnits().units)).map(u => Object.assign({}, u, { hp: u.max || u.hp, fo: 0, tgt: null, enr: null })).concat(watchers()).concat(ST ? npcs() : []);
+      sc.cat = (end || (B0 && B0.result ? B0.result.start : previewUnits().units)).filter(u => !u.bound /* a bound blade plays no part in a scene (Q-366) */).map(u => Object.assign({}, u, { hp: u.max || u.hp, fo: 0, tgt: null, enr: null })).concat(watchers()).concat(ST ? npcs() : []);
       if (ST) sc.cat = sc.cat.concat(bossCast(sc.cat));
       if (sc.part === 'outro') { const S = stage(); S.units = {}; sc.cat.forEach(u => { if (!u.npc && !u.cast) S.units[u.key] = { c: u.c, r: u.r }; }); }
       else if (sc.part !== 'end') stage().units = {};

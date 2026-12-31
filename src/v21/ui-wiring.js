@@ -72,7 +72,7 @@
       if (el.dataset.f !== undefined) return fieldZoom(el.dataset.f);
       if (el.dataset.lf !== undefined) return zoom(entry(el.dataset.lf), '', el.dataset.lf === s.players[ME].leader ? [`Level ${myView().players[ME].lead.level}, ${myView().players[ME].lead.xp} XP. Leaders and Retainers can't be sold.`, gearWhy(myView(), ME, 'leader')].filter(Boolean).join(' ') : 'Retainer: never Stacks, costs no Upkeep, not a deck card.');
       if (el.dataset.u !== undefined) {
-        const key = el.dataset.u, mine = key.startsWith('p0:');
+        const key = el.dataset.u, mine = key.startsWith('p0:') && !V.isBound(key.split(':').pop()); // a bound blade has no hex to be moved from: a tap reads it (Q-366)
         const canMove = !app.replay && !app.countdown && s.phase === 'market' && !s.players[ME].ready && !app.finalBoard && !app.scenes.length; // v0.104: not while a trail scene plays
         if (canMove && mine && app.sel && app.sel !== key && !key.includes(':hawk')) {
           // Swap two of your units (v0.21).
@@ -136,7 +136,7 @@
         const rb = app.result && app.result.b; app.result = null; app.timerTurn = null;
         if (trail.live()) trail.afterResult(rb); // v0.104: a won trail fight queues its outro and the next fight's intro; render's tick plays them or presses Ready; v0.105: a storied chapter's outro
         if (s.phase !== 'market') app.hold = null; // the End Phase needs you: show real Gold
-        if (isFFA() && s.players[ME].out && s.phase !== 'over') { playOut(); transition(); } // v0.52: knocked out, so the AI finish the table
+        if (isFFA() && s.players[ME].out && s.phase !== 'over') playOut(); // v0.52: knocked out, so the AI finish the table; the last card takes this one's place
         render();
       } else if (a === 'turnok') { app.turnShown = s.turn; app.hold = null; app.timerTurn = null;
         if (trail.live()) trail.turnStart(); // v0.105: a storied chapter's intro for this turn plays now, on the board
@@ -147,7 +147,7 @@
           app.paused = true; app.left = app.engine.timerFor(s) || null; app.timerTurn = s.turn;
         }
         transition(); render(); marketNudge(); }
-      else if (a === 'sceneok') { if (el.closest('.routesc')) sfx('route-pick'); app.scenes.shift(); transition(); render(); }
+      else if (a === 'sceneok') { if (el.closest('.routesc')) sfx('route-pick'); app.scenes.shift(); if (el.closest('.ov21')) transition(); render(); } // the threat bubble (Begin combat) stands on the open board: no card goes, so no curtain
       else if (a === 'trailnext') trail.next('tap'); else if (a === 'trailok') trail.next('ok'); else if (a === 'trailskip') trail.next('skip'); // v0.104 trail scenes
       else if (a === 'trailchoose') trail.choose(+el.dataset.i); // v0.108 a scene's choice (the toll post)
       else if (a === 'paytoll') act({ type: 'payToll' }); // v0.108 the toll post's button on the Monster panel
@@ -166,7 +166,7 @@
       else if (a === 'popinfo') popInfo(); // v0.62: opens at any count, 0 included
       else if (a === 'ops') opsInfo();
       else if (a === 'tcs') tcsInfo(+el.dataset.p);
-      else if (a === 'lifeinfo') { const p = +el.dataset.p, pl = s.players[p]; popup(`<h2>${esc(leaderName(p))}</h2><p>${pl.fort ? (p === ME && campName() ? esc(campName()) + ': your Trading Post, ' : 'Trading Post ') + pl.fort.hp + '/' + pl.fort.max + '. Losing a player fight costs it 1 Health per surviving enemy unit, plus 1 for every 3 turns played.' : 'Caravan ' + pl.caravan.hp + '/' + pl.caravan.max + (app.engine.cfg.caravanTurns > 20 ? '. No Trading Post on this road: the Caravan is all you have.' : '. At the end of turn ' + app.engine.cfg.caravanTurns + ' your Trading Post is built with ' + app.engine.cfg.fortHealth + ' Health minus what the Caravan lost.')}</p><p>${esc(recordWords(pl.record))}.</p>${p === ME ? mendHTML() : ''}`); }
+      else if (a === 'lifeinfo') { const p = +el.dataset.p, pl = s.players[p]; popup(`<h2>${esc(leaderName(p))}</h2><p>${pl.fort ? (p === ME && campName() ? esc(campName()) + ': your Trading Post, ' : 'Trading Post ') + pl.fort.hp + '/' + pl.fort.max + '. Losing a player fight costs it 1 Health per surviving enemy unit, plus 1 for every 3 turns played. ' + (p === ME ? 'You lose if it is at 0 or less when the turn ends.' : isFFA() ? 'It falls if it is at 0 or less when the turn ends.' : 'It falls when it reaches 0.') : 'Caravan ' + pl.caravan.hp + '/' + pl.caravan.max + (app.engine.cfg.caravanTurns > 20 ? '. No Trading Post on this road: the Caravan is all you have' + (app.engine.cfg.loseOnCaravan ? ', and the chapter is lost if it is at 0 when a turn ends.' : '.') : '. At the end of turn ' + app.engine.cfg.caravanTurns + ' your Trading Post is built with ' + app.engine.cfg.fortHealth + ' Health minus what the Caravan lost.')}</p><p>${esc(recordWords(pl.record))}.</p>${p === ME ? mendHTML() : ''}`); }
       else if (a === 'mend') { closeZoom(); act({ type: 'mend', n: +el.dataset.n }); }
       else if (a === 'unitcard') zoom(entry(el.dataset.id));
       else if (a === 'unclose') { app.sel = null; app.inspect = null; render(); }
@@ -278,7 +278,13 @@
     // v0.98: Back goes up one screen: a chapter briefing to its chapter list; New Game, the chapter list and Versus to the Play screen that opens
     // them; any other sub-screen to the main menu.
     function goBack() { const h = location.hash || '#', m = /^#(?:campaigns|road)\/([^/]+)\/./.exec(h); location.hash = m ? '#campaigns/' + m[1] : /^#deck\//.test(h) ? '#gallery/decks' : /^#(newgame|campaigns|map|versus|ffa)\b/.test(h) ? '#modes' : '#'; } // v0.101: a deck screen goes back to the Decks tab
-    // A short curtain sweep between scenes.
+    // The card over the game screen (a result, the Start of Turn, a boon, a scene) before a paint and after it. A paint builds the screen anew, so a card
+    // that fades in shows the bright board for a moment first: right on its own, a flash when it takes the place of another card. A card that follows
+    // one keeps its dark ground up and only its box comes in (.next21); the same card painted again stands still (.still21).
+    const cardName = el => el.className.replace(/ (next|still)21/g, '') + '|' + ((el.querySelector('h2') || {}).textContent || '');
+    const cardUp = () => { const el = $('#app .ov21'); return el ? cardName(el) : null; };
+    function followCard(was) { const el = was !== null && $('#app .ov21'); if (el) el.classList.add(cardName(el) === was ? 'still21' : 'next21'); }
+    // A short curtain sweep between scenes. It covers the whole screen as the card goes and draws away to one side, so what is under it is seen once.
     function transition() {
       if (FAST) return;
       const c = document.createElement('div'); c.className = 'curtain21'; document.body.appendChild(c); setTimeout(() => c.remove(), 700);
@@ -338,16 +344,18 @@
       if (tip) tip.style.transform = '';
       const u = unitsShown().find(x => x.key === el.dataset.u); if (!u) return;
       if (!tip) { tip = document.createElement('div'); tip.className = 'tip21'; document.body.appendChild(tip); }
-      tip.innerHTML = `<b>${esc(entry(u.id).name)}${u.n > 1 ? ' x' + u.n : ''}</b>${rankWords(u, entry(u.id)) ? ' · ' + esc(rankWords(u, entry(u.id))) : ''}<br>${ICON.atk} ${u.atk} ${ICON.spd} ${secs(u.spd)} s ${ICON.hp} ${Math.max(0, Math.round(u.hp))}/${u.max} ${ICON.armor} ${u.armor || 0} ${ICON.ward} ${u.ward || 0} ${ICON.range} ${u.range || 1}${u.magic ? '<br>' + esc(u.school || 'Magic') + ' damage' : ''}`;
+      tip.innerHTML = `<b>${esc(entry(u.id).name)}${u.n > 1 ? ' x' + u.n : ''}</b>${rankWords(u, entry(u.id)) ? ' · ' + esc(rankWords(u, entry(u.id))) : ''}<br>${ICON.atk} ${u.atk} ${ICON.spd} ${secs(u.spd)} s${u.bound ? '' : ` ${ICON.hp} ${Math.max(0, Math.round(u.hp))}/${u.max} ${ICON.armor} ${u.armor || 0} ${ICON.ward} ${u.ward || 0} ${ICON.range} ${u.range || 1}${u.magic ? '<br>' + esc(u.school || 'Magic') + ' damage' : ''}`}`;
       const b = el.getBoundingClientRect();
       tip.style.left = Math.min(innerWidth - 200, b.right + 6) + 'px'; tip.style.top = Math.max(4, b.top - 6) + 'px';
     }
 
     // UI pass: on a desktop the rail held 9 to 11 tiles and scrolled at 1280 x 800 (Ops and Resources sat below the fold).
-    // When it would scroll it folds into two columns, which the empty band left of the board has room for.
+    // When it would scroll it folds into two columns, which the empty band left of the board has room for. A phone has no such band (v0.194, Q-363):
+    // there each icon moves beside its number (snug), and with every tile open at once the captions its art already tells go too (tight).
     function railFit() {
-      const r = $('.g21 .rail21'); if (!r || innerWidth < 900) return;
-      if (r.scrollHeight > r.clientHeight + 1) r.classList.add('two');
+      const r = $('.g21 .rail21'), over = () => r.scrollHeight > r.clientHeight + 1; if (!r || !over()) return;
+      if (innerWidth >= 900) { r.classList.add('two'); return; }
+      r.classList.add('snug'); if (over()) r.classList.add('tight');
     }
     // The map's HTML names (briefing and loading screen): one the map window cuts, or the briefing's caption covers, is hidden (ui-loading.js fitMapNames).
     const fitNames = root => { if (M.LOADING && M.LOADING.fitMapNames && root) M.LOADING.fitMapNames(root); };
@@ -377,7 +385,9 @@
         if (isFFA() && app.s.players[ME].out && app.s.phase !== 'over' && !app.result && !app.pendingReplay && !app.replay && !app.countdown) playOut();
         trail.prime(); // a chapter's title card or loading screen is in the first paint (ui-trail.js)
         const onLeave = app.overlayOpen === 'leave' && !!document.activeElement && document.activeElement.dataset.a === 'leavego';
+        const was = cardUp();
         root.innerHTML = game();
+        followCard(was);
         // v0.161 (Q-347 item 5): the question on leaving a Versus game keeps the keyboard through every repaint under it (the walk-on's end, a
         // rival's thinking beat): on Keep playing when it comes, and on Leave once the player moved there. A keyboard outside the game's own page part
         // (the developer console's line) stays where it is.

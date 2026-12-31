@@ -40,7 +40,7 @@ check('turn 1: no Planning phase; the first fight already happened, then the ope
 check('v0.63: opening hand of 4, drawn after the first fight (from Jacob, Dec 5 2026; was 3); v0.69: 51 left of 55', s0.players.every(p => p.hand.length === 4 && p.deck.length === 51));
 check('start 1 Gold (v0.22): 1 + turn 1 income 3 (v0.38) + a Caravan win 3 = 7', s0.players.every((p, i) => s0.battles[i].result.winner === 0 ? p.gold === 7 : true));
 check('only Leader and Retainer fought on turn 1', s0.battles.every(b => b.result.start.filter(u => u.side === 0).length === 2));
-check('King Dom plus Kings Guard TCS is 70 (v0.90: King Dom 109 and the Guard 8/37 with every unit +6 Health, was 67; v0.70 Q-235: Health 103; was 56 at 65 Health; v0.37 sum of sqrt(DPS x effective Health) with v0.40 crits)', e.tcsOf(s0, 0) === 70, e.tcsOf(s0, 0));
+check('King Dom plus Kings Guard TCS is 65 (v0.198 (Q-367): every unit attacks 15% slower, was 70; v0.90: King Dom 109 and the Guard 8/37 with every unit +6 Health, was 67; v0.70 Q-235: Health 103; was 56 at 65 Health; v0.37 sum of sqrt(DPS x effective Health) with v0.40 crits)', e.tcsOf(s0, 0) === 65, e.tcsOf(s0, 0));
 check('v0.24: first fight monsters are at 60% of your TCS, times the Caravan power 0.6 (v0.39, was 0.5)', s0.battles.every((b, p) => b.enc.target === Math.round(0.6 * 0.6 * V.tcs(e.buildSide(s0, p, true)))));
 check('first fight lasts about 24 s (v0.22 pacing: 12 to 36)', s0.battles.every(b => b.result.duration >= 12 && b.result.duration <= 36), s0.battles.map(b => b.result.duration));
 const m1 = e.apply(s0, { type: 'mulligan', p: 0 });
@@ -289,14 +289,14 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
 // ---------- v0.171 a swing is made on the tick it is due (Q-347 follow-up 28 B, from Jacob, Dec 24 2026) ----------
 { // The attack timer is counted down 0.1 s at a time, which left a float crumb above 0 for some speeds: a 1.0 s unit swung at 0.6, 1.6 and 2.6 s where
   // 0.5, 1.5 and 2.5 are due. And a swing that had waited (a walk, a target still stepping in) handed a whole tick to the next one, so a 1.5 s unit
-  // swung again 1.4 s after it arrived. Every attack speed printed on a card, a Leader or a Monster is played, from the data.
-  const speeds = [...new Set([].concat(Object.values(db.cards), Object.values(db.leaders), Object.values(db.monsters)).filter(c => c.attackSpeed).map(c => Math.round(1000 / c.attackSpeed) / 1000))].sort((a, b) => a - b);
+  // swung again 1.4 s after it arrived. Every attack speed printed on a card, a Leader or a Monster is played, from the data, and the round 1.0 s beside them.
+  const speeds = [...new Set([{ attackSpeed: 1 }].concat(Object.values(db.cards), Object.values(db.leaders), Object.values(db.monsters)).filter(c => c.attackSpeed).map(c => Math.round(1000 / c.attackSpeed) / 1000))].sort((a, b) => a - b);
   const due = x => Math.round(Math.ceil(Math.round(x * 1000) / 100 - 1e-9)) / 10; // the first tick at or after x seconds
   const wall = { key: 'w', atk: 0, hp: 1e6, armor: 0, ward: 0, spd: 1, subtype: 'Soldier', fx: { immobile: true }, slot: { c: 3, r: 0 } };
   const swings = (sec, u, o) => V.runBattle([[Object.assign({ key: 'a', atk: 1, hp: 1000, armor: 0, ward: 0, spd: 1 / sec, subtype: 'Soldier' }, u)], [wall]], Object.assign({ seed: 1, fightCap: 20, moveTime: 0.8 }, o)).events.filter(ev => ev.k === 'hit' && ev.b && ev.u === 'a').map(ev => ev.t);
   const beside = speeds.map(sec => ({ sec, t: swings(sec, { slot: { c: 3, r: 0 } }) })), late = beside.filter(x => x.t.length < 5 || x.t.some((t, i) => t !== due(x.sec / 2 + i * x.sec)));
-  check('v0.171 (Q-347 follow-up 28 B): a unit beside its target makes every swing on the tick it is due, the first at half its attack speed, at every attack speed in the data (1.0 s: 0.5, 1.5, 2.5 s; 0.95 s: 0.5, 1.5, 2.4 s)',
-    speeds.length >= 8 && speeds.includes(1) && speeds.includes(0.95) && !late.length && beside.find(x => x.sec === 1).t.slice(0, 3).join() === '0.5,1.5,2.5' && beside.find(x => x.sec === 0.95).t.slice(0, 3).join() === '0.5,1.5,2.4', late.map(x => [x.sec, x.t.slice(0, 5)]));
+  check('v0.171 (Q-347 follow-up 28 B): a unit beside its target makes every swing on the tick it is due, the first at half its attack speed, at every attack speed in the data (1.0 s: 0.5, 1.5, 2.5 s; 1.09 s: 0.6, 1.7, 2.8 s)',
+    speeds.length >= 8 && speeds.includes(1.15) && speeds.includes(1.09) && !late.length && beside.find(x => x.sec === 1).t.slice(0, 3).join() === '0.5,1.5,2.5' && beside.find(x => x.sec === 1.09).t.slice(0, 3).join() === '0.6,1.7,2.8', late.map(x => [x.sec, x.t.slice(0, 5)]));
   const walked = speeds.map(sec => ({ sec, t: swings(sec, { slot: { c: 3, r: 3 } }) })), off = walked.filter(x => x.t.length < 4 || x.t.some((t, i) => t !== due(x.t[0] + i * x.sec)));
   check('v0.171: a unit whose swing came due while it walked swings as it arrives, and its next swings are due from that one, never earlier and never a tick late, at every attack speed (1.5 s: 1.5 s apart, not 1.4 s first)',
     !off.length && walked.filter(x => x.sec / 2 < 2.4).every(x => x.t[0] === walked[0].t[0]) && walked[0].t[0] > 2, off.map(x => [x.sec, x.t.slice(0, 5)]));
@@ -581,7 +581,7 @@ check('no interest while in debt', (() => { const s = clone(s2); s.players[0].go
   // though walking next to X would take 3 steps round its own b0 and b1 and next to Y 2. Equal steps and hexes, so X, first in the side's order.
   const rkr = V.runBattle([[U('A', 'Archer', 400, 10, { c: 2, r: 2 }, { range: 2 }), U('b0', 'Soldier', 400, 0, { c: 1, r: 1 }, still), U('b1', 'Soldier', 400, 0, { c: 2, r: 0 }, still)], [U('X', 'Soldier', 400, 0, { c: 1, r: 0 }, still), U('Y', 'Soldier', 400, 0, { c: 3, r: 0 }, still)]], { seed: 3, fightCap: 8 });
   check('pathing (c): a ranged unit counts steps to the first hex it can shoot from, not to the hex beside its target', first(rkr, 'A') === 'X' && stepsOf(rkr, 'A') === 1, { first: hitsBy(rkr, 'A')[0], steps: stepsOf(rkr, 'A') });
-  // (e) A leap (Ambush, Golden Dagger Flourish, Kingsblade's Shadowstep) cast while already next to its mark strikes from where the caster stands. Its own hex
+  // (e) A leap (Ambush, Golden Dagger Flourish) cast while already next to its mark strikes from where the caster stands. Its own hex
   // counted as taken, so it used to hop to another hex beside the same enemy: 1,952 of 2,942 leap casts in the same 3,015 fights.
   const amb = { focusMax: 10, focus0: 10, ability: { kind: 'ambush', amount: 5 } };
   const re = V.runBattle([[U('A', 'Assassin', 400, 10, { c: 3, r: 0 }, amb)], [U('W', 'Soldier', 50, 0, { c: 3, r: 0 }, still), U('B', 'Soldier', 400, 0, { c: 0, r: 3 }, still)]], { seed: 3, fightCap: 4 });
@@ -1095,7 +1095,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
     [{ key: 'x', atk: 5, hp: 900, spd: 1, subtype: 'Soldier' }]], { seed: 1, fightCap: 12 });
   check('Healing Aura: no Focus, heals allies within 2 hexes every 10 s', pal.events.some(ev => ev.k === 'aura' && ev.name === 'Healing Aura') && pal.events.some(ev => ev.k === 'heal' && ev.u === 'p'));
   check('Paladins have no Focus cost now', !db.cards['gilded-flame-paladin'].focus && !V.ABILITIES['gilded-flame-paladin']);
-  check('Battle Mage: 1.5 s between attacks (v0.27, slow), Fireball 50 and 20 (v0.28)', db.cards['battle-mage'].attackSec === 1.5 && V.ABILITIES['battle-mage'].amount === 50 && V.ABILITIES['battle-mage'].splash === 20);
+  check('Battle Mage: 1.73 s between attacks (v0.198, Q-367; 1.5 s since v0.27, slow), Fireball 50 and 20 (v0.28)', db.cards['battle-mage'].attackSec === 1.73 && V.ABILITIES['battle-mage'].amount === 50 && V.ABILITIES['battle-mage'].splash === 20);
   check('units with Upkeep 2 or more cost 1 less (Gilded Flame Paladin 4); v0.70: Battle Mage 4 Gold (from Jacob, Dec 6 2026)', db.cards['battle-mage'].cost === 4 && db.cards['gilded-flame-paladin'].cost === 4);
   check('Technology has no Upkeep except Dwarven Steam Drill', Object.values(db.cards).filter(c => c.type === 'Technology').every(c => !c.upkeep || c.id === 'dwarven-steam-drill'));
   check('no Legendary costs 25 (v0.22); the draw Structures are Rare at 9 since v0.95 (10 since v0.38)', !Object.values(db.cards).some(c => c.rarity === 'Legendary' && c.cost === 25) && db.cards['royal-observatory'].cost === 9);
@@ -1104,7 +1104,7 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   let t = withHand(s2, 0, ['royal-summons']); t.players[0].gold = 5; t.players[0].deck = ['man-at-arms', 'aldric-the-lightsworn', 'town-militia'];
   t = e.apply(t, { type: 'play', p: 0, idx: 0 });
   check('Royal Summons puts a Hero from the deck into your hand', t.players[0].hand.includes('aldric-the-lightsworn') && !t.players[0].deck.includes('aldric-the-lightsworn'));
-  check('every Retainer has an ability', Object.values(db.cards).filter(c => c.rarity === 'Retainer').every(c => V.ABILITIES[c.id] && c.focus));
+  check('every Retainer has an ability, but a blade bound to its Leader, which copies his (Q-366)', Object.values(db.cards).filter(c => c.rarity === 'Retainer' && c.status !== 'Retired').every(c => V.isBound(c.id) ? !V.ABILITIES[c.id] && !c.focus : V.ABILITIES[c.id] && c.focus));
   check('every ability has a short name for the callout', Object.keys(V.ABILITIES).filter(id => db.cards[id] && db.cards[id].focus).every(id => (V.ABILITY_NAMES[id] || (db.cards[id].ability || '').split(':')[0]).length <= 24));
 }
 { // Monsters: a Leader should never die in Caravan rounds 1 to 3 (from Jacob)
@@ -1121,8 +1121,8 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 // ---------- v0.25 (balance pass after v0.24) ----------
 {
   const at = t => { const s = clone(s2); s.turn = t; return e.encounter(s, 0, false).target; };
-  check('v0.39: Caravan rounds at 0.6 of the target, Excursions at 0.9 (targets 45/55/135/185 give 27, 33, 122, 167)', at(2) === 27 && at(3) === 33 && at(6) === 122 && at(10) === 167, [at(2), at(3), at(6), at(10)]);
-  check('Aldric attacks every 0.95 s (Q-143, v0.27 seconds); Morvane is slower since v0.28 (Q-148)', db.cards['aldric-the-lightsworn'].attackSec === 0.95);
+  check('v0.39: Caravan rounds at 0.6 of the target, Excursions at 0.9 (targets 42/51/126/173 since v0.198, Q-367, give 25, 31, 113, 156)', at(2) === 25 && at(3) === 31 && at(6) === 113 && at(10) === 156, [at(2), at(3), at(6), at(10)]);
+  check('Aldric attacks every 1.09 s (Q-143, v0.27 seconds; 0.95 s before v0.198, Q-367); Morvane is slower since v0.28 (Q-148)', db.cards['aldric-the-lightsworn'].attackSec === 1.09);
   // The bot keeps Income after Upkeep at -3 or better, so rush decks no longer live in debt.
   const tally = V.newSimTally();
   for (let seed = 1; seed <= 10; seed++) V.simGame(e, tally, seed, ['rush', 'rush'], 40);
@@ -1145,23 +1145,24 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
 }
 // ---------- v0.27: Attack Speed is seconds between attacks (from Jacob, Dec 2 2026) ----------
 {
-  // v0.46: Artillery is slow on purpose (Jacob: 'very slow attack speed'), tiers 2, 2.5 and 3 s (Q-178).
-  // v0.88 (from Jacob, Dec 7 2026): Jacob's own speeds off the tiers: Merchant King Farhollow 0.6 s, Glade Sprite 1.0 s.
-  const V21_SPEED_EXCEPTIONS = { 'merchant-king-farhollow': 0.6, 'glade-sprite': 1 };
-  check('Attack Speed reads as seconds: tiers 0.75, 0.95 and 1.3 only (plus Battle Mage 1.5; Artillery 2, 2.5, 3)', ['leaders', 'cards', 'monsters'].every(t => Object.values(db[t]).every(x => x.attackSec == null || (V21_SPEED_EXCEPTIONS[x.id] === x.attackSec) || (x.subtype === 'Artillery' || x.id === 'gorblash-of-the-mountain' /* v0.70, from Jacob: 2.0 s */ ? [2, 2.5, 3] : [0.75, 0.95, 1.3, 1.5]).includes(x.attackSec))));
-  // v0.28: Army casters sit at 1.5 s on purpose (Q-113); every other unit still averages 1.0 s.
+  // v0.198 (Q-367, from Jacob, Dec 30 2026): every unit attacks 15% slower. Every tier below is the old one x 1.15, to 2 decimals.
+  // v0.46: Artillery is slow on purpose (Jacob: 'very slow attack speed'), tiers 2.3, 2.88 and 3.45 s (Q-178).
+  // v0.88 (from Jacob, Dec 7 2026): Jacob's own speeds off the tiers: Merchant King Farhollow 0.69 s, Glade Sprite 1.15 s.
+  const V21_SPEED_EXCEPTIONS = { 'merchant-king-farhollow': 0.69, 'glade-sprite': 1.15 };
+  check('Attack Speed reads as seconds: tiers 0.86, 1.09 and 1.5 only (plus Army casters 1.73; Artillery 2.3, 2.88, 3.45)', ['leaders', 'cards', 'monsters'].every(t => Object.values(db[t]).every(x => x.attackSec == null || (V21_SPEED_EXCEPTIONS[x.id] === x.attackSec) || (x.subtype === 'Artillery' || x.id === 'gorblash-of-the-mountain' /* v0.70, from Jacob: 2.0 s, now 2.3 */ ? [2.3, 2.88, 3.45] : [0.86, 1.09, 1.5, 1.73]).includes(x.attackSec))));
+  // v0.28: Army casters sit at 1.73 s on purpose (Q-113); every other unit averages 1.15 s.
   // Jacob, Dec 2 2026: every caster except Heroes, Leaders, Retainers and Legendaries (Monster Casters too).
-  const caster = x => (x.type === 'Army' && x.rarity !== 'Retainer' && x.rarity !== 'Legendary' && (V.OPEN.find(o => o[0] === 'magicSubtypes')[1].includes(x.subtype) || (V.ABILITIES[x.id] || {}).kind === 'heal')) || (x.kind === 'monster' && !!(V.SUBTYPES[x.subtype] || {}).caster); // v0.51: an Army healer (Camp Surgeon) sits at the caster 1.5 s too
-  const all = ['leaders', 'cards', 'monsters'].flatMap(t => Object.values(db[t]).filter(x => x.attackSec && x.status !== 'Retired' && !caster(x) && x.subtype !== 'Artillery' && x.id !== 'gorblash-of-the-mountain' /* v0.70: Jacob set him to 2.0 s */ && x.subtype !== 'Witch' /* v0.91: Swamp Hag Srah is a Legendary caster at 1.5 s, approved by Jacob (Q-289 6) */).map(x => x.attackSec)); // v0.46: Artillery is slow on purpose
+  const caster = x => (x.type === 'Army' && x.rarity !== 'Retainer' && x.rarity !== 'Legendary' && (V.OPEN.find(o => o[0] === 'magicSubtypes')[1].includes(x.subtype) || (V.ABILITIES[x.id] || {}).kind === 'heal')) || (x.kind === 'monster' && !!(V.SUBTYPES[x.subtype] || {}).caster); // v0.51: an Army healer (Camp Surgeon) sits at the caster 1.73 s too
+  const all = ['leaders', 'cards', 'monsters'].flatMap(t => Object.values(db[t]).filter(x => x.attackSec && x.status !== 'Retired' && !caster(x) && x.subtype !== 'Artillery' && x.id !== 'gorblash-of-the-mountain' /* v0.70: Jacob set him to 2.0 s, now 2.3 */ && x.subtype !== 'Witch' /* v0.91: Swamp Hag Srah is a Legendary caster at 1.73 s, approved by Jacob (Q-289 6) */).map(x => x.attackSec)); // v0.46: Artillery is slow on purpose
   const mean = all.reduce((a, b) => a + b, 0) / all.length;
-  // v0.114: the ruled Q-299 Heroes (four at 1.3 s, Krugg and Mawl 1.5 s) lift the mean from 1.019 s to 1.023 s, so the band is 0.03 (Claude's draft, Q-314 item 6).
-  check('average Attack Speed of non-casters is 1.0 s (from Jacob)', Math.abs(mean - 1) < 0.03, mean);
-  check('the engine works in attacks per second (1 / seconds)', Math.abs(db.leaders['king-dom'].attackSpeed - 1 / 0.95) < 1e-9);
+  // v0.114: the ruled Q-299 Heroes (four at 1.3 s, Krugg and Mawl 1.5 s) lift the mean from 1.019 s to 1.023 s (1.17 s since v0.198), so the band is 0.03 (Claude's draft, Q-314 item 6).
+  check('average Attack Speed of non-casters is 1.15 s (from Jacob, Dec 30 2026, Q-367; 1.0 s before v0.198)', Math.abs(mean - 1.15) < 0.03, mean);
+  check('the engine works in attacks per second (1 / seconds)', Math.abs(db.leaders['king-dom'].attackSpeed - 1 / 1.09) < 1e-9);
   check('no hidden battle pacing on Attack Speed', e.cfg.speedScale === 1);
-  // A 0.95 s unit attacks about 21 times in 20 s (first swing at half the interval).
-  const r = V.runBattle([[{ key: 'a', atk: 1, hp: 9999, spd: 1 / 0.95, subtype: 'Soldier' }], [{ key: 'b', atk: 0, hp: 9999, spd: 1, subtype: 'Soldier' }]], { seed: 1, fightCap: 20 });
+  // A 1.09 s unit attacks 18 times in 20 s (first swing at half the interval).
+  const r = V.runBattle([[{ key: 'a', atk: 1, hp: 9999, spd: 1 / 1.09, subtype: 'Soldier' }], [{ key: 'b', atk: 0, hp: 9999, spd: 1, subtype: 'Soldier' }]], { seed: 1, fightCap: 20 });
   const hits = r.events.filter(ev => ev.k === 'hit' && ev.u === 'a').length;
-  check('a 0.95 s unit swings about every 0.95 s in battle', hits >= 18 && hits <= 23, hits);
+  check('a 1.09 s unit swings about every 1.09 s in battle', hits >= 16 && hits <= 20, hits);
   check('TCS of one unit is sqrt(DPS x effective Health): 13 DPS x 1.05 crit factor (v0.40) x 100 Health = 37', V.tcs([{ atk: 13, spd: 1, hp: 100 }]) === 37);
 }
 // ---------- v0.28: Workshops (Q-146 B), casters (Q-113), Comeback limit (Q-116), from Jacob Dec 2 2026 ----------
@@ -1176,16 +1177,16 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   check('Workshop gold math: a full Stack pays back in under 4 turns', 3 * db.cards.workshop.cost / gold(3) < 4);
   check('Comeback limit is 2 per deck (Q-116, from Jacob)', e.cfg.comebackMax === 2);
   const casters = ['bone-caller', 'lich-acolyte', 'battle-mage', 'temple-priest', 'moonmere-priestess', 'grave-priest', 'grove-cleric', 'rune-cleric', 'blood-cleric', 'tavern-bard'];
-  check('Army casters attack every 1.5 s (Q-113); v0.70: Blood Cleric 1.3 s (from Jacob, Dec 6 2026)', casters.every(id => db.cards[id].attackSec === (id === 'blood-cleric' ? 1.3 : 1.5)), casters.filter(id => db.cards[id].attackSec !== (id === 'blood-cleric' ? 1.3 : 1.5)));
-  check('Heroes and Retainers are not slowed to the caster 1.5 s: Morvane 1.3 s (Q-148), Sister of the Dawn 1.3 s', db.cards['morvane-the-pale-pact'].attackSec === 1.3 && db.cards['sister-of-the-dawn'].attackSec === 1.3);
+  check('Army casters attack every 1.73 s (Q-113; 1.5 s before v0.198, Q-367); v0.70: Blood Cleric 1.5 s (from Jacob, Dec 6 2026; was 1.3 s)', casters.every(id => db.cards[id].attackSec === (id === 'blood-cleric' ? 1.5 : 1.73)), casters.filter(id => db.cards[id].attackSec !== (id === 'blood-cleric' ? 1.5 : 1.73)));
+  check('Heroes and Retainers are not slowed to the caster 1.73 s: Morvane 1.5 s (Q-148), Sister of the Dawn 1.5 s (1.3 s before v0.198, Q-367)', db.cards['morvane-the-pale-pact'].attackSec === 1.5 && db.cards['sister-of-the-dawn'].attackSec === 1.5);
   // Q-148 (from Jacob, Dec 2 2026): Soul Siphon 15 on 1 enemy, slower attack, slightly less Health.
   const mv = db.cards['morvane-the-pale-pact'];
   check('Morvane: Soul Siphon drains 15 from 1 enemy, Health 58 (was 60; 64 since v0.90 +6)', V.ABILITIES['morvane-the-pale-pact'].targets === 1 && V.ABILITIES['morvane-the-pale-pact'].amount === 15 && mv.health === 64);
   check('Caltrops approved (Q-149)', db.cards.caltrops.status === 'Final');
   check('Theratrix Ambush deals 30 (Q-150, from Jacob; was 20)', V.ABILITIES['bandit-king-theratrix'].amount === 30 && /30 damage/.test(db.leaders['bandit-king-theratrix'].ability || ''));
-  const slow = x => x.attackSec === 1.5, mg = V.OPEN.find(o => o[0] === 'magicSubtypes')[1];
-  check('every non-Hero, non-Retainer, non-Legendary caster attacks every 1.5 s (cards and monsters)', Object.values(db.cards).filter(x => x.type === 'Army' && x.status !== 'Retired' && !['Retainer', 'Legendary'].includes(x.rarity) && mg.includes(x.subtype) && x.id !== 'blood-cleric' /* v0.70 */).every(slow)
-    && Object.values(db.monsters).filter(x => (V.SUBTYPES[x.subtype] || {}).caster && x.id !== 'glade-sprite' /* v0.88, from Jacob, Dec 7 2026: 1.0 s */).every(slow));
+  const slow = x => x.attackSec === 1.73, mg = V.OPEN.find(o => o[0] === 'magicSubtypes')[1];
+  check('every non-Hero, non-Retainer, non-Legendary caster attacks every 1.73 s (cards and monsters; 1.5 s before v0.198, Q-367)', Object.values(db.cards).filter(x => x.type === 'Army' && x.status !== 'Retired' && !['Retainer', 'Legendary'].includes(x.rarity) && mg.includes(x.subtype) && x.id !== 'blood-cleric' /* v0.70 */).every(slow)
+    && Object.values(db.monsters).filter(x => (V.SUBTYPES[x.subtype] || {}).caster && x.id !== 'glade-sprite' /* v0.88, from Jacob, Dec 7 2026: 1.0 s, now 1.15 */).every(slow));
   check('bigger casts: Priest heal 25 (v0.40, was 35), Cleric 25 x2, Soul Drain 25, 2 Bonebound, Song 40% for 6 s', V.ABILITIES['temple-priest'].amount === 25 && V.ABILITIES['grove-cleric'].amount === 25
     && V.ABILITIES['lich-acolyte'].amount === 25 && V.ABILITIES['bone-caller'].count === 2 && V.ABILITIES['tavern-bard'].haste === 0.4 && V.ABILITIES['tavern-bard'].duration === 6);
   // One Fireball now takes out a 3 Gold back-liner (45 Health here; basic attacks of 1 can't).
@@ -1244,6 +1245,19 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
     let diverged = false; try { diverged = !V.recordMatches(orec, V.replayRecord(ce, orec)); } catch (err) { diverged = true; }
     check('a record saved under an opening hand of 3 does not pass as the same game on the 4-card rules (the resume refuses it instead of playing a different game)', diverged && V.recordMatches(orec, V.replayRecord(old, orec)), orec.check);
     check('a record without a check (saved before Dec 5 2026) is trusted as before', V.recordMatches(Object.assign({}, orec, { check: undefined }), V.replayRecord(ce, orec))); }
+  { // v0.194 (Q-363): what the table holds rides in the record too. Under other rules the replay has to land on it: a change the fingerprint cannot see (a Resource gone, a Stack one card short, a
+    // card swapped in hand, other Leader XP) is refused; other words, another random state and a pocket this version does not know while it is empty are not, and a renamed card is still the same card.
+    const old = f => { const x = JSON.parse(JSON.stringify(rec)); x.rulesVersion = '0.1'; f(x.held); return V.recordMatches(V.renameOldIds(x), r); };
+    const pl = x => x.players[0], unit = h => pl(h).field.find(f => f.n > 1) || pl(h).field[0];
+    const caught = { resource: h => { pl(h).resources = { silk: 1 }; }, stack: h => { unit(h).n = (unit(h).n || 1) + 1; }, hand: h => { const P = pl(h), pile = P[['deck', 'hand', 'discard'].find(k => (P[k] || []).length)]; pile[0] = pile[0] === 'peasant' ? 'archer' : 'peasant'; }, xp: h => { pl(h).lead.xp = (pl(h).lead.xp || 0) + 1; }, boon: h => { pl(h).boons = (pl(h).boons || []).concat(['veterans-path']); } };
+    const kept = { nothing: () => {}, empty: h => { pl(h).newPocket = 0; pl(h).newPile = []; h.newThing = null; } };
+    const miss = Object.keys(caught).filter(k => old(caught[k])), lost = Object.keys(kept).filter(k => !old(kept[k]));
+    const words = V.recordHeld(Object.assign({}, r, { log: [], rng: 1, battles: [] })), same = JSON.stringify(words) === JSON.stringify(V.recordHeld(r));
+    const was = Object.keys(V.ID_RENAMES).find(k => db.cards[V.ID_RENAMES[k]]), named = { players: [{ hand: [was] }] }, now = { players: [{ hand: [V.ID_RENAMES[was]] }] };
+    const own = JSON.parse(JSON.stringify(rec)); caught.xp(own.held); const thin = JSON.parse(JSON.stringify(rec)); delete thin.held; thin.rulesVersion = '0.1';
+    check('v0.194: a save from other rules comes back only as the same game: Resources, Stacks, cards, Leader XP and Boons are compared; words, the random state and empty new pockets are not; a renamed card is the same card',
+      miss.length === 0 && lost.length === 0 && same && JSON.stringify(V.recordHeld(V.renameOldIds(named))) === JSON.stringify(V.recordHeld(now)), { miss, lost, same, was });
+    check('v0.194: under the same rules the fingerprint decides, and so it does for a record from before the table was kept', V.recordMatches(own, r) && V.recordMatches(thin, r)); }
   const skip = V.countingRandom(9, 5), fresh = V.countingRandom(9); for (let i = 0; i < 5; i++) fresh();
   check('a resumed random function picks up where it left off', skip() === fresh());
   const routed = V.gameRecord(ce.newGame({ seed: 5, leaders: [L.player, L.boss], route: 'saffron-way' }), [], { route: 'saffron-way' });
@@ -1558,20 +1572,20 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   // v0.63: the record was played with an opening hand of 3 and paid Mulligans, so it replays under those two numbers (the base hand is 4 and Mulligans are free now).
   const re = V.createEngine(db, Object.assign(V.campaignConfig(V.campaignLevel(rec.level || 'level-1')), { openingHand: 3, mulliganCost: [1, 2] }));
   let s = re.newGame({ seed: rec.seed, leaders: rec.leaders, decks: rec.decks }); // v0.41: the record carries the decks it was played with
-  // The record replays as far as it still can (v0.36 pathing changed the fights after it was made); at every step a dead Fort means the game is over.
+  // The record replays as far as it still can (v0.36 pathing changed the fights after it was made); at no step is a seat past saving asked to sell.
   let deadMeansOver = true, played = 0;
   const same = (x, a) => x.type === a.type && ['idx', 'into', 'uid', 'pick', 'id'].every(k => x[k] === a[k]);
-  for (const a of rec.actions) { if (!re.legalActions(s, a.p).some(x => same(x, a))) break; s = V.applyLogged(re, s, a); played++; if (s.players.some(pl => pl.fort && pl.fort.hp <= 0) && s.phase !== 'over') deadMeansOver = false; }
-  check('v0.35: in Jacob\'s replay a dead Fort always means the game is over (no sell screen)', deadMeansOver && played >= 30, [played, s.phase, s.turn]);
-  // The same in a built state: a player with 1 Fort Health and no army loses the fight and the game at once.
+  for (const a of rec.actions) { if (!re.legalActions(s, a.p).some(x => same(x, a))) break; s = V.applyLogged(re, s, a); played++; if (s.phase === 'upkeep' && s.players.some((pl, p) => pl.fort && pl.fort.hp + re.endHealOf(s, p) <= 0 && !pl.upkeepDone)) deadMeansOver = false; }
+  check('v0.35: in Jacob\'s replay a Trading Post nothing can save never meets the sell screen (v0.195, Q-365: it is lost when the turn ends)', deadMeansOver && played >= 30, [played, s.phase, s.turn]);
+  // The same in a built state: a player with 1 Fort Health, no army and no heal loses the fight and, with the turn, the game.
   let d = clone(s2); for (let i = 0; i < 4 && !d.players[0].fort; i++) d = settle(readyBoth(d));
   // The rival's Leader is level 10, so player 0 loses the fight whichever side its seed names to act first (v0.162): two bare Leaders alone are an
   // even duel that the first side wins.
   d.players[0].fort.hp = 1; d.players[0].gold = -9; d.players[0].field = d.players[0].field.filter(f => db.cards[f.id].type !== 'Army'); d.players[0].lead.hp = 1; d.players[1].lead.level = 10;
   d = readyBoth(d);
-  check('v0.35: the game is over the moment a fight leaves a Fort at 0 or below', d.phase === 'over' && d.winner === 1 && d.players[0].fort.hp <= 0, [d.phase, d.winner, d.players[0].fort]);
+  check('v0.195 (Q-365): a lost fight that leaves a Trading Post at 0 or below, with no heal to come, ends the game with that turn and asks for no sale', d.phase === 'over' && d.winner === 1 && d.players[0].fort.hp <= 0, [d.phase, d.winner, d.players[0].fort]);
   check('v0.35: no sell action is legal on a dead Fort', re.legalActions(d, 0).length === 0 && e.legalActions(d, 0).length === 0);
-  check('v0.35: must-sell never applies at 0 Health', (() => { const u = clone(s2); u.players[0].fort = { hp: 0, max: 40 }; u.players[0].gold = -5; return !re.mustSell(u, 0); })());
+  check('v0.35: must-sell never applies at 0 Health (without an Infirmary)', (() => { const u = clone(s2); u.players[0].fort = { hp: 0, max: 40 }; u.players[0].gold = -5; return !re.mustSell(u, 0); })());
 }
 {
   // v0.70 (from Jacob, Dec 6 2026): a Lens Crafter Stack Scries once, and every other card in it pays 1 Gold (v0.35 gave one Scry per card).
@@ -1623,7 +1637,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.40: Orc Brawler takes 2 less from Physical hits (10 becomes 8)', brawl.events.filter(ev => ev.k === 'hit' && ev.to === 'b').every(ev => ev.dmg === 8) && V.UNIT_FX['orc-brawler'].physCut === 2 && /2 less damage from Physical/.test(db.cards['orc-brawler'].effects.Passive || ''), db.cards['orc-brawler'].effects);
   check('v0.40: casters +5 Health (answer 17A): Bone Caller 20 (22 since v0.50), Battle Mage 25, Rune Cleric 25, Temple Priest 20 (each +6 since v0.90)', db.cards['bone-caller'].health === 28 && db.cards['battle-mage'].health === 31 && db.cards['rune-cleric'].health === 31 && db.cards['temple-priest'].health === 26);
   check('v0.40: Wizards and Priests have Magic Resist 10; Clerics keep 3', ['battle-mage', 'temple-priest', 'moonmere-priestess', 'grave-priest', 'sister-of-the-dawn'].every(id => db.cards[id].ward === 10) && db.cards['grove-cleric'].ward === 3);
-  const R12 = { 'ancient-kings-guard': [13, 43], 'orc-boss': [10, 45], 'blightborne-crusader': [7, 26], 'sister-of-the-dawn': [6, 26], 'grove-keeper': [6, 32], 'kingsblade': [8, 26], 'mine-foreman': [6, 39], 'clockwork-bodyguard': [6, 65], 'hired-sellsword': [6, 32], 'dwarven-pathfinder': [6, 39], 'blackpurse-knife': [8, 26], 'kings-guard': [7, 30] };
+  const R12 = { 'ancient-kings-guard': [13, 43], 'orc-boss': [10, 45], 'blightborne-crusader': [7, 26], 'sister-of-the-dawn': [6, 26], 'grove-keeper': [6, 32], 'mine-foreman': [6, 39], 'clockwork-bodyguard': [6, 65], 'hired-sellsword': [6, 32], 'dwarven-pathfinder': [6, 39], 'blackpurse-knife': [8, 26], 'kings-guard': [7, 30] };
   check('v0.40: Retainers +12% Attack and Health, The Kings Guard 7/30 (answer 18A); v0.50: the Blightborne Retainers +10% Health', Object.entries(R12).every(([id, [a, h]]) => db.cards[id].attack === a && db.cards[id].health === h + 6 /* v0.90 +6 Health (from Jacob, Dec 7 2026) */), Object.entries(R12).filter(([id, [a, h]]) => !(db.cards[id].attack === a && db.cards[id].health === h + 6)));
   check('v0.40: Shield the King gives 15 Armor (was 10)', V.ABILITIES['kings-guard'].amount === 15 && /15 Armor/.test(db.cards['kings-guard'].ability));
   check('v0.40: Priest heals 25 (was 35), Max Stack still doubles', ['temple-priest', 'moonmere-priestess', 'grave-priest'].every(id => V.ABILITIES[id].amount === 25 && /ally for 25 Health\./.test(db.cards[id].ability) && V.STACK_BONUS[id].healX === 2));
@@ -1719,8 +1733,8 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
 { // v0.39 Monster rounds (from Jacob, Dec 4 2026: v0.32 report, scoping answers 10 and 20)
   check('v0.39 rules version (Monster rounds)', verAtLeast('0.39'));
   check('v0.39: monsters at 0.6 of the target in Caravan rounds and 0.9 on Excursions and bosses (answer 20A)', e.cfg.neutralPower === 0.6 && e.cfg.excursionPower === 0.9);
-  check('v0.39: targets 45, 55, 135, 185, 285 and the turn 18 boss 370 (Claude\'s draft, Q-153)', JSON.stringify(e.cfg.tcsTargets) === JSON.stringify({ 2: 45, 3: 55, 6: 135, 10: 185, 14: 285, 18: 370 }));
-  check('v0.39: the later bosses grow from the turn 18 target (23: 370 x 1.25)', (() => { const t = clone(s2); t.turn = 23; return e.encounter(t, 0).target === Math.round(370 * 1.25 * 0.9); })());
+  check('v0.198 (Q-367): targets 42, 51, 126, 173, 266 and the turn 18 boss 345 (45, 55, 135, 185, 285, 370 since v0.39, Q-153; 7% lower, as 15% slower attacks take 7% off a TCS)', JSON.stringify(e.cfg.tcsTargets) === JSON.stringify({ 2: 42, 3: 51, 6: 126, 10: 173, 14: 266, 18: 345 }));
+  check('v0.39: the later bosses grow from the turn 18 target (23: 345 x 1.25)', (() => { const t = clone(s2); t.turn = 23; return e.encounter(t, 0).target === Math.round(345 * 1.25 * 0.9); })());
   // A bot game never sees a scouting phase, and the Caravan boon at the end of turn 3 offers as many choices as rounds won.
   let scouts = 0, offers = 0, okOffers = 0;
   for (let seed = 1; seed <= 4; seed++) {
@@ -1742,7 +1756,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.41 rules version (rarity system, Windfall choice, Hallowed Ground, Mercenary Knight)', verAtLeast('0.41'));
   check('v0.41: copies per card by rarity: 10 Basic, 8 Rare and 5 Epic (v0.69; were 5 and 3), 1 Comeback each (v0.69; was 2), 1 Legendary, 1 Hero; up to 4 Legendaries, 2 Comeback (answer 3)', JSON.stringify(e.cfg.deckCopies) === JSON.stringify({ Basic: 10, Rare: 8, Epic: 5, Comeback: 1, Legendary: 1, Hero: 1 }) && e.cfg.legendaryMax === 4 && e.cfg.comebackMax === 2);
   const tally = {}; Object.values(db.cards).forEach(c => { tally[c.rarity] = (tally[c.rarity] || 0) + 1; });
-  check('v0.41: every card carries a rarity (97 Basic, 14 Rare, 8 Epic, 6 Legendary, 1 Comeback, 9 Hero, 12 Retainer, 7 Token; v0.46 added 9 Basic and Rally, v0.47 Ilsabeth, v0.49 Epic, v0.51 Thibault\'s force: 5 Basic, 2 Rare, 2 Heroes; v0.55 Lumidia Basic to Retainer: 96 Basic, 13 Retainer; v0.58 card pool audit: 16 Basic, 5 Epic, 2 Comeback, 2 Legendary; v0.61 four Bards; v0.64 Q-214: 8 Legendary, 10 Epic; v0.68 Q-223: 5 Basic Merchants; v0.69: the 3 Comeback cards are Rare quality, from Jacob)', JSON.stringify(tally) === JSON.stringify({ Retainer: 17 /* v0.104: Snik the Lookout; v0.110: Paymaster Hesk (Q-312) */, Basic: 133 /* v0.104: Sellsword (Q-306); v0.152: Ore Hauler (Q-341); v0.179: Goblin Fusebearer (Q-358); v0.180: Bar the Doors, Quartermaster's Crate, Road Agent (Q-359); v0.184: Drover's Boots, Toll Ring, Bounty Commission (Q-360) */, Rare: 41 /* v0.114: Dwarven Crossbowman (Q-299); v0.152: the 14 new Rares (Q-341); v0.179: Hushblade (Q-358); v0.180: Ragpicker (Q-359); v0.184: Lantern Locket, Royal Commission (Q-360); v0.185: the Village Reeve is Legendary (Q-356); v0.187: the Pilgrim is Epic (Q-361) */, Epic: 27, Token: 8, Legendary: 21 /* v0.95: Tax Office; v0.96 Tabby Cat (Q-296); v0.120: The Deadheader (Q-319); v0.185: Village Reeve (Q-356) */, Hero: 17 /* v0.114: the five Q-299 Heroes and two Elf Heroes (Q-314) */ }) /* v0.91 (Q-289): Tarot Deck Rare, Swamp Hag Srah Legendary; v0.70: Lens Crafter Basic to Epic, Warband Blacksmith new Basic; v0.78: Risen Soldier Token; v0.79: six Rare Disable cards; v0.80: two Bandit Heroes; v0.83: two Epic Lens Crafter variants (Q-272); v0.84: two Leaders' Retainers and Seats (Q-273); v0.85: Backroad Smuggler (Q-275) */ && !tally.undefined && !tally[''], tally);
+  check('v0.41: every card carries a rarity (97 Basic, 14 Rare, 8 Epic, 6 Legendary, 1 Comeback, 9 Hero, 12 Retainer, 7 Token; v0.46 added 9 Basic and Rally, v0.47 Ilsabeth, v0.49 Epic, v0.51 Thibault\'s force: 5 Basic, 2 Rare, 2 Heroes; v0.55 Lumidia Basic to Retainer: 96 Basic, 13 Retainer; v0.58 card pool audit: 16 Basic, 5 Epic, 2 Comeback, 2 Legendary; v0.61 four Bards; v0.64 Q-214: 8 Legendary, 10 Epic; v0.68 Q-223: 5 Basic Merchants; v0.69: the 3 Comeback cards are Rare quality, from Jacob)', JSON.stringify(tally) === JSON.stringify({ Retainer: 18 /* v0.104: Snik the Lookout; v0.110: Paymaster Hesk (Q-312); v0.196: Sword Captain Strongoak (Q-366), the retired Kingsblade still counted */, Basic: 133 /* v0.104: Sellsword (Q-306); v0.152: Ore Hauler (Q-341); v0.179: Goblin Fusebearer (Q-358); v0.180: Bar the Doors, Quartermaster's Crate, Road Agent (Q-359); v0.184: Drover's Boots, Toll Ring, Bounty Commission (Q-360) */, Rare: 41 /* v0.114: Dwarven Crossbowman (Q-299); v0.152: the 14 new Rares (Q-341); v0.179: Hushblade (Q-358); v0.180: Ragpicker (Q-359); v0.184: Lantern Locket, Royal Commission (Q-360); v0.185: the Village Reeve is Legendary (Q-356); v0.187: the Pilgrim is Epic (Q-361) */, Epic: 27, Token: 8, Legendary: 21 /* v0.95: Tax Office; v0.96 Tabby Cat (Q-296); v0.120: The Deadheader (Q-319); v0.185: Village Reeve (Q-356) */, Hero: 17 /* v0.114: the five Q-299 Heroes and two Elf Heroes (Q-314) */ }) /* v0.91 (Q-289): Tarot Deck Rare, Swamp Hag Srah Legendary; v0.70: Lens Crafter Basic to Epic, Warband Blacksmith new Basic; v0.78: Risen Soldier Token; v0.79: six Rare Disable cards; v0.80: two Bandit Heroes; v0.83: two Epic Lens Crafter variants (Q-272); v0.84: two Leaders' Retainers and Seats (Q-273); v0.85: Backroad Smuggler (Q-275) */ && !tally.undefined && !tally[''], tally);
   check('v0.41: Rare = 3 Paladins, 3 Army Priests and the 5 draw Structures (v0.49 moved the tutors and the Mercenary Knight to Epic)', ['gilded-flame-paladin', 'hammer-paladin', 'fallen-paladin', 'temple-priest', 'moonmere-priestess', 'grave-priest', 'royal-observatory', 'moonmere-library', 'runekeepers-hall', 'war-shamans-lodge', 'ossuary-archive'].every(id => db.cards[id].rarity === 'Rare'));
   check('v0.41: Legendary = Caravan Master and its race versions, Grand Harbor (Windfall is Epic since v0.49)', ['caravan-master', 'grand-harbor', 'glade-wayfinder', 'deep-road-trader', 'warband-haulmaster', 'bone-cart-driver'].every(id => db.cards[id].rarity === 'Legendary'));
   // Deck legality.
@@ -1821,6 +1835,11 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
     check('v0.41: draw shuffles Windfall back and draws 2 (hand 4, one Windfall in hand or deck, Caravan Master still there)', pl.hand.length === 4 && pl.hand.concat(pl.deck).filter(id => id === 'windfall').length === 1 && pl.deck.includes('caravan-master') && pl.deck.length === wf.players[0].deck.length - 1, [pl.hand, pl.deck.length]); }
   { const t = clone(wf); t.players[0].deck = t.players[0].deck.filter(id => id !== 'caravan-master');
     check('v0.41: with no Caravan Master in the deck only the draw choice is offered', e.legalActions(t, 0).filter(a => a.type === 'windfall').map(a => a.pick).join() === 'draw'); }
+  { // v0.194 (Q-363): the choice is the hand's second chance: before it the free Mulligan is offered, after either pick it is not; a hand Mulliganed first still gets its Windfall choice.
+    const mull = t => e.legalActions(t, 0).some(a => a.type === 'mulligan'), after = pick => e.apply(wf, { type: 'windfall', p: 0, pick });
+    let first = null; for (let seed = 1; seed < 400 && !first; seed++) { const t = clone(wf); t.rng = seed; const m = e.apply(t, { type: 'mulligan', p: 0 }); if (m.players[0].hand.includes('windfall')) first = m; }
+    check('v0.194: no Mulligan once Windfall\'s choice is used, search or draw; before it the Mulligan stands, and a Mulligan that draws Windfall still offers the choice', mull(wf) && !mull(after('search')) && !mull(after('draw'))
+      && !!first && e.legalActions(first, 0).some(a => a.type === 'windfall') && !mull(first), [mull(wf), mull(after('search')), mull(after('draw')), !!first]); }
   // Windfall played later: 20 Gold then Exhaust.
   { let t = withHand(s2, 0, ['windfall']); const g = t.players[0].gold; t = e.apply(t, { type: 'play', p: 0, idx: 0 });
     check('v0.41: Windfall played from hand later gains 20 Gold and is Exhausted', t.players[0].gold === g + 20 && t.players[0].exhaust.includes('windfall'), [t.players[0].gold - g, t.players[0].exhaust]); }
@@ -1841,7 +1860,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
     const u = e.buildSide(t, 0).find(x => x.id === 'gilded-flame-paladin'); check('v0.41: at Max Stack the aura deals 20 and gives 1 Armor a pulse', u.aura.damage === 20 && u.aura.armor === 1, u.aura); }
   // Mercenary Knight.
   const MK = db.cards['mercenary-knight'];
-  check('v0.41: Mercenary Knight: Neutral Army Mercenary, 4 Gold, Upkeep 1, 5/22/4, Ward 1, 0.95 s, Epic (v0.49, was Rare), Max Stack 5 (+5 Armor); stats are Claude\'s draft (Q-170)', MK.race === 'Neutral' && MK.type === 'Army' && V.hasTag(MK, 'Mercenary') && MK.subtype === 'Soldier' /* v0.76 */ && MK.cost === 4 && MK.upkeep === 1 && MK.attack === 5 && MK.health === 28 /* v0.90 +6 Health (from Jacob, Dec 7 2026): was 22 */ && MK.armor === 4 && MK.ward === 1 && MK.attackSec === 0.95 && MK.rarity === 'Epic' && MK.stackMax === 5 && V.UNIT_FX['mercenary-knight'].allRaces === true);
+  check('v0.41: Mercenary Knight: Neutral Army Mercenary, 4 Gold, Upkeep 1, 5/22/4, Ward 1, 1.09 s (0.95 s before v0.198, Q-367), Epic (v0.49, was Rare), Max Stack 5 (+5 Armor); stats are Claude\'s draft (Q-170)', MK.race === 'Neutral' && MK.type === 'Army' && V.hasTag(MK, 'Mercenary') && MK.subtype === 'Soldier' /* v0.76 */ && MK.cost === 4 && MK.upkeep === 1 && MK.attack === 5 && MK.health === 28 /* v0.90 +6 Health (from Jacob, Dec 7 2026): was 22 */ && MK.armor === 4 && MK.ward === 1 && MK.attackSec === 1.09 && MK.rarity === 'Epic' && MK.stackMax === 5 && V.UNIT_FX['mercenary-knight'].allRaces === true);
   { const t = clone(s2); t.players[1].field = [{ uid: 'k', id: 'mercenary-knight', n: 2, turn: 1 }]; t.players[0].field = [{ uid: 'k', id: 'mercenary-knight', n: 1, turn: 1 }, { uid: 'mk', id: 'mountain-home', n: 1, turn: 1 }];
     const th = e.buildSide(t, 1).find(x => x.id === 'mercenary-knight'), kd = e.buildSide(t, 0).find(x => x.id === 'mercenary-knight');
     check('v0.41: it counts as every race: Theratrix\'s Blightborne Mercenary +1 Attack (2 copies: 10 x 1.05 Stack growth = 11, + 2 = 13; v0.74, was 12) and Mountain Home\'s Dwarf +5 Armor (9) both apply (answer 28A); v0.109: King Dom\'s Order of the Crown adds 5 more to a Soldier (Q-311)', th.atk === 13 && kd.armor === 9 + 5, [th.atk, kd.armor]); }
@@ -1927,7 +1946,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const bolts = bf.events.filter(ev => ev.k === 'hit' && ev.u === bf.stats.find(x => x.id === 'ballista').key), bolt1 = bolts.filter(ev => ev.t === bolts[0].t);
   check('v0.46 Ballista (v0.166: Attack 18): the first bolt hits its target and the Soldier behind it on the line, a hex past its range, for 18 each and nothing else', bolt1.map(ev => ev.to + ' ' + ev.dmg).sort().join() === 'solda 18,soldb 18', bolt1.map(ev => ev.to + ' ' + ev.dmg));
   // Stats: a Tank carries about twice a Soldier's Health at its cost; Artillery is slow on purpose.
-  check('v0.46: Artillery Attack Speed 2 s or slower, Trebuchet 3 s', art.every(id => db.cards[id].attackSec >= 2) && db.cards.trebuchet.attackSec === 3);
+  check('v0.46: Artillery Attack Speed 2.3 s or slower, Trebuchet 3.45 s (2 s and 3 s before v0.198, Q-367)', art.every(id => db.cards[id].attackSec >= 2.3) && db.cards.trebuchet.attackSec === 3.45);
   check('v0.46: the Tank keyword, the Artillery keyword and the Farm keyword are on the Rules screen', ['Tank', 'Artillery', 'Farm'].every(k => V.KEYWORDS.some(x => x[0] === k)));
   // Q-173 ruling: no cap on Resource copies.
   check('v0.46: Resources stack without a cap (Q-173 ruling from Jacob); v0.99: copies now come from won Excursions, the option stays for tests', !V.defaultConfig().resourceMax && e.newGame({ seed: 1, resources: [{ gold: 7 }, {}] }).players[0].resources.gold === 7);
@@ -1943,7 +1962,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const ob = db.cards['orc-brawler'];
   check('v0.47 Orc Brawler: Focus 30 (Jacob) and a Taunt ability of 2.5 s (Q-179, Jacob Dec 4 2026; was 3), Physical cut kept', ob.focus === 30 && /^Taunt:/.test(ob.ability) && /2\.5 s\b/.test(ob.ability) && V.ABILITIES['orc-brawler'].kind === 'taunt' && V.ABILITIES['orc-brawler'].duration === 2.5 && V.UNIT_FX['orc-brawler'].physCut === 2);
   const il = db.cards['ilsabeth-greymourn'];
-  check('v0.47 Ilsabeth Greymourn: Blightborne Hero Priest, 0 Gold, Upkeep 5; v0.49 (Q-180, too strong): 23/58, Armor 5, Ward 12 (was 24/62, 6, 14), Focus 40', il && il.type === 'Hero' && il.subtype === 'Priest' && (il.races || [])[0] === 'Blightborne' && il.cost === 0 && il.upkeep === 5 && il.attack === 23 && il.health === 64 /* v0.90 +6 Health (from Jacob, Dec 7 2026): was 58 */ && il.armor === 5 && il.ward === 12 && il.focus === 40 && il.attackSec === 1.3);
+  check('v0.47 Ilsabeth Greymourn: Blightborne Hero Priest, 0 Gold, Upkeep 5; v0.49 (Q-180, too strong): 23/58, Armor 5, Ward 12 (was 24/62, 6, 14), Focus 40', il && il.type === 'Hero' && il.subtype === 'Priest' && (il.races || [])[0] === 'Blightborne' && il.cost === 0 && il.upkeep === 5 && il.attack === 23 && il.health === 64 /* v0.90 +6 Health (from Jacob, Dec 7 2026): was 58 */ && il.armor === 5 && il.ward === 12 && il.focus === 40 && il.attackSec === 1.5 /* v0.198 (Q-367): was 1.3 */);
   check('v0.47 Ilsabeth: at or above Theratrix (22/52), Health 10 to 20% above', il.attack >= 22 && il.attack <= 27 && il.health - 6 >= 57 && il.health - 6 <= 63 /* measured before v0.90 +6 Health (from Jacob, Dec 7 2026) */);
   check('v0.47 Ilsabeth: Withering Hymn passive (1 hex, 50%), Pale Vigil heals 2 for 20, Umbral school', V.UNIT_FX['ilsabeth-greymourn'].witherHeal.radius === 1 && V.UNIT_FX['ilsabeth-greymourn'].witherHeal.cut === 0.5 && V.ABILITIES['ilsabeth-greymourn'].kind === 'heal' && V.ABILITIES['ilsabeth-greymourn'].amount === 20 && V.ABILITIES['ilsabeth-greymourn'].targets === 2 && V.schoolOf('ilsabeth-greymourn', 'Priest') === 'Umbral' && /^Withering Hymn:/.test(il.effects.Passive) && /^Pale Vigil:/.test(il.ability));
   check('v0.47: the Taunt keyword is on the Rules screen', V.KEYWORDS.some(x => x[0] === 'Taunt'));
@@ -2209,17 +2228,17 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const hp = h.players[0]; hp.gold = 30; hp.hand = ['sellswords-contract'];
   hp.field = [{ uid: 'hh', id: 'hiring-hall', n: 1, turn: 4 }].concat(['raider', 'cutthroat', 'free-company-pikeman', 'pavise-guard', 'hired-lancer'].map((id, i) => ({ uid: 'm' + i, id, n: 1, turn: 4, bench: i > 3 })));
   hp.deck = ['sellsword-crossbowman', 'man-at-arms', 'camp-surgeon', 'market'].concat(hp.deck.filter(id => !V.hasTag(db.cards[id], 'Mercenary')));
-  check('v0.51 Hiring Hall: Income after Upkeep lists 2 Gold for 5 Mercenary Stacks (bench included), 3 for 6 or more', e.economyOf(h, 0).other.some(([nm, g]) => nm === 'Hiring Hall' && g === 2) && (() => { const t = clone(h); t.players[0].field.push({ uid: 'm9', id: 'raider', n: 2, turn: 4 }, { uid: 'm10', id: 'raider', n: 1, turn: 4 }); return e.economyOf(t, 0).other.some(([nm, g]) => nm === 'Hiring Hall' && g === 3); })(), e.economyOf(h, 0).other);
+  check('v0.51 Hiring Hall: Income after Upkeep lists 2 Gold for 4 different Mercenaries that fight and 1 benched, 3 for 6; a second Stack of one adds nothing (v0.197, Q-363)', e.economyOf(h, 0).other.some(([nm, g]) => nm === 'Hiring Hall' && g === 2) && (() => { const t = clone(h); const pay = (...ids) => { const u = clone(t); ids.forEach((id, i) => u.players[0].field.push({ uid: 'x' + i, id, n: 1, turn: 4 })); return (e.economyOf(u, 0).other.find(([nm]) => nm === 'Hiring Hall') || [])[1]; }; return pay('mercenary-knight', 'camp-surgeon') === 3 && pay('raider', 'raider') === 2; })(), e.economyOf(h, 0).other);
   const hire = e.operations(h, 0).find(o => o.id === 'hiring-hall');
   check('v0.51 Hire: an Operation that offers only the Mercenaries in the deck, first use free', hire && hire.ok && hire.cost === 0 && hire.name === 'Hire' && hire.picks.sort().join() === 'camp-surgeon,sellsword-crossbowman', hire);
   let h2 = e.apply(h, { type: 'operate', p: 0, uid: 'hh', id: 'camp-surgeon' });
   check('v0.51 Hire: the Mercenary goes to hand and leaves the deck', h2.players[0].hand.includes('camp-surgeon') && !h2.players[0].deck.includes('camp-surgeon') && h2.players[0].gold === 30);
   let h3 = clone(h2); h3.turn++; h3.players[0].field.find(f => f.uid === 'hh').opTurn = h2.turn;
   check('v0.51 Hire: 2 Gold after the first use', e.operations(h3, 0).find(o => o.id === 'hiring-hall').cost === 2);
-  // Sellsword's Contract: 1 Gold per Mercenary Stack, max 6, for 2 Gold.
+  // Sellsword's Contract: 1 Gold per different Mercenary, max 6, for 2 Gold.
   const ci = h2.players[0].hand.indexOf('sellswords-contract');
   const h4 = e.apply(h2, { type: 'play', p: 0, idx: ci });
-  check('v0.51 Sellsword\'s Contract: pays 1 Gold per fighting Mercenary Stack (5 here, 1 benched: 4 since v0.95, Q-294 A) for its 2 Gold', h4.players[0].gold === 30 - 2 + 4 && h4.players[0].discard.includes('sellswords-contract') && h4.log.some(l => /Sellsword's Contract: \+4 Gold/.test(l.text)), h4.players[0].gold);
+  check('v0.51 Sellsword\'s Contract: pays 1 Gold per different Mercenary that fights (5 here, 1 benched: 4 since v0.95, Q-294 A) for its 2 Gold', h4.players[0].gold === 30 - 2 + 4 && h4.players[0].discard.includes('sellswords-contract') && h4.log.some(l => /Sellsword's Contract: \+4 Gold/.test(l.text)), h4.players[0].gold);
   // Battle: Pay Day, Bounty Shot, the Lancer's Charge, the Surgeon's Max Stack.
   const U = (id, key, slot, extra) => { const d = db.cards[id]; return Object.assign({ key, id, name: d.name, subtype: d.subtype, tags: d.tags, atk: d.attack, hp: d.health, armor: 0, ward: 0, spd: d.attackSpeed, range: V.RANGE[id], slot, fx: Object.assign({}, V.UNIT_FX[id] || {}), bonus: {}, isHero: d.type === 'Hero' }, extra || {}); };
   const dummy = (key, slot, hp) => ({ key, id: 'man-at-arms', name: 'Dummy', subtype: 'Soldier', atk: 0, hp: hp || 400, armor: 0, ward: 0, spd: 1, slot, fx: {} });
@@ -2264,17 +2283,19 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
 {
   check('v0.57 rules version', verAtLeast('0.57'));
   const lum = db.cards['lumidia-of-the-culling'];
-  check('v0.57: Lumidia, the Culling is an Army Soldier of rarity Retainer with no Upkeep (from Jacob, Q-189; stats Claude\'s draft, Q-192)', lum && lum.type === 'Army' && lum.rarity === 'Retainer' && lum.subtype === 'Soldier' && lum.upkeep === 0 && lum.attack === 6 && lum.health === 24 /* v0.90 +6 Health (from Jacob, Dec 7 2026): was 18 */ && lum.focus === 60 && /Culling Edge/.test(lum.ability || ''), lum);
-  check('v0.173: Forest King Illendhevar has 22 Attack and 78 Health (was 52; from Jacob, Q-353), and Wrenna the Moonbow stays at 25 and 59 (v0.57, Q-192)', db.leaders['forest-king-illendhevar'].attack === 22 && db.leaders['forest-king-illendhevar'].health === 78 && db.cards['wrenna-the-moonbow'].attack === 25 && db.cards['wrenna-the-moonbow'].health === 59);
-  check('v0.57: the Forest Elf King starts with two Retainers, Lumidia and the Kingsblade', (db.leaders['forest-king-illendhevar'].startingCards || []).map(r => r.id).sort().join(',') === 'kingsblade,lumidia-of-the-culling');
+  check('v0.196: Lumidia, the Culling is an Army Soldier of rarity Retainer with no Upkeep (Q-189), and prints its Attack alone: no Health, Armor, Attack Speed or ability (Q-366)', lum && lum.type === 'Army' && lum.rarity === 'Retainer' && lum.subtype === 'Soldier' && lum.upkeep === 0
+    && lum.attack === 12 && !lum.health && !lum.armor && !lum.ward && !lum.attackSec && !lum.focus && !lum.ability && V.UNIT_FX['lumidia-of-the-culling'].bound.heal === 0.5 && !V.ABILITIES['lumidia-of-the-culling'], lum);
+  check('v0.196: Forest King Illendhevar has 22 Attack and 88 Health (was 78; Q-366), and Wrenna the Moonbow stays at 25 and 59 (v0.57, Q-192)', db.leaders['forest-king-illendhevar'].attack === 22 && db.leaders['forest-king-illendhevar'].health === 88 && db.cards['wrenna-the-moonbow'].attack === 25 && db.cards['wrenna-the-moonbow'].health === 59);
+  check('v0.196: Forest King Illendhevar starts with two Retainers, Lumidia and Sword Captain Strongoak (Q-366)', (db.leaders['forest-king-illendhevar'].startingCards || []).map(r => r.id).sort().join(',') === 'lumidia-of-the-culling,sword-captain-strongoak');
   const el = e.newGame({ seed: 7, leaders: ['forest-king-illendhevar', 'bandit-king-theratrix'], decks: [e.deckFor('king-dom'), e.deckFor('bandit-king-theratrix')] });
   const side = e.buildSide(el, 0);
-  check('v0.57: the Forest Elf King fields both Retainers in a fight, and Lumidia carries Culling Edge', side.filter(u => u.isRetainer).map(u => u.id).sort().join(',') === 'kingsblade,lumidia-of-the-culling' && side.find(u => u.id === 'lumidia-of-the-culling').ability.kind === 'twin', side.map(u => u.id));
-  const T = { atk: 10, hp: 10000, armor: 0, ward: 0, spd: 1, subtype: 'Soldier', n: 1, fx: {} };
-  const twin = V.runBattle([[Object.assign({ key: 'k' }, T, { isLeader: true }), Object.assign({ key: 'l', id: 'lumidia-of-the-culling', isRetainer: true }, T, { focusMax: 10, ability: { name: 'Culling Edge', kind: 'twin' } })], [Object.assign({ key: 'd' }, T)]], { seed: 1, fightCap: 6 });
-  const kh = twin.events.filter(ev => ev.k === 'hit' && ev.u === 'k' && !ev.crit).map(ev => ev.dmg);
-  check('v0.57: Culling Edge doubles the Leader\'s next attack (a 10 hit lands as 20 after the cast)', twin.events.some(ev => ev.k === 'ability' && ev.u === 'l') && kh.includes(20) && kh.includes(10), kh);
-  const AW = { 'king-dom': [15, 5], 'prince-thibault': [5, 8], 'priestess-kari': [3, 18], 'eldewyhen': [3, 15], 'forest-king-illendhevar': [9, 9], 'goldraham': [20, 4], 'gorblash-of-the-mountain': [10, 10 /* v0.70, from Jacob: Magic Resist 10 (was 3) */], 'rockbomb-the-mad': [8, 6], 'bandit-king-theratrix': [3, 8], 'ancient-king': [8, 8], 'symbrollic-the-strong': [18, 5], 'skreellem-de-booma': [4, 12], 'merchant-king-farhollow': [10, 5] /* v0.84, Q-273 */, 'corvin-blackpurse': [5, 5] };
+  const pick = (u, id) => u.find(x => x.id === id), LM = pick(side, 'lumidia-of-the-culling'), IK = side.find(u => u.isLeader);
+  check('v0.196: he fields both in a fight; Lumidia takes no hex and has no Health, strikes at his pace, and adds to the Total Combat Strength without a body of its own (Q-366)', side.filter(u => u.isRetainer).map(u => u.id).sort().join(',') === 'lumidia-of-the-culling,sword-captain-strongoak'
+    && LM.slot === null && LM.hp === 0 && LM.armor === 0 && LM.ward === 0 && LM.spd === IK.spd && V.unitEhp(LM) === 0 && V.sideScores([IK, LM])[1] > 0 && V.sideScores([LM])[0] === 0 && V.sideScores([IK, LM])[0] === V.unitScore(IK), [LM, IK && IK.spd]);
+  { const pl = JSON.parse(JSON.stringify(el)); pl.phase = 'market'; pl.players.forEach(p => { p.ready = false; });
+    const put = key => { try { return e.apply(pl, { type: 'place', p: 0, key, c: 0, r: 3 }) && 'ok'; } catch (x) { return 'no'; } };
+    check('v0.196: Strongoak can be placed on a hex and Lumidia can not: it goes where its Leader stands (Q-366)', put('ret:sword-captain-strongoak') === 'ok' && put('ret:lumidia-of-the-culling') === 'no' && put('leader') === 'ok', [put('ret:sword-captain-strongoak'), put('ret:lumidia-of-the-culling'), put('leader')]); }
+  const AW = { 'king-dom': [15, 5], 'prince-thibault': [5, 8], 'priestess-kari': [3, 18], 'eldewyhen': [3, 15], 'forest-king-illendhevar': [12 /* v0.196, Q-366: was 9 */, 9], 'goldraham': [20, 4], 'gorblash-of-the-mountain': [10, 10 /* v0.70, from Jacob: Magic Resist 10 (was 3) */], 'rockbomb-the-mad': [8, 6], 'bandit-king-theratrix': [3, 8], 'ancient-king': [8, 8], 'symbrollic-the-strong': [18, 5], 'skreellem-de-booma': [4, 12], 'merchant-king-farhollow': [10, 5] /* v0.84, Q-273 */, 'corvin-blackpurse': [5, 5] };
   check('v0.57: every Leader\'s Armor and Magic Resist are themed to the Leader (from Jacob, Q-190; numbers Claude\'s draft, Q-193; Ancient King 8/8 since v0.69, Q-225)', Object.entries(AW).every(([id, [a, w]]) => db.leaders[id].armor === a && db.leaders[id].ward === w), Object.entries(AW).filter(([id, [a, w]]) => !(db.leaders[id].armor === a && db.leaders[id].ward === w)).map(([id]) => [id, db.leaders[id].armor, db.leaders[id].ward]));
   // v0.109 (Q-311): the interest perk this checked is gone; the Merchant Guild's text names Strongbox and the 3 Gold the engine pays.
   check('v0.109: the Merchant Guild text says Strongbox and its 3 Gold, matching V.GUILD_PERKS (was v0.57\'s interest cap of 3)', /^Strongbox: .*3 more Gold/.test(db.guilds['merchant-guild'].passive || '') && V.GUILD_PERKS['Merchant Guild'].startGold === 3, db.guilds['merchant-guild'].passive);
@@ -2322,7 +2343,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   check('v0.58: both Comeback cards count against the 2 a deck limit', e.deckProblems(e.deckFor('king-dom').slice(3).concat(['emergency-muster', 'royal-relief', 'night-raid'])).some(x => /Comeback cards \(max 2\)/.test(x)));
   // Tariff, Royal Mint, Hall of Champions.
   let tf = withHand(s2, 0, ['tariff']); tf.players[0].gold = 10; tf.players[0].field.push({ uid: 's1', id: 'market', n: 1, turn: 1 }, { uid: 's2', id: 'wall', n: 1, turn: 1 }, { uid: 's3', id: 'wall', n: 1, turn: 1 });
-  check('v0.58 Tariff: 1 Gold per Structure Stack (3 Stacks: +3 for 1 Gold)', e.apply(tf, { type: 'play', p: 0, idx: 0 }).players[0].gold === 12);
+  check('v0.58 Tariff: 1 Gold per different Structure (a Market and two Walls: +2 for 1 Gold; v0.197, Q-363)', e.apply(tf, { type: 'play', p: 0, idx: 0 }).players[0].gold === 11);
   let rm = clone(s2); rm.players[0].gold = 70; const i0 = e.incomeOf(rm, 0).interest; rm.players[0].field.push({ uid: 'rm', id: 'royal-mint', n: 1, turn: 1 });
   check('v0.58 Royal Mint: max interest 2 higher (v0.166: 5 becomes 7 at 70 Gold) and 1 Gold at Start of Turn', i0 === 5 && e.incomeOf(rm, 0).interest === 7 && V.CARD_FX['royal-mint'].sot.gold === 1 && db.cards['royal-mint'].rarity === 'Legendary', [i0, e.incomeOf(rm, 0).interest]);
   let hc = clone(s2); hc.turn = 30; hc.players[0].field.push({ uid: 'hc', id: 'hall-of-champions', n: 1, turn: 1 });
@@ -2380,8 +2401,7 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
 }
 // Dec 5 2026 (bug from Jacob's free-for-all playtest: "Fighting players that have already died ... 0/40 Trading Post health"):
 // empty-deck damage at the Start of Turn felled Trading Posts that nobody checked, so the fallen merchant kept taking turns and
-// was paired for fights. A Trading Post at 0 loses at once (v0.35): the knock-out now runs at the Start of Turn, before the
-// pairings, and after any Planning-phase draw from an empty deck.
+// was paired for fights. Since v0.195 (Q-365) the loss is checked once, when the turn ends: that merchant plays the turn, fights and is out with it.
 {
   const F = V.createEngine(db, V.ffaConfig()), five = ['king-dom', 'bandit-king-theratrix', 'forest-king-illendhevar', 'goldraham', 'gorblash-of-the-mountain'];
   let s = F.newGame({ seed: 5, leaders: five }), rnd = V.seededRandom(5);
@@ -2390,15 +2410,16 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   const t = clone(s); t.players.forEach(pl => { pl.fort.hp = 100; pl.fort.max = 100; }); t.players[2].deck = []; t.players[2].emptyDraws = 99; // the next draw deals 100
   t.players[2].hand = []; t.players[2].gold = 0; // v0.117: no card or bought draw in this Planning phase, so the knock-out comes from the Start of Turn draw whatever the seed deals (a Tome of Many Roads in hand felled her a turn early once Goldraham's deck changed)
   let u = t; for (let i = 0; i < 400 && u.turn === 5; i++) { const p = F.actor(u); if (p === null) break; u = F.apply(u, V.botMove(F, u, p, 'boss', rnd)); }
-  check('a merchant whose empty deck fells the Trading Post at the Start of Turn is out at once, with a place', u.turn === 6 && !!u.players[2].out && u.players[2].place === 5 && u.standings.some(x => x.p === 2 && x.turn === 6), [u.turn, u.players[2].out, u.players[2].place]);
-  check('... and is in no pairing or ghost that turn', !(u.pairs || []).some(pr => pr.includes(2)) && !(u.ghost && (u.ghost.p === 2 || u.ghost.of === 2)) && F.alivePs(u).length === 4, u.pairs);
-  check('... turn 6 is an Excursion, so nobody is paired and four fight their own monsters', F.isNeutralTurn(6) && u.pairs === null && !u.ghost && u.players.filter(pl => !pl.out).every(pl => pl.encounter), [u.pairs, u.ghost]);
-  // a Planning-phase draw from an empty deck (a Peasant's On Play draw here) ends it at once too, in a two-player game
+  check('v0.195 (Q-365): a merchant whose empty deck brings the Trading Post to 0 at the Start of Turn still plays that turn', u.turn === 6 && !u.players[2].out && u.players[2].fort.hp <= 0 && !u.players[2].ready && F.alivePs(u).length === 5 && F.standingsOf(u).find(x => x.p === 2).life === u.players[2].fort.hp, [u.turn, u.players[2].out, u.players[2].fort.hp]);
+  for (let i = 0; i < 400 && u.turn === 6; i++) { const p = F.actor(u); if (p === null) break; u = F.apply(u, V.botMove(F, u, p, 'boss', rnd)); }
+  check('... and is out when it ends, with a place', u.turn === 7 && u.players[2].out === 6 && u.players[2].place === 5 && u.standings.some(x => x.p === 2 && x.turn === 6), [u.turn, u.players[2].out, u.players[2].place]);
+  check('... and is in no pairing or ghost after it', !(u.pairs || []).some(pr => pr.includes(2)) && !(u.ghost && (u.ghost.p === 2 || u.ghost.of === 2)) && F.alivePs(u).length === 4, u.pairs);
+  // a Planning-phase draw from an empty deck (a Peasant's On Play draw here) waits for the end of the turn too, in a two-player game
   let w = e.newGame({ seed: 5 }); rnd = V.seededRandom(9);
   for (let i = 0; i < 3000 && !(w.phase === 'market' && w.turn === 5); i++) { const p = e.actor(w); if (p === null) break; w = e.apply(w, V.botMove(e, w, p, 'eco', rnd)); }
   w = withHand(w, 0, ['peasant']); w.players[0].gold = 50; w.players[0].deck = []; w.players[0].emptyDraws = 99; w.players[0].fort.hp = 100; w.players[0].fort.max = 100;
   const play = e.legalActions(w, 0).find(a => a.type === 'play' && a.idx === 0);
-  check('two players: a Peasant\'s draw from an empty deck that fells your Trading Post ends the game then and there (Trading Post at 0 loses at once, v0.35)', !!play && (() => { const x = e.apply(w, play); return x.phase === 'over' && x.winner === 1; })(), play && e.apply(w, play).phase);
+  check('v0.195 (Q-365): two players: a Peasant\'s draw from an empty deck that brings your Trading Post to 0 leaves you the rest of the turn', !!play && (() => { const x = e.apply(w, play); return x.phase === 'market' && x.players[0].fort.hp <= 0 && e.legalActions(x, 0).some(a => a.type === 'ready'); })(), play && e.apply(w, play).phase);
 }
 { // v0.75 (from Jacob, Dec 6 2026): ids follow renamed names; saves and replays made before keep loading
   const fe = V.createEngine(db, V.ffaConfig()), lead = ['forest-king-illendhevar', 'rockbomb-the-mad', 'king-dom'];
@@ -2531,6 +2552,9 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   // filters and the pool
   const poolKD = V.deckPool(db, e, 'king-dom', false), poolAll = V.deckPool(db, e, 'king-dom', true);
   check('v0.101 ruling 4 A: the Leader\'s pool is the cards its deck may run (no Retainers, Tokens, Seats or Retired cards); Every card is the whole live pool', poolKD.length > 60 && poolKD.length < poolAll.length && (() => { const kd = V.newDeck(db, e, 'king-dom', '', ''); return poolKD.every(c => V.deckAddProblem(e, db, kd, c.id) === ''); })() && !poolKD.some(c => c.rarity === 'Token' || c.rarity === 'Retainer' || c.status === 'Retired' || c.subtype === 'Seat'));
+  check('v0.196 (Q-366): the Elven Warden, a Militia with a bow of its own (range 3), files under Ranged in the deck builder and in every Biome line, and still counts as Militia; a Spearman (reach 2) stays Melee',
+    V.cardRole(db.cards['elven-warden']) === 'ranged' && V.cardRole(db.cards['elven-spearman']) === 'melee' && V.cardMatches(db.cards['elven-warden'], { role: 'ranged', subtype: 'Militia' }, '', 0)
+    && V.biomeFxWho({ id: 'elven-warden', subtype: 'Militia' }, 'Ranged') && !V.biomeFxWho({ id: 'elven-warden', subtype: 'Militia' }, 'Melee') && V.biomeFxWho({ id: 'elven-warden', subtype: 'Militia' }, 'Militia'));
   const roleOf = {}; Object.keys(V.SUBTYPES).forEach(k => { roleOf[k] = V.armyRole(k); });
   check('v0.101 (Jacob, Dec 10 2026, four roles with Healer split out): every Army subtype files under Melee, Ranged, Caster or Healer from the engine\'s subtype table; Priest and Cleric are Healers', Object.values(roleOf).every(r => V.ARMY_ROLES.some(([k]) => k === r)) && roleOf.Soldier === 'melee' && roleOf.Assassin === 'melee' && roleOf.Tank === 'melee' && roleOf.Archer === 'ranged' && roleOf.Artillery === 'ranged' && roleOf.Wizard === 'caster' && roleOf.Bard === 'caster' && roleOf.Witch === 'caster' && roleOf.Priest === 'healer' && roleOf.Cleric === 'healer' && V.cardRole(db.cards.peasant) === '' && V.cardMatches(db.cards['temple-priest'], { role: 'healer' }, '', 0) && !V.cardMatches(db.cards['temple-priest'], { role: 'caster' }, '', 0));
   check('v0.101 ruling 4 A: plain search matches name, rules text and keywords; the filters take kind, rarity, cost, Upkeep, race and In deck', V.cardMatches(db.cards['man-at-arms'], {}, 'man-at', 0) && V.cardMatches(db.cards['man-at-arms'], { kind: 'Army', rarity: 'Basic', cost: '3' }, '', 0) && !V.cardMatches(db.cards['man-at-arms'], { kind: 'Civilian' }, '', 0) && V.cardMatches(db.cards['man-at-arms'], { indeck: 'in' }, '', 2) && !V.cardMatches(db.cards['man-at-arms'], { indeck: 'in' }, '', 0));
@@ -3727,18 +3751,17 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
 }
 
 
-// v0.119 (Q-318, Claude's draft, ruled A by Jacob Dec 12 2026, 10:56 PM Vancouver; bug found Dec 13 2026): a Versus merchant who falls in the Planning phase, after the pairings are set,
+// v0.119 (Q-318, Claude's draft, ruled A by Jacob Dec 12 2026, 10:56 PM Vancouver; bug found Dec 13 2026): a Versus merchant who leaves in the Planning phase, after the pairings are set,
 // leaves that turn's fight. Before, seat 4 fell on turn 4 (an empty-deck draw from a Peasant), still fought seat 1, lost, its Trading Post
 // went 0 to -7 and seat 1 was paid a win. Now the rival left alone meets the merchant who was due to fight a ghost.
+// Since v0.195 (Q-365) only a forfeit takes a merchant out before the turn ends, so the case is a forfeit.
 {
   const F = V.createEngine(db, V.ffaConfig()), five = ['king-dom', 'prince-thibault', 'priestess-kari', 'eldewyhen', 'goldraham'], rnd = V.seededRandom(7);
   let s = F.newGame({ seed: 7, leaders: five });
   for (let i = 0; i < 20000 && !(s.phase === 'market' && s.turn > 2 && !F.isNeutralTurn(s.turn) && s.pairs && s.ghost); i++) s = F.apply(s, V.botMove(F, s, F.actor(s), 'eco', rnd));
   const [q, p] = s.pairs[0], ghostP = s.ghost.p;
-  s = JSON.parse(JSON.stringify(s)); s.players[p].deck = []; s.players[p].fort.hp = 1; s.players[p].gold = 20; s.players[p].ready = false; s.players[p].hand.push('peasant');
-  const play = F.legalActions(s, p).find(a => a.type === 'play' && a.idx === s.players[p].hand.length - 1);
-  s = F.apply(s, play);
-  check('v0.119: the empty-deck draw fells the merchant in the Planning phase (it is out, the turn waits on the others)', !!play && s.players[p].out === s.turn && s.phase === 'market', { out: s.players[p].out, phase: s.phase });
+  s = F.apply(s, { type: 'forfeit', p });
+  check('v0.119: a merchant who forfeits in the Planning phase is out, and the turn waits on the others', s.players[p].out === s.turn && s.phase === 'market', { out: s.players[p].out, phase: s.phase });
   check('v0.119: its rival is paired with the merchant who was due to fight a ghost, and nobody fights a ghost now',
     !s.pairs.some(x => x.includes(p)) && s.pairs.some(x => x.includes(q) && x.includes(ghostP)) && !s.ghost && F.foeOf(s, q) === ghostP, { pairs: s.pairs, ghost: s.ghost });
   const T = s.turn, hp = s.players[p].fort.hp, rec = s.players[p].record.length;
@@ -3747,6 +3770,55 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     s.battleTurn === T && !s.battles.some(b => (b.ps || [b.p]).includes(p)) && s.players[p].fort.hp === hp && s.players[p].record.length === rec
       && F.alivePs(s).every(x => s.battles.filter(b => (b.ps || [b.p]).includes(x) && !(b.kind === 'ghost' && b.of === x)).length === 1),
     { battles: s.battles.map(b => b.kind + JSON.stringify(b.ps)), hp: [hp, s.players[p].fort.hp] });
+}
+// ---------- v0.195 (Q-365): you lose by ending your turn at 0, not by reaching it ----------
+{
+  const D = V.createEngine(db, V.ffaConfig()), two = ['king-dom', 'gorblash-of-the-mountain'], play = (E, s, stop, seed) => { const rnd = V.seededRandom(seed || 3); for (let i = 0; i < 6000 && s.phase !== 'over' && !stop(s); i++) s = E.apply(s, V.botMove(E, s, E.actor(s), 'eco', rnd)); return s; };
+  const ready = (E, s) => { const T = s.turn; for (let i = 0; i < 40 && s.phase === 'market' && s.turn === T; i++) s = E.apply(s, { type: 'ready', p: E.actor(s) }); return s; };
+  const infirmary = (s, p, n) => { for (let i = 0; i < (n || 1); i++) s.players[p].field.push({ uid: 'inf' + p + i, id: 'infirmary', n: 1, turn: 1, slot: null, bench: false }); return s; };
+  const base = play(D, D.newGame({ seed: 5, leaders: two }), s => s.phase === 'market' && s.turn === 7);
+  const lose = () => { const s = clone(base); s.players.forEach(pl => { pl.fort.hp = 60; pl.fort.max = 60; pl.gold = 60; pl.deck = pl.deck.concat(pl.deck); }); s.players[0].field = s.players[0].field.filter(f => db.cards[f.id].type !== 'Army' && f.id !== 'infirmary'); s.players[1].lead.level = 10; s.players[1].field = s.players[1].field.filter(f => f.id !== 'infirmary'); return s; };
+  check('v0.195: the rig stands: turn 7 of a table of two, a player fight', base.turn === 7 && base.phase === 'market' && !D.isNeutralTurn(7) && base.players.every(pl => pl.fort));
+  const full = ready(D, lose()), hit = full.log.filter(l => l.p === 0 && l.turn === 7 && /^Trading Post takes \d+ damage/.test(l.text)).reduce((a, l) => a + +/takes (\d+)/.exec(l.text)[1], 0);
+  check('v0.195: the rig\'s fight costs the first seat Health', hit > 0 && full.turn === 8 && full.players[0].fort.hp === 60 - hit, [hit, full.turn, full.phase]);
+  const at = (hp, f) => { const s = lose(); s.players[0].fort.hp = hp; if (f) f(s); return ready(D, s); };
+  const zero = at(hit), saved = at(hit, s => infirmary(s, 0)), under = at(hit - 1, s => infirmary(s, 0)), twice = at(hit - 1, s => infirmary(s, 0, 2));
+  check('v0.195: a turn ended at exactly 0 is lost', zero.phase === 'over' && zero.winner === 1 && zero.turn === 7 && zero.players[0].fort.hp === 0, [zero.phase, zero.winner, zero.players[0].fort]);
+  check('v0.195: an Infirmary that brings the Post from 0 to 1 at the end of the turn saves the game', saved.phase !== 'over' && saved.turn === 8 && saved.players[0].fort.hp === 1, [saved.phase, saved.turn, saved.players[0].fort]);
+  check('v0.195: damage past 0 counts: at -1 one Infirmary is not enough and two are', under.phase === 'over' && under.winner === 1 && twice.phase !== 'over' && twice.players[0].fort.hp === 1, [under.phase, under.players[0].fort, twice.phase, twice.players[0].fort]);
+  // the Upkeep step: a Post the Infirmary saves is asked, one nothing saves is not
+  const owing = (hp, n) => at(hp, s => { s.players[0].gold = 0; infirmary(s, 0, n); s.players[0].hand = ['peasant']; });
+  { const U = clone(base); U.phase = 'upkeep'; U.players[0].upkeepDone = false; U.players[0].fort = { hp: 3, max: 60 }; U.players[0].gold = D.upkeepOf(U, 0) - 1; U.players[0].field = U.players[0].field.filter(f => f.id !== 'infirmary'); U.players[0].gold = D.upkeepOf(U, 0) - 1;
+    const d = D.debtDamageFor(U, 0, -1); U.players[0].fort.hp = d; const I = infirmary(clone(U), 0); I.players[0].gold = D.upkeepOf(I, 0) - 1;
+    check('v0.195: a Debt that would end the turn at 0 must be sold for, and one the Infirmary heals past may be owed', d > 0 && !D.legalActions(U, 0).some(a => a.type === 'owe') && D.legalActions(I, 0).some(a => a.type === 'owe'), [d, D.legalActions(U, 0).map(a => a.type), D.legalActions(I, 0).map(a => a.type)]);
+    const o = D.apply(I, { type: 'owe', p: 0 }); const wait = o.phase === 'upkeep' ? D.apply(o, { type: 'owe', p: 1 }) : o;
+    check('v0.195: ... and that turn ends at 1 Health', wait.phase !== 'over' && wait.players[0].fort.hp === 1 && wait.turn === 8, [wait.phase, wait.turn, wait.players[0].fort]); }
+  { const x = owing(hit - 5, 1); check('v0.195: a Post nothing can save goes from the fight to the end of the game with no sale asked', x.phase === 'over' && x.winner === 1 && x.turn === 7, [x.phase, x.turn, x.players[0].fort]); }
+  // the Planning phase: a Post at 0 or below plays on, and a heal there brings it back
+  { const s = clone(base); s.players[0].fort.hp = -2; s.players[0].resources = { salt: 1 }; s.players[0].resourceUsed = {};
+    const A = D.legalActions(s, 0), heal = A.find(a => a.type === 'resource' && a.id === 'salt'), h = heal && D.apply(s, heal);
+    check('v0.195: at -2 the Planning phase goes on, and Salt heals 10 from there', A.some(a => a.type === 'ready') && !!heal && h.phase === 'market' && h.players[0].fort.hp === 8, h && h.players[0].fort); }
+  // rivals: the heal first when their Post is at 0 or below
+  { const s = clone(base); s.phase = 'boon'; s.players.forEach(pl => { pl.boonOffer = null; }); s.players[1].fort.hp = -3; s.players[1].boonOffer = ['veterans-path', 'traveling-masons'].filter(id => V.BOONS[id]); const m = V.botMove(D, s, 1, 'versus', V.seededRandom(1));
+    check('v0.195: a rival at -3 Health takes Traveling Masons from its Boons', s.players[1].boonOffer.length === 2 && m.type === 'boon' && m.id === 'traveling-masons', [s.players[1].boonOffer, m]);
+    const H = (hp, gold, f) => { const h = clone(base); h.players[0].ready = true; h.players[1].fort.hp = hp; h.players[1].gold = gold; h.players[1].hand = []; h.players[1].field = h.players[1].field.filter(q => !['wall', 'infirmary'].includes(q.id)); f(h.players[1]); return V.botMove(D, h, 1, 'versus', V.seededRandom(1)); };
+    const wall = p => p.field.push({ uid: 'wl', id: 'wall', n: 1, turn: 1, slot: null, bench: false }), salt = p => { p.resources = { salt: 1 }; p.resourceUsed = {}; };
+    check('v0.195: a rival at 0 or below heals before all else with Salt, a Wall\'s Repair or an Infirmary from hand, and keeps its Gold for the fight when nothing can save it', H(-8, 0, salt).id === 'salt' && H(-2, 8, wall).type === 'operate' && H(0, 8, p => { p.hand = ['infirmary']; }).type === 'play' && !['operate', 'play'].includes(H(-9, 8, p => { wall(p); p.hand = ['infirmary']; }).type), [H(-8, 0, salt), H(-2, 8, wall), H(0, 8, p => { p.hand = ['infirmary']; }), H(-9, 8, wall)]);
+    const x = D.apply(s, m); check('v0.195: ... and stands with 5', x.phase !== 'over' && x.players[1].fort.hp >= 5, [x.phase, x.players[1].fort]); }
+  // a chapter lost with its Caravan: at 0 the turn is played out, and Salt can bring it back
+  { const lvl = V.CAMPAIGNS[0].chapters.map(c => c.level).find(id => (V.campaignLevel(id) || {}).loseOnCaravan), CL = V.campaignLevel(lvl), C = V.createEngine(db, V.campaignConfig(CL));
+    let s = C.newGame({ seed: 4, leaders: [CL.player].concat(CL.boss) }); s = play(C, s, x => x.phase === 'market' && x.turn === 2, 4); s.players[0].caravan.hp = 0; s.players[0].resources = {}; s.players[0].resourceUsed = {};
+    const cured = clone(s); cured.players[0].resources = { salt: 1 }; const c2 = C.apply(cured, C.legalActions(cured, 0).find(a => a.type === 'resource' && a.id === 'salt'));
+    const end = x => { const T = x.turn; for (let i = 0; i < 60 && x.phase !== 'over' && x.turn === T; i++) { const p = C.actor(x), A = C.legalActions(x, p); x = C.apply(x, A.find(a => a.type === 'ready') || A.find(a => a.type === 'owe') || A[0]); } return x; };
+    const gone = end(s); check('v0.195: a chapter that is lost with its Caravan is lost when the turn ends at 0, and Salt can still save it', s.phase === 'market' && gone.phase === 'over' && gone.winner === 1 && c2.phase === 'market' && c2.players[0].caravan.hp === 10, [lvl, gone.phase, gone.winner, c2.players[0].caravan]); }
+  { const s = clone(base); s.phase = 'over'; s.players[0].fort.hp = -4; check('v0.195: a finished table shows no Health below 0', D.standingsOf(s).every(x => x.life >= 0) && D.standingsOf(clone(Object.assign(clone(s), { phase: 'market' }))).some(x => x.life === -4), D.standingsOf(s).map(x => x.life)); }
+  // a chapter: the boss falls at once while yours stands; with yours at 0 too the turn is played out
+  { const lvl = V.CAMPAIGNS[0].chapters.map(c => c.level).find(id => { const L = V.campaignLevel(id); return L && !L.trail && !L.loseOnCaravan && !(L.win && (L.win.turn || L.win.fight || L.win.rounds || L.win.ready)); }), C = V.createEngine(db, Object.assign(V.campaignConfig(V.campaignLevel(lvl)), {}));
+    let s = C.newGame({ seed: 4, leaders: [V.campaignLevel(lvl).player || 'king-dom', V.campaignLevel(lvl).boss || 'gorblash-of-the-mountain'].map(x => typeof x === 'string' ? x : x.leader || 'king-dom') }); s = play(C, s, x => x.phase === 'market' && x.turn >= 5 && x.players.every(pl => pl.fort), 4);
+    const p1 = clone(s); p1.players[1].fort.hp = 0; const won = C.apply(p1, C.legalActions(p1, 0).find(a => a.type === 'ready')); 
+    check('v0.195: a chapter is won the moment the boss\'s Trading Post is at 0 while yours stands', s.phase === 'market' && won.phase === 'over' && won.winner === 0 && won.turn === s.turn, [lvl, s.phase, won.phase, won.winner]);
+    const p2 = clone(p1); p2.players[0].fort.hp = 0; const on = C.apply(p2, C.legalActions(p2, 0).find(a => a.type === 'ready'));
+    check('v0.195: ... and with yours at 0 as well the turn goes on', on.phase !== 'over' || on.turn === s.turn && on.winner !== 0, [on.phase, on.winner]); }
 }
 // ---------- combat animations (Dec 13 2026, Jacob's v0.32 wishlist item 2; go-ahead Dec 13 2026; screen only, no rules change) ----------
 {
@@ -3851,9 +3923,9 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
       html.indexOf('src/v21/ui-arrive.js') > 0 && html.indexOf('src/v21/ui-arrive.js') < html.indexOf('src/v21/ui-trail.js') && html.indexOf('src/v21/ui-arrive.js') < html.indexOf('src/v21/ui21.js')
       && ui.includes('M.ARRIVE.fresh(app, app.scenes.length > 0 && !trail.on())') && /function startCountdown\(b\) \{\n\s+app\.pendingReplay = null; if \(M\.ARRIVE\) M\.ARRIVE\.close\(app\);/.test(ui));
     check('walk-on: the board hides the opening Chips behind the cards, clips them while they walk and steps them (renderBoardOnly), and the bubble waits; every Chip stands on its walk hex; a walk strip strides when there is one',
-      ui.includes("units = AR === 'hide' ? [] : CB.result.start") && ui.includes("${AR === 'walk' ? ' arrive21' : ''}") && ui.includes("if (!b || (app.arrive && !app.arrive.pending)) return '';")
+      ui.includes("units = AR === 'hide' ? [] : withBlades(CB.result.start)") && ui.includes("${AR === 'walk' ? ' arrive21' : ''}") && ui.includes("if (!b || (app.arrive && !app.arrive.pending)) return '';")
       && ui.includes("rows: BD().rows, calm: calmNow(), fast: FAST, tick: () => { if (location.hash === '#play') renderBoardOnly(); }")
-      && ui.includes("aw ? 'a' : ''") && ui.includes('${aw ? aw.cls : \'\'}') && ui.includes('style="left:${q.x}%;top:${q.y}%${aw ? aw.style : \'\'}${opts.fig ? ') && ui.includes("spriteFig(sp, side, aw && M.UNIT_SPRITES['walk-' + u.id], opts.fig ? '' : rank || sp.g)")
+      && ui.includes("aw ? 'a' : ''") && ui.includes('${aw ? aw.cls : \'\'}') && ui.includes('walk = aw ? aw.style : \'\'') && ui.includes('style = `left:${left};top:${top}${walk}') && ui.includes("spriteFig(sp, side, aw && M.UNIT_SPRITES['walk-' + u.id], opts.fig ? '' : rank || sp.g)")
       && css.includes('.g21 .board.arrive21 { overflow: hidden; }') && css.includes('.st.stwalk21 { animation: swalk21 var(--ap) steps(4, end) infinite; }') && /\.g21 \.u \{[^}]*transition: left var\(--mv[^}]*top var\(--mv/.test(css));
     check('walk-on: a storied intro\'s show beat walks the Chips on (not on a tile map), stepped by the board redraw; the first scene on the board ends what is owed',
       trl.includes('M.ARRIVE.scene(app, went, { rows: V.boardOf(app.engine.boardId(app.s)).rows, calm: calm(), fast: FAST, tick: renderBoardOnly })') && trl.includes('!silent && went.length && !tileMap() && M.ARRIVE')
@@ -3869,9 +3941,9 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     schools.filter(sc => !SPR['burst-' + sc] || !SPR['orb-' + sc]));
   { // play() on a stand-in board: a drawn look is a window over its strip at whole pixels, a look with no strip keeps its CSS burst
     const node = tag => ({ tag, className: '', style: { setProperty(k, v) { this[k] = v; } }, kids: [], anims: [], appendChild(k) { this.kids.push(k); this.firstChild = this.kids[0]; return k; },
-      animate(kf, o) { this.anims.push([kf, o]); return {}; }, remove() {} });
-    const keep = { document: globalThis.document, CSS: globalThis.CSS };
-    globalThis.document = { createElement: node }; globalThis.CSS = { escape: x => x };
+      animate(kf, o) { this.anims.push([kf, o]); return { cancel() { ends.push(clock); } }; }, remove() { if (/^fx21 bolt21 orb/.test(this.className)) gone.push(clock); } });
+    const keep = { document: globalThis.document, CSS: globalThis.CSS, setTimeout: globalThis.setTimeout }, gone = [], ends = []; let clock = 0; // when an orb left the board, when an animation was cancelled
+    globalThis.document = { createElement: node }; globalThis.CSS = { escape: x => x }; globalThis.setTimeout = (fn, ms) => { clock = ms; fn(); clock = 0; };
     const units = { w: { c: 5, r: 6, hp: 10, side: 0 }, t: { c: 3, r: 3, hp: 10, side: 1 } };
     const shown = (W, cue) => { const B = node('div'); B.clientWidth = W; B.clientHeight = W; B.querySelectorAll = () => []; B.querySelector = () => null;
       FX.play(Object.assign({ at: 1 }, cue), { board: B, units, pos: (c, r) => ({ x: c * 13.3 + 3.1, y: r * 11.7 + 2.9 }), speed: 1, cols: 7, now: 1 }); return B.kids[0]; };
@@ -3887,7 +3959,26 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     check('effect sprites: a look with no strip keeps its CSS burst; a spell orb with a strip flickers between its frames without the glow; an arrow keeps its SVG',
       plain && plain.className.includes('burst21 b-no-strip-yet') && !plain.kids.length && orb && / spr$/.test(orb.className) && img(orb).src === o.src && img(orb).anims[0][1].iterations === Infinity
       && arrow && !/ spr/.test(arrow.className) && /<svg/.test(arrow.innerHTML || '') && css.includes('.g21 .bolt21.spr { filter: none; }'), [plain && plain.className, orb && orb.className]);
+    // An animation with no end goes on after its element has left the page, and the browser draws every frame for it until the page is closed.
+    const loops = ['ui21.js', 'ui-cards.js', 'ui-board.js', 'ui-overlays.js', 'ui-wiring.js', 'ui-fx.js', 'ui-trail.js', 'ui-arrive.js'].reduce((n, x) => n + (src(x).match(/iterations: [^,}]*Infinity/g) || []).length, 0);
+    check('effect sprites: an orb leaves nothing running behind it: its flicker is cancelled at the moment the orb leaves the board, and no other effect is endless',
+      loops === 1 && gone.length === 1 && ends.length === 1 && ends[0] === gone[0] && gone[0] > 0, [loops, gone, ends]);
+    // The fight's clock over a list of looks [time, held?]: the lines of stepReplay from the hold to the clock, run alone.
+    const hold = /if \(fightHeld\(\)\) \{ R\.last[\s\S]*?\n\s*R\.last = now;\n/.exec(src('ui-board.js')), run = hold && new Function('R', 'now', 'held', `const FRAME_GAP = 5000, STEP_MAX = 100, fightHeld = () => held, stepIn = () => {}; ${hold[0]}`);
+    const playedMs = (R, looks) => { R = Object.assign({ t: 0, last: 1000, hold: 0, speed: 1 }, R); looks.forEach(([at, held]) => run && run(R, at, !!held)); return Math.round(R.t * 1000); };
+    const at = [playedMs({}, [[1020], [1040]]), playedMs({ speed: 4 }, [[1020, 1], [1120, 1], [1215], [1235]]), playedMs({ hold: 1100, speed: 2 }, [[1090], [1110]]), playedMs({ hold: 1100, speed: 4 }, [[1050], [1070]]), playedMs({ hold: 1100 }, [[1090], [7000], [7020]])];
+    check('fight clock: no held time is played: a pause at 4x adds nothing, a Leader splash gives the clock back from the moment it ends, one cut short by 4x adds nothing for it, and a device that slept through one goes on from where it stood',
+      at.join() === '40,80,20,80,20', at);
   }
+  { // An animation with no end that moves a shadow, a background or a filter makes the browser paint the page again in every frame for as long as it is on
+    // screen; one that moves a transform or an opacity does not. Only marks that come and go may paint: a fight's Blazing and Enrage, a teaching tip's ring,
+    // the paused button, a Legendary card opened large.
+    const plain = css.replace(/\/\*[\s\S]*?\*\//g, ''), moves = {}, PAINT = ['blaze21', 'rage21', 'enr21', 'enrs21', 'coachring', 'pausepulse', 'shine'];
+    for (const m of plain.matchAll(/@keyframes\s+([\w-]+)\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)) moves[m[1]] = [...new Set([...m[2].matchAll(/([\w-]+)\s*:/g)].map(x => x[1]))];
+    const endless = [...new Set([...plain.matchAll(/animation:\s*([\w-]+)[^;}]*\binfinite\b/g)].map(m => m[1]))];
+    const bad = endless.filter(n => !PAINT.includes(n) && !(moves[n] && moves[n].every(k => k === 'transform' || k === 'opacity')));
+    check('nothing on the Planning screen keeps the page drawing: an endless animation moves only a transform or an opacity, except the few marks that come and go (the hand\'s gold pulse, a Legendary\'s light and the fog among them)',
+      endless.length > 12 && ['canbuy', 'shine21', 'fog21', 'sidle21', 'aura21'].every(n => endless.includes(n)) && !bad.length && moves.canbuy2.join() === 'opacity' && css.includes('html:not(.fr-cards) .g21 .hc.legendary .can21::before { content: none; }') && css.includes('.g21 .hand21 .hc.legendary::after { content: none; }'), [endless.length].concat(bad)); }
   // Unit sprites pilot (Jacob's sprites study ruling 1 C, Dec 13 2026): tools/art-src/sprites.py draws five units, six frames each, shown only behind ?sprites=1.
   require('../src/v21/menu-sprites.js'); require('../src/v21/unit-sprites.js');
   const US = M.UNIT_SPRITES || {}, pilot = ['man-at-arms', 'royal-longbowman', 'battle-mage', 'temple-priest', 'bandit-warrior'];
@@ -3907,7 +3998,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     && ui.includes("SPRITES21 = localStorage.getItem('merchant-sprites') !== '0';") && !/getItem\('sprites21'\)/.test(ui) && ui.includes("<span class=\"fr\">${sp ? spriteFig(sp, side, aw && M.UNIT_SPRITES['walk-' + u.id], opts.fig ? '' : rank || sp.g) : art(x, 64)}</span>")
     && /const unitSprite = \(id, force\) => \(SPRITES21 \|\| force\) && M\.UNIT_SPRITES/.test(ui) && css.includes('.g21 .u.spr.left .fr .sfig21 .swin { transform: scaleX(-1); }') && css.includes('.g21 .u.spr.dead .fr .sfig21 .st { animation: none;'));
   { // pose(): a swing plays the wind-up then the strike, a hit the flinch, on the figure's strip only
-    const mk = () => ({ anims: [], animate(kf, o) { this.anims.push([kf, o]); return {}; }, offsetHeight: 32 });
+    const mk = () => ({ anims: [], animate(kf, o) { this.anims.push([kf, o]); return {}; }, dataset: { n: '6' } }), fr6 = f => `translateX(${-100 * f / 6}%)`; // frame f of a strip of six
     const st = mk(), fr = mk(), keep = { CSS: globalThis.CSS }; globalThis.CSS = { escape: x => x };
     const B = { clientWidth: 360, clientHeight: 360, querySelectorAll: () => [], querySelector: q => q.includes('.u.spr') && q.endsWith('.st') ? st : q.endsWith('.fr') ? fr : null, appendChild() {} };
     const ctx = { board: B, units: { a: { c: 1, r: 1, hp: 5, side: 0 }, b: { c: 2, r: 1, hp: 5, side: 1 } }, pos: (c, r) => ({ x: c * 10, y: r * 10 }), speed: 1, cols: 7, now: 1 };
@@ -3915,8 +4006,8 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     FX.play({ at: 1, fx: 'jolt', u: 'a', to: 'b' }, ctx); const flinch = st.anims[1];
     Object.assign(globalThis, keep);
     check('unit sprites: a melee swing poses the attacker\'s strip at the wind-up then the strike frame, a hit poses the target at the flinch frame, each held frame by frame',
-      swing && swing[0][0].transform === 'translateX(-64px)' && swing[0][1].transform === 'translateX(-96px)' && swing[0].every(k => !k.easing || k.easing === 'steps(1, end)')
-      && flinch && flinch[0][0].transform === 'translateX(-128px)', [swing && swing[0], flinch && flinch[0]]);
+      swing && swing[0][0].transform === fr6(2) && swing[0][1].transform === fr6(3) && swing[0].every(k => !k.easing || k.easing === 'steps(1, end)')
+      && flinch && flinch[0][0].transform === fr6(4), [swing && swing[0], flinch && flinch[0]]);
   }
   { // every ability moves its caster (from Jacob, Dec 29 2026: "make sprites and animations for anything else that needs it"): healers, drummers, horn blowers and
     // summoners used to stand still while they cast, because only a ring or a shot posed the figure
@@ -3994,17 +4085,35 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     /M\.UNIT_SPRITES\[id\]\.n >= 6 \?/.test(ui) && ui.includes('--sn:${sp.n};--sw:${sp.w};--sh:${sp.h}') && ui.includes("U['glow-' + aura]") && ui.includes('data-n="${sp.n}"')
     && css.includes('left: calc((var(--fw) - var(--px) * var(--sw)) / 2); bottom: 0;') && css.includes('.g21 .u.spr.big .fr .sfig21 img { transform: none; }')
     && !/@keyframes sidle21[^\n]*var\(--fw\)/.test(css));
-  { // a Leader or Hero casts with its cast frames, anyone else with the wind-up and strike; a 48 px wide frame steps 48 px
-    const mk = (n, w, h) => ({ anims: [], animate(kf, o) { this.anims.push([kf, o]); return {}; }, offsetHeight: h, offsetWidth: n * w, dataset: { n: String(n) } });
+  { // a Leader or Hero casts with its cast frames, anyone else with the wind-up and strike; frame f of n stands f/n of the strip along, whatever a frame's width
+    const mk = n => ({ anims: [], animate(kf, o) { this.anims.push([kf, o]); return {}; }, dataset: { n: String(n) } }), at = (n, ...f) => f.map(x => `translateX(${-100 * x / n}%)`).join();
     const keep = { CSS: globalThis.CSS }; globalThis.CSS = { escape: x => x };
     const run = (st, cue) => { const B = { clientWidth: 360, clientHeight: 360, querySelectorAll: () => [], querySelector: q => q.endsWith('.st') ? st : null, appendChild() {} };
       FX.pose(B, 'a', cue, 400); return st.anims[0] && st.anims[0][0].map(k => k.transform); };
-    const lead = run(mk(8, 40, 40), 'cast'), unit = run(mk(6, 32, 32), 'cast'), wide = run(mk(6, 48, 40), [[3, 0]]), splash = run(mk(6, 32, 32), 'splash');
+    const lead = run(mk(8), 'cast'), unit = run(mk(6), 'cast'), one = run(mk(6), [[3, 0]]), splash = run(mk(6), 'splash');
     Object.assign(globalThis, keep);
-    check('unit sprites, campaign set: a Leader\'s cast plays its cast frames 7 and 8, a 32 px unit\'s cast its wind-up and strike, a 48x40 frame steps by its width, and the splash poses only an 8-frame strip',
-      String(lead) === 'translateX(-240px),translateX(-280px),translateX(-280px)' && String(unit) === 'translateX(-64px),translateX(-96px),translateX(-96px)'
-      && String(wide) === 'translateX(-144px),translateX(-144px)' && splash === undefined, [lead, unit, wide, splash]);
+    check('unit sprites, campaign set: a Leader\'s cast plays its cast frames 7 and 8, anyone else\'s cast its wind-up and strike, a frame is found in percent of the strip so no size is read from the page, and the splash poses only an 8-frame strip',
+      String(lead) === at(8, 6, 7, 7) && String(unit) === at(6, 2, 3, 3)
+      && String(one) === at(6, 3, 3) && splash === undefined, [lead, unit, one, splash]);
   }
+}
+
+// ---------- A new state shares the last fights and the log with the one before (engine.js nextOf) ----------
+{
+  // A table of four plays six turns twice over: once from the states as they come, once with every state copied whole before each action. The two must
+  // read the same to the letter, so nothing writes to what is shared, and the fights and the log lines of one state are the very objects of the last.
+  const T = V.createEngine(db, V.ffaConfig({ difficulty: 'normal' })), lead = ['king-dom', 'priestess-kari', 'corvin-blackpurse', 'skreellem-de-booma'], whole = x => JSON.parse(JSON.stringify(x));
+  let a = T.newGame({ seed: 77, leaders: lead }), b = whole(a), rnd = V.seededRandom(5), n = 0, same = true, shared = 0, fights = 0;
+  for (; n < 600 && a.turn < 7 && a.phase !== 'over' && same; n++) {
+    const p = a.players.find(x => T.legalActions(a, x.index).length); if (!p) break;
+    const act = V.botMove(T, a, p.index, 'greedy', rnd), before = JSON.stringify(a), next = T.apply(a, act);
+    b = whole(T.apply(b, act)); same = JSON.stringify(next) === JSON.stringify(b) && JSON.stringify(a) === before;
+    if (next.battleTurn === a.battleTurn && a.battles.length) { fights++; const again = T.apply(next, T.legalActions(next, (next.players.find(x => T.legalActions(next, x.index).length) || p).index)[0] || act);
+      if (again.battleTurn === next.battleTurn && again.battles.every((x, i) => x === next.battles[i]) && again.log[0] === next.log[0]) shared++; }
+    a = next;
+  }
+  check('state copies: an action shares the last fights and the log with the state before it instead of copying them, and a game played so is the same to the letter as one copied whole at every action',
+    same && n > 60 && fights > 30 && shared > fights * 0.7, [same, n, fights, shared]);
 }
 
 // ---------- Leader splash and the Leaders' own animations (Dec 13 2026, PR 2 of Jacob's go-ahead "animations and the leader splash is a go"; screen only) ----------
@@ -4232,9 +4341,9 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
 {
   const cfgOf = (id, flags) => V.campaignConfig(V.campaignLevel(id), undefined, flags), round = (cfg, id) => cfg.rounds.list.find(r => r.id === id);
   const a0 = round(cfgOf('hk-4'), 'assault'), a1 = round(cfgOf('hk-4', { company: 'hk-3' }), 'assault');
-  check('v0.131 (Q-328 item 4), v0.137 (Q-333), v0.154 (Q-343): with a company marched in, chapter 4\'s assault is Corvin 1.05 and Silas 0.8 (0.45 and 0.55 with none on record; Corvin 0.7 and Silas 0.65 before the half take, Corvin 0.55 before the Purse)', a0.boss.atk === 0.45 && a0.foes[0].atk === 0.55 && a1.boss.atk === 1.05 && a1.boss.hp === 1.05 && a1.foes[0].card === 'silas-two-penny-graves' && a1.foes[0].hp === 0.8 && !a1.company);
+  check('v0.131 (Q-328 item 4), v0.137 (Q-333), v0.154 (Q-343), v0.198 (Q-367): with a company marched in, chapter 4\'s assault is Corvin 1.18 and Silas 0.8 (0.45 and 0.55 with none on record; Corvin 1.05 before every unit attacked 15% slower, Corvin 0.7 and Silas 0.65 before the half take, Corvin 0.55 before the Purse)', a0.boss.atk === 0.45 && a0.foes[0].atk === 0.55 && a1.boss.atk === 1.18 && a1.boss.hp === 1.18 && a1.foes[0].card === 'silas-two-penny-graves' && a1.foes[0].hp === 0.8 && !a1.company);
   const h0 = round(cfgOf('hk-6'), 'hopeless'), h1 = round(cfgOf('hk-6', { company: 'hk-5' }), 'hopeless');
-  check('v0.131 (Q-328 item 5), v0.137 (Q-333), v0.166 (Q-349 item 14): with a company marched in, chapter 6\'s hold-out Monsters are at 3.9 (1.7 with none on record; 3.8 in v0.137, 2.9 before the Sellswords stayed), the survive rule kept', h0.scale === 1.7 && h1.scale === 3.9 && h1.survive && h1.survive.ally === 'aldric-the-lightsworn');
+  check('v0.131 (Q-328 item 5), v0.137 (Q-333), v0.166 (Q-349 item 14), v0.198 (Q-367): with a company marched in, chapter 6\'s hold-out Monsters are at 4.2 (1.7 with none on record; 3.9 before every unit attacked 15% slower, 3.8 in v0.137, 2.9 before the Sellswords stayed), the survive rule kept', h0.scale === 1.7 && h1.scale === 4.2 && h1.survive && h1.survive.ally === 'aldric-the-lightsworn');
   check('v0.131 (Q-328 items 6 to 8): chapter 7\'s camp Post 70, chapter 8\'s rounds x1.85 (Vorrakh 4.6 since v0.166; 4.5 in v0.157), the expect XP 115 and 165', V.campaignLevel('hk-7').overrides.fortHealth === 70 && round(cfgOf('hk-8'), 'vorrakh').scale === 4.6 && V.chapterStart(db, null, 'hk-7').leads[0].xp === 115 && V.chapterStart(db, null, 'hk-8').leads[0].xp === 165);
   check('v0.131: a won chapter\'s flags come from one place (V.chapterFlags: Debt, the carry, the toll, the marks)', V.chapterFlags({ debtTurn: 3, toll: 'fought', marks: ['left-wrenna-the-moonbow'] }, { carry: { id: 'starmetal' } }).join() === 'debt,starmetal,toll-fought,left-wrenna-the-moonbow');
   const sims = require('../tools/campaign-sims.js'), run = sims.playChain(1, { style: 'eco' });
@@ -4723,7 +4832,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     /d === 'roam'/.test(tr) && /\(!roaming\(\) \|\| FAST\)/.test(tr) && /if \(!sc\.wait \|\| sc\.wait === 'roam'\) return;/.test(tr) && /fig: !!TMap/.test(ui) && /u\.face \? \(u\.face === 'left' \? ' left' : ''\)/.test(ui)
     && /\.g21 \.board\.tiles21\.roam21 \.u \{ --mv: \.19s;/.test(css) && /\.calm21 \.g21 \.talk21 \{ animation: none; \}/.test(css));
   check('v0.144: on a tile map a figure takes the map\'s own pixel size (--tpx from tileStyle), the nearer row stands in front, and the text box, marks, Skip and the door sit above every row',
-    /--tpx:\$\{\(R\.w \/ \(m\.size\[0\] \* m\.tile\)\)\.toFixed\(4\)\}px/.test(ui) && /opts\.fig \? ';z-index:' \+ \(2 \+ \(u\.r \| 0\)\)/.test(ui) && /o\.style\.zIndex = n\.style\.zIndex/.test(ui)
+    /--tpx:\$\{\(R\.w \/ \(m\.size\[0\] \* m\.tile\)\)\.toFixed\(4\)\}px/.test(ui) && /z = opts\.fig \? String\(2 \+ \(u\.r \| 0\)\)/.test(ui) && ui.includes("${z ? ';z-index:' + z : ''}") && /o\.style\.zIndex = n\.style\.zIndex/.test(ui)
     && /\.g21 \.board\.tiles21 \.u\.spr \{ --px: var\(--tpx, 1px\); --fw: calc\(var\(--tpx, 1px\) \* 32\);/.test(css) && /\.g21 \.board\.tiles21 \.say21 \{ z-index: 47; \}/.test(css)
     && /\.g21 \.board\.tiles21 \.skip21, \.g21 \.board\.tiles21 \.door21 \{ z-index: 48; \}/.test(css) && /top:max\(2px, calc\(\$\{p\.y\}% - var\(--tpx, 1px\) \* 22 - 14px\)\)/.test(ro));
   check('v0.144: the Innkeeper has his own portrait and town figure (art/innkeeper.png, a 6-frame strip) and the level draws him from it', fs.existsSync(path.join(__dirname, '..', 'art', 'innkeeper.png')) && L.npcs.innkeeper.id === 'innkeeper'
@@ -4921,6 +5030,17 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     ['hk-2', 'hk-3', 'hk-4', 'hk-5'].every(id => new RegExp(',Road stop,Ch ' + id.slice(3) + ',' + id + '\\.road\\n').test(scenes)) && /class="rdopt21 shut"/.test(road) && /disabled aria-disabled="true"/.test(road)
     && /roadUI\.waits\(V\.chapterRoad\(app\.db, app\.camp, el\.dataset\.level\)\)/.test(wire) && /a === 'roadpick'\) \{ if \(el\.disabled\) return;/.test(wire) && /\.rd21 \.rdopt21\.shut \{/.test(css) && /\.rd21 \.rdfoot21 \.btn\.primary:disabled \{/.test(css)
     && /rd\.offered\.some\(x => x\.id === id\) \? id : rd\.offered\[0\]\.id/.test(sims));
+  // A card that comes up over the game is seen once: the card that follows it keeps the dark ground up, a repaint of the same card plays no entrance again,
+  // and the curtain covers the screen from its first frame (a sweep that starts clear shows the new screen, hides it and shows it again).
+  { const end = (/a === 'closeResult'\) \{[\s\S]*?a === 'turnok'/.exec(wire) || [''])[0], name = /const cardName = (el => [^\n]*);\n/.exec(wire), up = /const cardUp = (\(\) => [^\n]*);\n/.exec(wire), follow = /(function followCard\(was\) \{[^\n]*\})\n/.exec(wire);
+    const card = (cls, title) => { const c = { className: cls, querySelector: () => title === null ? null : { textContent: title } }; c.classList = { add: k => { c.className += ' ' + k; } }; return c; };
+    const paint = name && up && follow ? (a, b) => { let on = a; const [cardUp, followCard] = new Function('$', `const cardName = ${name[1]}, cardUp = ${up[1]}; ${follow[1]} return [cardUp, followCard];`)(() => on); const was = cardUp(); on = b; followCard(was); return b && b.className; } : () => '';
+    const led = () => card('ov21 scene21 turncard', 'Turn 5');
+    const got = [paint(card('ov21', 'Victory'), led()), paint(led(), led()), paint(card('ov21 scene21 turncard next21', 'Turn 5'), led()), paint(null, led()), paint(card('ov21', 'Victory'), null)];
+    check('a card over the game is seen once: one that follows a card keeps its ground (next21), the same one painted again stands still (still21), one on its own fades in; the curtain starts over the whole screen, comes only as a card goes and never sweeps the end card',
+      got.join('|') === 'ov21 scene21 turncard next21|ov21 scene21 turncard still21|ov21 scene21 turncard still21|ov21 scene21 turncard|' && /const was = cardUp\(\);\s*root\.innerHTML = game\(\);\s*followCard\(was\);/.test(wire)
+      && /\.scene21\.next21, \.scene21\.still21, \.scene21\.still21 \.box, \.still21 \.landed \{ animation: none; \}/.test(css) && /@keyframes curtain \{ from \{ transform: translateX\(-33\.3333%\); \} to \{ transform: none; opacity: 0; \} \}/.test(css)
+      && /\.curtain21::before \{[^}]*width: 300%;/.test(css) && /\.calm21 \.curtain21 \{ display: none; \}/.test(css) && end.includes('playOut()') && !end.includes('transition()') && /app\.scenes\.shift\(\); if \(el\.closest\('\.ov21'\)\) transition\(\); render\(\);/.test(wire), got); }
   // Q-346 4 B: the lone open choice is shown with the shut ones and waits for a tap like any other
   const K = { V, app: { db, camp: c4n, settings: {}, leaderPick: null }, art: (x, px) => `<img width="${px}" src="art/${x.id}.png">`, esc: s => String(s == null ? '' : s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]), ICON: { gold: '<img class="ui16">' }, render: () => {}, sfx: () => {}, params: new URLSearchParams(''), FAST: true, calm: () => false };
   const UI = M.ui21Road(K); UI.road('human-kingdoms', 'hk-4', { w: 390, h: 844, dpr: 3 }); UI.tap();
@@ -5008,7 +5128,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   check('v0.166: Gorblash has 36 Attack and Ground Slam deals 15; Borguth\'s and the Pathfinder\'s slams are as they were', gb.attack === 36 && V.ABILITIES['gorblash-of-the-mountain'].amount === 15 && V.ABILITIES['gorblash-of-the-mountain'].stun === 1 && V.ABILITIES.borguth.amount === 8 && V.ABILITIES['dwarven-pathfinder'].amount === 6);
   check('v0.166 (Q-349): Golden Dagger Flourish has no cap on its Gold (200 Gold: 15 + 100) and Gilded Edge keeps its own (10 more Attack); only Farhollow\'s Flourish makes its caster immune, for the time of a step as his text says, and Shield Wall names 3 allies',
     far(200).ability.amount === 115 && far(0).ability.amount === 15 && far(200).atk === far(0).atk + 10
-    && V.ABILITIES['merchant-king-farhollow'].immune === V.NUMBERS.find(r => r[0] === 'moveTime')[1] && db.leaders['merchant-king-farhollow'].ability.includes('takes no damage for ' + V.ABILITIES['merchant-king-farhollow'].immune + ' s') && ['bandit-king-theratrix', 'wraith-knife', 'kingsblade'].every(id => V.ABILITIES[id].kind === 'ambush' && !V.ABILITIES[id].immune)
+    && V.ABILITIES['merchant-king-farhollow'].immune === V.NUMBERS.find(r => r[0] === 'moveTime')[1] && db.leaders['merchant-king-farhollow'].ability.includes('takes no damage for ' + V.ABILITIES['merchant-king-farhollow'].immune + ' s') && ['bandit-king-theratrix', 'wraith-knife'].every(id => V.ABILITIES[id].kind === 'ambush' && !V.ABILITIES[id].immune)
     && V.ABILITIES['symbrollic-the-strong'].targets === 3, [far(200).ability.amount, far(200).atk, far(0).atk]);
   const pr = id => db.cards[id].attack, sb = id => V.STACK_BONUS[id].attack;
   check('v0.166 (Q-349): siege units deal double damage: Trebuchet 24, Ballista 18, Goblin Mortar 20, Ashfang War Wagon 40, and a full Stack\'s bonus doubles with it (12, 8, 10 more Attack); Shrapnel Shell stays 50 and 25',
@@ -5037,7 +5157,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
       return a.lv === s0.players[0].lead.level && b.lv === 4 && snap('p0:leader').lv === 4 && snap('p1:leader').lv === s0.players[1].lead.level && r.end.find(u => u.key === 'p0:leader').lv === 4
         && r.start.filter(u => !u.leader).every(u => u.lv === undefined); })());
   check('while you plan a Leader Chip on the board shows that level on a plate with no word: it is part of what the Chip shows (a level gained redraws it), and its markup follows the crown badge',
-    /const tags = !!opts\.tags, lv = tags && u\.leader && u\.lv \? u\.lv : 0;/.test(ui) && /aw \? 'a' : '', tags \? 't' : '', lv \|\| ''\]\.join\('\|'\)/.test(ui)
+    /const tags = !!opts\.tags && !u\.bound, lv = tags && u\.leader && u\.lv \? u\.lv : 0;/.test(ui) && /aw \? 'a' : '', tags \? 't' : '', lv \|\| ''\]\.join\('\|'\)/.test(ui)
     && /\$\{badge \? `<span class="lead">\$\{badge\}<\/span>` : ''\}\$\{lv \? `<b class="lvl21" aria-label="Leader level \$\{lv\}">\$\{lv\}<\/b>` : ''\}/.test(ui));
   check('while a fight is on screen the XP strip and the Leader chip on your Field of Play read the table as it went into the fight, so they name the level your Leader fights at',
     /const myView = \(\) => \{ const H = app\.lifeHold; return H && H\.pre && fightOnScreen\(\) \? H\.pre : app\.s; \};/.test(ui)
@@ -5077,7 +5197,11 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     && css.includes('.calm21 .u.spr .fr .sfig21 .sglow.two img { animation: none; }') && (css.match(/#fff9e8\) var\(--aura,\); \}/g) || []).length === 1 && (css.match(/var\(--aura,\);/g) || []).length === 5);
   check('the panel a tap opens and the hover tip read the units on screen: the fight\'s own in the replay, its opening ones in the reveal and the countdown, its last frame under the result card',
     ui.includes("const u = unitsShown().find(x => x.key === key);") && ui.includes("const u = unitsShown().find(x => x.key === el.dataset.u); if (!u) return;")
-    && ui.includes("return app.replay ? Object.values(app.replay.units) : b ? b.result.start : end ? Object.values(end) : previewUnits().units;") && ui.includes("app.countdown ? app.countdown.b : app.pendingReplay || encounterScene(), end = "));
+    && ui.includes("return app.replay ? Object.values(app.replay.units) : b ? withBlades(b.result.start) : end ? Object.values(end) : previewUnits().units;") && ui.includes("app.countdown ? app.countdown.b : app.pendingReplay || encounterScene(), end = "));
+  check('v0.196 (Q-366): a blade bound to its Leader is drawn at his shoulder with no bars, base or aim, moves and falls with him, and its panel and hover tip name its Attack and pace alone',
+    ui.includes("${u.bound ? ' bound21' : ''}") && ui.includes("const bars = u.bound ? '' : `<i class=\"hp") && ui.includes('<div class="bars">${bars}</div>') && ui.includes('if (tg && !u.bound && ') && (ui.match(/follow\(R\.units, u\)/g) || []).length === 3
+    && ui.includes('const st = u.bound ? [`${ICON.atk} ${u.atk}`, `${ICON.spd} ${secs(u.spd)} s`] : [') && ui.includes("${secs(u.spd)} s${u.bound ? '' : ` ${ICON.hp} ")
+    && /\.g21 \.u\.bound21 \{[^}]*pointer-events: none/.test(css) && css.includes('.g21 .u.spr.bound21 .fr .sfig21 :is(.sbase, .sshadow, .sglow) { display: none; }'));
   check('the panel a tap opens and the hover tip name the rank the board no longer writes: Leader with the level, Retainer or Hero',
     ui.includes("({ leader: 'Leader' + (u.lv ? ', level ' + u.lv : ''), retainer: 'Retainer', hero: 'Hero' }[rankOf(u, x)] || '')") && ui.includes('const rank = rankWords(u, x), sub = uniq([x.race,') && ui.includes("rankWords(u, entry(u.id)) ? ' · '"));
 }
@@ -5118,7 +5242,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   // the bot's Tabby Cat pick follows where each Civilian would land
   { const bot = (field, picks) => { const t = at(field); t.players[0].deck = picks.concat(t.players[0].deck); t.players[0].tutor = { by: 'tabby-cat', picks }; return (V.botMove(e, t, 0, 'eco', V.seededRandom(1)) || {}).pick; };
     const b1 = bot([stack('a', 'peasant', 3), stack('b', 'crown-factor', 1)], ['peasant', 'crown-factor']), b2 = bot([stack('a', 'peasant', 3)], ['peasant', 'crown-factor']), b3 = bot([stack('a', 'peasant', e.stackMaxOf('peasant')), stack('b', 'crown-factor', 1)], ['peasant', 'crown-factor']);
-    check('v0.168 (Q-350 B): the bot\'s Tabby Cat pick reads the same rule: a Civilian that would start a new Stack first (one with no Stack, or only full ones), else the one that joins the smallest Stack', b1 === 'crown-factor' && b2 === 'crown-factor' && b3 === 'peasant', [b1, b2, b3]); }
+    check('v0.168 (Q-350 B): the bot\'s Tabby Cat pick takes a Civilian card not on the Field yet first (another Gold a turn from the Cat, v0.197, Q-363), else the one that lands in the smallest Stack, a new one before any', b1 === 'crown-factor' && b2 === 'crown-factor' && b3 === 'peasant', [b1, b2, b3]); }
   { const fs = require('fs'), path = require('path'), ui = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'ui21.js'), 'utf8'), css = fs.readFileSync(path.join(__dirname, '..', 'src', 'v21', 'style21.css'), 'utf8');
     check('v0.168 (Q-350 B): the Tabby Cat\'s pick card says where each Civilian lands (the Stack it joins, counted, or New Stack) from the engine\'s rule, and a pick that fills a mustering Stack asks "Are you sure?" like a play from hand',
       ui.includes("const lands = id => { const f = e.effectStack(s, ME, id), mu = f && e.musterOnPlay(s, ME, id, f.uid), n = f ? f.n + 1 : 1;") && ui.includes("chip: f ? 'Stack ' + f.n + ' → ' + n : 'New Stack'")

@@ -3,7 +3,7 @@
 // the tables below (ABILITIES, STACK_BONUS...) for the battle.
 (function (M) {
   const V = M.V21 = M.V21 || {};
-  V.RULES_VERSION = '0.193'; // set on main after each merge from the PR's docs/changes note (tools/changes.js fold); a PR never edits it. History: docs/CHANGELOG.md
+  V.RULES_VERSION = '0.198'; // set on main after each merge from the PR's docs/changes note (tools/changes.js fold); a PR never edits it. History: docs/CHANGELOG.md
   // v0.100: the Era column of the Luminara Lore Glossary (data/v21/glossary.csv = the Sheet); age names from the Chronicle of the Ages.
   V.ERAS = ['Fractured Age', 'Equilibrium', 'Curse', 'Age of the Order', 'Sundering', 'Long Quiet', 'Age of Coin', 'All ages'];
   const J = 'From Jacob, Dec 1 2026';
@@ -47,7 +47,7 @@
     ['bossFrom', 14, 'Excursions from this turn on are boss Excursions (14 and 18)', 'v0.39 (from Jacob, Dec 4 2026, v0.32 report): a second boss on turn 18 for longer games, then the 5-turn rule. v0.31: the boss was turn 14 only'],
     ['bossEvery', 5, 'After the last boss turn, the boss returns every this many turns (23, 28...)', J],
     ['bossGrowth', 1.25, 'Each later boss is this much stronger', J],
-    ['tcsTargets', { 2: 45, 3: 55, 6: 135, 10: 185, 14: 285, 18: 370 }, 'Monster round TCS targets by turn (the Monsters get a share of it: 0.6 in Caravan rounds, 0.9 on Excursions)', 'v0.39 (from Jacob, Dec 4 2026, answers 10 and 20): monsters at 0.6 and 0.9 of the target, so the targets are renormalised (was 55, 65, 155, 220, 320 at 0.5 and 0.8) to keep the eco bots at 80 to 85% Excursion wins (100 games: turn 6 83%, 10 81%, 14 84%); the turn 18 boss target 370 is Claude\'s draft (Q-153; Jacob\'s 1,000 on the old square scale is about 1.27x the turn 14 boss, and the bots\' boards grow 1.3x from turn 14 to 18). v0.37 (from Jacob, Dec 4 2026, answers 10 and 21): on the new linear TCS, calibrated so the eco bots win Excursions 80 to 85% (turn 6 83%, 10 84%, 14 83%) and never lose a Caravan round. Was 20, 30, 130, 300, 620 on the old square scale. v0.31 (Claude\'s draft, Q-153) for Excursions on 6, 10, 14, tuned with the sims so they are a bit riskier but rarely lost (from Jacob, Dec 2 2026: "do not make them too risky; in TFT it\'s hard to lose to most monsters"). Was 8: 160, 13: 450, 20: 1000 (approved by Jacob, Dec 1 2026, Q-109)'],
+    ['tcsTargets', { 2: 42, 3: 51, 6: 126, 10: 173, 14: 266, 18: 345 }, 'Monster round TCS targets by turn (the Monsters get a share of it: 0.6 in Caravan rounds, 0.9 on Excursions)', 'v0.198 (Q-367): every unit attacks 15% slower, which lowers every Total Combat Strength by about 7%, so the targets are 7% lower and Monster rounds stay as hard as before. Was 45, 55, 135, 185, 285 and 370. v0.39 (from Jacob, Dec 4 2026, answers 10 and 20): monsters at 0.6 and 0.9 of the target, so the targets are renormalised (was 55, 65, 155, 220, 320 at 0.5 and 0.8) to keep the eco bots at 80 to 85% Excursion wins (100 games: turn 6 83%, 10 81%, 14 84%); the turn 18 boss target 370 is Claude\'s draft (Q-153; Jacob\'s 1,000 on the old square scale is about 1.27x the turn 14 boss, and the bots\' boards grow 1.3x from turn 14 to 18). v0.37 (from Jacob, Dec 4 2026, answers 10 and 21): on the new linear TCS, calibrated so the eco bots win Excursions 80 to 85% (turn 6 83%, 10 84%, 14 83%) and never lose a Caravan round. Was 20, 30, 130, 300, 620 on the old square scale. v0.31 (Claude\'s draft, Q-153) for Excursions on 6, 10, 14, tuned with the sims so they are a bit riskier but rarely lost (from Jacob, Dec 2 2026: "do not make them too risky; in TFT it\'s hard to lose to most monsters"). Was 8: 160, 13: 450, 20: 1000 (approved by Jacob, Dec 1 2026, Q-109)'],
     ['neutralPower', 0.6, 'Caravan rounds (turns 1 to 3): Monsters are this share of their TCS target', 'v0.39 (from Jacob, Dec 4 2026, answer 20A): 0.6, was 0.5. ' + J4 + ': monsters were far too strong; a Leader should never die in Caravan rounds 1 to 3. v0.25: Caravan rounds only (was every neutral fight)'],
     ['excursionPower', 0.9, 'Excursions and the bosses: Monsters are this share of their TCS target', 'v0.39 (from Jacob, Dec 4 2026, answer 20A): 0.9, was 0.8. ' + J6 + ' (settles Q-142): weaker again, so an average army that invested well beats the turn 8 Excursion easily. 1.5 (v0.25 draft) won about 70% on turn 8; 0.8 wins about 96% for the eco bot, with about 5 Chips left'],
     ['firstFightShare', 0.6, 'Turn 1 Monsters: share of your Leader plus Retainer TCS', J + ' (Q-102)'],
@@ -84,7 +84,7 @@
     ['fightCap', 75, 'Fight cap (seconds): both sides lose', 'v0.40 (from Jacob, Dec 4 2026, scoping answer 22B, settles Q-118): 75 s. Was 90 s (' + C2 + ', before that 45 s, Q-103)'],
     ['healthScale', 4.2, 'Battle pacing: every unit fights with this times its printed Health (ability, heal and effect amounts scale with it)', J2 + ': fights 2 to 2.5x longer; numbers are ' + C2 + '. v0.24: 4.2 (was 2.8) keeps player fights as long as v0.23 after the longer ranges, cheaper units and stronger casters (' + C4 + '). ' + J8 + ' (Q-139): fine for now; fights should get longer as the game goes on, not shorter.'],
     ['healthGrowth', 0.025, 'Battle pacing: Health in battle grows this much more each turn (turn 20 is +47.5%), so later fights run longer', 'v0.40 (from Jacob, Dec 4 2026, v0.32 report flagged item 3: fights still shorten as the game goes on): the scoping plan was 0 unless late fights fell under about 25 s; at 0 the eco bots\' turn 13 to 19 fights ran 21.5 s and the turn 14 boss was won only 56%, at 0.025 they run 27.2 s and the boss is won 81%, at the old 0.05 30.5 s and 88%. Was 0.05 (' + J2 + ': later fights should be longer; numbers are ' + C2 + ')'],
-    ['speedScale', 1, 'Battle pacing: every unit attacks this much faster than its printed Attack Speed', J7 + ': the printed Attack Speed is now the real seconds between attacks in battle, so this is 1. The old x1.25 (' + J2 + ') is folded into the printed numbers, and every unit is scaled so the average is 1.0 s (Jacob: a slight increase across the board, average 1.0). Tiers Fast 0.75, Normal 0.95, Slow 1.3; v0.26 averaged 1.05 s in battle'],
+    ['speedScale', 1, 'Battle pacing: every unit attacks this much faster than its printed Attack Speed', J7 + ': the printed Attack Speed is now the real seconds between attacks in battle, so this is 1. The old x1.25 (' + J2 + ') is folded into the printed numbers, and every unit is scaled so the average is 1.0 s (Jacob: a slight increase across the board, average 1.0). v0.26 averaged 1.05 s in battle. v0.198 (from Jacob, Dec 30 2026, Q-367): every printed Attack Speed is 15% longer, so the average is 1.15 s. Tiers Fast 0.86, Normal 1.09, Slow 1.5 (were 0.75, 0.95 and 1.3), Army casters 1.73 (was 1.5)'],
     ['armorCap', 0.75, 'Armor and Ward: each point is 1% less damage of its type, up to this much', J2 + ' (Armor now reduces Physical damage); the 1%-a-point math, max 75%, approved in ' + JA + ' (Q-114)'],
     ['leaderXp', { turn: 1, combat: 2, win: 1 }, 'Leader XP: +1 each Start of Turn, +2 per fight, +1 per win', 'Rules v0.18, kept in v0.21'],
     ['leaderLevelXp', [0, 5, 15, 30, 50, 75, 105, 135, 165, 255], 'Total XP for Leader levels 1 to 10 (what each level adds: leaderLevelGrowth; up to level 7, +1 unit cap too)', 'v0.138 (from Jacob, Dec 16 2026, Q-332 item 2 B): level 10 at 255 XP, 90 past level 9, three times the 30 of levels 8 and 9. v0.136 (from Jacob, Dec 15 2026, Q-328: level 10 "much stronger but requiring more exp"; Claude\'s draft, Q-332 item 2 A): 225, 60 past level 9. v0.131 (from Jacob, Dec 14 2026, Human Kingdoms review pick 6: "increase the level cap of Leaders in general for the game"; level 10 with 30 XP a level past 7 ruled by Jacob Dec 14 2026, Q-328 item 1 A): levels 8 to 10 at 135, 165 and 195 XP. Was 0, 5, 15, 30, 50, 75, 105 (from Jacob, Dec 3 2026, Q-154, option A with his change: levels 6 and 7 at 75 and 105 XP, and natural XP keeps counting toward them as well as Train, so Gold has a sink after level 5), before that 0, 5, 15, 30, 50 (Rules v0.18, kept in v0.21)'],
@@ -149,7 +149,9 @@
     'free-company-pikeman': 2, 'sellsword-crossbowman': 4, 'camp-surgeon': 3, 'dorran-halfpenny': 4, // v0.51 Thibault's Mercenaries (Q-183)
     'silas-two-penny-graves': 4, // v0.80 Bandit Hero (Q-268)
     'morvane-the-pale-pact': 4, // v0.134: Morvane casts from 4 hexes, one more than a Warlock
-    'orc-javelineer': 3 }; // v0.58 (Q-209): javelins, one hex short of a bow
+    'orc-javelineer': 3, // v0.58 (Q-209): javelins, one hex short of a bow
+    'elven-warden': 3 }; // v0.196 (Q-366): a Militia bow, one hex short of an Archer's
+  V.shoots = id => (V.RANGE[id] || 0) >= 3; // a card with a bow's reach of its own, whatever its subtype (Q-366)
   // v0.51 (Q-183): a card's own battlefield row when it differs from its subtype's (Mercenaries that fire or heal from the back line).
   // v0.76 (Q-260, Q-244): Tags sit on top of race and subtype (Mercenary, Bandit).
   V.hasTag = (d, t) => !!d && Array.isArray(d.tags) && d.tags.includes(t);
@@ -184,7 +186,8 @@
   // The starting row of a card or Leader that stands apart from its subtype's (0 front, 1 middle, 2 back), until the player drags it elsewhere.
   // The Ancient King starts behind his own line (v0.192, Q-364): in the front row he fell before any ally had, so Raise the Fallen had nobody to
   // bring back.
-  V.PLACEMENT = { 'sellsword-crossbowman': { row: 2 }, 'camp-surgeon': { row: 2 }, 'dorran-halfpenny': { row: 2 }, 'silas-two-penny-graves': { row: 2 } /* v0.80 */, 'ancient-king': { row: 1 } };
+  V.PLACEMENT = { 'sellsword-crossbowman': { row: 2 }, 'camp-surgeon': { row: 2 }, 'dorran-halfpenny': { row: 2 }, 'silas-two-penny-graves': { row: 2 } /* v0.80 */, 'ancient-king': { row: 1 },
+    'elven-warden': { row: 1 } /* v0.196 (Q-366): a ranged Militia stands behind the front line, ahead of the Archers */ };
   // v0.24 magic schools: every school is cut by Magic Resist the same way. A magic attack or ability uses its unit's school: card or Leader first, then
   // subtype.
   V.SCHOOLS = ['Fire', 'Frost', 'Umbral', 'Light', 'Nature', 'Arcane'];
@@ -216,7 +219,6 @@
     'priestess-kari': { kind: 'healAll', amount: 5 },
     'eldewyhen': { kind: 'roots', slow: 0.15, duration: 4 }, // v0.82 (Q-270): 15% slower
     'forest-king-illendhevar': { kind: 'whirl', amount: 12 },
-    'lumidia-of-the-culling': { kind: 'twin' }, // v0.55 (Q-189, Q-192): Culling Edge, Forest King Illendhevar's next attack deals double damage
     'goldraham': { kind: 'armorAll', amount: 15 }, // v0.117 (Q-317 sidegrade with Gilded Runes): 15 Armor; v0.82 (Q-270): 25
     'gorblash-of-the-mountain': { kind: 'slam', amount: 15, stun: 1 }, // v0.166 (Q-349): Ground Slam deals 15
     'borguth': { kind: 'slam', amount: 8, stun: 1 }, // v0.104 Toll Stomp: the prologue's Ogre boss (Q-300)
@@ -231,7 +233,7 @@
     'singed-apprentice': { kind: 'fireball', amount: 20, splash: 10 },      // Sparkthrow (Skreellem's Retainer)
     'gilded-coinguard': { kind: 'taunt', duration: 2.5 },                   // Bought Shield (Farhollow's Retainer)
     // Units
-    // v0.28 casters (Q-113, Q-147): Attack Speed 1.5 s and casts that can swing a fight.
+    // v0.28 casters (Q-113, Q-147): a slow Attack Speed (1.73 s since v0.198, Q-367) and casts that can swing a fight.
     // v0.70: Smite Heretic replaces Dawn's Mercy (Focus 25); never past 3 hexes: with no enemy that close the caster waits and walks in (Q-234).
     'sister-of-the-dawn': { kind: 'smite', amount: 10, school: 'Light', radius: 3 },
     'temple-priest': { kind: 'heal', amount: 25, targets: 1 }, 'moonmere-priestess': { kind: 'heal', amount: 25, targets: 1 }, 'grave-priest': { kind: 'heal', amount: 25, targets: 1 }, // v0.40: 25
@@ -303,7 +305,7 @@
     'kings-guard': { kind: 'guard', amount: 15 }, // v0.40: 15
     'clockwork-bodyguard': { kind: 'guard', amount: 10 }, 'ancient-kings-guard': { kind: 'guard', amount: 20 }, // v0.66 (Q-218 A): Oath of the Crypt shares 20 Armor
     'hired-sellsword': { kind: 'strike', amount: 12, target: 'mostAttack' }, 'snik-the-lookout': { kind: 'strike', amount: 8, target: 'lowest' } /* v0.104 Pot Shot (Borguth's Retainer) */, 'blightborne-crusader': { kind: 'strike', amount: 15, target: 'lowest' },
-    'blackpurse-knife': { kind: 'strike', amount: 10, target: 'lowest' }, 'grove-keeper': { kind: 'whirl', amount: 8, magic: true }, 'kingsblade': { kind: 'ambush', amount: 12 },
+    'blackpurse-knife': { kind: 'strike', amount: 10, target: 'lowest' }, 'grove-keeper': { kind: 'whirl', amount: 8, magic: true }, 'sword-captain-strongoak': { kind: 'taunt', duration: 2.5, radius: 1 } /* v0.196 (Q-366): Stand Like Oak, every adjacent enemy */,
     'mine-foreman': { kind: 'heal', amount: 12, targets: 1 }, 'orc-boss': { kind: 'song', haste: 0.25, radius: 2, duration: 4 },
     'dwarven-pathfinder': { kind: 'slam', amount: 6, stun: 1 },
     'aimless-retainer': { kind: 'guard', amount: 10 }, 'hill-troll': { kind: 'split', amount: 20 }, // v0.152 (Q-341): Sworn Shield, Boulder Slam
@@ -378,6 +380,9 @@
     // v0.95: the Pavise Guard starts each fight with 5 more Armor for each allied melee unit (range 1: Stacks, Leader, Hero, Tokens) on a hex next to
     // it, up to 10. Counted once, when the fight starts (battle.js).
     'pavise-guard': { pavise: { per: 5, max: 10 } },
+    // v0.196 (Q-366): a blade bound to its Leader. No Health and no hex; it strikes when its Leader strikes, copies the Leader's cast, and heals the
+    // Leader for this share of the damage it deals, in place of the rule's share (leaderRetainerHeal). battle.js boundTo.
+    'lumidia-of-the-culling': { bound: { heal: 0.5 } },
     'clockwork-bodyguard': { firstHitFree: true },
     'orc-berserker': { berserk: 0.1 },            // +10% Attack Speed per 25% Health lost
     'elven-hawkmaster': { startToken: 'hawk' },   // starts each fight with a Hawk
@@ -425,6 +430,7 @@
     'goblin-fusebearer': { deathBlast: { amount: 20, school: 'Fire', radius: 1 } },
     'saelith-twinfire': { weave: ['Fire', 'Light'] }, 'varethin-lionsbane': { trophies: { per: 1, max: 8 } },
   };
+  V.isBound = id => !!(V.UNIT_FX[id] || {}).bound; // a blade bound to its Leader (Q-366)
   // v0.73 (Q-238): every Orc unit, not the Goblins, gains Enrage at half Health or less.
   V.ORC_ENRAGE = ['orc-boss', 'orc-brawler', 'boar-raiding-party', 'blood-cleric', 'orc-berserker', 'orc-warrior', 'ogre-bruiser', 'hargra-ashtusk', 'orc-javelineer', 'orc-warlord', 'warboar-vanguard', 'krugg-and-mawl' /* v0.114 */, 'pit-champion' /* v0.152 (Q-341) */];
   V.ORC_ENRAGE.forEach(id => { V.UNIT_FX[id] = Object.assign({}, V.UNIT_FX[id], { enrage: 'half' }); });
@@ -525,7 +531,7 @@
     ['Charge', 'Every Cavalry unit has it, and so does the Hired Lancer: its first attack each fight deals double damage.', 'From Jacob (Q-34, Q-83); glossary entry added Dec 6 2026 (batch 4)'],
     ['Oathmark', 'A passive aura on every Paladin: the Paladin and allied Human, Elf and Dwarf units within 2 hexes receive 5 more from every heal. It does not stack across Paladins.', 'v0.49, from Jacob, Dec 4 2026 (Q-170); named Seal of Light until v0.81 (renamed from Jacob, Dec 6 2026)'],
     ['One per deck', 'A deck may hold only one copy of this card, whatever its rarity would allow.', 'v0.50, from Jacob, Dec 4 2026 (Q-181)'],
-    ['Mercenary', 'A hired blade: a tag on top of the card\'s role (a Free Company Pikeman is a Mercenary Soldier). Most Mercenaries are Neutral cards any Leader can run. Prince Thibault\'s Hiring Hall pays 1 Gold a turn per 2 Mercenary Stacks and hires one from the deck; Corvin Blackpurse\'s Mercenaries cost 1 less; Bandit King Theratrix\'s Blightborne Mercenaries get +1 Attack.', 'v0.51, Claude\'s draft (Q-183) from Jacob\'s v0.32 report wishlist; a tag since v0.76 (from Jacob, Dec 6 2026, Q-260, doc 5a row T1; was an Army subtype)'],
+    ['Mercenary', 'A hired blade: a tag on top of the card\'s role (a Free Company Pikeman is a Mercenary Soldier). Most Mercenaries are Neutral cards any Leader can run. Prince Thibault\'s Hiring Hall pays 1 Gold a turn per 2 different Mercenary Army cards and hires one from the deck; Corvin Blackpurse\'s Mercenaries cost 1 less; Bandit King Theratrix\'s Blightborne Mercenaries get +1 Attack.', 'v0.51, Claude\'s draft (Q-183) from Jacob\'s v0.32 report wishlist; a tag since v0.76 (from Jacob, Dec 6 2026, Q-260, doc 5a row T1; was an Army subtype)'],
     ['Faction', 'The banner a Leader marches under: Human Kingdoms, Drowned Kingdoms, Dwarven Mountain Guilds, Elven Forest Kingdoms, Orc & Goblin Warclans or Blightborne Bandits. It sets which cards the deck may run: Neutral cards, its core race and the Leader\'s own race, plus cards with the Faction\'s tags (Bandit and Mercenary for the Blightborne Bandits, Bandit for the Warclans, Corrupted for the Drowned Kingdoms). A card marked for one Leader, such as the Blightborne Mercenary, goes only in that Leader\'s decks. Your battlefield chips take your Faction\'s colour.', 'v0.77, from Jacob, Dec 6 2026 (doc 5c, Q-241 to Q-247, Q-266, Q-267); v0.172: Leader-only cards (Q-352, from Jacob, Dec 24 2026); v0.185: the Cathedral is no deck card (Q-356)'],
     ['Blessed', 'A tag for cards of the Light faith: the Church of Light\'s Church and Cathedral, Tithe, Dawn Blessing, Templars, the Light Paladins and Human Priests. The Blightborne Bandits can\'t run Blessed cards.', 'v0.77, from Jacob, Dec 6 2026 (his note on Q-266: the faithful wouldn\'t follow a Bandit King); v0.104: the tag was Holy; when the Holy school became Light the tag took its own word (naming ruling 6 A from Jacob, Dec 10 2026: a school is never also a tag; the word Blessed is Claude\'s draft, Q-306)'],
     ['Vampire', 'A tag for the vampires of Luminara and the cards that hunt them. No card is a Vampire yet and nothing reads the tag; it waits for the vampires.', 'v0.114, from Jacob, Dec 10 2026 (Q-299 10 B: add a Vampire tag now; big update wishlist item 9, vampires as a race and Faction, held for after 1.0)'],
@@ -544,7 +550,7 @@
     ['Bandit', 'A tag on top of a card\'s race, like Mercenary: a Blackpurse Knife is a Human Bandit Assassin. Race checks still see its race. The Blightborne Bandits field Bandit cards of any race.', 'v0.76, from Jacob, Dec 6 2026 (Q-244 A; tags from the loyalty Sheet: Blackpurse Knife, Cutthroat, Raider, Blightborne Mercenary)'],
     ['Magic schools', 'Magic damage is Fire (orange), Frost (ice blue), Umbral (violet), Light (pale gold), Nature (leaf green) or Arcane (pink); Physical is parchment, True damage white, healing mint green. Magic Resist cuts every school the same way. Light Flame (flame gold), the Order of the Gilded Flame\'s art, is Fire and Light as one and counts as both.', 'Schools from Jacob, Dec 2 2026 (v0.24); colours Claude\'s picks from his v0.32 report question 14 (Q-174); Light Flame from Jacob, Dec 10 2026 (Q-299 4 A), v0.114'],
     ['Volatile', 'When a Volatile unit\'s splash lands, roll a d6: on a 1 the blast also hits your own units next to its target for the splash amount. The Goblin Mortar, the Goblin Pyromancer and the Ashfang War Wagon are Volatile, and so is any Artillery that Blasting Powder arms. Rocket Barrage and Goblin Rocketry keep their own d4 misfires.', 'v0.67, from Jacob, Dec 5 2026 (Q-222 B: Orcs and Goblins that risk their own units hit harder)'],
-    ['Enrage', 'An Enraged unit deals 20% more damage and takes 10% more damage for the rest of the fight. Enrage does not stack. Its chip pulses red. Every Retainer gains Enrage if its Leader dies; every Orc unit (not the Goblins) gains Enrage at half Health.', 'Retainers v0.70, from Jacob, Dec 6 2026 (large patch); a keyword other cards can use since v0.71 (Q-237, wording approved by Jacob, Dec 6 2026); 10% more damage taken and the Orc units since v0.73, from Jacob, Dec 6 2026 (Q-238 ruled 1)'],
+    ['Enrage', 'An Enraged unit deals 20% more damage and takes 10% more damage for the rest of the fight. Enrage does not stack. Its chip pulses red. Every Retainer gains Enrage if its Leader dies (Lumidia, the Culling falls with its Leader instead); every Orc unit (not the Goblins) gains Enrage at half Health.', 'Retainers v0.70, from Jacob, Dec 6 2026 (large patch); a keyword other cards can use since v0.71 (Q-237, wording approved by Jacob, Dec 6 2026); 10% more damage taken and the Orc units since v0.73, from Jacob, Dec 6 2026 (Q-238 ruled 1)'],
     ['Hidden', 'Your rival cannot see this card in your Field of Play until combat starts; a set Reprisal card stays hidden until it goes off. Caltrops, Night Raid, Siege Tower, Moonlit Veil, Grave Chill and the Reprisal cards are Hidden.', 'v0.70, from Jacob, Dec 6 2026 (enemy Field of Play review, pick 3C; Q-233)'],
     ['Field limit', 'Field limit N: you may have at most N copies of this card on your Field of Play, in any number of Stacks. A play or an effect that would bring a copy past the limit is refused (Swamp Hag Srah stops at 3 Tarot Decks). Tarot Deck has Field limit 3; a Structure you may only have one of (Hall of Champions, Royal Mint, Moonmere Sanctum, Siege Foundry, Royal Stables, Elderwood Court, Deep Forge, Blood Pit, Almanac, Wall) has Field limit 1. Printed on the card like Max Stack.', 'v0.95, from Jacob, Dec 10 2026 (big update: "You may only play up to 3 Tarot Cards at any time"; doc question 4 ruled A: a printed keyword, also for the only-one Structures)'],
     ['Legendary', 'A Legendary card never Stacks: its Max Stack is 1, and a copy an effect makes starts a Stack of its own. One copy of each in a deck, up to 4 Legendaries.', 'v0.95, from Jacob, Dec 10 2026 (big update: "Legendary Cards may not stack"; doc question 5 ruled A: effect copies too). Deck limits v0.41 (scoping answer 3)'],
@@ -691,15 +697,15 @@
     'almanac': { farmTutor: true, oneStack: true },
     'rally': { play: 'rally', count: 2, subtype: 'Militia' },
     'cathedral': { titheEvery: 1, token: 'templar', tokenEvery: 1 },
-    // v0.51 Prince Thibault's Mercenary force (v0.32, Q-183): the Hiring Hall pays 1 Gold at the Start of Turn per 2 Mercenary Stacks in the
-    // Field of Play (max 3); Sellsword's Contract pays 1 Gold per Mercenary Stack on play (max 6).
+    // v0.51 Prince Thibault's Mercenary force (v0.32, Q-183): the Hiring Hall pays 1 Gold at the Start of Turn per 2 different Mercenary Army cards in the
+    // Field of Play (max 3); Sellsword's Contract pays 1 Gold for each on play (max 6). v0.197 (Q-363): two Stacks of one card count once.
     'hiring-hall': { sot: { mercGoldPer: 2, mercGoldMax: 3 } },
     'sellswords-contract': { play: 'contract', per: 1, max: 6 },
     'night-raid': { play: 'nightRaid', reuse: 5 },   // v0.24: a tie places it in the Field of Play; pay 5 + its cost to raid once more
     'dwarven-mountain-vault': { popGoldPer: 2 }, // v0.95 (Q-292 A): 1 Gold per 2 Population at the Start of Turn)
-    // v0.96 Tabby Cat (Q-296): Start of Turn 1 Gold per Civilian Stack, itself included, up to 4 (the cap guards Q-292 Stack splitting); On Play search the
+    // v0.96 Tabby Cat (Q-296): Start of Turn 1 Gold per different Civilian card, itself included, up to 4 (v0.197, Q-363); On Play search the
     // deck for up to one Civilian, played free (you may take none), then shuffle and draw 1.
-    'tabby-cat': { perCivilianStack: 1, perCivilianStackMax: 4, civilianTutor: true },
+    'tabby-cat': { perCivilian: 1, perCivilianMax: 4, civilianTutor: true },
     'caravan-master': { openingFree: true, killGold: 1 }, // v0.24: 1 Gold per kill. Race versions below.
     'glade-wayfinder': { openingFree: true, killGold: 1 }, 'deep-road-trader': { openingFree: true, killGold: 1 },
     'warband-haulmaster': { openingFree: true, killGold: 1 }, 'bone-cart-driver': { openingFree: true, killGold: 1 },
@@ -756,23 +762,23 @@
       { use: 'enemyAttack', amount: 2, text: 'Enemy Armies have 2 less Attack' }] },
     // v0.180 Ragpicker (Q-359): On Play, one card of these types from your Discard Pile into your hand.
     'ragpicker': { discardTutor: ['Technology', 'Magic'] },
-    'tariff': { play: 'structureGold', per: 1, max: 5 }, // Economy (Q-211): 1 Gold per Structure Stack
+    'tariff': { play: 'structureGold', per: 1, max: 5 }, // Economy (Q-211): 1 Gold per different Structure (v0.197, Q-363)
     'royal-mint': { sot: { gold: 1 }, interestMax: 2, oneStack: true },                  // Legendary Structure (Q-211)
     'hall-of-champions': { heroSlot: 1, oneStack: true },                                 // Legendary Structure (Q-211): +1 Hero slot from the turn it is built (v0.95)
     // v0.64 Legendary and Epic cards (Q-214). subtypeAttack and subtypeArmor are per card in the Stack; armyArmor is flat Armor for every Army; raceAttack
-    // is subtypeAttack for a race; sot.stackGoldPer pays 1 Gold per that many Stacks of a subtype; play income raises Base Income for the game.
+    // is subtypeAttack for a race; sot.kindGoldPer pays 1 Gold per that many different cards of a subtype (v0.197, Q-363); play income raises Base Income for the game.
     'crown-vanguard': { subtypeArmor: ['Soldier', 3] },                                     // Royal Standard (an Army card with a field passive, like a Technology)
     'moonmere-sanctum': { sot: { draw: 1 }, scry: 1, subtypeArmor: ['Militia', 5], oneStack: true },
     'crown-charter': { play: 'income', amount: 1, exhaust: true },
     'siege-foundry': { subtypeAttack: ['Artillery', 2], subtypeArmor: ['Artillery', 5], oneStack: true },
     'tome-of-many-roads': { play: 'draw', amount: 3 },
     'royal-stables': { subtypeAttack: ['Cavalry', 1], subtypeArmor: ['Cavalry', 3], oneStack: true },
-    'elderwood-court': { subtypeAttack: ['Militia', 1], sot: { stackGoldPer: 2, stackSubtype: 'Militia', stackGoldMax: 3 }, oneStack: true },
+    'elderwood-court': { subtypeAttack: ['Militia', 1], sot: { kindGoldPer: 1, kindSubtype: 'Militia', kindGoldMax: 3 }, oneStack: true },
     'deep-forge': { armyArmor: 3, oneStack: true },
     'blood-pit': { raceAttack: ['Orcs & Goblins', 1], oneStack: true },
     // v0.68 Merchants (Q-223): Max Stack 5, every Stack pays on its own and counts its own cards. interestBonusPer: whenever you earn Interest, 1 more per
     // that many cards, above the cap; drawCutPer: each bought draw this turn costs 1 less per that many cards; sot.structureGoldPer: 1 Gold per that many
-    // Structure Stacks, up to 1 per card; fightWinGold: 1 Gold per card each fight won; fightDeathGold: 1 Gold per unit of yours that died in a fight
+    // different Structures, up to 1 per card (v0.197, Q-363); fightWinGold: 1 Gold per card each fight won; fightDeathGold: 1 Gold per unit of yours that died in a fight
     // (Tokens count, the Leader does not), up to 1 per card. Max Stack bonuses are in V.STACK_BONUS.
     'crown-factor': { interestBonusPer: 2 },
     'silverleaf-broker': { drawCutPer: 2 },
@@ -837,7 +843,7 @@
   const roleOfSubtype = st => (V.ROLE_OF || { Priest: 'healer', Cleric: 'healer' })[st] || (((V.SUBTYPES || {})[st] || {}).caster ? 'caster' : ((V.SUBTYPES || {})[st] || {}).range >= 4 ? 'ranged' : (V.SUBTYPES || {})[st] ? 'melee' : '');
   V.biomeFxWho = function (u, who) {
     if (who === 'all') return true;
-    if (BIOME_ROLES[who]) return roleOfSubtype(u.subtype) === BIOME_ROLES[who];
+    if (BIOME_ROLES[who]) { const r = roleOfSubtype(u.subtype); return (r === 'melee' && V.shoots(u.id) ? 'ranged' : r) === BIOME_ROLES[who]; } // the Role of the card (decks.js V.cardRole)
     if ((u.tags || []).includes(who)) return true;
     return V.hasRace(u, who) || u.subtype === who;
   };
