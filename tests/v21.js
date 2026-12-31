@@ -3969,6 +3969,15 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     check('fight clock: no held time is played: a pause at 4x adds nothing, a Leader splash gives the clock back from the moment it ends, one cut short by 4x adds nothing for it, and a device that slept through one goes on from where it stood',
       at.join() === '40,80,20,80,20', at);
   }
+  { // An animation with no end that moves a shadow, a background or a filter makes the browser paint the page again in every frame for as long as it is on
+    // screen; one that moves a transform or an opacity does not. Only marks that come and go may paint: a fight's Blazing and Enrage, a teaching tip's ring,
+    // the paused button, a Legendary card opened large.
+    const plain = css.replace(/\/\*[\s\S]*?\*\//g, ''), moves = {}, PAINT = ['blaze21', 'rage21', 'enr21', 'enrs21', 'coachring', 'pausepulse', 'shine'];
+    for (const m of plain.matchAll(/@keyframes\s+([\w-]+)\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)) moves[m[1]] = [...new Set([...m[2].matchAll(/([\w-]+)\s*:/g)].map(x => x[1]))];
+    const endless = [...new Set([...plain.matchAll(/animation:\s*([\w-]+)[^;}]*\binfinite\b/g)].map(m => m[1]))];
+    const bad = endless.filter(n => !PAINT.includes(n) && !(moves[n] && moves[n].every(k => k === 'transform' || k === 'opacity')));
+    check('nothing on the Planning screen keeps the page drawing: an endless animation moves only a transform or an opacity, except the few marks that come and go (the hand\'s gold pulse, a Legendary\'s light and the fog among them)',
+      endless.length > 12 && ['canbuy', 'shine21', 'fog21', 'sidle21', 'aura21'].every(n => endless.includes(n)) && !bad.length && moves.canbuy2.join() === 'opacity' && css.includes('html:not(.fr-cards) .g21 .hc.legendary .can21::before { content: none; }') && css.includes('.g21 .hand21 .hc.legendary::after { content: none; }'), [endless.length].concat(bad)); }
   // Unit sprites pilot (Jacob's sprites study ruling 1 C, Dec 13 2026): tools/art-src/sprites.py draws five units, six frames each, shown only behind ?sprites=1.
   require('../src/v21/menu-sprites.js'); require('../src/v21/unit-sprites.js');
   const US = M.UNIT_SPRITES || {}, pilot = ['man-at-arms', 'royal-longbowman', 'battle-mage', 'temple-priest', 'bandit-warrior'];
