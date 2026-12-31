@@ -1352,11 +1352,11 @@ module.exports = function (T) {
     const s = field(game(), 0, [['elderwood-court', 1], ['town-militia', 5], ['man-at-arms', 5]]);
     return all(is(unit(s, 0, 'town-militia').atk, 10 + 5), is(unit(s, 0, 'man-at-arms').atk, 25), onlyOne('elderwood-court'));
   });
-  spec('elderwood-court', 'Start of Turn', '1 Gold per 2 different Militia cards (5: 2; 6: 3, the cap; 1: nothing); a second Stack of one card adds nothing (v0.197, Q-363), nor does a Soldier Stack', () => {
-    const M = ['town-militia', 'elven-spearman', 'grove-keeper', 'dwarven-miner', 'goblin-rabble', 'skeleton-levy'];
+  spec('elderwood-court', 'Start of Turn', '1 Gold per different Militia card (1: 1; 2: 2; 3 and 4: 3, the cap; none: nothing); a second Stack of one card adds nothing (v0.197, Q-363), nor does a Soldier Stack', () => {
+    const M = ['elven-spearman', 'elven-warden', 'grove-keeper', 'town-militia'];
     const o = ids => Object.fromEntries(e.economyOf(field(game(), 0, [['elderwood-court', 1]].concat(ids.map(id => [id, 1]))), 0).other)['Elderwood Court'];
     let s = field(game(), 0, [['elderwood-court', 1], ['town-militia', 1], ['elven-spearman', 1]]); s = endTurn(s);
-    return all(is(o(M.slice(0, 5)), 2), is(o(M), 3), is(o(M.slice(0, 1)), undefined), is(o(['town-militia', 'man-at-arms']), undefined), is(o(Array(5).fill('town-militia')), undefined), is(ledger(s, 0, /^Elderwood Court$/)[0].gold, 1));
+    return all(is(o(M.slice(0, 1)), 1), is(o(M.slice(0, 2)), 2), is(o(M.slice(0, 3)), 3), is(o(M), 3), is(o(['man-at-arms']), undefined), is(o(['town-militia', 'man-at-arms']), 1), is(o(Array(5).fill('town-militia')), 1), is(ledger(s, 0, /^Elderwood Court$/)[0].gold, 2));
   });
   spec('deep-forge', 'Passive', 'every Army unit starts each fight with 3 more Armor (5 Men-at-Arms: 10 + 3; a Longbowman too); the Leader and a Hero do not; only one Forge', () => {
     const s = field(game(), 0, [['deep-forge', 1], ['man-at-arms', 5], ['royal-longbowman', 1], ['aldric-the-lightsworn', 1]]);

@@ -767,7 +767,7 @@
     'siege-foundry': { subtypeAttack: ['Artillery', 2], subtypeArmor: ['Artillery', 5], oneStack: true },
     'tome-of-many-roads': { play: 'draw', amount: 3 },
     'royal-stables': { subtypeAttack: ['Cavalry', 1], subtypeArmor: ['Cavalry', 3], oneStack: true },
-    'elderwood-court': { subtypeAttack: ['Militia', 1], sot: { kindGoldPer: 2, kindSubtype: 'Militia', kindGoldMax: 3 }, oneStack: true },
+    'elderwood-court': { subtypeAttack: ['Militia', 1], sot: { kindGoldPer: 1, kindSubtype: 'Militia', kindGoldMax: 3 }, oneStack: true },
     'deep-forge': { armyArmor: 3, oneStack: true },
     'blood-pit': { raceAttack: ['Orcs & Goblins', 1], oneStack: true },
     // v0.68 Merchants (Q-223): Max Stack 5, every Stack pays on its own and counts its own cards. interestBonusPer: whenever you earn Interest, 1 more per
