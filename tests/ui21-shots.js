@@ -1846,6 +1846,36 @@ async function playScreen(page) {
     if (name === 'tall-phone') await page.screenshot({ path: `${out}/tall-phone-board.jpg`, quality: 80 });
     await page.close();
   }
+  // Tall phones keep the rival's row of cards whole. The board used to take the panel's room on many of them, and on more of them with a hand that
+  // holds no Stack cards (it was 10 px shorter), which also moved the gauge under the board in the middle of a turn. Every size here plays a
+  // player round with a hand of Stack cards, one of none and an empty one: their cards and the strip under them stay inside the panel, your Field
+  // of Play keeps its two rows, and the board and its gauge do not move with the hand.
+  await Promise.all([['campaign', ''], ['Versus, 8 seats', '&mode=ffa&rivals=7']].map(async ([mode, q]) => {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+    page.on('pageerror', e => problems.push('rival row, ' + mode + ': ' + e.message));
+    await page.goto(url + '?seed=42&fast&nocoach&noscenes&noreplay&dev=1' + q + '#play'); await page.waitForSelector('.g21');
+    const planning = async () => { for (let i = 0; i < 80; i++) {
+      if (await page.evaluate(() => { const a = Merchant._app21; return a.s.phase === 'market' && !a.replay && !a.pendingReplay && !a.countdown && !a.result && !a.thinking && !document.querySelector('.ov21'); })) return true;
+      for (const b of ['keep', 'closeResult', 'sceneok', 'turnok']) if (await page.$(`[data-a=${b}]`)) { await page.click(`[data-a=${b}]`, { timeout: 800 }).catch(() => {}); break; }
+      await page.waitForTimeout(80); } return false; };
+    await planning(); await page.evaluate(() => { Merchant._app21.dev.run('turn 5'); }); await page.waitForTimeout(150);
+    if (!await planning() || await page.$('.rival21.wild')) problems.push(`rival row, ${mode}: turn 5 is not a player round in the Planning phase`);
+    await page.evaluate(() => { const a = Merchant._app21, s = a.s, F = (p, ids) => ids.map((id, i) => ({ uid: `t${p}_${i}`, id, n: 1, turn: 1, slot: null, bench: false }));
+      s.players.forEach((p, i) => { p.field = F(i, i ? ['barracks', 'market', 'blacksmith'] : ['barracks', 'house', 'market', 'blacksmith', 'wall', 'church', 'hut']); }); a.view = JSON.parse(JSON.stringify(s)); a.rerender(); });
+    for (const [w, h] of [[360, 800], [375, 812], [390, 844], [393, 873], [412, 800], [412, 892], [430, 932]]) {
+      await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(200); const at = [];
+      for (const hand of [['house', 'barracks'], ['wall', 'church'], []]) {
+        await page.evaluate(hand => { const a = Merchant._app21; a.s.players[0].hand = hand; a.rerender(); }, hand); await page.waitForTimeout(80);
+        at.push(await page.evaluate(() => { const R = s => document.querySelector(s).getBoundingClientRect(), foot = R('.side21 > .rival21').bottom - 1, chips = [...document.querySelectorAll('.rival21 .rchip')].map(c => c.getBoundingClientRect()), b = R('.g21 .board'), g = R('.g21 .gauge21');
+          return { cards: chips.length, cut: Math.round(Math.max(...chips.map(c => c.bottom), R('.rival21 .rchips').bottom) - foot), fop: Math.round(R('.g21 .fop').height), board: [b.left, b.top, b.width, g.left, g.top].map(Math.round).join(), over: document.documentElement.scrollHeight - innerHeight }; }));
+      }
+      if (at.some(m => m.cards < 4 || m.cut > 0)) problems.push(`rival row, ${mode}, ${w}x${h}: their cards are cut off at the foot of the panel (${JSON.stringify(at)})`);
+      if (new Set(at.map(m => m.board)).size > 1) problems.push(`rival row, ${mode}, ${w}x${h}: the board or the gauge moves with the hand (${JSON.stringify(at)})`);
+      if (at.some(m => m.fop !== at[0].fop || m.over > 1)) problems.push(`rival row, ${mode}, ${w}x${h}: your Field of Play changes height or the screen scrolls (${JSON.stringify(at)})`);
+      if (w === 390 || w === 375) await page.screenshot({ path: `${out}/rival-row-${q ? 'versus' : 'campaign'}-${w}x${h}.jpg`, quality: 80 });
+    }
+    await page.close();
+  }));
   // Calm motion is off by default (Dec 14 2026, from Jacob: "the game should never start with that on, the default is movement and animations").
   // A phone set to reduce motion still starts with Calm off and the page animating; the Settings switch turns it on and off.
   {
