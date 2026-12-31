@@ -219,6 +219,7 @@
 
 /* Scene cards: story, the route wheel, turn titles, the Start of Turn card */
 .scene21 { background: radial-gradient(ellipse at center, #1c3a22ee, #110c0eff); animation: fadein .5s ease-out; }
+.scene21.next21, .scene21.still21, .scene21.still21 .box, .still21 .landed { animation: none; } /* a card that follows a card (ui-wiring.js followCard) */
 .scene21 .box { border-width: 3px; box-shadow: 0 0 40px #d4af3733; text-align: center; animation: rise21 .6s ease-out; }
 .scene21 .kicker { color: var(--gold-light); text-transform: uppercase; letter-spacing: .14em; font-size: 12px; }
 .scene21 .big { font-family: 'Cinzel', serif; font-size: clamp(28px, 8vw, 44px); line-height: 1.1; text-shadow: 0 2px 0 #110c0e; }
@@ -323,9 +324,10 @@
 .encounter21 p { margin: 0; font-size: calc(13px * var(--ts, 1)); line-height: 1.25; }
 .encounter21 .btn { justify-self: center; margin-top: 3px; padding: 6px 16px; font-size: 15px; }
 .toast21.out { opacity: 0; transform: translateY(-8px); }
-.curtain21 { position: fixed; inset: 0; z-index: 40; pointer-events: none; background: linear-gradient(90deg, #110c0e00, #110c0e 30%, #110c0e 70%, #110c0e00); background-size: 300% 100%;
-  animation: curtain .7s ease-in-out forwards; }
-@keyframes curtain { from { background-position: 100% 0; } to { background-position: 0 0; opacity: .0; } }
+.curtain21 { position: fixed; inset: 0; z-index: 40; pointer-events: none; overflow: hidden; }
+.curtain21::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 300%; background: linear-gradient(90deg, #110c0e00, #110c0e 30%, #110c0e 70%, #110c0e00);
+  animation: curtain .5s ease-out forwards; }
+@keyframes curtain { from { transform: translateX(-33.3333%); } to { transform: none; opacity: 0; } }
 .tip21 { position: fixed; z-index: 25; pointer-events: none; background: #110c0ef2; border: 1px solid var(--gold-dark); border-radius: 8px; padding: 4px 8px; font-size: 12px; color: var(--parch); max-width: 200px; }
 
 /* The sim runner form */
@@ -376,7 +378,8 @@
 }
 /* Calm motion (Settings), the player's switch only: off by default whatever the device's reduce-motion setting says. ui21.js puts .calm21 on the
    page root (and on .g21), so every rule below and each ".calm21 X" twin covers both. */
-.calm21 .curtain21, .calm21 .card.legendary::after, .calm21 .g21 .hc.legendary::after, .calm21 .g21 .timer.low, .calm21 .g21 .life21.shake,
+.calm21 .curtain21 { display: none; }
+.calm21 .card.legendary::after, .calm21 .g21 .hc.legendary::after, .calm21 .g21 .timer.low, .calm21 .g21 .life21.shake,
 .calm21 .g21 .deck21.deal .back, .calm21 .g21 .hc.dealt { animation: none; }
 
 /* Headless tests (?fast): no entrance animations, so screenshots show the finished scene */

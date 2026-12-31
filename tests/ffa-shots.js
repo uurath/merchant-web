@@ -337,7 +337,11 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
         if (await foeNamed('result card before turn ' + st.turn) === 'ghost') ghostResult = true;
         if (await page.evaluate(marks.lastFrame)) { framed = true; await wears('after', 'under the result card before turn ' + st.turn); }
         if (st.turn >= 5 && !shotResult) { const around = await page.$('.result21 .tablenote21'); if (!around) problems.push(name + ': the result card after a battle turn shows nothing from around the table'); await shot('result'); shotResult = true; }
-        await page.click('[data-a=closeResult]'); continue;
+        await page.click('[data-a=closeResult]');
+        // The Ledger takes the result card's place with its ground up from the first paint (ui-wiring.js followCard); fading in, it let the bright board through.
+        const bare = await page.evaluate(() => { const c = document.querySelector('#app .ov21.scene21'); return !!c && getComputedStyle(c).animationName !== 'none'; });
+        if (bare) problems.push(name + ': the card after a result card fades in over the bright board (before turn ' + st.turn + ')');
+        continue;
       }
       if (await page.$('[data-a=windfall]')) { await page.click('[data-a=windfall]'); continue; }
       // v0.173: Priestess Kari's deck runs the Tabby Cat, whose search opens a pick card: take the first card that lands with one tap, or none.
