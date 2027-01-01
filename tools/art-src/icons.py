@@ -4755,6 +4755,89 @@ def sword_captain_strongoak(ic):
     sword(ic, (11, 58), (11, 1), w=10, ramp='steel', guard='gold', gw=10)
     ic.paint(rect(11, 14, 11, 50), ('steel', 1))
 
+@icon('elven-swordsman', 'Elf')
+def elven_swordsman(ic):
+    # Basic Soldier, the first rank: a tall leaf-shaped shield of pale steel rimmed in gold, three green leaves on it, and a straight
+    # elven sword laid across it from corner to corner.
+    sh = poly([(30, 2), (41, 8), (48, 20), (48, 35), (41, 50), (30, 62), (19, 50), (12, 35), (12, 20), (19, 8)])
+    ic.shape(sh, 'gold', 'round', k=2, tex=0)
+    inner = shrink(sh, 3)
+    ic.shape(inner, 'parch', 'flat', k=1, tex=0)
+    ic.paint(inner & (XX > 31), ('parch', 2))
+    for (x, y, d) in ((23, 20, -38), (37, 20, 38), (30, 13, 0)): ic.shape(leaf(x, y, 14, 8, d), 'green', 'flat', k=1, tex=0)
+    sword(ic, (10, 54), (61, 11), w=7, ramp='steel', guard='gold', gw=8)
+
+@icon('elven-centenar', 'Elf')
+def elven_centenar(ic):
+    # Rare Soldier, the second rank: a swordswoman of the line in a steel helm with a fan of green leaves across its crown, her sword held
+    # upright at her shoulder and the swords of the blades on either side of her upright at the same height.
+    for x in (5, 58): sword(ic, (x, 56), (x, 2), w=7, ramp='steel', guard='gold', gw=5)
+    bust(ic, 'steel', top=48)
+    ic.shape(poly([(22, 47), (41, 47), (39, 55), (31, 61), (24, 55)]), 'green', 'flat', k=1, tex=0)
+    for side in (-1, 1):  # long fair hair, in front of the shoulders
+        ic.shape(poly([(31 + side * 8, 24), (31 + side * 14, 24), (31 + side * 16, 44), (31 + side * 13, 62), (31 + side * 9, 56), (31 + side * 9, 40)]), 'parch', 'flat', k=1, tex=0)
+        ic.paint(line([(31 + side * 12, 38), (31 + side * 12, 57)], 1), ('parch', 1))
+    for d in (-78, -52, -26, 0, 26, 52, 78):  # the crest, a fan of leaves
+        p = rot([(31, 6)], 31, 20, d)[0]
+        ic.shape(leaf(p[0], p[1], 15, 7, d), 'green', 'flat', k=1, tex=0)
+    head(ic, 'skin', cx=31, cy=30, rx=10, ry=13, chin=46, jaw=0.9, soft=True, tex=0)
+    helm = ell(31, 21, 13, 11) & (YY < 24) | poly([(18, 22), (23, 22), (23, 33), (20, 38)]) | poly([(44, 22), (39, 22), (39, 33), (42, 38)])
+    ic.shape(helm, 'steel', 'round', k=2, tex=0)
+    ic.shape(rect(18, 22, 44, 23), 'gold', 'flat', k=1, tex=0)
+    for side in (-1, 1): ic.shape(poly([(31 + side * 12, 27), (31 + side * 21, 19), (31 + side * 18, 27), (31 + side * 12, 35)]), 'skin', 'round', k=1, tex=0)
+    face_eyes(ic, y=30, xs=(25, 34), white=('bone', 4), pupil=('green', 1), w=3)
+    ic.paint(rect(24, 28, 28, 28) | rect(34, 28, 38, 28), ('wood', 1))
+    nose(ic, x=31, y0=31, y1=35)
+    mouth(ic, y=40, x0=29, x1=33, lip=('red', 3), line_c=('red', 1))
+
+@icon('laurelblade', 'Elf')
+def laurelblade(ic):
+    # Epic Soldier, a master of the King's Court: a gauntleted arm in a white sleeve at the end of one long lunge, the slender sword
+    # running out to the corner through a laurel of pale leaves, the Court's prize.
+    for side in (-1, 1):
+        ic.shape(line(arc(33, 31, 23, 23, *sorted((-45 + side * 24, -45 + side * 122))), 2), 'wood', 'flat', k=1, tex=0)
+        for (deg, size) in ((26, 17), (50, 18), (74, 18), (98, 16), (120, 14)):
+            a = (-45 + side * deg) * np.pi / 180
+            (x, y) = (round(33 + 25 * float(np.cos(a)), 3), round(31 + 25 * float(np.sin(a)), 3))
+            lf = leaf(x, y, size, 8, -45 + side * (deg - 40))
+            ic.shape(lf, 'parch', 'flat', k=1, tex=0)
+            t = (-45 + side * (deg - 40) - 90) * np.pi / 180
+            ic.paint(line([(x - 4 * float(np.cos(t)), y - 4 * float(np.sin(t))), (x + 3 * float(np.cos(t)), y + 3 * float(np.sin(t)))], 1) & lf, ('parch', 1))
+    blade = blade_shape((29, 35), (63, 1), 7)
+    ic.shape(blade, 'steel', 'flat', k=1, tex=0)
+    ic.paint(line([(33, 31), (57, 7)], 1), ('steel', 1))
+    sleeve = poly([(0, 44), (8, 40), (24, 56), (20, 63), (0, 63)])
+    ic.shape(sleeve, 'bone', 'round', k=2, tex=0)
+    ic.paint(line([(3, 48), (16, 61)], 1) & shrink(sleeve, 1), ('bone', 1))
+    cuff = poly([(6, 40), (14, 36), (28, 50), (24, 58)])
+    ic.shape(cuff, 'green', 'flat', k=1, tex=0)
+    ic.shape(line([(6, 40), (24, 58)], 3), 'gold', 'flat', k=1, tex=0)
+    fist = poly([(15, 41), (21, 33), (27, 33), (32, 38), (32, 44), (24, 50)])
+    ic.shape(fist, 'steel', 'round', k=2, tex=0)
+    for (a, b) in (((22, 37), (18, 42)), ((25, 40), (21, 45)), ((28, 43), (24, 48))): ic.paint(line([a, b], 1) & fist, ('steel', 0))
+    ic.shape(line([(22, 24), (41, 43)], 4), 'gold', 'round', k=1, tex=0)
+    for (x, y) in ((21, 23), (42, 44)): ic.shape(leaf(x, y, 12, 7, 135 if x < 30 else -45), 'gold', 'round', k=1, tex=0)
+
+@icon('longvow-sentinel', 'Neutral')
+def longvow_sentinel(ic):
+    # Rare Soldier of two peoples: one sword planted point down, a Human hand in a blue sleeve and an Elf hand in a green one closed on
+    # the same hilt.
+    bl = poly([(27, 30), (37, 30), (37, 55), (32, 63), (27, 55)])
+    ic.glow(grow(bl, 1), 'holy', size=9, strength=0.45)
+    ic.shape(bl, 'steel', 'flat', k=1, tex=0)
+    ic.paint(rect(32, 33, 32, 54), ('steel', 1))
+    ic.shape(rect(16, 28, 48, 32), 'gold', 'round', k=1, tex=0)
+    for x in (16, 48): ic.shape(circ(x, 30, 3), 'gold', 'round', k=1, tex=0)
+    ic.shape(rect(30, 4, 34, 28), 'darkwood', 'flat', k=1, tex=0)
+    ic.shape(circ(32, 3, 4), 'gold', 'round', k=1, tex=0)
+    for (side, y, sleeve, cuff) in ((1, 18, 'green', 'parch'), (-1, 7, 'blue', 'gold')):
+        X = lambda v: 32 + side * v
+        ic.shape(poly([(X(32), y - 5), (X(15), y - 2), (X(15), y + 10), (X(32), y + 16)]), sleeve, 'flat', k=2, tex=0)
+        ic.shape(poly([(X(17), y - 3), (X(13), y - 2), (X(13), y + 10), (X(17), y + 11)]), cuff, 'flat', k=1, tex=0)
+        fist = poly([(X(13), y), (X(5), y - 1), (X(-5), y - 1), (X(-7), y + 1), (X(-7), y + 8), (X(-5), y + 10), (X(5), y + 10), (X(13), y + 8)])
+        ic.shape(fist, 'skin', 'flat', k=1, tex=0)
+        for k in (2, 5, 8): ic.paint(rect(min(X(4), X(-6)), y + k, max(X(4), X(-6)), y + k), ('skin', 1))
+
 @icon('mine-foreman', 'Dwarf')
 def mine_foreman(ic):
     # Goldraham's Retainer: a dwarf foreman in a wide leather hat, a grey beard braided with iron rings, a pick over his shoulder and a brass whistle.

@@ -3118,6 +3118,61 @@ unit('duskleaf-blade', 'Duskleaf Blade', settle=True, weapon='hu_leafsword', one
      point=1.4, ear_tip=True,
      behind=[lambda c: mantle(c, 'violet', 2, short=2, ragged=True)])
 
+# ---- the Elven swordsmen: ranks of Soldiers, each after the portrait on its card
+def leafshield(c):  # Elven Swordsman: a pale shield with a gold rim and three green leaves
+    x, y = c.P['s']; sh = c.poly([(x - 4.6, y - 4.6), (x - .4, y - 6.6), (x + 3.8, y - 4.6), (x + 3.4, y + 2), (x - .4, y + 6.4), (x - 4.2, y + 2)])
+    c.part(sh, 'gold', 2); c.shade(sh & ~grow(~sh), 'parch', 3)
+    for q in ([(x - .4, y - 4.6), (x + 1, y - 2.6), (x - .4, y - .6), (x - 1.8, y - 2.6)], [(x - 3.4, y - 1.8), (x - 1.4, y - 1.2), (x - .8, y + 1), (x - 3, y + .4)], [(x + 2.6, y - 1.8), (x + .6, y - 1.2), (x, y + 1), (x + 2.2, y + .4)]):
+        c.put(c.poly(q) & sh, 'green', 2)
+
+def openface(c):  # a lit cheek, one dark eye and an Elf's ear clear of the helm
+    x, y = c.hx, c.hy; f = (c.X > x - 1) & (c.X < x + 3.2) & (c.Y > y + .6) & (c.Y < y + 4) & ~c.empty(); c.put(f, 'skin', 3); c.put(f & (c.Y > y + 3), 'skin', 2); c.ink(c.dots([(x + 1.6, y + 1.5)]))
+    e = c.poly([(x - 1, y + 2.6), (x - 5.4, y - .6), (x - 1.8, y + 3)]); c.ink(grow(e, 1) & ~e & (c.X < x - 2.6)); c.put(e, 'skin', 3)
+
+@named(HATS, 'el_leafcrest')
+def _(c, hx, hy, S):  # Elven Centenar: a steel helm under a fan of green leaves, fair hair to the waist, an Elf's ear
+    k = c.ph * .6; t = .4 * k
+    c.part(c.poly([(hx + 2.6, hy - 3.4), (hx + 2.4, hy - 6), (hx + .6, hy - 5.4), (hx - .6 - t, hy - 8), (hx - 2.2, hy - 5.8), (hx - 4.6 - t, hy - 7.2), (hx - 4.4, hy - 4.6), (hx - 7.4 - t, hy - 4), (hx - 4.6, hy - 1.6)]), 'green', 3)
+    hr = c.part(c.poly([(hx - 1.4, hy + .2), (hx - 4, hy), (hx - 5 - k, hy + 10), (hx - 1.8 - k, hy + 9.4), (hx - 1.2, hy + 3)]), 'parch', 3)
+    c.put(c.line([(hx - 2.8, hy + 2), (hx - 3.4 - k, hy + 9)], 1) & hr, 'parch', 2)
+    m = c.part(c.ell(hx - .2, hy - 1.2, 4.2, 3.8) & (c.Y < hy), 'steel', 3, hi=(hx - 2, hy - 3.4)); c.put(m & (np.abs(c.Y - (hy - .8)) < .5), 'gold', 3)
+    openface(c); c.put(c.dots([(hx + 2, hy + 3)]), 'red', 2)
+
+@named(HATS, 'el_laurel')
+def _(c, hx, hy, S):  # Laurelblade: silver hair swept back and tied, a laurel of pale leaves round the brow
+    k = c.ph * .6
+    m = c.part((c.disc(hx - .4, hy + .2, 3.9) & ((c.Y < hy - .2) | (c.X < hx - 1.2))) | c.poly([(hx - 3, hy - 1), (hx - 6.4, hy + 1), (hx - 7.4 - k, hy + 7), (hx - 5 - k, hy + 6.4), (hx - 3, hy + 3)]), 'steel', 3, hi=(hx - 2, hy - 2.6))
+    c.put(c.line([(hx - 4.6, hy + 1.4), (hx - 6 - k, hy + 6)], 1) & m, 'steel', 2)
+    e = c.poly([(hx - .8, hy + 1.8), (hx - 5.2, hy - 1.4), (hx - 1.2, hy + 2.6)]); c.ink(grow(e, 1) & ~e & (c.X < hx - 2.6)); c.put(e, 'skin', 3)
+    c.put((np.abs(c.Y - (hy - 1)) < .5) & (c.X > hx - 4.4) & (c.X < hx + 3.6) & ~c.empty(), 'gold', 2)
+    for x in (2, 0, -2, -4): c.put(c.dots([(hx + x, hy - 2), (hx + x - 1, hy - 3)]) & ~c.empty(), 'gold', 4 if x > -1 else 3)
+    c.put(c.ell(hx + 1.6, hy + 1.6, 2, 2.4) & ~c.empty(), 'skin', 3); c.ink(c.dots([(hx + 2, hy + 1)]))
+
+@named(WIELD, 'el_slender')
+def _(c, P, S, hr): longblade(c, P['h'], P['t'], S, hr)
+POSES['el_slender'] = {'idle-1': dict(h=(21, 18.6), t=(28.6, 8), s=(9, 18)), 'idle-2': dict(b=1, h=(21, 19.6), t=(28.6, 9), s=(9, 19)), 'windup': dict(l=-1, h=(14, 16), t=(27.4, 16), s=(20, 12.4), back=-1),
+                       'strike': dict(l=2, b=2, h=(18.6, 17), t=(31.4, 17), s=(6.6, 18.4), fore=3, back=-4), 'hit': dict(l=-2, hurt=1, h=(18, 21), t=(24, 11), s=(8, 18))}
+
+def twotone(c):  # Longvow Sentinel: one surcoat of two peoples, blue before and green behind, a gold seam between
+    l, b = c.l, c.b; t = c.poly([(11.6 + l, 14 + b), (18.8 + l, 14 + b), (19.4 + l, 24.6 + b), (10.8 + l, 24.6 + b)])
+    c.part(t, 'blue', 2, sep=False); c.put(t & (c.X < 15.2 + l), 'green', 2); c.put(t & (c.X < 12 + l), 'green', 1); c.put(t & (np.abs(c.X - (15.2 + l)) < .5), 'gold', 3)
+
+def vowlight(c):  # the block: the raised blade's own edge lights up
+    if c.f != 'windup': return
+    h, t = c.P['h'], c.P['t']; u, n, L = v(h, t); c.put(c.line([off(h, u, 4, n, -1), off(h, u, L - 2, n, -1)], 1) & ~c.empty(), 'holy', 4)
+
+unit('elven-swordsman', 'Elven Swordsman', weapon='sword', head='elf', body='green', mail=True, arm='green', legs='wood', boots='wood', belt='gold', hat='helm', hc='steel', hc2='gold', build='slim', tall=.4,
+     big={'weapon': 1.15}, mid=[openface, leafshield],
+     poses={'idle-1': dict(h=(21.6, 19), t=(27, 8), sf=(12, 20)), 'idle-2': dict(h=(21.6, 20), t=(27, 9), sf=(12, 21)), 'windup': dict(h=(23.6, 12), t=(17.6, 1), sf=(12.6, 19.4)), 'strike': dict(h=(22, 16), t=(30.6, 19.4), sf=(11, 19.6)), 'hit': dict(sf=(10, 19))})
+unit('elven-centenar', 'Elven Centenar', weapon='great', head='elf', body='steel', mail=True, arm='steel', hand='green', legs='steel', boots='steel', tabard='green', hem='gold', build='slim', tall=.4, hat='el_leafcrest', bw=1.5,
+     behind=[lambda c: mantle(c, 'green', 1, hem='gold')],
+     poses={'idle-1': dict(h=(22, 19.4), t=(22.6, 1.6), s=(21, 21), ground=0), 'idle-2': dict(h=(22, 20.4), t=(22.6, 2.6), s=(21, 22), ground=0)})
+unit('laurelblade', 'Laurelblade', settle=True, weapon='el_slender', onehand=True, head='elf', body='bone', arm='bone', hand='steel', legs='parch', boots='wood', sash='gold', belt='green', build='slim', tall=.8, hat='el_laurel', bw=1.1,
+     behind=[lambda c: mantle(c, 'green', 2, hem='gold', short=3)])
+unit('longvow-sentinel', 'Longvow Sentinel', weapon='great', body='steel', mail=True, arm='blue', hand='steel', legs='steel', boots='steel', build='broad', hat='coif', hc='steel', bw=1.5,
+     behind=[lambda c: mantle(c, 'green', 2, short=1)], mid=[twotone], over=[vowlight], arm_over=[lambda c: pauldron(c, 19.6 + c.l, 14.8 + c.b, 2.4, 'steel', trim='gold')],
+     poses={'windup': dict(l=-1, b=1, h=(22.4, 18.4), t=(25, 3), s=(21, 20))})
+
 # templar: the bone shield with the gold sun and its light, a closed helm with a gold cross in it, the hammer behind.
 @named(HATS, 'hu_crosshelm')
 def _(c, hx, hy, S):

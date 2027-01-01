@@ -1784,7 +1784,7 @@ module.exports = function (T) {
     const of = T => Object.values(T).filter(c => c.weapon && c.status !== 'Retired').map(c => c.id).sort().join(), side = atLevel(1);
     return all(is([...new Set(Object.values(db.cards).concat(Object.values(db.leaders)).map(c => c.weapon).filter(Boolean))].join(), 'Sword'),
       is(of(db.leaders), 'bandit-king-theratrix,forest-king-illendhevar,king-dom,odile-the-turncoat,prince-thibault'),
-      is(of(db.cards), 'aimless-retainer,aldric-the-lightsworn,aldruin-the-sword-master,blight-knight,blightborne-crusader,blightborne-mercenary,captain-odile-varrow,crown-vanguard,duskleaf-blade,elven-bladedancer,hired-sellsword,lumidia-of-the-culling,man-at-arms,mercenary-knight,orc-warrior,royal-raiding-party,sellsword,sword-captain-strongoak'),
+      is(of(db.cards), 'aimless-retainer,aldric-the-lightsworn,aldruin-the-sword-master,blight-knight,blightborne-crusader,blightborne-mercenary,captain-odile-varrow,crown-vanguard,duskleaf-blade,elven-bladedancer,elven-centenar,elven-swordsman,hired-sellsword,laurelblade,longvow-sentinel,lumidia-of-the-culling,man-at-arms,mercenary-knight,orc-warrior,royal-raiding-party,sellsword,sword-captain-strongoak'),
       is(side.every(u => u.weapon === 'Sword'), true, side.map(u => u.id)), is(/ sword /.test(V.cardText(db.cards['man-at-arms'])), true));
   });
   spec('Sanctify Earth', 'Keyword', 'every Paladin burns enemies within 2 hexes for 10 Light every 10 s; a full Stack deals 20 and gives allies within 2 hexes 1 Armor a pulse', () => {
@@ -2669,4 +2669,76 @@ module.exports = function (T) {
     const yes = at(3, true), no = at(3, false), two = at(2, true);
     return all(is(yes.b.result.winner, 1), is(xp(yes) - xp(no), 10), is(pl(yes.s, 0).discard.includes('royal-commission'), true), is(pl(yes.s, 0).field.some(f => f.id === 'royal-commission'), false), is(pl(two.s, 0).field.some(f => f.id === 'royal-commission'), true), is(xp(two), xp(no)));
   });
+  // ---------- v0.222 (Q-382): the Elven swordsmen ----------
+  const swordAt = (c, r) => ({ slot: { c, r } }), still = x => Object.assign({ range: 9, spd: 0.01 }, x); // a dummy that stays where it stands
+  const cut = (r, u, t) => ev(r, 'hit', x => x.u === u.key && x.t === t && !x.b).map(x => x.to + x.dmg + x.ty).sort().join();
+  const H = (key, hp, c, r) => D(key, still(Object.assign({ hp }, swordAt(c, r)))), waits = id => { const u = Object.assign(real(id, 1), swordAt(3, 3), { focus0: 50 }), r = fight([u], [D('x', still(swordAt(3, 3)))]), t = cast(r, u.key)[0].t; return ev(r, 'move', x => x.u === u.key && x.t <= t).length > 0 && hitsBy(r, u.key).some(x => x.t === t); }; // a full bar from the start: it walks in first, then casts and hits
+  spec('elven-swordsman', 'Ability', 'Three-Leaf Cut (Focus 50): 8 Physical damage to its target and at most 2 enemies next to that one; alone it hits the one; nobody else is touched', () => {
+    const run = foes => { const u = Object.assign(real('elven-swordsman', 1), front), r = fight([u], foes, Object.assign({ critChance: 0 }, QUICK)); return { c: cast(r, u.key)[0], got: cut(r, u, cast(r, u.key)[0].t) }; };
+    const many = run([D('t', front), H('n', 900, 2, 0), H('m', 800, 4, 0), H('b', 500, 4, 1), H('two', 100, 2, 1)]), one = run([D('t', front), D('far', still(swordAt(0, 3)))]);
+    return all(is(many.got, 'b8phys,n8phys,t8phys'), is(one.got, 't8phys'), is(waits('elven-swordsman'), true), is(many.c.name, 'Three-Leaf Cut'), is(db.cards['elven-swordsman'].focus, 50));
+  });
+  spec('elven-swordsman', 'Max Stack', 'a full Stack attacks 20% faster (1.09 s becomes 0.91 s)', () => {
+    const full = real('elven-swordsman', 5), one = real('elven-swordsman', 1); return all(is(Math.round(1 / one.spd * 100) / 100, 1.09), is(Math.round(1 / full.spd * 100) / 100, 0.91));
+  }, { keywords: ['Max Stack'] });
+  const calls = (n, foe) => { const u = Object.assign(real('elven-centenar', n), front), at = (id, k, x) => Object.assign(real(id, 1), { key: k, ability: null, focusMax: 0 }, x);
+    const r = fight([u, at('man-at-arms', 'near', still(front2)), at('town-militia', 'spear', still(swordAt(4, 0))), at('man-at-arms', 'two', still(swordAt(1, 0))), at('man-at-arms', 'behind', Object.assign({ fx: { immobile: true } }, swordAt(3, 1))), ...pair(Object.assign({ key: 'king', ability: undefined, focusMax: 0 }, still(swordAt(2, 1))), { key: 'blade' })], [D('t', Object.assign({ hp: 9000 }, front, foe))], Object.assign({ crit: { chance: 1, mult: 2, assassin: 1, hero: 1 } }, QUICK));
+    const t = cast(r, u.key)[0].t; return { r, u, t, c: cast(r, u.key)[0], who: ev(r, 'hit', x => x.to === 't' && x.t === t && x.b).map(x => x.u === u.key ? 'me' : x.u), hits: ev(r, 'hit', x => x.to === 't' && x.t === t) }; };
+  spec('elven-centenar', 'Ability', 'Blades as One (Focus 50): it and every allied Sword unit next to it strike for their own Attack in the same moment; a spear next to it and a Sword 2 hexes away do not; a stunned Sword unit does not', () => {
+    const a = calls(1), mine = a.who.filter(x => x === 'me').length, atk = db.cards['elven-centenar'].atk;
+    return all(is(mine, 2, a.who), is(a.who.filter(x => x !== 'me').sort().join(), 'blade,king,near'), is(a.hits.filter(x => x.crit).map(x => x.u).join(), a.u.key), is(a.hits.filter(x => x.u === a.u.key && !x.crit).every(x => x.dmg === a.u.atk), true, [atk, a.hits]), is(a.hits.find(x => x.u === 'near').dmg, real('man-at-arms', 1).atk), is(a.c.radius, 1), is(waits('elven-centenar'), true));
+  }, { keywords: ['Sword'] });
+  spec('elven-centenar', 'Max Stack', 'a full Stack calls Sword units within 2 hexes', () => { const a = calls(5); return all(is(a.who.filter(x => x !== 'me').sort().join(), 'blade,king,near,two'), is(a.c.radius, 2)); }, { keywords: ['Max Stack', 'Sword'] });
+  const parries = (n, x) => { const u = Object.assign(real('longvow-sentinel', n), front, { hp: 9000, focus0: 50, range: 9 }), r = fight([u], [D('a', Object.assign({ atk: 7, spd: 4 }, front, x))], { critChance: 0, focusPerAttack: 1, fightCap: 6 }), t = cast(r, u.key)[0].t;
+    return { t, p: ev(r, 'parry', e => e.u === u.key), back: ev(r, 'hit', e => e.u === u.key && e.to === 'a' && !e.b), took: hitsOn(r, u.key).filter(e => e.u === 'a') }; };
+  spec('longvow-sentinel', 'Ability', 'Answering Blade (Focus 50): the next attack against it within 3 s does nothing and the attacker next to it takes 10; an arrow is blocked too, with no answer; the attack after it lands', () => {
+    const a = parries(1), b = parries(1, Object.assign({ range: 9, subtype: 'Archer' }, swordAt(3, 1))), slow = s => { const x = parries(1, { spd: 0.5 / s }); return x.p.length + ',' + x.took.length; }; // slow: its first swing lands after s seconds
+    return all(is(a.p.length, 1, a), is(a.back.map(h => h.dmg + h.ty + '@' + h.t).join(), '10phys@' + (a.p[0] || {}).t), is(a.took.some(h => h.t === a.p[0].t), false), is(a.took.some(h => h.t > a.p[0].t), true), is(b.p.length, 1, b), is(b.back.filter(h => h.t === (b.p[0] || {}).t).length, 0), is(b.took.some(h => h.t === b.p[0].t), false), is(slow(2.9), '1,0'), is(slow(3.4), '0,1'));
+  });
+  spec('longvow-sentinel', 'Max Stack', 'a full Stack blocks and answers 2 attacks', () => { const a = parries(5); return all(is(a.p.length, 2, a), is(a.back.length, 2)); }, { keywords: ['Max Stack'] });
+  const lunges = (n, foes, o) => { const u = Object.assign(real('laurelblade', n), front), r = fight([u], foes, Object.assign({ critChance: 0 }, QUICK, o)), t = cast(r, u.key)[0].t; return { t, got: cut(r, u, t), moved: ev(r, 'move', x => x.u === u.key && x.t <= t).length }; };
+  spec('laurelblade', 'Ability', 'Measured Lunge (Focus 50): 12 Physical damage to the lowest-Health enemy within 3 hexes, from its own hex; a weaker one further off is safe, and a full bar waits until somebody is that close', () => {
+    const a = lunges(1, [D('t', front), D('weak', still(Object.assign({ hp: 500 }, swordAt(3, 2)))), D('far', still(Object.assign({ hp: 100 }, swordAt(3, 3))))]);
+    const u = Object.assign(real('laurelblade', 1), swordAt(3, 3), { focus0: 50 }), r = fight([u], [D('x', still(swordAt(3, 3)))], { critChance: 0 }), c = cast(r, u.key)[0], h = ev(r, 'hit', x => x.u === u.key)[0], steps = ev(r, 'move', x => x.u === u.key && x.t <= c.t).length;
+    return all(is(a.got, 'weak12phys'), is(a.moved, 0), is(steps > 0, true, steps), is(h.t, c.t), is(h.dmg, 12), is(ev(r, 'move', x => x.u === u.key && x.t > c.t).length > 0, true));
+  });
+  spec('laurelblade', 'Max Stack', 'a full Stack of 3 lunges at 2 enemies', () => is(lunges(3, [D('t', front), D('weak', still(Object.assign({ hp: 500 }, swordAt(3, 2)))), H('big', 5000, 2, 0)]).got, 't12phys,weak12phys'), { keywords: ['Max Stack'] });
+  const arm = (id, key, x) => Object.assign(real(id, 1), { key, ability: null, focusMax: 0, spd: 0.01 }, x); // a real card with no cast of its own
+  const call = (near, foes, o) => { const u = Object.assign(real('elven-centenar', 1), front), r = fight([u, near], foes, Object.assign({ critChance: 0 }, QUICK, o)), t = cast(r, u.key)[0].t; return { r, u, t, struck: ev(r, 'hit', x => x.u === 'near' && x.t === t && x.b).length }; };
+  spec('elven-centenar', 'Details', 'a unit that is stunned (a Ground Slam) or made to stop attacking (Bought Loyalty) is not called; once it is free again it is', () => {
+    const slam = stun => { const a = call(arm('man-at-arms', 'near', still(front2)), [D('t', front), D('s', Object.assign(still(swordAt(1, 0)), { focusMax: 10, focus0: 10, ability: { kind: 'slam', name: 'Slam', amount: 1, stun } }))]); return ev(a.r, 'hit', x => x.u === 's' && x.to === 'near' && x.t < a.t).length + ',' + a.struck; };
+    const bought = duration => { const a = call(arm('man-at-arms', 'near', still(Object.assign({ atk: 30 }, front2))), [D('t', Object.assign(still(front), { focusMax: 10, focus0: 10, ability: { kind: 'loyalty', name: 'Bought Loyalty', duration } }))]); return cast(a.r, 't').filter(x => x.t < a.t && x.to === 'near').length + ',' + a.struck; };
+    return all(is(slam(5), '1,0'), is(slam(0.1), '1,1'), is(bought(5), '1,0'), is(bought(0.1), '1,1'));
+  });
+  spec('elven-centenar', 'Details', 'the strikes give no Focus, to it or to a called Elven Centenar, and leave the called unit\'s own attack timer alone', () => {
+    const u = Object.assign(real('elven-centenar', 1), front, { focus0: 50 }), two = Object.assign(real('elven-centenar', 1), front2, { key: 'near' }), foes = () => [D('t', front), D('n', still(front2))], o = { focusPerAttack: 10 };
+    const r = fight([u, two], foes(), o), solo = fight([u], [D('t', front)], o), c = cast(solo, u.key).map(x => x.t), c0 = cast(r, u.key)[0].t, cn = cast(r, 'near')[0].t;
+    const swings = focus0 => { const n = Object.assign(real('man-at-arms', 1), { key: 'near', ability: null, focusMax: 0, spd: 1 }, front2), a = fight([Object.assign({}, u, { focus0 }), n], foes(), { focusPerAttack: 1 }), t = (cast(a, u.key)[0] || {}).t; return hitsBy(a, 'near').filter(h => h.t !== t).map(h => h.t).join(); };
+    return all(is(hitsBy(solo, u.key).filter(h => h.t > c[0] && h.t < c[1]).length, 4), is(hitsBy(r, 'near').filter(h => h.t === c0).length, 1), is(hitsBy(r, 'near').filter(h => h.t > c0 && h.t < cn).length, 4), is(swings(50), swings(0)));
+  });
+  spec('elven-centenar', 'Ability', 'Blades as One is one ability: Spellguard stops every strike of it on that unit, and only once', () => {
+    const a = call(arm('man-at-arms', 'near', still(front2)), [D('t', Object.assign({ fx: { spellguard: true } }, front))], { fightCap: 6 }), again = cast(a.r, a.u.key)[1].t, at = t => ev(a.r, 'hit', x => x.to === 't' && x.t === t && x.b).length;
+    return all(is(ev(a.r, 'spellguard').length, 1), is(at(a.t), 1, 'only the swing that filled the bar'), is(at(again), 3, 'its swing, its strike and the called one'));
+  }, { keywords: ['Sword'] });
+  spec('longvow-sentinel', 'Details', 'an ability is no attack: it lands and uses up no block', () => {
+    const u = Object.assign(real('longvow-sentinel', 1), front, { hp: 9000, focus0: 50 }), r = fight([u], [D('a', Object.assign({ atk: 7, spd: 1, focusMax: 10, ability: { kind: 'strike', name: 'Hit', amount: 30, target: 'lowest' } }, front))], { focusPerAttack: 10, fightCap: 2 }), s = hitsOn(r, u.key)[0];
+    return all(is(!!s && !s.b && s.dmg > 20, true, s), is((ev(r, 'parry')[0] || {}).t, s.t));
+  });
+  spec('longvow-sentinel', 'Max Stack', 'Forest King Illendhevar and Lumidia strike as two attacks: a full Stack blocks both and he takes both answers', () => {
+    const u = Object.assign(real('longvow-sentinel', 5), front, { hp: 9000, focus0: 50 }), [k, l] = pair({ ability: undefined, hp: 9000, armor: 0 }), r = fight([u], [k, l], { focusPerAttack: 1, fightCap: 3 }), p = ev(r, 'parry');
+    return all(is(p.map(x => x.by).join(), k.key + ',' + l.key), is(hitsBy(r, u.key).filter(h => h.t === p[0].t && h.to === k.key && !h.b).map(h => h.dmg).join(), '10,10'));
+  });
+  spec('longvow-sentinel', 'Ability', 'casts do not add up: two in a row still block one attack', () => {
+    const u = Object.assign(real('longvow-sentinel', 1), front, { hp: 9000, focus0: 50 }), r = fight([u], [D('d', still(front)), D('a', Object.assign({ atk: 7, spd: 4 }, swordAt(3, 3)))], { focusPerAttack: 50, fightCap: 8 }), c = cast(r, u.key).map(x => x.t), p = ev(r, 'parry').map(x => x.t);
+    return all(is(c.filter(t => t < p[0]).length > 1, true), is(Math.max(...c.map((t, i) => p.filter(y => y >= t && y < (c[i + 1] || 99)).length)), 1));
+  });
+  spec('elven-swordsman', 'Ability', 'Three-Leaf Cut leaves out a target that has just stepped out of sight (Shadowstep), and takes the enemy it can see', () => {
+    const run = slot => { const u = Object.assign(real('elven-swordsman', 1), front, { focus0: 49, spd: 0.5 }), d = Object.assign(real('duskleaf-blade', 1), front, { focus0: 30 }), r = fight([u], [d, D('m', still(swordAt(slot, 0)))], { critChance: 0, fightCap: 4, first: 0, focusWhenStruck: 1 }), c = cast(r, u.key)[0], hid = cast(r, d.key).filter(x => x.t < c.t && x.t > c.t - 2).length; return hid + ':' + cut(r, u, c.t); };
+    return all(is(run(2), '1:m8phys'), is(run(4), '1:m8phys'));
+  });
+  ['elven-swordsman', 'elven-centenar'].forEach(id => spec(id, 'Ability', 'a swing that lands on an enemy just stepping away fills the bar and the cast comes with it, as a Whirl\'s does', () => {
+    const go = whirl => { const u = Object.assign(real(id, 1), swordAt(0, 0), { focus0: 40, key: 'me' }), s = Object.assign(real('blight-spectre', 1), swordAt(1, 0), { hp: 500 }); if (whirl) u.ability = { kind: 'whirl', name: 'w', amount: 1 };
+      return cast(fight([u, D('back', still(Object.assign({ hp: 60 }, swordAt(2, 3))))], [s], { critChance: 0, fightCap: 6, first: 1, focusWhenStruck: 1 }), 'me')[0].t; };
+    return is(go(false), go(true));
+  }));
 };

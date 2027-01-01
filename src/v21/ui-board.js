@@ -544,6 +544,7 @@
         else if (ev.k === 'taunt' && u) feed(R, 'ability', ev.t, ev.to ? `${nameOf(ev.u)} taunts ${nameOf(ev.to)}` : `${nameOf(ev.u)}'s Taunt finds no one: Leaders cannot be taunted`); // v0.57
         else if (ev.k === 'enrage' && u) { u.enr = ENR_WHY[ev.why] ? ev.why : 'leader'; pulse(board, u, 'Enrage'); feed(R, 'ability', ev.t, `${nameOf(ev.u)} is Enraged (${ENR_WHY[u.enr]}): deals ${enrPct()}% more damage${enrTaken() ? ' and takes ' + enrTaken() + '% more' : ''}`); } // v0.70 Enrage, v0.71 keyword (Q-237), v0.73 taken (Q-238)
         else if (ev.k === 'deflect' && u) { wordAt(board, u, 'Deflect'); feed(R, 'ability', ev.t, `${nameOf(ev.u)} deflects ${nameOf(ev.by)}'s shot`); } // v0.70 Raider
+        else if (ev.k === 'parry' && u) { wordAt(board, u, 'Block'); feed(R, 'ability', ev.t, `${nameOf(ev.u)} blocks ${nameOf(ev.by)}'s attack`); } // v0.222 (Q-382)
         // v0.179 (Q-358): Spellguard, Hushblade's emptied Focus bar and the Goblin Fusebearer's blast.
         else if (ev.k === 'spellguard' && u) { wordAt(board, u, 'Spellguard'); feed(R, 'ability', ev.t, `${nameOf(ev.u)}'s Spellguard stops ${nameOf(ev.by)}'s ability`); }
         else if (ev.k === 'hush' && tg) { tg.fo = 0; wordAt(board, tg, 'Hushed'); feed(R, 'ability', ev.t, `${nameOf(ev.u)} empties ${nameOf(ev.to)}'s Focus bar`); }
@@ -601,7 +602,7 @@
     // v0.69: the ability's kind (from battle.js) picks the extra sound; a Leader's cast and a Bard's song replace the whoosh.
     // v0.167: an Ambush-kind cast has no extra sound of its own; the leap sound plays on the leap's move event (below), so a cast that strikes
     // from where the caster stands, or in Thick Fog, plays no leap.
-    const KIND_SOUND = { guard: 'buff', armorAll: 'buff', payday: 'buff', song: 'buff', loyalty: 'debuff', roots: 'debuff', silence: 'debuff', slam: 'stun', wall: 'shield', smoke: 'shield', drain: 'drain' };
+    const KIND_SOUND = { guard: 'buff', armorAll: 'buff', payday: 'buff', song: 'buff', loyalty: 'debuff', roots: 'debuff', silence: 'debuff', slam: 'stun', wall: 'shield', smoke: 'shield', parry: 'shield', lunge: 'leap', drain: 'drain' };
     // v0.84: Wild Card faces 1 Bad Hand, 3 Fast Hands, 4 full Focus, 5 Marked Coin, 6 Jackpot.
     const WILD_SOUND = { 1: 'debuff', 3: 'buff', 4: 'buff', 5: 'gold-gain', 6: 'stack-max' };
     function battleSound(ev) {
@@ -620,6 +621,7 @@
       // Leech, Blightborne Mercenary) drain in place of heal.
       else if (ev.k === 'enrage') sfx('enrage');
       else if (ev.k === 'deflect') sfx('hit-blocked');
+      else if (ev.k === 'parry') sfx('hit-blocked'); // v0.222 (Q-382)
       else if (ev.k === 'spellguard') sfx('hit-blocked'); // v0.179 (Q-358): Spellguard, Hush and a Fusebearer's blast use sounds there are
       else if (ev.k === 'hush') sfx('debuff');
       else if (ev.k === 'blast') sfx('volatile');

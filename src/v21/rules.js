@@ -310,6 +310,8 @@
     'blackpurse-knife': { kind: 'strike', amount: 10, target: 'lowest' }, 'grove-keeper': { kind: 'whirl', amount: 8, magic: true }, 'sword-captain-strongoak': { kind: 'taunt', duration: 2.5, radius: 1 } /* v0.196 (Q-366): Stand Like Oak, every adjacent enemy */,
     'mine-foreman': { kind: 'heal', amount: 12, targets: 1 }, 'orc-boss': { kind: 'song', haste: 0.25, radius: 2, duration: 4 },
     'dwarven-pathfinder': { kind: 'slam', amount: 6, stun: 1 },
+    // v0.222 (Q-382), the Elven swordsmen: Three-Leaf Cut, Blades as One, Answering Blade, Measured Lunge.
+    'elven-swordsman': { kind: 'cleave', amount: 8, beside: 2 }, 'elven-centenar': { kind: 'unison', radius: 1 }, 'longvow-sentinel': { kind: 'parry', amount: 10, duration: 3, count: 1 }, 'laurelblade': { kind: 'lunge', amount: 12, radius: 3, targets: 1 },
     'aimless-retainer': { kind: 'guard', amount: 10 }, 'hill-troll': { kind: 'split', amount: 20 }, // v0.152 (Q-341): Sworn Shield, Boulder Slam
   });
   // Short ability names for the battle callouts, for cards whose ability text has no "Name..." of its own.
@@ -328,6 +330,7 @@
     // v0.28 Workshops: Max Stack pays 1 more Gold a turn (4 for a Stack of 3).
     'workshop': { goldPerTurn: 1 }, 'bowyers-workshop': { goldPerTurn: 1 }, 'stonecutters-workshop': { goldPerTurn: 1 },
     'scrap-workshop': { goldPerTurn: 1 }, 'bonewrights-workshop': { goldPerTurn: 1 },
+    'elven-swordsman': { speed: 0.2 }, 'elven-centenar': { unisonRadius: 2 }, 'longvow-sentinel': { parryCount: 2 }, 'laurelblade': { lungeTargets: 2 }, // v0.222 (Q-382)
     'templar': { armor: 5 }, // v0.45 Cathedral Token (Q-175)
     'town-militia': { armor: 10 }, 'man-at-arms': { attack: 5 }, 'sellsword': { armor: 5 } /* v0.104 (Q-300) */, 'goblin-rabble': { attack: 5 }, 'orc-brawler': { attack: 5 },
     'royal-scout': { speed: 0.2 }, 'elven-bladedancer': { speed: 0.2 }, 'goblin-sneak': { speed: 0.2 }, 'ghoul-stalker': { speed: 0.2 },
@@ -522,7 +525,7 @@
     'strangling-vines', 'torch-the-works'];
   // v0.179 Promote (Q-358): the Militia whose full Stack the card may be played onto, and the Gold that costs: the price between the two full Stacks
   // and 1 more.
-  V.PROMOTE = { 'man-at-arms': { from: 'town-militia', cost: 6 }, 'glade-bulwark': { from: 'elven-warden', cost: 6 }, 'goblin-sneak': { from: 'goblin-rabble', cost: 6 },
+  V.PROMOTE = { 'elven-swordsman': { from: 'elven-spearman', cost: 6 }, 'man-at-arms': { from: 'town-militia', cost: 6 }, 'glade-bulwark': { from: 'elven-warden', cost: 6 }, 'goblin-sneak': { from: 'goblin-rabble', cost: 6 },
     'dwarven-shieldbearer': { from: 'dwarven-miner', cost: 11 }, 'ghoul-stalker': { from: 'skeleton-levy', cost: 11 } };
   V.KEYWORDS = [
     ['Population', 'The Civilians you control, one per card. Every 2 pay 1 Gold at the Start of Turn (rounded down), on top of what the cards themselves do.', 'From Jacob, Dec 1 2026 (Population) and Dec 5 2026 (1 Gold per 2, v0.62; rounding Q-213)'],
@@ -533,7 +536,7 @@
     ['Stack growth', 'An Army or Token Stack gets 5% more Attack and Health, and 2% more Armor and Magic Resist, for each card past the first: +10% Attack and Health at 3 cards, +20% and +8% at 5. Max Stack bonuses come on top. Heroes never Stack.', 'v0.74, from Jacob, Dec 6 2026 (Q-261 A); v0.75 Tokens, Armor and Magic Resist (from Jacob, Dec 6 2026; the 2% is Q-264)'],
     ['Critical Strike', 'A basic attack has a 10% chance to deal 1.5x damage (Assassins and Heroes 20%). A crit pops up larger with a red edge in the combat text.', 'v0.40 numbers from Jacob, Dec 4 2026 (answer 15A); the pop from his v0.32 report (v0.44)'],
     ['Tank', 'A front line Army subtype built to be hit first: about twice the Health of a Soldier at the same cost, less Attack, more Armor.', 'From Jacob\'s v0.32 report (Dec 4 2026); which units are Tanks is Claude\'s draft (Q-177)'],
-    ['Sword', 'A unit that fights with a sword, and says so on its type line. Long blades count, and Lumidia, the Culling is one; knives, daggers, cleavers, scythes, axes and hammers do not. Sword Captain Strongoak\'s aura looks for it.', 'v0.219, from Jacob, Jan 1 2027 (Q-378); which units count is Claude\'s list, in the Weapon column of the Cards and Leaders tabs'],
+    ['Sword', 'A unit that fights with a sword, and says so on its type line. Long blades count, and Lumidia, the Culling is one; knives, daggers, cleavers, scythes, axes and hammers do not. Sword Captain Strongoak\'s aura looks for it, and the Elven Centenar\'s Blades as One calls it.', 'v0.219, from Jacob, Jan 1 2027 (Q-378); v0.222 (Q-382); which units count is Claude\'s list, in the Weapon column of the Cards and Leaders tabs'],
     ['Artillery', 'An Army subtype that fires from the back corners and never moves. Each piece has a dead zone it cannot hit inside: Trebuchet range 6, dead zone 3, half damage to enemies next to its target; Ballista range 5, dead zone 1, its bolt hits every enemy on a line of 4 hexes; Goblin Mortar range 6, dead zone 2, splash like the Trebuchet, and Volatile.', 'From Jacob\'s v0.32 report (Dec 4 2026); stats are Claude\'s drafts (Q-178); v0.166 (from Jacob, Dec 23 2026: siege units hit twice as hard and reach farther; the range numbers are Claude\'s reading, Q-349)'],
     ['Farm', 'A 2 Gold Structure, one per race with Farm in its name: each pays 1 Gold at the Start of Turn, and your Farms pay 1 more for every 2 Population you control once in total, not per Farm. Almanac plays one from your deck for free.', 'v0.86 (from Jacob, Dec 7 2026, Q-277): the Population part pays once in total (was once per Farm card: a deck of 10 Farms and 20 Civilians made 70 Gold a turn). From Jacob, Dec 4 2026 (v0.32 report and scoping answer 27)'],
     ['Taunt', 'The taunted enemy must attack the unit that taunted it for 2.5 seconds (an Artillery piece whose dead zone covers the taunter holds fire instead). Orc Brawler taunts its target with a full Focus bar. Leaders cannot be taunted: a Taunt cast at a Leader fizzles. Heroes can be taunted.', 'From Jacob\'s v0.32 report (Dec 4 2026); 2.5 seconds from Jacob (Q-179); Leaders cannot be taunted from Jacob, Dec 4 2026; the cast fizzles and Heroes are not immune from Jacob, Dec 5 2026 (Q-206)'],
