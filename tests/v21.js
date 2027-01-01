@@ -1014,8 +1014,10 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   s = e.apply(s, { type: 'operate', p: 0, uid: 'w' });
   check('Wall Repair: 2 Gold, heals 3', s.players[0].caravan.hp === hp + 3 && s.players[0].gold === 28);
   check('an Operation works once a turn', !e.legalActions(s, 0).some(a => a.type === 'operate' && a.uid === 'w'));
-  check('Engineering Bay offers each Technology card in the deck', e.legalActions(s, 0).filter(a => a.type === 'operate' && a.uid === 'eb').map(a => a.id).sort().join() === [...new Set(pl.deck.filter(id => db.cards[id].type === 'Technology'))].sort().join());
-  s = e.apply(s, { type: 'operate', p: 0, uid: 'eb', id: 'battering-ram' });
+  check('v0.220 (Q-380): Engineering Bay is one move that names no card in the deck', e.legalActions(s, 0).filter(a => a.type === 'operate' && a.uid === 'eb').map(a => Object.keys(a).join()).join(';') === 'type,p,uid');
+  s = e.apply(s, { type: 'operate', p: 0, uid: 'eb' });
+  check('Engineering Bay offers each Technology card in the deck once it is used, or none', e.legalActions(s, 0).every(a => a.type === 'tutor') && e.legalActions(s, 0).map(a => a.pick || '').sort().join() === [''].concat([...new Set(pl.deck.filter(id => db.cards[id].type === 'Technology'))]).sort().join());
+  s = e.apply(s, { type: 'tutor', p: 0, pick: 'battering-ram' });
   check('Engineering Bay: first use free, the card goes to hand', s.players[0].gold === 28 && s.players[0].hand.includes('battering-ram') && !s.players[0].deck.includes('battering-ram'));
   const price = e.drawPrice(s, 0);
   s = e.apply(s, { type: 'operate', p: 0, uid: 'mk' });
@@ -1280,6 +1282,12 @@ check('debt damage: 3 + 1 per full 10 owed (v0.26)', [[0, 0], [-1, 3], [-9, 3], 
   const back = into => { const r = rec(into); try { const s = V.replayRecord(e, r); return [V.recordMatches(r, s), s.players[0].field[0].on, r.actions[3].into].join(); } catch (err) { return err.message; } };
   let strict = false; try { e.apply(g1, { type: 'play', p: 0, idx, into: 'new' }); } catch (err) { strict = true; }
   check('v0.184 a game saved before The Deadheader was an Heirloom still replays: the old play goes to the Leader, where it always went; a live game still asks for a bearer', strict && [back('new'), back(undefined), back('leader')].every(x => x === 'true,leader,leader'), [seed, strict, back('new'), back(undefined)]);
+  // v0.220 (Q-380): a game saved when a tutor Operation named its card in the one move still replays: it reads as the Use, then the pick.
+  { let t = e.newGame({ seed: 5, leaders: ['prince-thibault', 'king-dom'] }); const done = []; const rnd = V.seededRandom(5);
+    for (let i = 0; i < 900 && !done.some(a => a.type === 'tutor' && a.p === 0 && a.pick) && !t.over; i++) { const p = e.actor(t); if (p === null) break; const a = V.botMove(e, t, p, 'eco', rnd); t = V.applyLogged(e, t, a); done.push(a); }
+    const at = done.findIndex((a, i) => a.type === 'operate' && a.p === 0 && done[i + 1] && done[i + 1].type === 'tutor'), old = at < 0 ? [] : done.slice(0, at).concat([Object.assign({}, done[at], { id: done[at + 1].pick })], done.slice(at + 2));
+    const r = V.gameRecord(t, old, {}), b = at < 0 ? null : V.replayRecord(e, r);
+    check('v0.220 a game saved when Hire named its card in one move still replays to the same table, as two moves', at >= 0 && old.length === done.length - 1 && V.recordMatches(r, b) && r.actions.length === done.length && !r.actions[at].id && r.actions[at + 1].type === 'tutor', [at, old.length, done.length]); }
   // The bots' bearer: the unit that gains most, not the one that hits hardest already.
   const s = clone(g1); s.turn = 6; s.players[0].field = [['tower-guard', 5], ['royal-scout', 5], ['ballista', 3], ['town-militia', 5]].map(([id, n], i) => ({ uid: 'b' + i, id, n, turn: 1, slot: null, bench: i === 3 }));
   const wear = (id, on) => { const t = clone(s); t.players[0].field.push({ uid: 'h', id, n: 1, turn: 1, slot: null, bench: false, on }); return t; }, keys = ['leader', 'b0', 'b1', 'b2', 'b3'];
@@ -1858,7 +1866,10 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
     // v0.63: the shuffle is seeded, so the 2 cards drawn can include Windfall again (it is offered again then); one copy of it, in hand or deck, is the check.
     check('v0.41: draw shuffles Windfall back and draws 2 (hand 4, one Windfall in hand or deck, Caravan Master still there)', pl.hand.length === 4 && pl.hand.concat(pl.deck).filter(id => id === 'windfall').length === 1 && pl.deck.includes('caravan-master') && pl.deck.length === wf.players[0].deck.length - 1, [pl.hand, pl.deck.length]); }
   { const t = clone(wf); t.players[0].deck = t.players[0].deck.filter(id => id !== 'caravan-master');
-    check('v0.41: with no Caravan Master in the deck only the draw choice is offered', e.legalActions(t, 0).filter(a => a.type === 'windfall').map(a => a.pick).join() === 'draw'); }
+    const miss = e.apply(t, { type: 'windfall', p: 0, pick: 'search' }), held = clone(t); held.players[0].hand.push('caravan-master');
+    const picks = x => e.legalActions(x, 0).filter(a => a.type === 'windfall').map(a => a.pick).join();
+    check('v0.220 (Q-380): with no Caravan Master in the deck the search is still offered and finds nothing (Windfall goes to the bottom); only one you can see in your hand takes the offer away; a bot that counts its deck draws 2', picks(t) === 'search,draw' && picks(held) === 'draw'
+      && miss.players[0].hand.length === t.players[0].hand.length - 1 && miss.players[0].deck[miss.players[0].deck.length - 1] === 'windfall' && !miss.players[0].field.length && miss.log.some(l => /^Windfall finds no Caravan Master in the deck/.test(l.text)) && V.botMove(e, t, 0, 'eco', V.seededRandom(1)).pick === 'draw', [picks(t), picks(held)]); }
   { // v0.194 (Q-363): the choice is the hand's second chance: before it the free Mulligan is offered, after either pick it is not; a hand Mulliganed first still gets its Windfall choice.
     const mull = t => e.legalActions(t, 0).some(a => a.type === 'mulligan'), after = pick => e.apply(wf, { type: 'windfall', p: 0, pick });
     let first = null; for (let seed = 1; seed < 400 && !first; seed++) { const t = clone(wf); t.rng = seed; const m = e.apply(t, { type: 'mulligan', p: 0 }); if (m.players[0].hand.includes('windfall')) first = m; }
@@ -1935,15 +1946,15 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   let a = withHand(clone(s), 0, ['almanac']); a.players[0].deck = ['man-at-arms', 'farmland', 'man-at-arms'].concat(a.players[0].deck.filter(id => id !== 'farmland'));
   a = e.apply(a, { type: 'play', p: 0, idx: 0, into: undefined });
   check('v0.46 Almanac: 2 Gold, on play finds a Farm in the deck and plays it free; v0.218 (Q-379): the card goes to the Exhaust Pile, not the Field of Play', a.players[0].gold === 28 && !a.players[0].field.some(f => f.id === 'almanac') && a.players[0].exhaust.includes('almanac') && a.players[0].field.filter(f => f.id === 'farmland').reduce((x, f) => x + f.n, 0) === 3 && !a.players[0].deck.includes('farmland') && a.log.some(l => /Almanac: Farmland is found/.test(l.text)));
-  check('v0.218 Almanac (Q-379): still a 2 Gold Structure, its text says it Exhausts, and no Field limit is printed on it', /Then Exhaust Almanac\.$/.test(db.cards['almanac'].effects['On Play']) && db.cards['almanac'].type === 'Structure' && db.cards['almanac'].cost === 2 && !db.cards['almanac'].fieldLimit && V.deckGroupOf(db.cards['almanac']) === 'economy');
-  // Rally: up to two Militia from the deck join for free; unplayable with none in the deck.
+  check('v0.220 Almanac (Q-379): a 2 Gold Technology card (Supply, beside Rally), no Structure, its text says it Exhausts, and no Field limit is printed on it', /Then Exhaust Almanac\.$/.test(db.cards['almanac'].effects['On Play']) && db.cards['almanac'].type === 'Technology' && db.cards['almanac'].subtype === 'Supply' && db.cards['almanac'].cost === 2 && !db.cards['almanac'].fieldLimit && V.deckGroupOf(db.cards['almanac']) === 'economy');
+  // Rally: up to two Militia from the deck join for free; with none in the deck it is played for nothing (v0.220, Q-380).
   let r = withHand(clone(s), 0, ['rally']); r.players[0].deck = ['town-militia', 'man-at-arms', 'town-militia', 'town-militia'].concat(r.players[0].deck.filter(id => id !== 'town-militia'));
   const before = r.players[0].field.filter(f => f.id === 'town-militia').reduce((x, f) => x + f.n, 0);
   r = e.apply(r, { type: 'play', p: 0, idx: 0, into: undefined });
   const after = r.players[0].field.filter(f => f.id === 'town-militia').reduce((x, f) => x + f.n, 0);
   check('v0.46 Rally: 3 Gold, two Militia join for free, one stays in the deck, Rally goes to the discard pile', r.players[0].gold === 27 && after === before + 2 && r.players[0].deck.filter(id => id === 'town-militia').length === 1 && r.players[0].discard.includes('rally') && !r.players[0].field.some(f => f.id === 'rally'));
   let r0 = withHand(clone(s), 0, ['rally']); r0.players[0].deck = r0.players[0].deck.filter(id => db.cards[id].subtype !== 'Militia');
-  check('v0.46 Rally: cannot be played with no Militia in the deck', !e.legalActions(r0, 0).some(x => x.type === 'play' && x.idx === 0) && db.cards['rally'].rarity === 'Rare');
+  check('v0.220 (Q-380) Rally: can be played with no Militia in the deck', e.legalActions(r0, 0).some(x => x.type === 'play' && x.idx === 0) && db.cards['rally'].rarity === 'Rare');
   // Tank: a front line subtype; the one-shot siege cards are retired.
   check('v0.46 Tank: a front line subtype (row 0, range 1)', V.SUBTYPES.Tank && V.SUBTYPES.Tank.row === 0 && V.SUBTYPES.Tank.range === 1);
   check('v0.46 Tank: Ogre Bruiser, Dwarven Shieldbearer, Clockwork Bodyguard and the Treants are Tanks (Q-177)', ['ogre-bruiser', 'dwarven-shieldbearer', 'clockwork-bodyguard'].every(id => db.cards[id].subtype === 'Tank') && ['bark-treant', 'blighted-treant'].every(id => db.monsters[id].subtype === 'Tank'));
@@ -2273,8 +2284,9 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
   hp.deck = ['sellsword-crossbowman', 'man-at-arms', 'camp-surgeon', 'market'].concat(hp.deck.filter(id => !V.hasTag(db.cards[id], 'Mercenary')));
   check('v0.51 Hiring Hall: Income after Upkeep lists 2 Gold for 4 different Mercenaries that fight and 1 benched, 3 for 6; a second Stack of one adds nothing (v0.197, Q-363)', e.economyOf(h, 0).other.some(([nm, g]) => nm === 'Hiring Hall' && g === 2) && (() => { const t = clone(h); const pay = (...ids) => { const u = clone(t); ids.forEach((id, i) => u.players[0].field.push({ uid: 'x' + i, id, n: 1, turn: 4 })); return (e.economyOf(u, 0).other.find(([nm]) => nm === 'Hiring Hall') || [])[1]; }; return pay('mercenary-knight', 'camp-surgeon') === 3 && pay('raider', 'raider') === 2; })(), e.economyOf(h, 0).other);
   const hire = e.operations(h, 0).find(o => o.id === 'hiring-hall');
-  check('v0.51 Hire: an Operation that offers only the Mercenaries in the deck, first use free', hire && hire.ok && hire.cost === 0 && hire.name === 'Hire' && hire.picks.sort().join() === 'camp-surgeon,sellsword-crossbowman', hire);
-  let h2 = e.apply(h, { type: 'operate', p: 0, uid: 'hh', id: 'camp-surgeon' });
+  let h2 = e.apply(h, { type: 'operate', p: 0, uid: 'hh' });
+  check('v0.51 Hire: an Operation that offers only the Mercenaries in the deck, first use free', hire && hire.ok && hire.cost === 0 && hire.name === 'Hire' && h2.players[0].tutor.picks.slice().sort().join() === 'camp-surgeon,sellsword-crossbowman', hire);
+  h2 = e.apply(h2, { type: 'tutor', p: 0, pick: 'camp-surgeon' });
   check('v0.51 Hire: the Mercenary goes to hand and leaves the deck', h2.players[0].hand.includes('camp-surgeon') && !h2.players[0].deck.includes('camp-surgeon') && h2.players[0].gold === 30);
   let h3 = clone(h2); h3.turn++; h3.players[0].field.find(f => f.uid === 'hh').opTurn = h2.turn;
   check('v0.51 Hire: 2 Gold after the first use', e.operations(h3, 0).find(o => o.id === 'hiring-hall').cost === 2);

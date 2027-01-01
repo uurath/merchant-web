@@ -57,12 +57,13 @@
         // out, with the reason (noneWhy), as Noble Lineage's does.
         const canMull = e.legalActions(s, ME).some(a => a.type === 'mulligan'), perk = e.perk(pl), wf = e.windfallOffer(s, ME);
         // v0.41 Windfall: the opening-hand choice comes before Keep.
-        const wfHTML = wf ? `<p><b>Windfall</b> is in your opening hand. ${wf.search ? 'Find Caravan Master and play it to your Field for free (Windfall goes to the bottom of your deck), or shuffle Windfall back and draw 2 cards.' : (pl.hand.includes('caravan-master') ? 'Caravan Master is already in your hand, so Windfall is shuffled back for 2 cards.' : 'Caravan Master is not in your deck, so Windfall is shuffled back for 2 cards.')} After that there is no Mulligan.</p>` : '';
+        const wfHTML = wf ? `<p><b>Windfall</b> is in your opening hand. ${wf.search ? 'Find Caravan Master and play it to your Field for free (Windfall goes to the bottom of your deck), or shuffle Windfall back and draw 2 cards.' : 'Caravan Master is already in your hand, so Windfall is shuffled back for 2 cards.'} After that there is no Mulligan.</p>` : '';
         const wfBtns = wf ? (wf.search ? '<button class="btn" data-a="windfall" data-pick="search">Find Caravan Master</button>' : '') + '<button class="btn alt" data-a="windfall" data-pick="draw">Shuffle back, draw 2</button>' : '<button class="btn" data-a="keep">Keep</button>';
         // v0.69 (Q-216 A): Noble Lineage keeps its 5 cards and no Mulligan; the Mulligan button stays on screen, greyed out, and the text says
         // why.
         const usedWf = pl.windfallDone && !pl.mulligans, noneWhy = perk.noMulligan ? perk.name : usedWf ? 'Windfall' : '';
-        const noMull = perk.noMulligan ? esc(perk.name) + ' (' + esc((app.db.leaders[pl.leader] || {}).guild || 'your Guild') + '): you drew ' + pl.hand.length + ' cards, 1 more than the usual 4, so there is no Mulligan. Keep it.' : usedWf ? 'You used Windfall, so there is no Mulligan. Keep it.' : '';
+        const wfMiss = usedWf && s.log.some(l => l.p === ME && /^Windfall finds no /.test(l.text)); // v0.220 (Q-380)
+        const noMull = perk.noMulligan ? esc(perk.name) + ' (' + esc((app.db.leaders[pl.leader] || {}).guild || 'your Guild') + '): you drew ' + pl.hand.length + ' cards, 1 more than the usual 4, so there is no Mulligan. Keep it.' : usedWf ? (wfMiss ? 'Windfall found no Caravan Master in your deck. ' : '') + 'You used Windfall, so there is no Mulligan. Keep it.' : '';
         return `<div class="ov21"><div class="box"><h2>Your opening hand</h2>${wfHTML}<p>${noMull || (canMull ? 'Keep it, or Mulligan once for free: a new hand of ' + pl.hand.length + ', and that one is final.' : pl.mulligans ? 'That was your one Mulligan. Keep it.' : 'Keep it.')}${pl.hand.includes('caravan-master') ? ' Caravan Master joins your Field for free.' : ''}</p>
         <div class="mul21">${pl.hand.map(id => miniCard(entry(id))).join('')}</div><p class="tiny">Tap a card to read it.</p>
         <div class="btnrow foot21">${canMull ? `<button class="btn alt" data-a="mulligan">Mulligan (free)</button>` : noneWhy ? `<button class="btn alt off21" disabled aria-disabled="true" title="${esc(perk.noMulligan ? perk.name + ': a 5th card instead of a Mulligan' : 'Windfall is used: no Mulligan')}">Mulligan<small>${esc(noneWhy)}: none</small></button>` : ''}${wfBtns}</div></div></div>`;
@@ -85,11 +86,12 @@
       }
       if (s.phase === 'upkeep' && !pl.upkeepDone) return upkeepHTML();
       // v0.96 Tabby Cat (Q-296): the search of the deck for up to one Civilian, as a pick list; Take none shuffles and draws all the same.
-      // v0.113 Amber's Resin Seal (Q-313): the same pick list over the Discard Pile, one card at a time.
-      if (s.phase === 'market' && pl.tutor && pl.tutor.from === 'discard' && !pl.ready) {
+      // v0.113 Amber's Resin Seal (Q-313): the same pick list over the Discard Pile, one card at a time. v0.220 (Q-380): and over the deck, for a tutor
+      // Operation already paid for.
+      if (s.phase === 'market' && pl.tutor && pl.tutor.from && !pl.ready) {
         const by = entry(pl.tutor.by), T = pl.tutor;
-        const kinds = T.types ? T.types.slice(0, -1).join(', ') + ' or ' + T.types[T.types.length - 1] : ''; // v0.180: the types a search may take
-        return `<div class="ov21"><div class="box"><h2>${art(by, 32)} ${esc(by.name)}${app.db.resources[T.by] ? ': Resin Seal' : ''}</h2><p>Take ${kinds ? (/^[AEIOU]/.test(kinds) ? 'an ' : 'a ') + esc(kinds) : 'a'} card from your Discard Pile into your hand${app.db.resources[T.by] ? ` (${T.left} left to take)` : ''}.</p>
+        const kinds = T.what || (T.types ? T.types.slice(0, -1).join(', ') + ' or ' + T.types[T.types.length - 1] : ''); // v0.180: the types a search may take
+        return `<div class="ov21"><div class="box"><h2>${art(by, 32)} ${esc(by.name)}${app.db.resources[T.by] ? ': Resin Seal' : T.from === 'deck' ? ': ' + esc(V.OPERATIONS[T.by].name) : ''}</h2><p>Take ${kinds ? (/^[AEIOU]/.test(kinds) ? 'an ' : 'a ') + esc(kinds) : 'a'} card from your ${T.from === 'deck' ? 'deck' : 'Discard Pile'} into your hand${app.db.resources[T.by] ? ` (${T.left} left to take)` : ''}.${T.from === 'deck' ? ' Then your deck shuffles.' : ''}</p>
         <div class="opts">${T.picks.map(id => { const x = entry(id); return `<button class="btn alt opt" data-a="tutor" data-id="${esc(id)}"><span class="bname">${art(x, 32)} ${esc(x.name)}</span><small>${esc(x.typeLabel + (x.subtype ? ' · ' + x.subtype : ''))} · ${x.cost || 0} Gold</small></button>`; }).join('')}</div>
         <div class="btnrow foot21"><button class="btn alt" data-a="tutor">${app.db.resources[T.by] ? 'Done' : 'Take none'}</button></div></div></div>`;
       }

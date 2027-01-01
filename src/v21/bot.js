@@ -76,6 +76,10 @@
     if (fx.armyAttack || fx.armyArmor || fx.armyUpkeepCut) return armies.length > 0;
     return true;
   };
+  // v0.220 (Q-380): a search for a kind of card its deck has run out of. The card may still be played, as at a table; the bot counts its
+  // own deck, as a careful player does, and keeps the Gold. Tutor Operations and Windfall's opening search are counted the same way where they are used.
+  V.BOT_SEARCHES = { farmTutor: c => /Farm/.test(c.name || ''), heroTutor: c => c.type === 'Hero', rally: (c, fx) => c.type === 'Army' && c.subtype === fx.subtype };
+  V.botSearchEmpty = (d, pl, def) => { const fx = V.CARD_FX[(d || {}).id] || {}, hit = V.BOT_SEARCHES[fx.play]; return !!hit && !pl.deck.some(id => hit(def(id) || {}, fx)); };
   // v0.184 (Q-360): the bearer that gains most from an Heirloom, out of the keys given ('leader' or a uid): the most strength added (V.unitScore) for Attack
   // and Attack Speed, the biggest ability for Focus, the most Health for Plunder. Units on the bench come last.
   V.botBearer = function (engine, s, p, id, keys) {
@@ -110,7 +114,7 @@
     if (s.phase === 'mulligan') {
       // v0.41: Windfall finds Caravan Master when it can. v0.63 (Mulligans are free): the bot takes ONE free Mulligan when its hand holds nothing it
       // can afford now and no Caravan Master; never more, so the bots do not fish for Caravan Master (Q-215).
-      const wf = A.find(a => a.type === 'windfall' && a.pick === 'search') || A.find(a => a.type === 'windfall');
+      const wf = (pl.deck.some(id => (V.CARD_FX[id] || {}).openingFree) && A.find(a => a.type === 'windfall' && a.pick === 'search')) || A.find(a => a.type === 'windfall' && a.pick === 'draw');
       if (wf) return wf;
       const mull = A.find(a => a.type === 'mulligan');
       const dead = !pl.hand.includes('caravan-master') && !pl.hand.some(id => (def(id).cost || 0) <= pl.gold);
@@ -143,12 +147,18 @@
       if (c.type === 'Civilian' && (c.rarity !== 'Legendary' || (V.CARD_FX[id] || {}).folkEvery)) return s.turn <= 10 || pl.field.some(f => f.id === id && f.n < engine.stackMaxOf(id));
       if (c.type === 'Structure') return s.turn <= 9 && !pl.field.some(f => f.id === id && f.n >= engine.stackMaxOf(id));
       if (c.type === 'Economy') return s.turn <= 9;
+      if (V.botSearchEmpty(c, pl, def)) return false; // v0.220 (Q-380): a search with nothing left to find is a dead draw
+      if ((V.CARD_FX[id] || {}).play === 'farmTutor') return s.turn <= 9; // v0.220 (Q-379): the Almanac is worth what its Farm is
       return true;
     };
+    // v0.220 (Q-379): an Almanac this seat would never play: no Farm left, or too late for a Farm to pay back. A tutor Operation doesn't fetch it.
+    const deadAlmanac = id => (V.CARD_FX[id] || {}).play === 'farmTutor' && (s.turn > V.BOT_TUNE.econUntil || V.botSearchEmpty(def(id), pl, def));
     const scry = A.filter(a => a.type === 'scry');
     if (scry.length) return scry[wanted(pl.scry.card) ? 0 : 1];
     // v0.113 Amber's Resin Seal (Q-313): take the dearest card back from the Discard Pile each time.
     if (pl.tutor && pl.tutor.from === 'discard') { const back = A.filter(a => a.type === 'tutor' && a.pick).sort((a, b) => (def(b.pick).cost || 0) - (def(a.pick).cost || 0) || (a.pick < b.pick ? -1 : 1))[0]; return back || A.find(a => a.type === 'tutor'); }
+    // v0.220 (Q-380): a tutor Operation's pick: the first match in the deck.
+    if (pl.tutor && pl.tutor.from === 'deck') return A.find(a => a.type === 'tutor' && a.pick && !deadAlmanac(a.pick)) || A.find(a => a.type === 'tutor');
     // v0.96 Tabby Cat's search (Q-296): take a Civilian card not on the Field yet (another different one is another Gold a turn from the Cat, v0.197,
     // Q-363), else the one that lands in the smallest Stack, a new one first; never none while a Civilian is there. v0.168 (Q-350 B): a pick joins
     // the fullest Stack of its card with room, so only a card with no such Stack starts a new one.
@@ -208,7 +218,7 @@
     const gather = sharp && !pl.fort && !!O && O.neutral && O.mine >= O.foe;
     const Rz = V.botReserve(engine, s, p, gather ? 'boss' : style, eco, O);
     const reserve = Rz.reserve, danger = Rz.danger;
-    const plays = A.filter(a => a.type === 'play');
+    const plays = A.filter(a => a.type === 'play' && !V.botSearchEmpty(def(pl.hand[a.idx]), pl, def));
     const after = a => pl.gold - engine.costOf(s, p, pl.hand[a.idx]);
     // The Upkeep a play really adds (v0.25): growing a Stack that pays per unit, or reaching Max Stack, costs Upkeep too.
     // Dry runs (a play's Upkeep, what a card nets, the fight lookahead) go on V.botDryState: a state's bytes are mostly the last fights' replay.
@@ -311,7 +321,7 @@
       return same.find(a => a.into === V.botBearer(engine, s, p, id, same.map(x => x.into))) || g; }
     // Operations (v0.22), by kind (V.BOT_OPERATIONS): heal (Repair) once the Trading Post is missing what one use heals, tutor (Requisition, Kindle, Hire,
     // Forge, Remount, Temper) when the use is free or the hand runs thin (v0.51), armyAttack (Sharpen) before a player fight that is close.
-    const ops = engine.operations(s, p).filter(o => o.ok && V.BOT_OPERATIONS[V.OPERATIONS[o.id].kind] && (o.cost === 0 || pl.gold - o.cost >= eco.upkeep + reserve)); // v0.193 (Q-363): a free use costs no reserve, in Debt too
+    const ops = engine.operations(s, p).filter(o => o.ok && V.BOT_OPERATIONS[V.OPERATIONS[o.id].kind] && (V.OPERATIONS[o.id].kind !== 'tutor' || engine.tutorPicks(pl, V.OPERATIONS[o.id]).some(id => !deadAlmanac(id))) && (o.cost === 0 || pl.gold - o.cost >= eco.upkeep + reserve)); // v0.193 (Q-363): a free use costs no reserve, in Debt too
     const life0 = pl.fort || pl.caravan, opKind = o => V.OPERATIONS[o.id].kind, close = O && !O.neutral && O.win > 0.2 && O.win < 0.8;
     const op = ops.find(o => opKind(o) === 'heal' && life0.max - life0.hp >= V.OPERATIONS[o.id].amount) || ops.find(o => ['tutor', 'exhume'].includes(opKind(o)) && (o.cost === 0 || pl.hand.length < 4))
       || ((style === 'rush' || close) && !engine.isNeutralTurn(s.turn) && ops.find(o => opKind(o) === 'armyAttack'));

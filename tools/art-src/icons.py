@@ -3796,7 +3796,7 @@ def blight_farm(ic):
 
 @icon('almanac', 'Neutral')
 def almanac(ic):
-    # Structure: a farmer's almanac lying open, a sun and a moon on the left page, a chart of the seasons on the right, a wheat stalk for a bookmark.
+    # Technology: a farmer's almanac lying open, a sun and a moon on the left page, a chart of the seasons on the right, a wheat stalk for a bookmark.
     cover = poly([(2, 18), (32, 22), (62, 18), (62, 56), (32, 60), (2, 56)])
     ic.shape(cover, 'darkwood', 'round', k=2)
     for (x0, x1) in ((5, 30), (34, 59)):
