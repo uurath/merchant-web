@@ -2,7 +2,9 @@
 //
 // plan() reads a fight's events once, when its replay starts, and returns cues sorted by the fight time they start at:
 //   bolt   a shot that flies from its attacker and lands on the hit's time (arrow, cannon shot, rocket, or an orb: a spell's in its school's colour, a staff's pale)
-//   lunge  a melee attacker leans toward its target, peaking as the hit lands (a charge leans further)
+//   lunge  a melee attacker draws back, then leans toward its target, peaking as the hit lands (a charge leans further)
+//   draw   a shooter or a caster draws before its own shot leaves (the wind-up: windUp below). Screen only, like all of this: the hit lands when
+//          battle.js says, and the wind-up is counted back from it
 //   jolt   the unit struck is knocked back a step and flashes (a crit knocks harder)
 //   slash  a melee hit's swipe; burst, an impact by school, a spark for Physical shots, a light flash for heals, a gold shield for Armor gained,
 //          dust where a unit is summoned
@@ -13,7 +15,7 @@
 //   splash the first time each Leader casts its Combat Ability in a fight, the fight's clock holds about a second while the Leader's portrait
 //          sweeps across with the ability's name (later casts play without the pause). Every Leader cast also draws its own signature.
 // play() draws one cue on the board. The fight player (ui21.js stepReplay) plays each cue when the fight's clock reaches it, skips them all with Calm
-// motion or the system's reduce-motion setting, and keeps only what moves a figure (lunge, jolt, cast) at 4x speed.
+// motion or the system's reduce-motion setting, and keeps only what moves a figure (lunge, draw, jolt, cast) at 4x speed.
 (function (M) {
   const V = () => M.V21 || {};
   const SCHOOLS = ['fire', 'frost', 'umbral', 'light', 'nature', 'arcane', 'lightflame'];
@@ -26,7 +28,10 @@
   // Flight time in fight seconds: a base, a little more for each hex, and a cap, so a shot reads as travel without lagging the fight.
   const FLIGHT = { arrow: [0.12, 0.04, 0.36], orb: [0.16, 0.05, 0.45], shot: [0.3, 0.04, 0.55], rocket: [0.34, 0.03, 0.6], purse: [0.3, 0.04, 0.55] };
   const flight = (lk, d) => { const F = FLIGHT[lk] || FLIGHT.orb; return Math.min(F[2], F[0] + F[1] * Math.max(1, d)); };
-  const LUNGE_LEAD = 0.07; // a lunge starts this much fight time before its hit so it peaks as the damage lands
+  const LUNGE_LEAD = 0.07; // a lunge shoots forward this much fight time before its hit so it peaks as the damage lands
+  // The wind-up: a basic attack is drawn back for before it lands (or before its shot leaves), for a share of the time between that unit's attacks, so a
+  // dagger flicks and a hammer heaves, and a draw never eats the strike before it. About a quarter second for a unit of Normal speed.
+  const WIND = { share: 0.24, max: 0.4, min: 0.1 }; // fight seconds; a wind-up shorter than min can't be read and is left out
   const DIVE_LEAD = 0.24; // a flyer that strikes from afar sets off this much earlier: it has the whole way to go
   const CAST_POSE = 0.48; // how long an ability's pose stays on its caster, in fight seconds
   const REST = 0.3; // fight seconds between two heal flashes, shield glints or coin bursts on one unit
@@ -35,7 +40,7 @@
   function plan(events, start, end) {
     const hd = V().hexDist || ((a, b) => Math.abs(a.c - b.c) + Math.abs(a.r - b.r));
     const U = {}, cues = [], src = {}, rest = {};
-    const known = {}, meet = u => ({ key: u.key, bound: u.bound, c: u.c, r: u.r, side: u.side, range: u.range || 1, magic: !!u.magic, sub: u.sub || '', school: u.school, armor: u.armor || 0,
+    const known = {}, meet = u => ({ key: u.key, bound: u.bound, c: u.c, r: u.r, side: u.side, spd: u.spd, range: u.range || 1, magic: !!u.magic, sub: u.sub || '', school: u.school, armor: u.armor || 0,
       leader: !!u.leader, id: u.id, name: u.name });
     (end || []).forEach(u => { known[u.key] = meet(u); });
     (start || []).forEach(u => { known[u.key] = U[u.key] = meet(u); });
@@ -46,9 +51,14 @@
     const rested = (k, t, what) => { const key = what + k; if (rest[key] !== undefined && t - rest[key] < REST) return false; rest[key] = t; return true; };
     const bolt = (ev, lk, extra) => { const a = U[ev.u], b = U[ev.to]; const f = flight(lk, a && b ? hd(a, b) : 1);
       const c = Object.assign({ at: ev.t - f, fx: 'bolt', look: lk, u: ev.u, to: ev.to, land: ev.t }, extra || {}); cue(c); return c; };
-    const lean = (ev, big) => cue({ at: ev.t - LUNGE_LEAD, fx: 'lunge', u: ev.u, to: ev.to, big: !!big, land: ev.t });
+    const lean = (ev, big, w) => cue(Object.assign({ at: ev.t - (w || LUNGE_LEAD), fx: 'lunge', u: ev.u, to: ev.to, big: !!big, land: ev.t }, w ? { wind: true } : w === null ? { still: true } : {}));
+    const swung = {}, risen = {}, down = {}; // when each unit last attacked, and when one that was not standing from the start (a Token, a unit raised from its fall) came to stand
+    // How long a basic attack that lands (or whose shot leaves) at `go` is drawn back for: 0 for none, null when the same swing strikes a second enemy.
+    const windUp = (ev, go) => { const was = swung[ev.u]; swung[ev.u] = ev.t; if (was === ev.t) return null;
+      const w = Math.min(WIND.max, WIND.share * Math.min(1 / (U[ev.u].spd || 1), was === undefined ? Infinity : ev.t - was), ...[ev.u, ev.to].map(k => risen[k] === undefined ? Infinity : go - risen[k]));
+      return w < WIND.min ? 0 : w; };
     const burst = (t, to, lk, size) => cue({ at: t, fx: 'burst', look: lk, to, size: size || '' });
-    const melee = (ev, big, crit) => { lean(ev, big); cue({ at: ev.t, fx: 'slash', u: ev.u, to: ev.to, look: hitLook(ev), crit: !!crit }); };
+    const melee = (ev, big, crit, w) => { lean(ev, big, w); cue({ at: ev.t, fx: 'slash', u: ev.u, to: ev.to, look: hitLook(ev), crit: !!crit }); };
     // A Leader's Combat Ability draws its own signature (true: the kind's ordinary cues are not added). Hits that follow the cast (rockets,
     // the ambush strike, Booma!'s ball) are drawn in the hit branch below, knowing the cast from src.
     function signature(ev, u, C) {
@@ -79,8 +89,9 @@
       switch (ev.k) {
         case 'move': if (u) { const C = tag; if (C && C.kind === 'ambush' && C.from && ev.leap) { cue({ at: t, fx: 'dash', u: ev.u, from: C.from, hex: { c: ev.c, r: ev.r }, look: C.id === 'merchant-king-farhollow' ? 'gold' : 'umbral' }); C.from = null; }
           u.c = ev.c; u.r = ev.r; if (u.leader) Object.values(U).forEach(b => { if (b.bound === u.key) { b.c = u.c; b.r = u.r; } }); } return; // a bound blade goes with its Leader (Q-366)
-        case 'revive': if (u) { u.c = ev.c; u.r = ev.r; } if (raised && raised.t === t) { tag = raised; cue({ at: t, fx: 'pillar', to: ev.u, look: 'grave' }); raised = null; } burst(t, ev.u, 'raise'); return;
-        case 'spawn': U[ev.u] = Object.assign({ range: 1, magic: false, sub: '' }, known[ev.u], { c: ev.c, r: ev.r, side: ev.side, armor: ev.armor || 0, leader: false }); burst(t, ev.u, 'dust'); return;
+        case 'die': down[ev.u] = true; return;
+        case 'revive': if (down[ev.u]) { risen[ev.u] = t; down[ev.u] = false; } if (u) { u.c = ev.c; u.r = ev.r; } if (raised && raised.t === t) { tag = raised; cue({ at: t, fx: 'pillar', to: ev.u, look: 'grave' }); raised = null; } burst(t, ev.u, 'raise'); return;
+        case 'spawn': risen[ev.u] = t; U[ev.u] = Object.assign({ range: 1, magic: false, sub: '' }, known[ev.u], { c: ev.c, r: ev.r, side: ev.side, armor: ev.armor || 0, leader: false }); burst(t, ev.u, 'dust'); return;
         case 'aura': if (u && u.leader) { const C = leaderCast(ev, u); tag = C; src[k] = { kind: 'aura', n: 0, cast: C }; // King Dom's Royal Aura
             moves[k] = { u: ev.u, at: t, cast: C.n }; cue({ at: t, fx: 'rise', u: ev.u, look: 'crown' }); cue({ at: t, fx: 'ring', u: ev.u, look: 'royal', radius: 2.5 }); return; } // falls through for any other aura
         case 'volley': case 'volatile': src[k] = { kind: ev.k, n: 0 }; return;
@@ -133,8 +144,11 @@
       if (ev.b) { // a basic attack (battle.js marks it): the attacker's own swing or shot
         src[k] = { kind: 'extra', n: 0, to: ev.to };
         if (u.range >= 2 && !u.magic && ((V().UNIT_FX || {})[u.id] || {}).flying) { cue({ at: t - DIVE_LEAD, fx: 'lunge', u: ev.u, to: ev.to, dive: true, land: t }); cue({ at: t, fx: 'slash', u: ev.u, to: ev.to, look: lk, crit: !!ev.crit }); } // a Hawk has an Archer's reach and no bow: it dives on its prey and flies back
-        else if (u.range >= 2) { const sh = u.magic || STAVES[u.id] ? 'orb' : /artillery/i.test(u.sub) ? 'shot' : 'arrow'; bolt(ev, sh, { sc: lk }); burst(t, ev.to, u.magic ? lk : sh === 'shot' ? 'crash' : 'spark', 'sm'); }
-        else if (near) melee(ev, ev.charge, ev.crit);
+        else if (u.range >= 2) { const sh = u.magic || STAVES[u.id] ? 'orb' : /artillery/i.test(u.sub) ? 'shot' : 'arrow', b = bolt(ev, sh, { sc: lk }), w = windUp(ev, b.at);
+          if (w === null) b.still = true;
+          if (w) { b.drawn = true; cue({ at: b.at - w, fx: 'draw', u: ev.u, to: ev.to, land: b.at, hit: t, wind: true }); }
+          burst(t, ev.to, u.magic ? lk : sh === 'shot' ? 'crash' : 'spark', 'sm'); }
+        else if (near) melee(ev, ev.charge, ev.crit, windUp(ev, t));
         else burst(t, ev.to, lk === 'phys' ? 'spark' : lk, 'sm');
         return;
       }
@@ -165,12 +179,15 @@
     cues.forEach(c => { if (c.stagger) c.at -= 0.06 * c.stagger; }); // a launch puff leaves with its rocket
     // The splash: just before the first cue of each Leader's first cast in the fight (a rocket leaves before its hit), so the cast plays after it.
     tag = null;
-    const blows = cues.filter(c => c.fx === 'bolt' || c.fx === 'lunge'), mine = {};
-    blows.forEach(c => { const m = moves[c.u + '@' + c.land]; if (m) { c.still = true; m.at = Math.min(m.at, c.at); } });
+    const blows = cues.filter(c => c.fx === 'bolt' || c.fx === 'lunge' || c.fx === 'draw'), mine = {};
+    const go = c => c.fx === 'draw' ? c.land : c.wind ? c.land - LUNGE_LEAD : c.at; // when the blow itself sets off, its wind-up done
+    const over = blows.map(c => { const m = moves[c.u + '@' + (c.hit === undefined ? c.land : c.hit)]; if (m) { c.still = true; m.at = Math.min(m.at, go(c)); } return m; });
     Object.values(moves).forEach(m => { (mine[m.u] = mine[m.u] || []).push(m); cue(Object.assign({ fx: 'cast' }, m)); });
-    blows.forEach(c => { if ((mine[c.u] || []).some(m => c.at >= m.at && c.at < m.at + CAST_POSE)) c.still = true; }); // a swing a moment later lands without breaking the move off
+    blows.forEach((c, i) => { const L = mine[c.u] || [], g = go(c), m = over[i] || L.find(m => g >= m.at && g < m.at + CAST_POSE);
+      if (m) { c.still = true; if (c.wind) c.until = m.at; } // a swing a moment later lands without breaking the move off; one drawn back before the move hands the figure over to it
+      if (c.wind) L.forEach(m => { if (c.at >= m.at && c.at < m.at + CAST_POSE) c.at = Math.min(g, m.at + CAST_POSE); }); }); // drawn back in the middle of a move: it waits for the move's end
     const held = []; // two Leaders who first cast in the same moment sweep across one after the other
-    casts.forEach(C => { if (!C.first) return; let at = cues.reduce((m, c) => c.cast === C.n ? Math.min(m, c.at) : m, C.t) - 0.001;
+    casts.forEach(C => { if (!C.first) return; let at = cues.reduce((m, c) => c.cast === C.n ? Math.min(m, c.wind ? go(c) : c.at) : m, C.t) - 0.001; // the wind-up of the Leader's own blow stands still under it
       while (held.some(h => Math.abs(h - at) < 0.0005)) at -= 0.001; held.push(at);
       cue({ at, fx: 'splash', u: C.u, id: C.id, name: C.name, side: C.side, cast: C.n }); });
     return cues.sort((a, b) => a.at - b.at || a.seq - b.seq);
@@ -227,13 +244,13 @@
   // The strip is n frames wide, so frame f stands f/n of the strip to the left, whatever a frame's own width. Said in percent of the strip, no size is
   // read from the page (a read makes the browser lay it out again, and a fight poses a figure at every blow).
   function pose(B, key, seq, dur) {
-    const img = key && B.querySelector(`.u.spr[data-u="${CSS.escape(key)}"] .st`); if (!img || !img.animate) return;
-    const n = +((img.dataset || {}).n || 0); if (!n) return;
+    const img = key && B.querySelector(`.u.spr[data-u="${CSS.escape(key)}"] .st`); if (!img || !img.animate) return null;
+    const n = +((img.dataset || {}).n || 0); if (!n) return null;
     if (seq === 'cast') seq = n >= 8 ? [[6, 0], [7, 0.35]] : [[2, 0], [3, 0.35]];
-    if (seq === 'splash') { if (n < 8) return; seq = [[6, 0], [7, 0.6]]; } // a Leader gathers its ability under its splash
+    if (seq === 'splash') { if (n < 8) return null; seq = [[6, 0], [7, 0.6]]; } // a Leader gathers its ability under its splash
     const kf = seq.map(([f, o]) => ({ transform: `translateX(${-100 * f / n}%)`, offset: o, easing: 'steps(1, end)' }));
     kf.push({ transform: kf[kf.length - 1].transform, offset: 1 });
-    img.animate(kf, { duration: dur });
+    return img.animate(kf, { duration: dur });
   }
   const COL = { fire: 'var(--fire)', frost: 'var(--frost)', umbral: 'var(--umbral)', light: 'var(--light)', nature: 'var(--nature)', arcane: 'var(--arcane)', lightflame: '#f8b838', true: '#f0f2e4', phys: '#fff9e8', gold: '#f3d469' };
   const MAX_FX = 48; // effects on the board at once; past this a new one is dropped (a crowded 4x fight)
@@ -246,17 +263,37 @@
   function shove(el, kf, o) {
     const now = performance.now(), on = busy.get(el) > now || !!(el.closest && el.closest('.kneel'));
     busy.set(el, Math.max(busy.get(el) || 0, now + o.duration + 100)); // it starts with the next frame, so it ends a little after its own length
-    el.animate(kf, on ? Object.assign({ composite: 'add' }, o) : o);
+    return el.animate(kf, on ? Object.assign({ composite: 'add' }, o) : o);
+  }
+  // Each figure's latest wind-up and strike, by its frame: the animations that draw it and the moment its strike has been seen. Until then a hit it takes
+  // knocks it back and flashes it but leaves its pose alone, or a unit under attack would never be seen to swing.
+  const swing = new WeakMap();
+  const swinging = (el, now) => { const s = swing.get(el); return !!s && s.until > now; };
+  // Puts a wind-up (s) where the fight's clock stands, at the clock's pace, or holds it there (ctx.held), so the blow is struck as its damage lands whatever
+  // the clock has been through. cap: the furthest it may start, for one the player is late for.
+  function keep(s, ctx, cap) {
+    const now = performance.now(), rate = (ctx.speed || 1) / s.speed, t = Math.max(0, (ctx.now - s.cue.at) * 1000 / s.speed), at = cap === undefined ? t : Math.min(t, cap);
+    s.anims.forEach(([a, dur]) => { if (at >= dur) { a.cancel(); return; } // a move already over: play() would start it again
+      if (rate !== (s.rate || 1)) a.playbackRate = rate;
+      a.currentTime = at; if (ctx.held) a.pause(); else if (a.playState === 'paused') a.play(); });
+    s.rate = rate; s.until = now + (s.seen - at) / rate; busy.set(s.el, Math.max(busy.get(s.el) || 0, now + (s.all - at) / rate + 100));
+  }
+
+  // The pose of an attack with a wind-up: drawn back for `wind` ms, then the strike for `tail` ms. Where an ability's move takes the figure over (c.until)
+  // only the draw is shown, up to that moment. Returns the animation and its length.
+  function strikes(B, c, k, wind, tail) {
+    const d = !c.still ? wind + tail : c.until === undefined ? 0 : (c.until - c.at) * k; if (d < 25) return null;
+    const a = pose(B, c.u, c.still ? [[2, 0]] : wind >= 25 ? [[2, 0], [3, wind / d]] : [[3, 0]], d); return a && [a, d];
   }
 
   // ctx: { board, size (the board's { w, h } in px; read from the page when missing), units (the replay's units by key), pos(c, r) -> {x, y} in % of
-  // the board, speed, cols, now (fight time) }
+  // the board, speed, cols, now (fight time), held (the fight's clock stands still) }. A wind-up played again is put where the clock stands.
   function play(c, ctx) {
     const B = ctx.board; if (!B) return;
     const fast = ctx.speed > 2;
-    const body = c.fx === 'lunge' || c.fx === 'jolt' || c.fx === 'cast'; // these move a figure and add nothing to the board
+    const body = c.fx === 'lunge' || c.fx === 'draw' || c.fx === 'jolt' || c.fx === 'cast'; // these move a figure and add nothing to the board
     if (fast && !body) return; // 4x: only the figures move, the rest would be a blur
-    const late = ctx.now - c.at;
+    const late = ctx.now - (c.wind ? c.land : c.at);
     if (c.fx !== 'bolt' && late > 0.3) return; // a cue the player fell behind on (a hidden tab) is dropped, not played late
     if (!body && B.querySelectorAll(':scope > .fx21').length >= MAX_FX) return;
     const U = ctx.units, W = ctx.size ? ctx.size.w : B.clientWidth, H = ctx.size ? ctx.size.h : B.clientHeight; if (!W || !H) return;
@@ -267,12 +304,25 @@
       if (html) el.innerHTML = html; B.appendChild(el); setTimeout(() => el.remove(), life + 80); return el; };
     const frOf = key => B.querySelector(`.u[data-u="${CSS.escape(key)}"] .fr`);
     const a = U[c.u], b = U[c.to];
-    if (c.fx === 'lunge') {
+    const toward = (a, b) => { const p = px(a), q = px(b), dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy) || 1; // from one figure at another: to(d) is d px that way, less than 0 the other way
+      return { len, to: d => `translate(${(dx / len * d).toFixed(1)}px, ${(dy / len * d).toFixed(1)}px)` }; };
+    if (c.fx === 'lunge' || c.fx === 'draw') {
       if (!a || !b || !(a.hp > 0)) return; const fr = frOf(c.u); if (!fr || !fr.animate) return;
-      const p = px(a), q = px(b), dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy) || 1, L = c.dive ? Math.max(len * 0.35, len - fxu * 0.6) : Math.min(len * (c.big ? 0.5 : 0.35), fxu * (c.big ? 0.6 : 0.4));
+      if (c.wind) { // ms from its start: `left` to the hit (or to the shot), drawn back for `back` of it, then the rush at the target
+        const was = swing.get(fr); if (was && was.cue === c) { keep(was, ctx); return; }
+        const speed = ctx.speed || 1, k = 1000 / speed, left = (c.land - c.at) * k, { len, to } = toward(a, b), melee = c.fx === 'lunge', s = { cue: c, el: fr, speed }; let kf, strike, back = left;
+        if (melee) { const rush = Math.min(LUNGE_LEAD * k, left), tail = ms(c.big ? 180 : 145), P = fxu * 0.14 * Math.min(1, (left - rush) / 120), L = Math.min(len * (c.big ? 0.5 : 0.35), fxu * (c.big ? 0.6 : 0.4)); back = left - rush; s.all = left + tail;
+          kf = [{ transform: to(-P), offset: back * 0.7 / s.all }, { transform: to(-P), offset: back / s.all, easing: 'ease-in' }, { transform: to(L), offset: left / s.all, easing: 'ease-out' }];
+          strike = strikes(B, c, k, back + rush / 2, rush / 2 + tail + 160); s.seen = left + ms(120); }
+        else { const P = fxu * 0.07, loose = ms(200); s.all = left + ms(120); // the shooter bends its bow, the caster lifts its staff, and the shot leaves as it lets go (the bolt cue)
+          kf = [{ transform: to(-P), offset: left * 0.7 / s.all }, { transform: to(-P), offset: left / s.all, easing: 'ease-out' }]; strike = strikes(B, c, k, left, loose); s.seen = left + loose / 2; }
+        const move = shove(fr, [{ transform: to(0), easing: 'ease-out' }, ...kf, { transform: to(0) }], { duration: s.all });
+        s.anims = [[move, s.all], strike].filter(x => x && x[0]); swing.set(fr, s); keep(s, ctx, back);
+        return;
+      }
+      const { len, to } = toward(a, b), L = c.dive ? Math.max(len * 0.35, len - fxu * 0.6) : Math.min(len * (c.big ? 0.5 : 0.35), fxu * (c.big ? 0.6 : 0.4));
       const dur = c.dive ? DIVE_LEAD * 2000 : c.big ? 280 : 220;
-      shove(fr, [{ transform: 'translate(0, 0)' }, { transform: `translate(${(dx / len * L).toFixed(1)}px, ${(dy / len * L).toFixed(1)}px)`, offset: c.dive ? 0.5 : 0.35 }, { transform: 'translate(0, 0)' }],
-        { duration: ms(dur), easing: 'ease-out' });
+      shove(fr, [{ transform: to(0) }, { transform: to(L), offset: c.dive ? 0.5 : 0.35 }, { transform: to(0) }], { duration: ms(dur), easing: 'ease-out' });
       if (!c.still) pose(B, c.u, [[2, 0], [3, 0.3]], ms(dur) + (c.dive ? 0 : 160));
       return;
     }
@@ -284,13 +334,13 @@
       const kf = p ? [{ transform: 'translate(0, 0)', filter: 'brightness(2.4) saturate(.3)' }, { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`, offset: 0.3 }, { transform: 'translate(0, 0)', filter: 'none' }]
         : [{ transform: 'translate(0, 0)', filter: 'brightness(2.4) saturate(.3)' }, { transform: `translate(${-dx}px, 0)`, offset: 0.25 }, { transform: `translate(${dx}px, 0)`, offset: 0.6 }, { transform: 'translate(0, 0)', filter: 'none' }];
       shove(fr, kf, { duration: ms(c.crit ? 260 : 180), easing: 'ease-out' });
-      if (b.hp > 0 && !(casting[c.to] > now)) pose(B, c.to, [[4, 0]], ms(c.crit ? 260 : 180) + 80);
+      if (b.hp > 0 && !(casting[c.to] > now) && !swinging(fr, now)) pose(B, c.to, [[4, 0]], ms(c.crit ? 260 : 180) + 80);
       return;
     }
     if (c.fx === 'bolt') {
       if (!a || !b) return; const left = (c.land - ctx.now) / (ctx.speed || 1); if (left < 0.04) return;
       const p = px(a), q = px(b), dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy) || 1, ang = Math.atan2(dy, dx) * 180 / Math.PI;
-      if (!c.stagger && !c.still) pose(B, c.u, [[2, 0], [3, 0.35]], ms(320)); // the shooter draws and looses (a volley poses once)
+      if (!c.stagger && !c.still && !c.drawn) pose(B, c.u, [[2, 0], [3, 0.35]], ms(320)); // the shooter draws and looses (a volley poses once, and a basic attack was drawn by its own cue)
       const off = Math.min(len * 0.3, fxu * 0.35), sx = dx / len * off, sy = dy / len * off; // leaves from the chip's edge, not its middle
       const name = c.look === 'orb' ? 'orb' : c.look, sc = c.sc && c.sc !== 'phys' ? c.sc : 'phys';
       const orb = c.look === 'orb' && strip('orb-' + sc), k = S * (c.big ? 2 : 1);
@@ -368,5 +418,5 @@
     }
   }
 
-  M.FX21 = { plan, play, sprite, look, SPRITES, FLIGHT, flight, LUNGE_LEAD, strip, pose, loopHTML };
+  M.FX21 = { plan, play, sprite, look, SPRITES, FLIGHT, flight, LUNGE_LEAD, WIND, strip, pose, loopHTML };
 })(globalThis.Merchant = globalThis.Merchant || {});
