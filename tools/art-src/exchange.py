@@ -683,8 +683,8 @@ def _walk_exchange(a):
 
 # ---------------- the board, in its order ----------------
 # id: (name, walk, kind, the 24 px field, the picture at 64 px where one was drawn before this set)
-_GOODS = 'Wheat Salt Fertilizer Truffles Iron Tin Bronze Weapons Spices Silk Amber Amethyst Curseglass Starmetal Gold'.split()
-BOARD = {n.lower(): (n, 'goods', 'good', None, n.lower()) for n in _GOODS}
+_GOODS = ['Wheat', 'Salt', 'Fertilizer', 'Timber', 'Wine', 'Truffles', 'Iron', 'Copper', 'Tin', 'Bronze', 'Weapons', 'Spices', 'Silk', 'Amber', 'Amethyst', 'Precious Gems', 'Curseglass', 'Starmetal', 'Silver', 'Gold']
+BOARD = {i: (n, 'goods', 'good', None, i) for n in _GOODS for i in [n.lower().replace(' ', '-')]}
 def _new(walk, **rows):
     for k, field in rows.items(): i = k.replace('_', '-'); BOARD[i] = (CRESTS[i][0], walk, CRESTS[i][2], field, None)
 def _guild(walk, id_, name, field, rim='gold'): BOARD[id_] = (name, walk, 'shield', field, 'cut/emblem-' + id_); RIM[id_] = rim
