@@ -393,8 +393,10 @@
       return land.sort((a, b) => a.d - b.d || a.n - b.n || dist(a.h, tg) - dist(b.h, tg) || Math.abs(a.h.c - tg.c) - Math.abs(b.h.c - tg.c) || a.h.c - b.h.c)[0];
     }
     const mostWounded = (list, n) => list.filter(o => o.hp < o.maxHp).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp || a.order - b.order).slice(0, n);
-    // Q-234: a full Smite bar with no enemy within its radius waits; the caster walks until one is that close.
-    const smiteHold = (x, foes) => !!(x.ability && x.ability.kind === 'smite' && x.focusMax && x.focus >= x.focusMax && !foes.some(o => dist(o, x) <= x.ability.radius));
+    // Q-234: a full Smite bar with no enemy within its radius waits; the caster walks until one is that close. v0.222 (Q-382): so do a Lunge, and a Cleave or
+    // Blades as One with nobody in reach of the sword.
+    const castReach = x => !x.ability ? 0 : x.ability.kind === 'smite' || x.ability.kind === 'lunge' ? x.ability.radius : x.ability.kind === 'cleave' || x.ability.kind === 'unison' ? 1 : 0;
+    const castHold = (x, foes) => !!(castReach(x) && x.focusMax && x.focus >= x.focusMax && !foes.some(o => reachTo(x, o) <= castReach(x)));
     // A bound blade copies its Leader's cast from where the Leader stands, at the Leader's target, as part of the same cast (Q-366).
     function cast(x) { CAST = { x, off: new Set() }; castNow(x);
       if (alive(x)) bladesOf(x).forEach(b => { Object.assign(b, { c: x.c, r: x.r, target: x.target, ability: x.ability }); castNow(b); });
@@ -402,7 +404,7 @@
     function castNow(x) {
       const A = x.ability, pw = x.bonus.power || A.power || 1, foes = foesOf(x), allies = alliesOf(x); // v0.61: a Max Stack can double an ability's power (the Bards)
       const amt = n => Math.ceil(n * pw * S);
-      const cev = { t, k: 'ability', u: x.key, name: A.name || A.kind, kind: A.kind }; if (A.kind === 'song') cev.radius = A.radius; out.events.push(cev); if (x.fx.shield && x.fx.shield.onCast) reshield(x); // v0.69: kind so the screen can pick a sound; v0.215: how far a song reaches, for its ring
+      const cev = { t, k: 'ability', u: x.key, name: A.name || A.kind, kind: A.kind }; if (A.kind === 'song') cev.radius = A.radius; if (A.kind === 'unison') cev.radius = x.bonus.unisonRadius || A.radius; out.events.push(cev); if (x.fx.shield && x.fx.shield.onCast) reshield(x); // v0.69: kind so the screen can pick a sound; v0.215: how far a song reaches, for its ring
       const healX = x.bonus.healX || 1;
       if (A.kind === 'heal') mostWounded(allies, x.bonus.healTargets || A.targets).forEach(o => heal(o, amt(A.amount) * healX, x)); // v0.51: Max Stack can add targets (Camp Surgeon)
       else if (A.kind === 'paladin') { heal(x, amt(A.amount) * healX, x); mostWounded(allies.filter(o => o !== x && dist(o, x) <= 1), 1).forEach(o => heal(o, amt(A.amount) * healX, x)); }
@@ -431,10 +433,24 @@
         damage(tg, amt(A.amount) * (A.execute && tg.hp <= tg.maxHp / 2 ? A.execute : 1), x, 'phys'); // v0.114: mostHealth (Big Game Shot); execute (Stake Shot doubles below half Health)
       }
       else if (A.kind === 'armorAll') allies.forEach(o => gainArmor(o, Math.ceil(A.amount * pw)));
-      // v0.70. Smite Heretic: the lowest-Health enemy within the radius (none there: it waits, see smiteHold; Q-234).
-      else if (A.kind === 'smite' && foes.length) { const near = foes.filter(o => dist(o, x) <= A.radius); if (!near.length) return; const tg = near.sort((a, b) => a.hp - b.hp || a.order - b.order)[0]; /* Q-234: never past 3 hexes; with nobody that close the caster holds its full bar and walks in (smiteHold) */ damage(tg, amt(A.amount), x, 'magic', A.school); }
+      // v0.70. Smite Heretic: the lowest-Health enemy within the radius (none there: it waits, see castHold; Q-234).
+      else if (A.kind === 'smite' && foes.length) { const near = foes.filter(o => dist(o, x) <= A.radius); if (!near.length) return; const tg = near.sort((a, b) => a.hp - b.hp || a.order - b.order)[0]; /* Q-234: never past 3 hexes; with nobody that close the caster holds its full bar and walks in (castHold) */ damage(tg, amt(A.amount), x, 'magic', A.school); }
       // Deflect (Raider): the next ranged attack against it within the duration does nothing.
       else if (A.kind === 'deflect') x.deflectUntil = t + A.duration * pw;
+      // The sword moves (v0.222, Q-382). Cleave: the enemy before it, then up to `beside` more next to that one: those it can reach first, then the lowest Health.
+      else if (A.kind === 'cleave' && foes.length) { const tg = foes.includes(x.target) && reachTo(x, x.target) <= 1 ? x.target : foes.filter(o => reachTo(x, o) <= 1).sort((a, b) => a.hp - b.hp || a.order - b.order)[0]; if (!tg) return;
+        const by = foes.filter(o => o !== tg && dist(o, tg) <= 1).sort((a, b) => (reachTo(x, a) > 1) - (reachTo(x, b) > 1) || a.hp - b.hp || a.order - b.order).slice(0, A.beside);
+        [tg].concat(by).forEach(o => damage(o, amt(A.amount), x, 'phys')); }
+      // Unison: the caster and every allied Sword unit in the radius each strike an enemy in their own reach for their Attack, at once. A Leader's bound blade
+      // strikes with him. A strike is no attack of its own: it fills no Focus bar, rolls no Critical Strike and leaves the attack timer alone. They are one ability, so Spellguard stops
+      // them all; a unit that is stunned or made to stop attacking does not strike.
+      else if (A.kind === 'unison') { [x].concat(allies.filter(o => o !== x && o.weapon === 'Sword' && !o.boundTo && o.stunUntil < t && o.silentUntil < t && dist(o, x) <= cev.radius)).forEach(y => {
+          const near = foesOf(y).filter(o => reachTo(y, o) <= y.range), tg = near.includes(y.target) ? y.target : near.sort((a, b) => a.hp - b.hp || a.order - b.order)[0];
+          if (tg && !shrugs(tg)) [y].concat(bladesOf(y)).forEach(w => damage(tg, w.atk, w, undefined, undefined, false, true)); }); }
+      // Parry: the next attacks against it within the duration do nothing (the hits loop below), and an attacker next to it is struck back.
+      else if (A.kind === 'parry') Object.assign(x, { parryUntil: t + A.duration, parryLeft: x.bonus.parryCount || A.count, parryHit: amt(A.amount) });
+      // Lunge: the lowest-Health enemies within the radius. It strikes from its own hex: the dash out and back is the screen's.
+      else if (A.kind === 'lunge') foes.filter(o => reachTo(x, o) <= A.radius).sort((a, b) => a.hp - b.hp || a.order - b.order).slice(0, x.bonus.lungeTargets || A.targets).forEach(o => damage(o, amt(A.amount), x, 'phys'));
       // Bone Slam (Bone Hulk): the amount split evenly, rounded up, between its target and every enemy next to the target. Physical.
       else if (A.kind === 'split' && foes.length) { const tg = x.target && alive(x.target) ? x.target : foes.slice().sort((a, b) => dist(x, a) - dist(x, b) || a.order - b.order)[0]; const grp = [tg].concat(foes.filter(o => o !== tg && dist(o, tg) <= 1)); const each = Math.ceil(amt(A.amount + (A.perExtra || 0) * ((x.n || 1) - 1)) / grp.length); /* Q-239 B: Bone Slam grows with the Stack */ grp.forEach(o => damage(o, each, x, 'phys')); }
       else if (A.kind === 'slam') foes.filter(o => reachTo(x, o) <= 1).forEach(o => { damage(o, amt(A.amount), x, 'phys'); if (!shrugs(o)) o.stunUntil = t + A.stun; });
@@ -601,7 +617,7 @@
         if (!foes.length) return;
         // v0.118: a bar that fills while the unit walks (struck on the way) waits for the step to land, as an attack does; auto battlers cast
         // standing in a hex, never halfway into one.
-        if (x.ability && x.focusMax && x.focus >= x.focusMax && x.silentUntil < t && x.moveCd <= 1e-9 && !smiteHold(x, foes)) { x.focus = 0; cast(x); if (!alive(x)) return; // v0.40: a bar filled by being struck casts on the unit's next tick
+        if (x.ability && x.focusMax && x.focus >= x.focusMax && x.silentUntil < t && x.moveCd <= 1e-9 && !castHold(x, foes)) { x.focus = 0; cast(x); if (!alive(x)) return; // v0.40: a bar filled by being struck casts on the unit's next tick
           // v0.167: the cast may have killed or hidden enemies, so the pick below reads the board as it stands now (a caster that struck from
           // where it stands would otherwise pick, and swing at, the unit it just killed).
           foes = foesOf(x); if (!foes.length) return; }
@@ -642,7 +658,7 @@
         let tg = x.target;
         // Q-234: a held Smite walks in, as close as the Smite reaches, instead of attacking. A Priest attacks from a hex further than that (v0.210,
         // Q-374), so with no way in she attacks from where she stands and keeps the bar.
-        const full = smiteHold(x, foes), near = full ? Math.min(x.range, x.ability.radius) : x.range, inTo = near < x.range ? walkTo(x, near) : null;
+        const full = castHold(x, foes), near = full ? Math.min(x.range, castReach(x)) : x.range, inTo = near < x.range ? walkTo(x, near) : null;
         const hold = full && (!inTo || foes.some(o => inTo(o) < Infinity));
         if (!hold && reachTo(x, tg) <= x.range) {
           x.tIn = (x.tIn || 0) + B.tick;
@@ -665,7 +681,7 @@
             // ticks. A swing that was due before and had to wait (a walk, a target still stepping in, a silence) starts the next one from now, so
             // waiting never brings the swing after it forward.
             x.atkCd = (x.atkCd > 1e-9 - B.tick ? x.atkCd : 0) + 1 / Math.max(0.1, speed);
-            if (x.ability && x.focusMax) { const SA = swordsOn(x); x.focus += fpaOf(x) + (SA ? SA.focus : 0) /* v0.219 (Q-378) */; if (x.focus >= x.focusMax) { if (smiteHold(x, foes)) x.focus = x.focusMax; else { x.focus = 0; cast(x); } } }
+            if (x.ability && x.focusMax) { const SA = swordsOn(x); x.focus += fpaOf(x) + (SA ? SA.focus : 0) /* v0.219 (Q-378) */; if (x.focus >= x.focusMax) { if (castHold(x, foes)) x.focus = x.focusMax; else { x.focus = 0; cast(x); } } }
           }
         } else if (stepNow) {
           // v0.167 pathing meter: a step taken with an enemy already in reach (a Taunt, a held Smite and a flying or drifting unit aside) is a
@@ -685,6 +701,8 @@
         if (reachTo(x, tg) > x.range) { if (x.blocked) x.tStuck = (x.tStuck || 0) + B.tick; else x.tWalk = (x.tWalk || 0) + B.tick; }
       });
       hits.forEach(h => { if (alive(whereIs(h.x)) || whereIs(h.x).died === t) {
+        if (h.tg.parryLeft > 0 && h.tg.parryUntil >= t && alive(h.tg)) { h.tg.parryLeft--; const by = whereIs(h.x); out.events.push({ t, k: 'parry', u: h.tg.key, by: h.x.key }); // v0.222 (Q-382): blocked, near or far; the blade answers only what stands next to it
+          if (reachTo(h.tg, by) <= 1) damage(by, h.tg.parryHit, h.tg, 'phys'); return; }
         if (h.tg.deflectUntil >= t && h.x.range > 1 && alive(h.tg)) { h.tg.deflectUntil = -1; out.events.push({ t, k: 'deflect', u: h.tg.key, by: h.x.key }); return; } // v0.70 Deflect
         if (h.x.fx.weave) { const wv = h.x.fx.weave; h.x.weaveN = h.x.weaveN || 0; h.x.school = wv[h.x.weaveN++ % wv.length]; } // v0.114 Pure Weave (Saelith Twinfire): her attacks take Fire and Light in turn
         const d = damage(h.tg, h.dmg, h.x, undefined, undefined, h.crit, true);

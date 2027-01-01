@@ -59,6 +59,16 @@
       return w < WIND.min ? 0 : w; };
     const burst = (t, to, lk, size) => cue({ at: t, fx: 'burst', look: lk, to, size: size || '' });
     const melee = (ev, big, crit, w) => { lean(ev, big, w); cue({ at: ev.t, fx: 'slash', u: ev.u, to: ev.to, look: hitLook(ev), crit: !!crit }); };
+    // A basic attack (battle.js marks it): the attacker's own swing or shot, with its wind-up. A blocked one is drawn the same way.
+    const blow = (ev, u, tg, lk) => { const t = ev.t;
+      if (u.range >= 2 && !u.magic && ((V().UNIT_FX || {})[u.id] || {}).flying) { cue({ at: t - DIVE_LEAD, fx: 'lunge', u: ev.u, to: ev.to, dive: true, land: t }); cue({ at: t, fx: 'slash', u: ev.u, to: ev.to, look: lk, crit: !!ev.crit }); } // a Hawk has an Archer's reach and no bow: it dives on its prey and flies back
+      else if (u.range >= 2) { const sh = u.magic || STAVES[u.id] ? 'orb' : /artillery/i.test(u.sub) ? 'shot' : 'arrow', b = bolt(ev, sh, { sc: lk }), w = windUp(ev, b.at);
+        if (w === null) b.still = true;
+        if (w) { b.drawn = true; cue({ at: b.at - w, fx: 'draw', u: ev.u, to: ev.to, land: b.at, hit: t, wind: true }); }
+        burst(t, ev.to, u.magic ? lk : sh === 'shot' ? 'crash' : 'spark', 'sm'); }
+      else if (hd(u, tg) <= 1) melee(ev, ev.charge, ev.crit, windUp(ev, t));
+      else burst(t, ev.to, lk === 'phys' ? 'spark' : lk, 'sm');
+    };
     // A Leader's Combat Ability draws its own signature (true: the kind's ordinary cues are not added). Hits that follow the cast (rockets,
     // the ambush strike, Booma!'s ball) are drawn in the hit branch below, knowing the cast from src.
     function signature(ev, u, C) {
@@ -103,6 +113,8 @@
         case 'deflect': case 'spellguard': case 'shield': if (u) burst(t, ev.u, 'shield'); return;
         case 'hush': if (U[ev.to]) cue({ at: t, fx: 'ring', u: ev.to, look: 'hush', radius: 0.6 }); return; // v0.179 (Q-358)
         case 'blast': src[k] = { kind: 'explode', n: 0 }; if (u) { cue({ at: t, fx: 'ring', u: ev.u, look: 'fire', radius: ev.radius || 1 }); burst(t, ev.u, 'fire', 'big'); } return;
+        case 'parry': if (u) { const by = U[ev.by], h = by && { t, u: ev.by, to: ev.u, ty: by.magic ? 'magic' : 'phys', sc: by.school }; if (h) blow(h, by, u, hitLook(h));
+          burst(t, ev.u, 'shield'); src[k] = { kind: 'parry', n: 0, back: src[k] }; } return; // v0.222 (Q-382): the blow that is stopped (no hit event tells of it), the block, then the answer with the hit that follows
         case 'enrage': if (u) burst(t, ev.u, 'rage'); return;
         case 'sand': if (U[ev.to]) burst(t, ev.to, 'dust'); return;
         case 'heal': if (U[ev.to] && !ev.share && rested(ev.to, t, 'h')) burst(t, ev.to, ev.drain ? 'drain' : 'heal'); return; // v0.166 (Q-349): a Leader's share of a Retainer's hit is a number only
@@ -127,7 +139,8 @@
           else if (K === 'smoke') burst(t, ev.u, 'smoke', 'big');
           else if (K === 'loyalty' || K === 'silence') cue({ at: t, fx: 'ring', u: ev.u, look: 'hush', radius: 1 });
           else if (K === 'taunt') cue({ at: t, fx: 'ring', u: ev.u, look: 'taunt', radius: 1 });
-          else if (K === 'deflect') burst(t, ev.u, 'shield');
+          else if (K === 'deflect' || K === 'parry') burst(t, ev.u, 'shield');
+          else if (K === 'unison') cue({ at: t, fx: 'ring', u: ev.u, look: 'gild', radius: ev.radius || 1 }); // Blades as One: the ring is as wide as the call, and each blade then swings its own
           else if (K === 'guard' || K === 'armorAll' || K === 'payday') { /* the armor and attack events that follow carry their glints */ }
           else if (u.magic && !SHOTS[K] && K !== 'smite') burst(t, ev.u, sc, 'sm');
           return;
@@ -143,14 +156,7 @@
       const near = hd(u, tg) <= 1;
       if (ev.b) { // a basic attack (battle.js marks it): the attacker's own swing or shot
         src[k] = { kind: 'extra', n: 0, to: ev.to };
-        if (u.range >= 2 && !u.magic && ((V().UNIT_FX || {})[u.id] || {}).flying) { cue({ at: t - DIVE_LEAD, fx: 'lunge', u: ev.u, to: ev.to, dive: true, land: t }); cue({ at: t, fx: 'slash', u: ev.u, to: ev.to, look: lk, crit: !!ev.crit }); } // a Hawk has an Archer's reach and no bow: it dives on its prey and flies back
-        else if (u.range >= 2) { const sh = u.magic || STAVES[u.id] ? 'orb' : /artillery/i.test(u.sub) ? 'shot' : 'arrow', b = bolt(ev, sh, { sc: lk }), w = windUp(ev, b.at);
-          if (w === null) b.still = true;
-          if (w) { b.drawn = true; cue({ at: b.at - w, fx: 'draw', u: ev.u, to: ev.to, land: b.at, hit: t, wind: true }); }
-          burst(t, ev.to, u.magic ? lk : sh === 'shot' ? 'crash' : 'spark', 'sm'); }
-        else if (near) melee(ev, ev.charge, ev.crit, windUp(ev, t));
-        else burst(t, ev.to, lk === 'phys' ? 'spark' : lk, 'sm');
-        return;
+        blow(ev, u, tg, lk); return;
       }
       const S = src[k];
       if (!S) { burst(t, ev.to, lk === 'phys' ? 'spark' : lk, 'sm'); return; }
@@ -168,6 +174,10 @@
       if (K === 'whirl' || K === 'slam') { burst(t, ev.to, lk === 'phys' ? (K === 'slam' ? 'crash' : 'spark') : lk, 'sm'); return; }
       if (K === 'explode' || K === 'burst') { burst(t, ev.to, lk); return; }
       if (K === 'split') { if (n === 0 && near) melee(ev, true, true); burst(t, ev.to, 'crash', n === 0 ? 'big' : 'sm'); return; }
+      // The sword moves (v0.222, Q-382): a Cleave's one swing cuts each of them, a Lunge dashes out and back as a diving Hawk does, a Parry answers at once.
+      if (K === 'cleave' || K === 'lunge') { if (K === 'cleave' && n === 0 && near) lean(ev, true); if (K === 'lunge') { if (n === 0) cue(S.dive = { at: t - DIVE_LEAD, fx: 'lunge', u: ev.u, to: ev.to, dive: true, land: t }); else if (S.dive && !S.dive.then) S.dive.then = ev.to; } // then: the full Stack's second enemy, on the same dash
+        cue({ at: t, fx: 'slash', u: ev.u, to: ev.to, look: lk, crit: true }); burst(t, ev.to, K === 'lunge' ? 'glint' : 'spark', 'sm'); return; }
+      if (K === 'parry') { melee(ev, false, true); src[k] = S.back || { kind: 'extra', n: 0 }; return; }
       if (K === 'ambush') { if (S.cast) { const gold = S.cast.id === 'merchant-king-farhollow'; lean(ev, true);
           cue({ at: t, fx: 'slash', u: ev.u, to: ev.to, look: gold ? 'gold' : 'umbral', crit: true }); if (gold) burst(t, ev.to, 'coins', 'big'); return; } // a Leader's leap ends in a swipe in its colour
         if (near) melee(ev, true, true); else burst(t, ev.to, 'spark'); return; }
@@ -320,9 +330,12 @@
         s.anims = [[move, s.all], strike].filter(x => x && x[0]); swing.set(fr, s); keep(s, ctx, back);
         return;
       }
-      const { len, to } = toward(a, b), L = c.dive ? Math.max(len * 0.35, len - fxu * 0.6) : Math.min(len * (c.big ? 0.5 : 0.35), fxu * (c.big ? 0.6 : 0.4));
-      const dur = c.dive ? DIVE_LEAD * 2000 : c.big ? 280 : 220;
-      shove(fr, [{ transform: to(0) }, { transform: to(L), offset: c.dive ? 0.5 : 0.35 }, { transform: to(0) }], { duration: ms(dur), easing: 'ease-out' });
+      const reach = o => { const { len, to } = toward(a, o); return to(c.dive ? Math.max(len * 0.35, len - fxu * 0.6) : Math.min(len * (c.big ? 0.5 : 0.35), fxu * (c.big ? 0.6 : 0.4))); };
+      const two = c.then && U[c.then], dur = c.dive ? DIVE_LEAD * 2000 : c.big ? 280 : 220, rest = { transform: 'translate(0, 0)' };
+      shove(fr, [rest, { transform: reach(b), offset: c.dive ? 0.5 : 0.35 }].concat(two ? [{ transform: reach(two), offset: 0.75 }] : [], [rest]), { duration: ms(dur), easing: 'ease-out' });
+      // A diving figure looks where it flies: its own target may stand on the other side. The board's facing is back when this ends.
+      const sw = c.dive && fr.querySelector('.swin'), dx = o => px(o).x - px(a).x;
+      if (sw && sw.animate && Math.abs(dx(b)) > 1) { const f = d => `scaleX(${d < 0 ? -1 : 1})`, g = two && Math.abs(dx(two)) > 1 ? dx(two) : dx(b); sw.animate([{ transform: f(dx(b)), offset: 0 }, { transform: f(dx(b)), offset: 0.6 }, { transform: f(g), offset: 0.6 }, { transform: f(g), offset: 1 }], { duration: ms(dur) }); }
       if (!c.still) pose(B, c.u, [[2, 0], [3, 0.3]], ms(dur) + (c.dive ? 0 : 160));
       return;
     }
