@@ -72,7 +72,7 @@
       if (s.phase === 'boon' && pl.resOffer) {
         return `<div class="ov21"><div class="box"><h2>Route complete</h2><p>Boss round won. Choose one Resource along the ${esc(e.routeName(s))} to exploit for the rest of this game; your Boon pick comes next.</p>
         <div class="opts">${pl.resOffer.map(id => { const r = app.db.resources[id] || { name: id, passive: '' };
-            return `<button class="btn alt opt" data-a="routeres" data-id="${esc(id)}"><span class="bname">${art(Object.assign({ id }, r), 32)} ${esc(r.name)}</span><small>${esc(r.passive + (r.active ? ' Once a game: ' + r.active : ''))}</small></button>`; }).join('')}</div></div></div>`;
+            return `<button class="btn alt opt resopt21" data-a="routeres" data-id="${esc(id)}"><span class="bname">${art(Object.assign({ id }, r), 32)} ${esc(r.name)}</span><small>${esc(r.passive + (r.active ? ' Once a game: ' + r.active : ''))}</small></button>`; }).join('')}</div></div></div>`;
       }
       if (s.phase === 'boon' && pl.boonOffer) {
         const why = s.turn <= e.cfg.caravanTurns ? 'Caravan rounds done: you won ' + pl.record.filter(x => x === 'w').length + ' of 3, so you choose from ' + pl.boonOffer.length + '.' : (pl.found ? 'Boss round won.' : 'Excursion won.');
@@ -117,9 +117,12 @@
     function downNote() {
       const s = app.s, pl = s.players[ME], e = app.engine; if (s.phase === 'over' || !e.isDown(s, ME)) return '';
       const L = pl.fort || pl.caravan, heal = e.endHealOf(s, ME), gold = pl.gold - e.upkeepOf(s, ME), debt = gold < 0 && s.phase !== 'market' ? e.debtDamageFor(s, ME, gold) : 0, up = L.hp + heal > 0;
-      const why = !up ? `Bring it above 0 before the turn ends, or you lose.${heal ? ` Your Infirmary heals ${heal} then.` : ''}`
-        : s.phase === 'market' ? `Your Infirmary heals ${heal} at the end of the turn, which saves it only if it takes no more damage. Heal it before that if you can.`
-          : L.hp + heal - debt > 0 ? `Your Infirmary heals ${heal} at the end of the turn, so it stands.` : `Your Infirmary heals ${heal} at the end of the turn, but Debt would undo that: sell enough to pay your Upkeep, or you lose.`;
+      // v0.213 (Q-376): Timber heals at the end of the turn as the Infirmary does, so the line names whichever of them is there.
+      const tim = Object.keys(pl.resources || {}).filter(id => ((V.RESOURCES[id] || {}).passive || {}).endHeal).map(id => (app.db.resources[id] || { name: id }).name), inf = pl.fort && pl.field.some(f => (V.CARD_FX[f.id] || {}).endHeal);
+      const by = (inf ? ['Infirmary'] : []).concat(tim), who = 'Your ' + (by.join(' and ') || 'Infirmary') + (by.length > 1 ? ' heal ' : ' heals ') + heal;
+      const why = !up ? `Bring it above 0 before the turn ends, or you lose.${heal ? ` ${who} then.` : ''}`
+        : s.phase === 'market' ? `${who} at the end of the turn, which saves it only if it takes no more damage. Heal it before that if you can.`
+          : L.hp + heal - debt > 0 ? `${who} at the end of the turn, so it stands.` : `${who} at the end of the turn, but Debt would undo that: sell enough to pay your Upkeep, or you lose.`;
       return `<p class="note21 down21">Your ${esc(pl.fort ? campName() || 'Trading Post' : 'Caravan')} is at ${L.hp} Health. ${why}</p>`;
     }
     // The same for the others at the table, on the result card: a rival's fall waits for the end of the turn too.
@@ -335,7 +338,7 @@
       const RO = won && s.camp && s.camp.prizeOffer && s.forfeit !== ME ? s.camp.prizeOffer : null, rtook = RO && V.campaignResPicked(app.camp, app.level.id);
       const rpick = !RO || (R && !took) ? '' : rtook ? `<p class="picked21">${art(resEntry(rtook), 32)}<span><b>${esc(resEntry(rtook).name)}</b> is yours to exploit: it rides into every chapter ahead.</span></p>`
         : `<div class="pick21 respick21"><p>Route complete. Choose one Resource along it to exploit; it rides into every chapter ahead.</p><div class="opts">${RO.map(id => { const r = app.db.resources[id] || { name: id, passive: '' };
-          return `<button class="btn alt opt" data-a="respick" data-id="${esc(id)}"><span class="bname">${art(Object.assign({ id }, r), 32)} ${esc(r.name)}</span><small>${esc(r.passive + (r.active ? ' Once a game: ' + r.active : ''))}</small></button>`; }).join('')}</div></div>`;
+          return `<button class="btn alt opt resopt21" data-a="respick" data-id="${esc(id)}"><span class="bname">${art(Object.assign({ id }, r), 32)} ${esc(r.name)}</span><small>${esc(r.passive + (r.active ? ' Once a game: ' + r.active : ''))}</small></button>`; }).join('')}</div></div>`;
       if (RO && !rtook && /data-go="[^"]*\/hk-/.test(go.primary)) go.primary = '';
       return `<div class="ov21"><div class="box over21 ${won ? 'win' : 'loss'}"><h2 class="big">${head}</h2><p>${sub} Turn ${s.turn}. ${esc(recordWords(pl.record))}.</p>
       ${keptHTML(last)}${achHTML()}${last ? unlockHTML(atC.campaign) : ''}${pick}${rpick}${overDetails(() => `${lineChart('Trading Post and Caravan Health', turns, ser('life'))}${lineChart('Gold at Start of Turn', turns, ser('gold'))}${lineChart('TCS', turns, ser('tcs'))}`)}

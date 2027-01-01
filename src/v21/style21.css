@@ -514,7 +514,8 @@ img.ui16 { width: 16px; height: 16px; image-rendering: pixelated; vertical-align
 .g21 .r21.gold { background: linear-gradient(#78512e, #4a2d12); }
 /* v0.43 Resources: the rail card lights when an active is ready; yield chips on the map, the road pick and the wheel. */
 .g21 .r21.res21 { border: 1px solid #78512e; background: #5a382066; }
-.g21 .r21 small.long21 { font-size: 9px; letter-spacing: -.05em; } /* a long Resource name (Starmetal) fits the narrow phone rail instead of ending in dots */
+@media (max-width: 899px) { .g21 .r21 small.long21 { font-size: 9px; letter-spacing: -.05em; } } /* a long Resource name (Starmetal) fits the narrow phone rail instead of ending in dots */
+.g21 .r21 small.two21 { white-space: normal; line-height: 1; text-align: center; } /* v0.213: a name of two words (Precious Gems) stands on two lines, as the route's does */
 .g21 .r21.res21.ready { background: linear-gradient(var(--gold-light), var(--gold)); box-shadow: 0 0 0 1px #fbedb0 inset; }
 .g21 .r21.res21.ready b, .g21 .r21.res21.ready small { color: var(--ink); }
 .res21list .resrow { display: grid; gap: 3px; }
@@ -668,6 +669,9 @@ html:not(.fr-cards) .g21 .hc.legendary .can21::before { content: none; } /* at r
 .ov21 .opt:has(img) { display: block; }
 .ov21 .opt img { width: auto; height: auto; grid-row: auto; }
 .ov21 .opt .bname { display: flex; align-items: center; gap: 6px; }
+/* v0.213 (Q-376): a route offers up to eight Resources. The words stand beside the picture, not under it, so a phone shows nearly all of them at once. */
+.ov21 .opt.resopt21 { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 10px; align-content: center; padding-top: 5px; padding-bottom: 5px; }
+.ov21 .resopt21 .bname { display: contents; } .ov21 .opt.resopt21 img { grid-row: 1 / span 2; align-self: center; } .ov21 .resopt21 small { grid-column: 2; line-height: 1.2; }
 /* v0.168 (Q-350): where a found card lands, at the right of its name; a pick that musters its Stack says so in the Health red */
 .ov21 .opt .bname .lands21 { margin-left: auto; padding: 1px 6px; border-radius: 6px; font-style: normal; font-size: 12px; font-weight: 400; white-space: nowrap; background: #2c1a0c1c; color: var(--ink); }
 .ov21 .opt .bname .lands21.mu, .ov21 .opt small.muster21 { color: var(--hp); }
@@ -2140,7 +2144,7 @@ button.chrow21:hover { border-color: var(--gold); background: #110c0e66; }
 .g21 .r21.res21 { position: relative; }
 .g21 .r21.res21 img { width: 32px; height: 32px; image-rendering: pixelated; }
 .g21 .r21.res21 b { position: absolute; top: 2px; right: 3px; font-size: 11px; line-height: 14px; padding: 0 4px; border-radius: 7px; background: #110c0ecc; color: var(--gold-light); }
-.g21 .r21.res21.ready b { color: var(--gold-light); }
+.g21 .r21.res21.ready b, .fr-hud .g21 .r21.res21.ready small { color: var(--gold-light); } /* the tile's frame covers the gold ground, so dark ink on it could not be read */
 .g21 .r21 .newtag21 { position: absolute; top: 2px; left: 2px; font-style: normal; font-size: 9px; line-height: 13px; font-weight: 700; padding: 0 4px; border-radius: 6px; background: var(--gold); color: var(--ink); box-shadow: 0 0 0 1px var(--gold-dark); }
 .res21list .from21 { display: block; font-size: 12px; color: var(--cream-muted); }
 .res21list .story21 { font-size: 14px; color: var(--parch-2); }

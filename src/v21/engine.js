@@ -252,7 +252,14 @@
     // v0.148 (Q-327 item 2 C): a Resource with no active (Starmetal) is never used.
     const canUseResource = (s, p, id) => { const pl = s.players[p]; return resN(pl, id) > 0 && Object.keys(resActive(id)).length > 0 && !(pl.resourceUsed || {})[id] && s.phase === 'market' && !pl.ready
       && !(resActive(id).heal && lifeOf(pl).hp >= lifeOf(pl).max) && !(resActive(id).grow && !pl.field.some(f => (def(f.id) || {}).type === 'Civilian' && f.n < stackMaxOf(f.id)))
-      && !(resActive(id).fromDiscard && !discardPicks(pl).length) && !(resActive(id).draw && !pl.deck.length); }; // v0.113: Resin Seal needs a card to take, Court Dress a deck to draw from
+      && !(resActive(id).fromDiscard && !discardPicks(pl).length) && !(resActive(id).draw && !pl.deck.length) // v0.113: Resin Seal needs a card to take, Court Dress a deck to draw from
+      // v0.213 (Q-376): Fresh Coin needs Interest to collect, Smelt a Structure, Showpiece a card in hand it makes cheaper, Stockade a Trading Post (or a chapter's Caravan that crosses whole).
+      && !(resActive(id).interest && !incomeOf(s, p).interest) && !(resActive(id).structureGold && !structureKinds(pl)) && !(resActive(id).richNow && !pl.hand.some(c => isRich(def(c)) && costOf(s, p, c) > 1))
+      && !(resActive(id).postMax && !pl.fort && !cfg.loseOnCaravan); };
+    // v0.213 (Q-376): the cards Precious Gems speaks of are Epic and Legendary by rarity (a Hero is neither).
+    // structureKinds: the different Structures on the Field of Play, the Leader's Seat included.
+    const isRich = d => !!d && (d.rarity === 'Epic' || d.rarity === 'Legendary');
+    const structureKinds = pl => kindsOf(pl, d => d.type === 'Structure');
 
     function damageLife(s, p, n, why) {
       const pl = s.players[p];
@@ -265,7 +272,8 @@
     // ---------- economy ----------
     function interestMax(s, pl) {
       return cfg.interestMax + Object.keys(V.CARD_FX).filter(id => V.CARD_FX[id].interestMax).reduce((a, id) => a + fieldCount(pl, id) * V.CARD_FX[id].interestMax, 0) // Counting House; v0.58 Royal Mint
-        + pl.boons.filter(b => (V.BOONS[b] || {}).interestMax).length + (ffx(pl).interestMax || 0); // v0.78 Deep Vault
+        + pl.boons.filter(b => (V.BOONS[b] || {}).interestMax).length + (ffx(pl).interestMax || 0) // v0.78 Deep Vault
+        + resFx(pl, 'interestMax'); // v0.213 Silver (Q-376)
     }
     function incomeOf(s, p) {
       const pl = s.players[p];
@@ -338,6 +346,9 @@
       const rf = routeFx(s);
       if (rf.structureCostCut && d.type === 'Structure' && c > 0) c = Math.max(1, c - rf.structureCostCut);
       if (rf.magicCostCut && d.type === 'Magic' && c > 0) c = Math.max(1, c - rf.magicCostCut);
+      // v0.213 (Q-376) Copper: Structures cost less; Precious Gems: Epic and Legendary cards cost less. Never below 1.
+      const less = (d.type === 'Structure' ? resFx(pl, 'structureCut') : 0) + (isRich(d) ? resFx(pl, 'richCut') + (pl.showpiece || 0) : 0);
+      if (less && c > 1) c = Math.max(1, c - less);
       return c;
     }
     const mulliganPrice = pl => cfg.mulliganCost[0] + cfg.mulliganCost[1] * pl.mulligans; // v0.63: 0, a Mulligan is free
@@ -550,6 +561,7 @@
         if (on('resources')) {
           if (army && !u.isRetainer && !u.isHero) { u.armor += resFx(pl, 'armyArmor'); u.hp += resFx(pl, 'armyHealth') * n; }
           u.ward += resFx(pl, 'ward');
+          { const quick = resFx(pl, 'unitSpeed') + (pl.toast || 0); if (quick) u.spd *= 1 + quick; } // v0.213 Wine (Q-376): every unit, the passive and Toast added together
           if (pl.forge) u.armor += pl.forge;
           if (pl.feast && (u.isLeader || u.isRetainer || u.isHero)) u.hp += pl.feast;
           if (pl.attune && u.focusMax) u.focus0 = Math.min(u.focusMax - 1, Math.floor(u.focusMax * pl.attune));
@@ -841,7 +853,7 @@
         s.players.push({ index: p, leader: leaders[p], theme: theme && !(opts.decks && opts.decks[p]) ? theme.id : null, gold: pcfgOf(p).startingGold + (edgeOf(p).startingGold || 0), incomeBonus: edgeOf(p).incomeBonus || 0, caravan: { hp: pcfgOf(p).caravanHealth || cfg.caravanHealth, max: pcfgOf(p).caravanHealth || cfg.caravanHealth }, fort: null, // v0.157: a seat's own Caravan Health (Rest on the road)
           deck, hand: [], discard: [], exhaust: [], field: [], lead: { xp: 0, level: 1, slot: null }, retSlots: {}, ready: false, drawsBought: 0,
           mulligans: 0, kept: true, lossStreak: 0, winStreak: 0, emptyDraws: 0, boons: [], fireTome: 0, sharpen: 0, whet: 0, rations: 0, caltrops: 0, siegeTower: 0, neutralKills: 0, scry: null, scout: null, boonOffer: null, resOffer: null, found: null, routeDone: 0, upkeepDone: true, record: [],
-          ledger: [], history: [], tally: V.newTally() /* v0.115 achievements */, encounter: null, sold: 0, resources: {}, resourceUsed: {}, forge: 0, feast: 0, attune: 0, useArmor: 0, useSpeed: 0, useSlow: 0, useFocus: 0, chill: 0 }); // v0.99: harden gone with boss hardening
+          ledger: [], history: [], tally: V.newTally() /* v0.115 achievements */, encounter: null, sold: 0, resources: {}, resourceUsed: {}, forge: 0, feast: 0, attune: 0, toast: 0, showpiece: 0, useArmor: 0, useSpeed: 0, useSlow: 0, useFocus: 0, chill: 0 }); // v0.99: harden gone with boss hardening
       }
       // v0.43 Resources a seat starts with ({ id: copies }; no cap since Q-173). Kept for the console, tests and campaign chapters.
       (opts.resources || []).forEach((R, p) => { if (s.players[p] && R) Object.entries(R).forEach(([id, n]) => { if (V.RESOURCES[id] && n > 0) s.players[p].resources[id] = cfg.resourceMax ? Math.min(cfg.resourceMax, n) : n; }); });
@@ -1039,7 +1051,7 @@
       else if (s.turn > 1 && (cfg.legTurns || []).includes(s.turn) && legIndex(s, s.turn) > legIndex(s, s.turn - 1)) log(s, 'Leg ' + (legIndex(s) + 1) + ': ' + V.legName(db, routeOf(s), legIndex(s)));
       s.players.forEach((pl, p) => {
         if (isOut(pl)) return;
-        pl.ready = false; pl.drawsBought = 0; pl.fireTome = 0; pl.sharpen = 0; pl.whet = 0; pl.rations = 0; pl.caltrops = 0; pl.siegeTower = 0; pl.plays = 0; pl.haggle = 0; pl.encounter = null; pl.forge = 0; pl.feast = 0; pl.attune = 0; pl.marketDay = 0; pl.shatter = 0; pl.shatterCost = 0; pl.useArmor = 0; pl.useSpeed = 0; pl.useSlow = 0; pl.useFocus = 0; pl.chill = 0;
+        pl.ready = false; pl.drawsBought = 0; pl.fireTome = 0; pl.sharpen = 0; pl.whet = 0; pl.rations = 0; pl.caltrops = 0; pl.siegeTower = 0; pl.plays = 0; pl.haggle = 0; pl.encounter = null; pl.forge = 0; pl.feast = 0; pl.attune = 0; pl.toast = 0; pl.showpiece = 0; pl.marketDay = 0; pl.shatter = 0; pl.shatterCost = 0; pl.useArmor = 0; pl.useSpeed = 0; pl.useSlow = 0; pl.useFocus = 0; pl.chill = 0;
         pl.field.forEach(f => { delete f.paid; }); // v0.95 (Q-293 A): a card sold the turn it was played sells for what was paid; the next turn it sells as printed
         if (s.turn === 1) { pl.ledger = []; pl.goldBefore = pl.gold; } // v0.105: turn 1's Ledger opens at the starting Gold and keeps its Start of Turn rows through the opening fight (Wellsend's spends)
         const add = (g, k, label) => { if (g) { pl.gold += g; ledger(pl, k, label, g); } };
@@ -1516,7 +1528,7 @@
     // is finishEnd's, for every seat together. Health keeps the damage past 0, so a heal must bring it back above 0 and the Infirmary's 1 a turn
     // can't cancel any loss.
     const isDown = (s, p) => { const pl = s.players[p]; return TRAIL || isOut(pl) ? false : pl.fort ? pl.fort.hp <= 0 : p === 0 && !!cfg.loseOnCaravan && pl.caravan.hp <= 0; };
-    const endHealOf = (s, p) => { const pl = s.players[p]; return pl.fort ? builtField(s, pl).reduce((a, f) => a + ((V.CARD_FX[f.id] || {}).endHeal || 0) * f.n, 0) : 0; };
+    const endHealOf = (s, p) => { const pl = s.players[p]; return pl.fort ? resFx(pl, 'endHeal') + builtField(s, pl).reduce((a, f) => a + ((V.CARD_FX[f.id] || {}).endHeal || 0) * f.n, 0) : 0; }; // v0.213: Timber counts beside the Infirmary (Q-376). A Caravan's Health stops at 0, so no end of turn heal brings one back
     // At Upkeep nothing but the end of turn heal is left: a seat it can't bring back above 0 has lost, whatever it sells.
     const doomed = (s, p) => isDown(s, p) && lifeOf(s.players[p]).hp + endHealOf(s, p) <= 0;
     // A campaign chapter against a boss is won the moment his Trading Post falls while yours stands: his turn is not played out for him. With both
@@ -1592,6 +1604,7 @@
         if (owed > due) { log(s, 'Upkeep short by ' + (owed - due) + ' Gold: it waits', p); ledger(pl, 'upkeep', 'Short ' + (owed - due) + ' Gold: your company waits for its pay', 0); }
         if (pl.gold < 0) { damageLife(s, p, debtDamageFor(s, p, pl.gold), 'debt of ' + (-pl.gold) + ' Gold'); if (!pl.debtTurn) pl.debtTurn = s.turn; } // v0.106: the first turn in Debt (the campaign save remembers the Royal Coffers loan, Q-308)
         builtField(s, pl).filter(f => (V.CARD_FX[f.id] || {}).endHeal && pl.fort).forEach(f => { pl.fort.hp = Math.min(pl.fort.max, pl.fort.hp + V.CARD_FX[f.id].endHeal * f.n); });
+        { const life = lifeOf(pl), h = pl.fort || life.hp > 0 ? Math.min(resFx(pl, 'endHeal'), life.max - life.hp) : 0; if (h > 0) { life.hp += h; log(s, ((db.resources.timber || {}).name || 'Timber') + ': ' + (pl.fort ? 'Trading Post' : 'Caravan') + ' +' + h + ' Health', p); } } // v0.213 Timber (Q-376), and never a Caravan at 0
         pl.field.forEach(f => { if (f.loanTurns !== undefined) f.loanTurns--; });
         pl.field.filter(f => f.loanTurns !== undefined && f.loanTurns <= 0).forEach(f => { for (let i = 0; i < f.n; i++) pl.discard.push(f.id); });
         pl.field = pl.field.filter(f => !(f.loanTurns !== undefined && f.loanTurns <= 0));
@@ -2186,6 +2199,13 @@
         if (A.draw) { const k = Math.min(A.draw * n, pl.deck.length); draw(s, a.p, k, nm + ' (Resource)'); note = 'drew ' + k + ' card' + (k === 1 ? '' : 's'); }
         if (A.fromDiscard) { pl.tutor = { by: a.id, from: 'discard', left: A.fromDiscard * n, picks: discardPicks(pl) }; note = 'up to ' + A.fromDiscard * n + ' cards back from the Discard Pile'; }
         if (A.shatter) { pl.shatter = A.shatter * n; pl.shatterCost = (A.shatterCost || 0) * n; note = '+' + Math.round(pl.shatter * 100) + '% Attack this fight' + (pl.shatterCost ? '; ' + pl.shatterCost + ' Gold at the End Phase' : ''); } // v0.151: a free Shatter names no cost
+        // v0.213 (Q-376): Fresh Coin (the Interest the Gold you hold now earns, collected again), Smelt, Showpiece (this
+        // turn's price of Epic and Legendary cards), Toast and Stockade.
+        if (A.interest) { const g = incomeOf(s, a.p).interest * A.interest * n; pl.gold += g; ledger(pl, 'resource', nm + ' (Resource)', g); note = '+' + g + ' Gold'; }
+        if (A.structureGold) { const g = Math.min(A.structureMax, A.structureGold * structureKinds(pl)) * n; pl.gold += g; ledger(pl, 'resource', nm + ' (Resource)', g); note = '+' + g + ' Gold'; }
+        if (A.richNow) { pl.showpiece = (pl.showpiece || 0) + A.richNow * n; note = 'Epic and Legendary cards cost ' + A.richNow * n + ' less Gold this turn'; }
+        if (A.speed) { pl.toast = (pl.toast || 0) + A.speed * n; note = 'your units attack ' + Math.round(A.speed * n * 100) + '% faster this fight'; }
+        if (A.postMax) { const life = lifeOf(pl); life.max += A.postMax * n; life.hp += A.postMax * n; note = (pl.fort ? 'Trading Post' : 'Caravan') + ' +' + A.postMax * n + ' Health, its most raised too'; }
         log(s, 'Resource ' + nm + ': ' + note, a.p);
         grown.filter(g => g.full).forEach(g => stackFilled(s, a.p, g.f)); // v0.193 (Q-363): a Stack Growth fills musters, as playing its last copy does
       }

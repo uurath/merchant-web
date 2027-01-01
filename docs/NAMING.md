@@ -97,7 +97,7 @@ Names are Jacob's voice: plain English, concrete, medieval merchant. Title Case 
 **Biomes, Resources, Roguelike effects**
 
 - A Biome is a kind of ground in one or two common nouns (Meadow, Haunted Ruins, Tilled Fields), never a named place and never a card's name (Q-304: the Biome that was Farmland is Tilled Fields; the Structure keeps Farmland).
-- A Resource is one word for a material (Iron, Salt, Silk).
+- A Resource is one word for a material (Iron, Salt, Silk). Precious Gems is the one two-word name (from Jacob, Dec 31 2026): one Resource for every cut stone, so Amethyst stays its own.
 - A Roguelike effect is weather or an event in two words (Heavy Rain, Market Day).
 
 **Ids**

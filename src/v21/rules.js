@@ -926,6 +926,17 @@
     // In the Human Kingdoms campaign the Starmetal is also the story's cargo (V.STORY_RESOURCES): since v0.141 (Q-327 item 4 B) the carried one works in
     // the chapters it rides (V.chapterFeed), and no chapter offers it on a route.
     starmetal: { passive: { armyAttackPct: 0.2 } },
+    // v0.213 five more (Q-376).
+    // interestMax: a higher Interest cap. structureCut: Structures cost this much less Gold; richCut: Epic and Legendary cards cost this much less (neither
+    // below 1 Gold). unitSpeed: every unit attacks this share faster. endHeal: Trading Post (or Caravan, while it is above 0) Health healed at the End Phase.
+    // Actives: interest = this turn's Interest collected again, this many times, from the Gold held now; structureGold = Gold per different Structure on
+    // your Field of Play, up to structureMax; richNow = Epic and Legendary cards cost this much less this turn, on top of richCut; speed = every unit attacks faster this fight;
+    // postMax = more Trading Post Health for the game, the most it can hold too.
+    silver: { passive: { interestMax: 2 }, active: { interest: 3 } },
+    copper: { passive: { structureCut: 2 }, active: { structureGold: 4, structureMax: 16 } },
+    'precious-gems': { passive: { richCut: 2 }, active: { richNow: 5 } },
+    wine: { passive: { unitSpeed: 0.05 }, active: { speed: 0.1 } },
+    timber: { passive: { endHeal: 1 }, active: { postMax: 5 } },
   };
   // v0.148 (Q-327 item 1): Resources have no tier, every one is just a Resource. A copy's worth over a game, passive and active together, is about
   // 15 to 25 Gold (Gold, 1 Gold a turn over a 13-turn game plus Strike it rich's 5, is about 18): the yardstick for new Resource numbers.
