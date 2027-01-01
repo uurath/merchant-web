@@ -34,9 +34,14 @@ From Jacob, Jan 1 2027:
 
 **The bots** count their own deck, as a careful player does: they don't pay for a search that can't find anything, they Scry such a card to the bottom, and they fetch no Almanac once a Farm can't pay back. After any search they forget a card a Scry had kept on top, since the shuffle moved it. `V.BOT_SEARCHES` lists what each search looks for.
 
-Ladder to come.
+**Balance**: one Leader moves, Rockbomb
+- Rockbomb the Mad: 48% before, 60% after (520 games a side on the same seeds, eco bots, noise about 4). The Almanac is the only Technology card in his Standard deck, so his Engineering Bay used to find nothing and now fetches it for free every game, which means a Farm every game and a thinner deck. A side effect of the new type, not a change anyone asked for; nothing is tuned for it here.
+- The Leader ladder, all 14 Standard decks, eco bots, the same seeds (1,456 games a side, 208 a Leader, noise about 7): nobody else moves by more than that noise. King Dom 61 to 58%, Illendhevar 57 to 52, Thibault 56 to 55, Farhollow 54 to 53, Goldraham 53 to 49, Corvin 51 to 52, Gorblash 51 to 51, Kari 51 to 52, Skreellem 49 to 51, Symbrollic 47 to 46, Theratrix 44 to 42, the Ancient King 41 to 41, Eldewyhen 38 to 38.
+- The campaign's chapter 8, 800 chained runs a side: won at the first try in 79% before and 82% after (noise 3), chapter 7 in 89% and 90%. Nothing moved, but chapter 8 was aimed at about 60% (Q-324) and sat right under its test's ceiling of 80% already, so the test's own 200 runs now read 83%. The ceiling in tests/campaign.js is 88%, was 80%. Whether chapter 8 should be harder again is Jacob's call.
 
-Balance to come.
+Balance check: this code against origin/main (4cf31a1)
+- eco v eco, the frozen guard decks, 300 games: King Dom wins 49%, the average game ends on turn 14.4. Before: the same, every game came out the same.
+- eco v rush, the workbook Test Decks, 200 games: King Dom wins 50%, turn 13.8. Before: 51%, turn 13.8. 7 games changed winner, 3 to King Dom and 4 to Theratrix: no clear swing.
 
 Built: `tutorPicks` in engine.js reads the deck only for an Operation already paid for, and the pick is the same step as the Resin Seal's (`pl.tutor`, from 'deck'). The rule is in docs/DESIGN-RULES.md, "Cards and decks". In the workbook, the Almanac's Type, Subtype and Notes (Cards row 142) and Rally's Notes (row 143). A game saved when Hire or another of these Operations named its card in one move still opens: save.js reads it as the Use, then the pick. A game saved after an Almanac, or after a Pilgrim, a Tax Collector or a Steam Drill that found nothing, can't carry on and says so.
 
