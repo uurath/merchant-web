@@ -119,11 +119,11 @@ Nothing.
 - **Elder's Call** (Magic / Summons, Elf, Epic): Play ok, Upkeep ok, On Play ok; also in v21.js
 - **Elderwood Court** (Structure / Defense, Elf, Epic): Play ok, Upkeep ok, Passive ok, Start of Turn ok; also in v21.js
 - **Elven Bladedancer** (Army / Assassin, Elf, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
-- **Elven Centenar** (Army / Soldier, Elf, Rare): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok
+- **Elven Centenar** (Army / Soldier, Elf, Rare): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Elven Hawkmaster** (Army / Archer, Elf, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Max Stack ok; also in v21.js
 - **Elven Raiding Party** (Army / Cavalry, Elf, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Combat ok, Max Stack ok
 - **Elven Spearman** (Army / Militia, Elf, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
-- **Elven Swordsman** (Army / Soldier, Elf, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok, Max Stack ok
+- **Elven Swordsman** (Army / Soldier, Elf, Basic): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok, Max Stack ok; also in v21.js
 - **Elven Warden** (Army / Militia, Elf, Basic): Stats ok, Play ok, Upkeep ok, Max Stack ok; also in v21.js
 - **Elven Woodcrafter** (Civilian / Artisan, Elf, Rare): Play ok, Upkeep ok, Passive ok, Max Stack ok
 - **Emergency Muster** (Comeback, Neutral, Rare): Play ok, Upkeep ok, Passive ok, Combat ok; also in v21.js
