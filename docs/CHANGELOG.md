@@ -6,6 +6,177 @@ Since Dec 13 2026 a PR never edits this file: it adds docs/changes/<branch>.md, 
 puts that entry on top with the merge date and PR number (tools/changes.js fold; docs/changes/README.md). One entry per PR:
 what changed, the source ("from Jacob, <date>" or the Q number).
 
+## v0.214 Easy rivals sit out more turns, so Easy is easy again (Dec 31 2026)
+
+_Merged Jan 1 2027, PR #385._
+
+From Jacob, Dec 31 2026: "ill go with all of your suggestions, thanks", to "Should I bring Easy back to about 31%? I'd say yes, since it's where new players start." The size of the change is Claude's.
+
+**What changes.** An Easy rival buys nothing in 45 of 100 Planning phases (was 25: one in four, Q-340). Which ones is still picked by the game's seed, the turn and the seat. Everything else at Easy stays: starter decks, even Income, never reading the fight ahead. Normal, Hard, the campaign and the ladder play as before. No card, deck or rule changes.
+
+Easy's line on the confirm card, old: "Easy rivals play starter decks, sit out a turn now and then and never plan for the next fight." New: "Easy rivals play starter decks, often sit out a turn and never plan for the next fight."
+
+**Why Easy had grown harder.** The measure is a careless player (a bot that never reads the next fight and sits out one turn in four) on a Standard deck against four Easy rivals; an even share is 20%. First place, 576 games each on the same seeds, noise 4 points
+- v0.175, when Easy rivals got their starter decks: 31%
+- v0.200, every Standard deck rebuilt: 52%. Your own deck had grown and the rivals' had not
+- the six starter decks lifted (v0.206), nothing else: 23%. This is the cause: Easy rivals play those decks
+- v0.206 as merged, with Trading Post Health 50: 20%
+- v0.209, with the new Village Reeve: 20%
+- v0.212, with casters at 4 hexes and Goldraham's new starter: 19%
+
+**The size**, on v0.212, first place by how many of 100 Planning phases an Easy rival sits out (576 games each): 25 gives 19%, 35 gives 22%, 40 gives 26%, 45 gives 32%, 50 gives 39%.
+
+**With 45**, all games together
+- On a Standard deck: first in 31%, in the top three in 69% (1,728 games). v0.175 on the same seeds: 28% and 65%; the 31% told then came from 144 games.
+- On its Leader's starter deck: 28% and 67% (576 games). v0.175 on the same seeds: 21% and 59%.
+- When the careless player also rolls its style (rush, eco or boss) instead of always banking, on a Standard deck: 37% and 76%. v0.175: 30% and 68%.
+
+A game still takes about 20 turns.
+
+By Leader the careless player still ranges widely on a Standard deck, from Eldewyhen (14%) and Corvin (18%) to Gorblash (48%); in v0.175 it was 18 to 38%. The sit-outs cannot fix that, it is how their Standard decks do at a table of five.
+
+The five new Resources (v0.213) and the Tavern Bard's longer song (v0.215) do not move it: 29% first with and without them, on the same 1,152 games. A route's Resource comes at turn 14, when most of the game is over.
+
+**Build.** V.DIFFICULTIES: Easy's sitOut is now a number of Planning phases in 100 (it was "one in that many"), and V.botSitsOut reads it so. The difficulty row on the Rules screen's Numbers list says the same.
+
+Balance check: this code against origin/main (59a6a766)
+- eco v eco, the frozen guard decks, 300 games: King Dom wins 49%, the average game ends on turn 14.5. Before: the same, every game came out the same.
+- eco v rush, the workbook Test Decks, 200 games: King Dom wins 46%, turn 14.1. Before: the same, every game came out the same.
+
+Tests: tests/v21.js checks the share over 100 seeds and 4 seats, tests/bot.js reads the number from V.DIFFICULTIES, and its table for the opening turns takes seed 14 (was 12), where a rival plays on every turn it asks about.
+
+## v0.213 Five new Resources: Silver, Copper, Precious Gems, Wine and Timber (Dec 31 2026, Q-376)
+
+_Merged Jan 1 2027, PR #384._
+
+From Jacob, Dec 31 2026: "Let's get more resources in the game", then "1. your picks" on the list Claude put to him. That answer settles the
+five names, that Precious Gems is one Resource and not separate stones, the Biomes below and the idea of each effect. **The exact effects,
+the names of the actives and every number are Claude's drafts, open as Q-376.** The game holds seventeen Resources, was twelve. None of the
+twelve changed.
+
+**Silver** (Mountain, Barrow Hills)
+- Passive: Your Interest cap is 2 higher.
+- Active, once a game: Fresh Coin: gain 3 times your Interest, from the Gold you hold now.
+
+**Copper** (Foothills, Badlands)
+- Passive: Structures cost 2 less Gold (at least 1).
+- Active: Smelt: gain 4 Gold for each different Structure in your Field of Play, up to 16.
+
+**Precious Gems** (Volcanic, Desert)
+- Passive: Epic and Legendary cards cost 2 less Gold (at least 1).
+- Active: Showpiece: Epic and Legendary cards cost another 5 less Gold this turn (at least 1).
+
+**Wine** (Meadow, Highlands, Monastery)
+- Passive: Your units attack 5% faster.
+- Active: Toast: your units attack 10% faster this fight.
+
+**Timber** (Forest, Highlands)
+- Passive: Your Trading Post (or Caravan) heals 1 Health at the End Phase.
+- Active: Stockade: your Trading Post gains 5 Health and can hold 5 more.
+
+**How they play**
+- Every effect counts per copy held, as the older Resources' do.
+- A card that costs no Gold stays free. A price of 2 or more never falls under 1.
+- Copper and Smelt count the Leader's Seat. Two Stacks of one Structure pay once.
+- Precious Gems goes by rarity, so a Hero is neither Epic nor Legendary.
+- A card bought at the lower price and sold the same turn gives back what was paid for it at most (half of it with an On Play effect), so the
+  discount makes no profit that turn.
+- Timber's heal counts for a Trading Post at 0 or below, as the Infirmary's does (Q-365). The line that says so names Timber.
+  A Caravan's Health stops at 0, so Timber heals one that stands and never brings one back: a chapter lost with its Caravan is still lost.
+- Wine speeds up the Leader, Heroes, Retainers and Army alike. It is kept small because v0.198 slowed the fights on purpose.
+
+**What changes on the roads**
+- A finished road offers every Resource of the Biomes along it and you choose one, so the choice is wider: 16 of the 20 Trade Routes gain at
+  least one. The widest is Kharad Stoneway with eight.
+- Silver: Amberdeep Pass, Gravesalt Road, Cloudstep Road, Mournwater Causeway, Nightshard Pass, Cindertusk Climb, Kingsbarrow Road, Kharad
+  Stoneway.
+- Copper: Amberdeep Pass, Ashfang Trail, Redstone Trail, Cindertusk Climb, Kharad Stoneway.
+- Precious Gems: Sunscorch Trail, Ashfang Trail, Redstone Trail, Cindertusk Climb.
+- Wine: Silverleaf Road, Saffron Way, Cloudstep Road, Kharad Stoneway, Taleson Tollroad, Lanternfall Road.
+- Timber: Silverleaf Road, Moonbloom Path, Cloudstep Road, Kharad Stoneway, Lanternfall Road.
+- The Human Kingdoms campaign offers Copper after chapter 1, Precious Gems after chapters 1 and 4, and Silver after chapter 8. No chapter
+  offers Wine or Timber yet (chapter 7's road holds Timber, but the chapter ends partway along it).
+
+**What one copy is worth**, held from turn 1, on v0.212's rules (all 14 Leaders' Standard decks, eco v eco, 364 paired games on seeds the tuning
+never saw; the points of win share it adds, give or take 2)
+- Silver: +10
+- Wine: +8
+- Precious Gems: +7
+- Timber: +5, and games run a turn longer
+- Copper: +4
+
+The older twelve on the same measure (v0.209's rules) run from Curseglass at 1 to Silk at 21, with nine of them between 1 and 7.
+
+In Gold (a Resource should be worth about 15 to 25 a game, Q-327):
+- Silver: at 50 Gold held, Fresh Coin pays 15. At 70 it pays 21 and the higher cap adds 2 a turn. The bots spend early, so for them it pays
+  9: a saver gets more out of Silver than the sims do.
+- Copper: a Standard deck plays 3 Structures that cost 2 Gold each (3 Gold saved) and Smelt pays 8 for its two kinds, 12 with a Leader's Seat
+  and 16 with four kinds.
+- Precious Gems: a Standard deck holds 4 to 9 Epic and Legendary cards that cost Gold, 6 on average, so about 6 to 10 Gold, and Showpiece saves
+  up to 5 on each one played that turn.
+
+**Tried and dropped**
+- Showpiece as "put an Epic or Legendary card of your choice from your deck into your hand": 25 points, because it finds Windfall (20 Gold).
+- Smelt at 2 Gold a Structure with Structures 1 cheaper: 2 points. Smelt without a cap paid a Structure deck up to 28.
+- Fresh Coin at twice the Interest: 2 to 5 points, and 10 Gold at 50 held.
+- Timber at 2 Health a turn: 7 points and a game 1.4 turns longer, against the Trading Post at 50 (Q-371), which was to shorten games.
+
+**Before and after**, against v0.212
+- eco v eco, the frozen guard decks, 300 games: King Dom wins 49%, the average game ends on turn 14.4. Before: 49%, turn 14.5. No winner
+  changed; 4 games ended on another turn.
+- eco v rush, the workbook Test Decks, 200 games: King Dom wins 46%, turn 14.1. Before: 46%, turn 14.1. No winner changed; 4 games ended on
+  another turn.
+- Versus, 5 seats, 240 games: the average game ends on turn 19.0. Before: 19.1. No Leader's first places move by more than 2 in 100
+  (Priestess Kari 35 to 37). A route's Resource comes at turn 14, so most of the game is over by then.
+- The Human Kingdoms campaign, 200 chained runs, first tries won in 100: chapters 1 to 6 stay at 99 to 100, chapter 7 stays at 88 (89 before),
+  chapter 8 goes from 68 to 76. After chapter 1 the bot takes Copper, where it took Salt.
+- Two fights of that campaign get easier with Copper: Corvin's assault in chapter 4 is never lost in 79 runs of 100 (76 before; the target is
+  55 to 85), The Lakebog rises in chapter 6 in 93 (88 before; the target is 70 to 95). With Smelt used as soon as a chapter allows, which a
+  player may do and the bot does not, they read 86 and 96 on v0.209's rules: 1 point over each target. No chapter was changed for it.
+
+**Screens**
+- The route's Resource pick (Versus and the chapter-complete card) sets the words beside the picture, not under it. All eight fit a desktop
+  without scrolling, and a phone shows seven of them at once.
+- The rail tile of a Resource that is ready to use shows its name in light letters: it was dark on the dark frame. A name of two words stands
+  on two lines, and "Resources" is no longer cut.
+
+**Bots** (V.BOT_RESOURCE_ORDER): the five are placed by judgement among the older twelve, which keep their order. Toast is used before a fight, as
+Forge is. Fresh Coin waits for 3 Interest and Smelt for three different Structures, neither from turn 10. Showpiece waits for a hand it saves 6
+Gold on, 3 from turn 7 and any from turn 10, and counts only cards the Gold over the bot's reserve pays for. A bot saving its Trading Post now
+reads the Infirmary's price with its cuts (Copper, a Woodworker), not the printed one.
+
+New specs in tests/card-specs.js for each passive and active; tests/v21.js checks the rows, the Biomes, the printed numbers, an old save and
+Timber on a chapter's Caravan;
+tests/ui21-shots.js checks the eight-way pick and the rail tile.
+
+## v0.215 The Tavern Bard's song reaches 3 hexes (Dec 31 2026, Q-377)
+
+_Merged Jan 1 2027, PR #383._
+
+From Jacob, Dec 31 2026: "b", to "the Tavern Bard's song reaches 2 hexes. Now that he stands further back, it often misses your front line. A. Leave it at 2. B. Raise it to 3 (my pick)." Bards reach 4 hexes since v0.210 (Q-374), so he no longer steps up toward the line he sings for.
+
+**Tavern Bard, Ability**
+- Old: "Rousing Song: allies within 2 hexes attack 40% faster for 6 s."
+- New: "Rousing Song: allies within 3 hexes attack 40% faster for 6 s."
+- Nothing else on the card changes. The Glade Minstrel's Moonsong already reaches 3.
+
+**The ring on the board** is now as wide as the song reaches: 3 hexes for the Tavern Bard and the Glade Minstrel (hers was drawn at 2), still 2 for the Orc Boss's War Cry.
+
+**What it does in a fight** (King Dom with 5 Tavern Bards against the other 13 Standard decks, 52 games, 1,303 songs)
+- Melee allies inside the song when he sings: 28% at 2 hexes, 65% at 3
+- Songs that reach no melee ally at all: 33% at 2 hexes, 4% at 3
+
+**Win rate** at 2 hexes, then at 3, the same seeds, 520 games each (noise about 4 points). No built deck plays him, so five were swapped in
+- King Dom, for 5 Battle Mages: 33 to 36%
+- King Dom, for 5 Harrow Knights: 56 to 60% (his own deck: 44%)
+- Prince Thibault, for 5 Battle Mages: 44 to 51% (his own deck: 54%)
+
+The Bard for the Harrow Knights was already King Dom's better pick at 2 hexes. His Standard deck does not change here.
+
+**Balance check** against main (v0.212): eco v eco 49% before and after, eco v rush 46% before and after, every game the same (the guard decks hold no Bard).
+
+The two song Bards' specs now also check that the song reaches an ally 3 hexes away and none further, and that its ring says so. Workbook Cards row 89 carries the same text, note and Backlog.
+
 ## Exchange crests: the smelter, three weapon makers, and Tin, Bronze and Weapons (Dec 31 2026)
 
 _Merged Dec 31 2026, PR #382._
