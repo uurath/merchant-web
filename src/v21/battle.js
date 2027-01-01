@@ -111,6 +111,7 @@
         moveCd: 0, landAt: 0, leftAt: -1, from: null, atkCd: 0, focus: u.focus0 || 0, target: null, stunUntil: -1, silentUntil: -1, slowUntil: -1, slow: 0, halfUntil: -1,
         hasteUntil: -1, haste: 0, hiddenUntil: -1, doubleNext: false, charged: false, revived: false, lowHealed: false,
         freeHit: !!(u.fx && u.fx.firstHitFree), regenCd: 0, died: null, bonus: u.bonus || {}, fx: u.fx || {},
+        shield: u.shield || 0, shieldMax: u.shield || 0, // v0.219 (Q-378): points of damage as the fight counts them, like a basic attack; the pacing scale that grows Health, heals and abilities leaves it alone
       });
       x.atkCd = 1 / Math.max(0.1, x.spd || 1) / 2;
       x.enrageOn = [].concat(x.fx.enrage || [], x.isRetainer && ENR.retainer ? [ENR.retainer] : []); // v0.71 Enrage triggers (Q-237)
@@ -141,6 +142,9 @@
     units.filter(x => x.fx.bound).forEach(x => { x.boundTo = units.find(o => o.side === x.side && o.isLeader) || null; });
     const bladesOf = x => x.isLeader ? units.filter(o => o.boundTo === x) : [];
     const whereIs = x => x.boundTo || x;
+    // v0.219 (Q-378): a side's Sword aura (fx.swords), which works while a unit that carries it stands. Two of them do not add up.
+    const swordAuras = [0, 1].map(si => units.filter(x => x.side === si && x.fx.swords));
+    const swordsOn = x => { const by = x.weapon === 'Sword' && swordAuras[x.side].find(alive); return by ? by.fx.swords : null; };
     // v0.60 Dwarven Tunneler (Q-199): a full Stack starts on the enemy's back row, the free hex nearest its own column.
     units.filter(x => x.bonus.infiltrate).forEach(x => {
       const r = V.hexRow(1 - x.side, B.depth - 1, B);
@@ -148,7 +152,7 @@
       if (h) { x.c = h.c; x.r = h.r; }
     });
     const snap = () => units.map(x => ({ key: x.key, id: x.id, side: x.side, c: whereIs(x).c, r: whereIs(x).r, hp: Math.max(0, x.hp), max: x.maxHp, armor: x.armor, ward: x.ward, atk: x.atk, spd: Math.round(x.spd * 100) / 100,
-      token: !!x.isToken, leader: !!x.isLeader, ret: !!x.isRetainer, hero: !!x.isHero, n: x.n || 1, focusMax: x.focusMax || 0, magic: x.magic, name: x.name, sub: x.subtype, range: x.range, school: x.magic ? x.school : null, lv: x.lv, ...(x.boundTo ? { bound: x.boundTo.key } : {}) /* the Leader a blade hangs beside, for the screen */ }));
+      token: !!x.isToken, leader: !!x.isLeader, ret: !!x.isRetainer, hero: !!x.isHero, n: x.n || 1, focusMax: x.focusMax || 0, magic: x.magic, name: x.name, sub: x.subtype, range: x.range, school: x.magic ? x.school : null, lv: x.lv, ...(x.shieldMax ? { sh: x.shield, shMax: x.shieldMax } : {}), ...(x.boundTo ? { bound: x.boundTo.key } : {}) /* the Leader a blade hangs beside, for the screen */ }));
     // v0.35 (the screen never showed King Dom's aura landing): every Armor gain is an event the screen can draw.
     const gainArmor = (o, n) => { o.armor += FX === 'heatwave' ? Math.floor(n / 2) : n; out.events.push({ t, k: 'armor', u: o.key, armor: o.armor }); };
     // Armor and Magic Resist for a while (v0.202, Q-370: Whirling Blade). Every gain runs on its own clock, so a second one on top of the first adds to
@@ -159,6 +163,8 @@
       Object.assign(out.events[out.events.length - 1], { ward: o.ward, gain: [got, n], secs }); };
     const unbrace = () => { braces = braces.filter(b => { if (b.until >= t - 1e-9) return true; // like every timed effect here, it still counts on the tick it ends
       b.o.armor -= b.armor; b.o.ward -= b.ward; out.events.push({ t, k: 'armor', u: b.o.key, armor: b.o.armor, ward: b.o.ward }); return false; }); };
+    // A shield filled back to its full size, never past it (v0.219, Q-378: Whirling Blade).
+    const reshield = o => { if (o.shield < o.shieldMax) { o.shield = o.shieldMax; out.events.push({ t, k: 'shield', u: o.key, sh: o.shield, max: o.shieldMax }); } };
     // The free hex closest to a unit, or none on a full board.
     const nearestFree = at => { let best = null; for (let c = 0; c < B.cols; c++) for (let r = 0; r < B.rows; r++) if (!occupied(c, r) && (!best || dist({ c, r }, at) < dist(best, at))) best = { c, r }; return best; };
     function spawn(owner, tokenId, mult, near) {
@@ -235,6 +241,7 @@
       if (x.freeHit) { x.freeHit = false; out.events.push(Object.assign({ t, k: 'hit', u: from ? from.key : null, to: x.key, dmg: 0, hp: x.hp, ty: type }, basic ? { b: 1 } : {})); return 0; }
       if (x.halfUntil >= t) dmg = Math.ceil(dmg / 2);
       if (from && from.enraged) dmg = Math.round(dmg * (1 + ENRAGE)); // Enrage keyword (v0.70 Retainers, v0.71 keyword, Q-237): 20% more damage
+      if (from && dmg) { const A = swordsOn(from); if (A) dmg = Math.round(dmg * (1 + A.damage)); } // v0.219 Strongoak's aura (Q-378): attacks and abilities alike
       if (x.enraged && ENR.taken) dmg = Math.round(dmg * (1 + ENR.taken)); // v0.73 (Q-238): an Enraged unit takes 10% more
       // v0.124 (Q-321 2 B): Overtime's 50% more damage is every kind of damage (attacks, splash, abilities, auras, bleeds, Fire Tome, Volatile blasts).
       if (t >= ot && otDmg !== 1) dmg = Math.round(dmg * otDmg);
@@ -243,7 +250,10 @@
       dmg = Math.max(1, Math.round(dmg * (1 - cut)));
       if (type === 'phys' && x.fx.physCut) dmg = Math.max(1, dmg - x.fx.physCut); // v0.40: Orc Brawler takes 2 less from Physical hits
       if (V.schoolIs(sch, 'Light') && V.hasRace(x, 'Blightborne') && HOLY_X !== 1) dmg = Math.round(dmg * HOLY_X); // v0.50 (Q-182 C): HOLY_X is 1, so Light does no extra damage to the Blightborne; the multiplier stays for a later ruling
-      x.hp -= dmg;
+      // v0.219 (Q-378): a shield takes the hit first, and what is left of the hit goes to Health. The hit still counts in full as damage dealt (Lumidia's
+      // heal, lifesteal, the tallies) and as being struck; rules that read Health (the lowest Health, half Health) do not see the shield.
+      const soak = Math.min(x.shield, dmg); x.shield -= soak;
+      x.hp -= dmg - soak;
       if (x.hp > 0 && fStruck && x.ability && x.focusMax && x.focus < x.focusMax) x.focus += fStruck; // v0.40: +1 Focus when struck
       if (x.hp <= 0 && x.guardOnce) { x.guardOnce = false; x.hp = 1; }
       // v0.114 Stake and Silver (Hodric Palebane, Q-299 6 A): a unit he kills can't rise again, so none of the saves and revives below fire.
@@ -262,7 +272,7 @@
       if (x.hp <= 0 && !staked && (FX === 'ancient-battlefield' || (opts.firstRise || [])[x.side]) && !firstRise[x.side] && !x.isToken) { firstRise[x.side] = true; x.hp = Math.ceil(x.maxHp / 2); out.events.push({ t, k: 'revive', u: x.key, c: x.c, r: x.r, hp: x.hp, why: 'Ancient Battlefield' }); }
       if (x.hp > 0 && x.bonus.lowHeal && !x.lowHealed && x.hp <= x.maxHp / 2) { x.lowHealed = true; heal(x, sc(x.bonus.lowHeal)); }
       if (x.hp > 0 && type === 'magic' && x.fx.spellHeal && !(x.spellHealT >= t - (x.fx.spellHealCd || 0) + 1e-9)) { x.spellHealT = t; heal(x, sc(x.fx.spellHeal), x); } // v0.70 Aldric: heals 5 when spell damage hits him; Q-234: at most once every 0.5 s; v0.163 (Q-347 item 16): scaled with the fight's pacing like every heal
-      out.events.push(Object.assign({ t, k: 'hit', u: from ? from.key : null, to: x.key, dmg, hp: Math.max(0, x.hp), ty: type, sc: sch, fo: from ? from.focus : undefined }, basic ? { b: 1 } : {} /* A basic attack, for the screen's combat animations (ui-fx.js) */, from && from.chargeAt === t ? { charge: true } : {}, x.focusMax ? { tfo: x.focus } : {}, crit ? { crit: true } : {}));
+      out.events.push(Object.assign({ t, k: 'hit', u: from ? from.key : null, to: x.key, dmg, hp: Math.max(0, x.hp), ty: type, sc: sch, fo: from ? from.focus : undefined }, basic ? { b: 1 } : {} /* A basic attack, for the screen's combat animations (ui-fx.js) */, from && from.chargeAt === t ? { charge: true } : {}, x.focusMax ? { tfo: x.focus } : {}, soak ? { sh: x.shield } : {} /* what is left of its shield */, crit ? { crit: true } : {}));
       if (x.hp > 0 && !x.enraged && x.hp <= x.maxHp / 2 && x.enrageOn.includes('half')) enrage(x, 'half'); // v0.71 Enrage trigger
       // v0.88 Volcanic Beetle (Q-286): at half Health it starts to channel Explode; it stops moving and attacking until it goes off.
       if (x.hp > 0 && x.fx.explode && x.explodeAt === undefined && x.hp <= x.maxHp / 2) { x.explodeAt = t + (x.fx.explode.cast || 0); out.events.push({ t, k: 'ability', u: x.key, name: 'Explode (charging)', kind: 'channel' }); }
@@ -388,7 +398,7 @@
     function castNow(x) {
       const A = x.ability, pw = x.bonus.power || A.power || 1, foes = foesOf(x), allies = alliesOf(x); // v0.61: a Max Stack can double an ability's power (the Bards)
       const amt = n => Math.ceil(n * pw * S);
-      const cev = { t, k: 'ability', u: x.key, name: A.name || A.kind, kind: A.kind }; if (A.kind === 'song') cev.radius = A.radius; out.events.push(cev); // v0.69: kind so the screen can pick a sound; v0.215: how far a song reaches, for its ring
+      const cev = { t, k: 'ability', u: x.key, name: A.name || A.kind, kind: A.kind }; if (A.kind === 'song') cev.radius = A.radius; out.events.push(cev); if (x.fx.shield && x.fx.shield.onCast) reshield(x); // v0.69: kind so the screen can pick a sound; v0.215: how far a song reaches, for its ring
       const healX = x.bonus.healX || 1;
       if (A.kind === 'heal') mostWounded(allies, x.bonus.healTargets || A.targets).forEach(o => heal(o, amt(A.amount) * healX, x)); // v0.51: Max Stack can add targets (Camp Surgeon)
       else if (A.kind === 'paladin') { heal(x, amt(A.amount) * healX, x); mostWounded(allies.filter(o => o !== x && dist(o, x) <= 1), 1).forEach(o => heal(o, amt(A.amount) * healX, x)); }
@@ -651,7 +661,7 @@
             // ticks. A swing that was due before and had to wait (a walk, a target still stepping in, a silence) starts the next one from now, so
             // waiting never brings the swing after it forward.
             x.atkCd = (x.atkCd > 1e-9 - B.tick ? x.atkCd : 0) + 1 / Math.max(0.1, speed);
-            if (x.ability && x.focusMax) { x.focus += fpaOf(x); if (x.focus >= x.focusMax) { if (smiteHold(x, foes)) x.focus = x.focusMax; else { x.focus = 0; cast(x); } } }
+            if (x.ability && x.focusMax) { const SA = swordsOn(x); x.focus += fpaOf(x) + (SA ? SA.focus : 0) /* v0.219 (Q-378) */; if (x.focus >= x.focusMax) { if (smiteHold(x, foes)) x.focus = x.focusMax; else { x.focus = 0; cast(x); } } }
           }
         } else if (stepNow) {
           // v0.167 pathing meter: a step taken with an enemy already in reach (a Taunt, a held Smite and a flying or drifting unit aside) is a

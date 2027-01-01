@@ -220,7 +220,7 @@
     'prince-thibault': { kind: 'loyalty', duration: 1 }, // v0.56 (Q-185): 1 s; with two Heroes the 3 s silence on an Assassin Leader won 94.5% v Theratrix
     'priestess-kari': { kind: 'healAll', amount: 5 },
     'eldewyhen': { kind: 'roots', slow: 0.15, duration: 4 }, // v0.82 (Q-270): 15% slower
-    'forest-king-illendhevar': { kind: 'whirl', amount: 12, brace: { amount: 3, duration: 3 } }, // v0.202 (Q-370): each enemy his own spin hits gives him this much Armor and Magic Resist for this many seconds
+    'forest-king-illendhevar': { kind: 'whirl', amount: 14, brace: { amount: 3, duration: 3 } }, // v0.202 (Q-370): each enemy his own spin hits gives him this much Armor and Magic Resist for this many seconds
     'goldraham': { kind: 'armorAll', amount: 15 }, // v0.117 (Q-317 sidegrade with Gilded Runes): 15 Armor; v0.82 (Q-270): 25
     'gorblash-of-the-mountain': { kind: 'slam', amount: 15, stun: 1 }, // v0.166 (Q-349): Ground Slam deals 15
     'borguth': { kind: 'slam', amount: 8, stun: 1 }, // v0.104 Toll Stomp: the prologue's Ogre boss (Q-300)
@@ -385,6 +385,9 @@
     // v0.196 (Q-366): a blade bound to its Leader. No Health and no hex; it strikes when its Leader strikes, copies the Leader's cast, and heals the
     // Leader for this share of the damage it deals, in place of the rule's share (leaderRetainerHeal). battle.js boundTo.
     'lumidia-of-the-culling': { bound: { heal: 0.5 } },
+    // v0.219 (Q-378): a shield from his Leader's level (V.shieldAt), and an aura while he stands: every unit on his side that fights with a Sword (the
+    // Weapon column of the Cards and Leaders tabs) deals this share more damage, and gains this much more Focus per attack if it has an ability.
+    'sword-captain-strongoak': { shield: { amount: 30, levels: 2 }, swords: { damage: 0.1, focus: 1 } },
     'clockwork-bodyguard': { firstHitFree: true },
     'orc-berserker': { berserk: 0.1 },            // +10% Attack Speed per 25% Health lost
     'elven-hawkmaster': { startToken: 'hawk' },   // starts each fight with a Hawk
@@ -442,7 +445,11 @@
   // v0.90: Leader combat passives, read by engine leaderUnit. Gorblash's basic attacks ignore Armor (not Ground Slam or Magic Resist).
   // v0.117 Gilded Runes (Q-317 A): every unit on Goldraham's side has 1 more Ward per wardPerArmor Armor it has at that moment (Gilded Shield and Stone
   // Oath raise it too). battle.js reads it from the side's Leader, so Tokens raised in the fight have it as well.
-  V.LEADER_FX = { 'gorblash-of-the-mountain': { ignoreArmor: true }, 'goldraham': { wardPerArmor: 10 } };
+  V.LEADER_FX = { 'gorblash-of-the-mountain': { ignoreArmor: true }, 'goldraham': { wardPerArmor: 10 },
+    'forest-king-illendhevar': { shield: { amount: 15, levels: 1, onCast: true } } }; // v0.219 (Q-378): 15 a level, full again each time he casts Whirling Blade
+  // v0.219 (Q-378): a shield a unit starts each fight with (fx.shield). amount is paid for every `levels` whole levels of its side's Leader (an odd level
+  // rounds down); onCast fills it again at each cast of the unit's own ability. battle.js: it takes damage ahead of Health, after Armor and Magic Resist.
+  V.shieldAt = (fx, level) => fx && fx.shield ? fx.shield.amount * Math.floor((level || 0) / fx.shield.levels) : 0;
   V.isGoblin = (id, race) => String(race || '').includes('Goblin') && !V.ORC_ENRAGE.includes(id) && !V.ORC_LEADERS.includes(id);
   // Monster effects (IDEA-25), from the Monsters tab's Effect text. A Monster has no Leader, so its Enrage trigger is half Health. v0.88: Guild Enforcer
   // splashes half of each hit on the target's neighbours; Mad Alchemist's potion splashes half the hit as a random school; Kobold Digger 1 in 5 drops 1
@@ -525,6 +532,7 @@
     ['Stack growth', 'An Army or Token Stack gets 5% more Attack and Health, and 2% more Armor and Magic Resist, for each card past the first: +10% Attack and Health at 3 cards, +20% and +8% at 5. Max Stack bonuses come on top. Heroes never Stack.', 'v0.74, from Jacob, Dec 6 2026 (Q-261 A); v0.75 Tokens, Armor and Magic Resist (from Jacob, Dec 6 2026; the 2% is Q-264)'],
     ['Critical Strike', 'A basic attack has a 10% chance to deal 1.5x damage (Assassins and Heroes 20%). A crit pops up larger with a red edge in the combat text.', 'v0.40 numbers from Jacob, Dec 4 2026 (answer 15A); the pop from his v0.32 report (v0.44)'],
     ['Tank', 'A front line Army subtype built to be hit first: about twice the Health of a Soldier at the same cost, less Attack, more Armor.', 'From Jacob\'s v0.32 report (Dec 4 2026); which units are Tanks is Claude\'s draft (Q-177)'],
+    ['Sword', 'A unit that fights with a sword, and says so on its type line. Long blades count, and Lumidia, the Culling is one; knives, daggers, cleavers, scythes, axes and hammers do not. Sword Captain Strongoak\'s aura looks for it.', 'v0.219, from Jacob, Jan 1 2027 (Q-378); which units count is Claude\'s list, in the Weapon column of the Cards and Leaders tabs'],
     ['Artillery', 'An Army subtype that fires from the back corners and never moves. Each piece has a dead zone it cannot hit inside: Trebuchet range 6, dead zone 3, half damage to enemies next to its target; Ballista range 5, dead zone 1, its bolt hits every enemy on a line of 4 hexes; Goblin Mortar range 6, dead zone 2, splash like the Trebuchet, and Volatile.', 'From Jacob\'s v0.32 report (Dec 4 2026); stats are Claude\'s drafts (Q-178); v0.166 (from Jacob, Dec 23 2026: siege units hit twice as hard and reach farther; the range numbers are Claude\'s reading, Q-349)'],
     ['Farm', 'A 2 Gold Structure, one per race with Farm in its name: each pays 1 Gold at the Start of Turn, and your Farms pay 1 more for every 2 Population you control once in total, not per Farm. Almanac plays one from your deck for free.', 'v0.86 (from Jacob, Dec 7 2026, Q-277): the Population part pays once in total (was once per Farm card: a deck of 10 Farms and 20 Civilians made 70 Gold a turn). From Jacob, Dec 4 2026 (v0.32 report and scoping answer 27)'],
     ['Taunt', 'The taunted enemy must attack the unit that taunted it for 2.5 seconds (an Artillery piece whose dead zone covers the taunter holds fire instead). Orc Brawler taunts its target with a full Focus bar. Leaders cannot be taunted: a Taunt cast at a Leader fizzles. Heroes can be taunted.', 'From Jacob\'s v0.32 report (Dec 4 2026); 2.5 seconds from Jacob (Q-179); Leaders cannot be taunted from Jacob, Dec 4 2026; the cast fizzles and Heroes are not immune from Jacob, Dec 5 2026 (Q-206)'],
@@ -569,7 +577,7 @@
   // Faction bonus or a concept. Every V.KEYWORDS name sits in exactly one group (tests/v21.js).
   V.KEYWORD_GROUPS = [
     ['Keywords', 'Printed on cards. Each has one rule wherever it appears.', ['Scry', 'Critical Strike', 'Taunt', 'Sanctify Earth', 'Charge', 'Oathmark', 'One per deck', 'Disable', 'Volatile', 'Enrage', 'Hidden', 'Field limit', 'Legendary', 'Deflect', 'Barter', 'Promote', 'Spellguard', 'Reprisal', 'Plunder', 'Equip']],
-    ['Subtypes', 'Kinds of unit, Structure or Economy card with a rule of their own. The other subtypes only set where a unit stands and how far it hits.', ['Tank', 'Artillery', 'Farm', 'Commission']],
+    ['Subtypes', 'Kinds of unit, Structure or Economy card with a rule of their own. The other subtypes only set where a unit stands and how far it hits.', ['Tank', 'Artillery', 'Sword', 'Farm', 'Commission']],
     ['Tags', 'A word on top of a card\'s race and subtype that Factions and some cards look for.', ['Mercenary', 'Bandit', 'Blessed', 'Corrupted', 'Vampire']],
     ['Faction and Leader bonuses', 'What a banner or a Leader gives you. Bonuses are never keywords on a card.', ['Royal Decree', 'The Grave Remembers', 'Deep Vault', 'Canopy Volley', 'Take Captives', 'Ransom', 'Wild Card', 'Shakedown', 'Gilded Runes']],
     ['Concepts', 'Words the rules use that are not printed as keywords.', ['Population', 'Operation', 'Max Stack', 'Stack growth', 'Technology Stack', 'Faction', 'Heraldry', 'Magic schools']],
@@ -590,6 +598,7 @@
       'Stack growth': `Each copy past the first gives the Stack ${pct(num('stackGrowth') || 0)} more Attack and Health and ${pct(num('stackGrowthArmor') || 0)} more Armor and Magic Resist. Heroes never Stack.`,
       'Critical Strike': `Each attack has a ${pct(crit.chance || 0)} chance to deal ${crit.mult || 1}x damage (${pct(crit.assassin || 0)} for Assassins and Heroes).`,
       'Tank': 'A front line unit built to be hit first: lots of Health and Armor, less Attack.',
+      'Sword': 'A unit that fights with a sword. Its type line says Sword.',
       'Artillery': 'Fires from the back corners and never moves. It can\'t hit enemies inside its dead zone; the card gives its range.',
       'Farm': 'Pays 1 Gold at the Start of Turn. Your Farms also pay 1 Gold for every 2 Population, once in total, not per Farm.',
       'Taunt': 'The taunted enemy must attack the taunter for 2.5 s. Leaders can\'t be taunted.',

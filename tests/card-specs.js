@@ -204,12 +204,12 @@ module.exports = function (T) {
   });
   spec('lumidia-of-the-culling', 'Combat', 'strikes in the same moment as every swing of his, at the same enemy, for its own Attack, and copies Whirling Blade on every enemy beside him (none on one 2 hexes away)', () => {
     const at = (r, u) => hitsBy(r, u.key).map(h => h.t + ':' + h.to).sort().join(), [k, l] = pair({ ability: undefined }), r = fight([k, l], [D('n', Object.assign({ hp: 60 }, front)), D('m', front2)], { fightCap: 9 });
-    const [k2, l2] = pair({}, { atk: 7 }) /* not Whirling Blade's 12, so its swing in the same moment is not counted as the copy */, q = fight([k2, l2], [D('n', front), D('m', front2), D('far', { slot: { c: 3, r: 2 } })], QUICK), tc = cast(q, k2.key)[0].t, whirl = u => ev(q, 'hit', x => x.u === u.key && x.t === tc && x.dmg === 12).map(x => x.to).sort().join();
+    const [k2, l2] = pair({}, { atk: 7 }) /* not Whirling Blade's 14, so its swing in the same moment is not counted as the copy */, q = fight([k2, l2], [D('n', front), D('m', front2), D('far', { slot: { c: 3, r: 2 } })], QUICK), tc = cast(q, k2.key)[0].t, whirl = u => ev(q, 'hit', x => x.u === u.key && x.t === tc && x.dmg === 14).map(x => x.to).sort().join();
     return all(is(at(r, l), at(r, k)), is(new Set(hitsBy(r, l.key).map(h => h.to)).size, 2), is(hitsBy(r, l.key)[0].dmg, l.atk), is(cast(q, l2.key)[0].t, tc), is(whirl(k2), 'm,n'), is(whirl(l2), 'm,n'));
   });
-  spec('forest-king-illendhevar', 'Ability', 'Whirling Blade: 12 Physical damage to every adjacent enemy, none to one 2 hexes away', () => {
+  spec('forest-king-illendhevar', 'Ability', 'Whirling Blade: 14 Physical damage to every adjacent enemy, none to one 2 hexes away', () => {
     const [k] = leaderSide('forest-king-illendhevar', front), r = fight([k], [D('n', front), D('m', front2), D('far', { slot: { c: 3, r: 2 } })], QUICK);
-    const tc = cast(r, k.key)[0].t, w = ev(r, 'hit', x => x.u === k.key && x.t === tc && x.dmg === 12 && x.ty === 'phys').map(x => x.to).sort();
+    const tc = cast(r, k.key)[0].t, w = ev(r, 'hit', x => x.u === k.key && x.t === tc && x.dmg === 14 && x.ty === 'phys').map(x => x.to).sort();
     return all(is(w.join(), 'm,n'));
   });
   // v0.202 (Q-370): Armor and Magic Resist from Whirling Blade. ring3 is three enemies, the third a step away, so all
@@ -226,6 +226,21 @@ module.exports = function (T) {
     const [k, l] = pair({ spd: 0.5, hp: 5000 }), r = fight([k, l], ring3(), Object.assign({}, QUICK, { fightCap: 7 })), t0 = cast(r, k.key)[0].t, seen = bar(r, k).filter(x => parseFloat(x) < t0 + 4).map(x => x.split(':')[1]).join();
     const [a, b, c] = ring3(), g = fight([k, l], [Object.assign(a, { fx: { spellguard: true } }), Object.assign(b, { fx: { firstHitFree: true } }), c], QUICK), hot = FXF('heatwave', [Object.assign({}, k, { spd: 0.2 }), l], ring3(), Object.assign({}, QUICK, { fightCap: 7 }));
     return all(is(seen, '21/18,30/27,21/18'), is(bar(g, k)[0].split(':')[1], '15/12'), is(bar(hot, k).slice(0, 2).map(x => x.split(':')[1]).join(), '16/18,12/9'));
+  });
+  // v0.219 (Q-378): the two shields. atLevel is his side as the engine builds it at a Leader level; lv1 has a shield of 15.
+  const atLevel = n => { const s = game({ leaders: ['forest-king-illendhevar', 'king-dom'] }); s.players[0].lead = { xp: 0, level: n, slot: null }; return e.buildSide(s, 0); };
+  const kingAt = (n, x) => Object.assign(atLevel(n).find(u => u.isLeader), front, x || {}), oakAt = (n, x) => Object.assign(atLevel(n).find(u => u.id === 'sword-captain-strongoak'), front, x || {});
+  const soaked = (r, key) => hitsOn(r, key).map(h => h.dmg + ':' + (h.sh === undefined ? '-' : h.sh) + ':' + h.hp).join();
+  spec('forest-king-illendhevar', 'Passive', 'starts each fight with a shield of 15 a level (60 at level 4): it takes the hit first, after Armor, and the rest of the hit goes to Health; on a late turn, when Health grows, it is still 60', () => {
+    const foe = D('x', Object.assign({ atk: 25, spd: 1 }, front)), calm = { ability: undefined, armor: 0, hp: 500 }, r = fight([kingAt(4, calm)], [foe], { fightCap: 4.9 }), arm = fight([kingAt(4, Object.assign({}, calm, { armor: 20 }))], [foe], { fightCap: 1.9 });
+    const late = fight([kingAt(4, calm)], [foe], { fightCap: 1, hpScale: 5 }).start[0];
+    return all(is([1, 2, 4, 7].map(n => kingAt(n).shield).join(), '15,30,60,105'), is([r.start[0].sh, r.start[0].shMax].join(), '60,60'), is(soaked(r, r.start[0].key).split(',').slice(0, 4).join(), '25:35:500,25:10:500,25:0:485,25:-:460'),
+      is(soaked(arm, arm.start[0].key).split(',')[0], '20:40:500'), is([late.sh, late.max].join(), '60,2500'));
+  });
+  spec('forest-king-illendhevar', 'Ability', 'Whirling Blade fills his shield back to full, never past it, once a cast: the copy Lumidia makes fills nothing; a full shield stays as it is', () => {
+    const [k, l] = [kingAt(4, { hp: 5000, armor: 0, spd: 0.2 }), atLevel(4).find(u => u.id === 'lumidia-of-the-culling')], r = fight([k, l], [D('x', Object.assign({ atk: 25, hp: 9000 }, front))], Object.assign({}, QUICK, { fightCap: 9 })), calm = fight([k, l], [D('x', front)], QUICK);
+    const casts = cast(r, k.key).map(x => x.t), fills = ev(r, 'shield'), at = r.events.indexOf(fills[0]), on = x => x.k === 'hit' && x.to === k.key, before = r.events.slice(0, at).filter(on).pop(), after = r.events.slice(at).find(on);
+    return all(is(casts.length, 2), is(cast(r, l.key).length, 2), is(fills.map(x => x.u + x.t + ':' + x.sh + '/' + x.max).join(), casts.map(t => k.key + t + ':60/60').join()), is(before.sh < 60, true, before), is(after.sh, 60 - after.dmg), is(ev(calm, 'shield').length, 0));
   });
   spec('goldraham', 'Passive', 'Mountain Home: Dwarf units have 5 more Armor (a Dwarven Miner 7, Man-at-Arms stays 2) and it pays 2 Gold at Start of Turn', () => {
     const s = field(game({ leaders: ['goldraham', 'king-dom'] }), 0, [['mountain-home', 1], ['dwarven-miner', 1], ['man-at-arms', 1]]);
@@ -442,6 +457,16 @@ module.exports = function (T) {
     const m = hitsBy(r, 'm').filter(h => h.t > tc && h.t <= tc + 2.5), n = hitsBy(r, 'n').filter(h => h.t > tc && h.t <= tc + 2.5);
     return all(is(on, 'm,n'), is(m.length > 0 && m.concat(n).every(h => h.to === g.key), true, m.concat(n)), is(ev(c, 'taunt').length, 0));
   });
+  spec('sword-captain-strongoak', 'Combat', 'starts each fight with a shield of 30 for every 2 Leader levels, an odd level rounded down (none at level 1, 30 at 2 and 3, 60 at 4 and 5); nothing fills it again', () => {
+    const k = oakAt(4, { hp: 500, armor: 0 }), r = fight([k], [D('x', Object.assign({ atk: 25, hp: 9000 }, front))], Object.assign({}, QUICK, { fightCap: 6 }));
+    return all(is([1, 2, 3, 4, 5, 8].map(n => oakAt(n).shield).join(), '0,30,30,60,60,120'), is(soaked(r, k.key).split(',').slice(0, 4).join(), '25:35:500,25:10:500,25:0:485,25:-:460'), is(cast(r, k.key).length > 1, true), is(ev(r, 'shield').length, 0), is(fight([oakAt(1)], [D('x')]).start[0].shMax, undefined));
+  });
+  spec('sword-captain-strongoak', 'Passive', 'Aura: Sword units on his side deal 10% more damage with attacks and abilities and gain 1 more Focus per hit, his own included; other units and the enemy gain nothing, and it ends when he falls', () => {
+    const k = oakAt(1, { hp: 5000, armor: 0, slot: { c: 5, r: 0 } }), blade = (key, x) => D(key, Object.assign({ atk: 50, ability: { kind: 'whirl', amount: 200 }, focusMax: 21 }, x || {})), foe = D('x', Object.assign({ hp: 90000 }, front)), side = w => [k, blade('a', Object.assign({ weapon: w }, front))];
+    const hit = (r, key) => [...new Set(hitsBy(r, key).map(h => h.dmg))].sort((p, q) => p - q).join(), nth = r => hitsBy(r, 'a').filter(h => h.b && h.t <= cast(r, 'a')[0].t).length, on = fight(side('Sword'), [foe]), off = fight(side(''), [foe]), them = fight([k, D('n', front)], [blade('a', Object.assign({ weapon: 'Sword' }, front))]);
+    const gone = fight([Object.assign({}, k, { hp: 1, slot: { c: 2, r: 0 } }), blade('a', Object.assign({ weapon: 'Sword', ability: undefined }, front))], [Object.assign({}, foe, { spd: 0.1 }), D('y', { atk: 90, hp: 90000, slot: { c: 2, r: 0 } })]), fell = ev(gone, 'die', x => x.u === k.key)[0].t;
+    return all(is(hit(on, 'a'), '55,220'), is(hit(off, 'a'), '50,200'), is(hit(them, 'a'), '50,200'), is([nth(on), nth(off)].join(), '2,3'), is(hitsBy(on, k.key)[0].dmg, Math.round(k.atk * 1.1)), is(hitsBy(gone, 'a').filter(h => h.t > fell).length > 2 && hitsBy(gone, 'a').filter(h => h.t > fell).every(h => h.dmg === 50), true));
+  }, { keywords: ['Sword'] });
   spec('mine-foreman', 'Passive', 'Retainer: each Mountain Home pays 1 more Gold at Start of Turn while Goldraham leads (3 instead of 2; v0.60, Q-201); King Dom with a Keep gets the plain 2', () => {
     let g = field(game({ leaders: ['goldraham', 'king-dom'] }), 0, [['mountain-home', 1]]), k = field(game(), 0, [['mountain-home', 1]]);
     const pre = e.economyOf(g, 0).other.find(o => /Mine Foreman/.test(o[0])); g = endTurn(g); k = endTurn(k);
@@ -1727,6 +1752,13 @@ module.exports = function (T) {
   spec('Tank', 'Keyword', 'a Tank is a front line subtype (row 0, range 1) with about twice a Soldier\'s Health at the same cost', () => {
     const tanks = Object.values(db.cards).filter(c => c.subtype === 'Tank' && c.type === 'Army' && c.status !== 'Retired').map(c => c.id);
     return all(is(V.SUBTYPES.Tank.row, 0), is(V.SUBTYPES.Tank.range, 1), is(V.SUBTYPES.Tank.tank, true), is(tanks.sort().join(), 'anvilguard-warden,bone-hulk,clockwork-bodyguard,dwarven-shieldbearer,glade-bulwark,hill-troll,ironhold-bulwark,ogre-bruiser,orc-brawler,pavise-guard,sword-captain-strongoak,tower-guard') /* v0.152 (Q-341): Hill Troll */ /* v0.76 (Q-260 T1): Orc Brawler and Pavise Guard are Mercenary Tanks */, is(db.cards['ogre-bruiser'].health - 6 >= 2 * (db.cards['man-at-arms'].health - 6), true) /* printed before v0.90's flat +6 Health, which narrows the ratio (46 vs 26 now) */);
+  });
+  spec('Sword', 'Keyword', 'v0.219 (Q-378): the units the Weapon column marks, Leaders too; long blades count, knives, cleavers and axes do not; the type line and the search box say Sword', () => {
+    const of = T => Object.values(T).filter(c => c.weapon && c.status !== 'Retired').map(c => c.id).sort().join(), side = atLevel(1);
+    return all(is([...new Set(Object.values(db.cards).concat(Object.values(db.leaders)).map(c => c.weapon).filter(Boolean))].join(), 'Sword'),
+      is(of(db.leaders), 'bandit-king-theratrix,forest-king-illendhevar,king-dom,odile-the-turncoat,prince-thibault'),
+      is(of(db.cards), 'aimless-retainer,aldric-the-lightsworn,aldruin-the-sword-master,blight-knight,blightborne-crusader,blightborne-mercenary,captain-odile-varrow,crown-vanguard,duskleaf-blade,elven-bladedancer,hired-sellsword,lumidia-of-the-culling,man-at-arms,mercenary-knight,orc-warrior,royal-raiding-party,sellsword,sword-captain-strongoak'),
+      is(side.every(u => u.weapon === 'Sword'), true, side.map(u => u.id)), is(/ sword /.test(V.cardText(db.cards['man-at-arms'])), true));
   });
   spec('Sanctify Earth', 'Keyword', 'every Paladin burns enemies within 2 hexes for 10 Light every 10 s; a full Stack deals 20 and gives allies within 2 hexes 1 Armor a pulse', () => {
     const run = n => { const p = real('gilded-flame-paladin', n, front), r = fight([p, D('a', front2)], [D('x', Object.assign({ hp: 5000 }, front)), D('far', { hp: 5000, slot: { c: 0, r: 3 }, fx: { immobile: true } })], { fightCap: 21 }); // far stays 4 or more hexes away

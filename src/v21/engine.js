@@ -463,6 +463,7 @@
       if (A) u.aura = { name: A.name, armor: Math.ceil((A.armor || 0) * pw), attack: Math.ceil((A.attack || 0) * pw), every: A.every - (lv >= cfg.auraHasteLevel ? 2 : 0) };
       u.school = V.schoolOf(pl.leader, u.subtype);
       if ((V.LEADER_FX || {})[pl.leader]) u.fx = Object.assign({}, u.fx, V.LEADER_FX[pl.leader]); // v0.90 Gorblash ignores Armor
+      u.weapon = d.weapon; u.shield = V.shieldAt(u.fx, lv); // v0.219 (Q-378)
       return u;
     }
     function cardUnit(s, pl, id, n, key, slot, raw) {
@@ -470,6 +471,7 @@
       const u = { key, id, name: d.name, subtype: d.subtype || 'Soldier', race: (d.rarity === 'Retainer' && pickedRace(pl)) || (d.races || [])[0], races: d.rarity === 'Retainer' && pickedRace(pl) ? [pickedRace(pl)] : (d.races || []).slice() /* v0.124 (Q-321 4 A): every race on the card */, atk: st.atk, hp: st.hp, armor: st.armor, ward: st.ward, isRetainer: d.rarity === 'Retainer' /* v0.193 (Q-363): a Leader's Templar is a Token, not a Retainer */, healsLeader: d.rarity === 'Retainer' /* v0.166 (Q-349): Retainer cards only, never a Leader's Token */, isHero: d.type === 'Hero',
         spd: st.spd, range: st.range || V.RANGE[id], slot, bonus: st.bonus, tags: (d.tags || []).slice() /* v0.76 */, fx: Object.assign({}, V.UNIT_FX[id] || {}), school: V.schoolOf(id, d.subtype) };
       if (raw) return u;
+      u.weapon = d.weapon; u.shield = V.shieldAt(u.fx, pl.lead.level); // v0.219 (Q-378)
       if (V.ABILITIES[id] && d.focus) { u.ability = Object.assign({ name: V.ABILITY_NAMES[id] || (d.ability || '').split(':')[0] }, V.ABILITIES[id]); u.focusMax = d.focus; }
       const A = V.AURAS[id];
       if (A) { const mx = n >= stackMaxOf(id) && stackMaxOf(id) > 1 ? A.maxStack || {} : {};

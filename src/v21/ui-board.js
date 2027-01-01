@@ -98,6 +98,9 @@
     // writes only the pieces that changed (patchFight); every other paint takes the whole.
     function unitBits(u, opts) {
       const p = u.at || pos(u.c, u.r), x = entry(u.id), hpw = u.max ? 100 * Math.max(0, u.hp) / u.max : 0;
+      // v0.219 (Q-378): a shield stands on the Health bar past the Health, pale, on one scale with it. With more of both than the unit's full Health the whole
+      // bar is the two together, so a hit always shortens it.
+      const sh = u.hp > 0 ? u.sh || 0 : 0, full = Math.max(u.max || 1, Math.max(0, u.hp) + sh), part = n => (100 * Math.max(0, n) / full).toFixed(2);
       const fo = u.focusMax ? Math.min(100, 100 * (u.fo || 0) / u.focusMax) : 0;
       const side = u.side === 0 ? 'mine' : opts.wild && !(opts.trail && /^p\d/.test(u.key)) ? 'wild' : 'foe'; // v0.104: on the trail the road's Monsters are wild, a boss's own Chips foes
       const rank = rankOf(u, x), role = rank ? ' ' + (rank === 'retainer' ? 'ret' : rank) : '';
@@ -120,7 +123,7 @@
       const cls = `u ${side}${role}${sp ? ' spr' + face : ''}${u.bound ? ' bound21' : ''}${isLeg(x) ? ' legendary' : ''}${sel ? ' sel' : ''}${u.hp <= 0 ? ' dead' : ''}${u.enr ? ' enraged' : ''}${crowd ? ' crowd' : ''}${opts.big && opts.big.has(u.key) ? ' big' : ''}${opts.trail ? trail.unitCls(u) : ''}${aw ? aw.cls : ''}`;
       const left = q.x + '%', top = q.y + '%', walk = aw ? aw.style : '', z = opts.fig ? String(2 + (u.r | 0)) : '', hop = u.hop > 1 && opts.mv ? opts.mv * u.hop + 's' : '';
       const style = `left:${left};top:${top}${walk}${z ? ';z-index:' + z : ''}${hop ? ';--mv:' + hop : ''}`;
-      const bars = u.bound ? '' : `<i class="hp${hpw <= 25 ? ' low' : hpw <= 50 ? ' mid' : ''}"><s style="width:${hpw}%"></s></i>${u.focusMax ? `<i class="fo"><s style="width:${fo}%"></s></i>` : ''}`;
+      const bars = u.bound ? '' : `<i class="hp${hpw <= 25 ? ' low' : hpw <= 50 ? ' mid' : ''}"><s style="width:${sh ? part(u.hp) : hpw}%"></s>${sh ? `<s class="sh21" style="width:${part(sh)}%"></s>` : ''}</i>${u.focusMax ? `<i class="fo"><s style="width:${fo}%"></s></i>` : ''}`;
       const html = () => `<div class="${cls}" data-u="${esc(u.key)}" data-sig="${esc(sig)}" style="${style}">
       <span class="fr">${sp ? spriteFig(sp, side, aw && M.UNIT_SPRITES['walk-' + u.id], opts.fig ? '' : rank || sp.g) : art(x, 64)}</span>${tags && side === 'mine' ? '<i class="pen"></i>' : ''}${tags && u.n > 1 ? `<span class="n">x${u.n}</span>` : ''}${badge ? `<span class="lead">${badge}</span>` : ''}${lv ? `<b class="lvl21" aria-label="Leader level ${lv}">${lv}</b>` : ''}
       <div class="bars">${bars}</div>
@@ -425,11 +428,11 @@
       if (!u) return '';
       const x = entry(u.id), mine = u.side === ME;
       const ab = x.ability ? `<div class="ab">${ICON.focus} ${esc(x.ability)}</div>` : '';
-      const st = u.bound ? [`${ICON.atk} ${u.atk}`, `${ICON.spd} ${secs(u.spd)} s`] : [`${ICON.atk} ${u.atk}`, `${ICON.spd} ${secs(u.spd)} s`, `${ICON.hp} ${Math.max(0, Math.round(u.hp))}/${u.max}`, `${ICON.armor} ${u.armor || 0} Armor`, `${ICON.ward} ${u.ward || 0} Magic Resist`, `${ICON.range} Range ${u.range || 1}`];
+      const st = u.bound ? [`${ICON.atk} ${u.atk}`, `${ICON.spd} ${secs(u.spd)} s`] : [`${ICON.atk} ${u.atk}`, `${ICON.spd} ${secs(u.spd)} s`, `${ICON.hp} ${Math.max(0, Math.round(u.hp))}/${u.max}`, ...(u.shMax ? [`${ICON.armor} Shield ${u.sh || 0}/${u.shMax}`] : []), `${ICON.armor} ${u.armor || 0} Armor`, `${ICON.ward} ${u.ward || 0} Magic Resist`, `${ICON.range} Range ${u.range || 1}`];
       const hint = mine && app.sel && !fightOnScreen() ? 'Tap a gold hex to move it, or another of your units to swap.' : '';
       // v0.35 screen fixes (v0.32): the unit's art and name lead; on desktop the panel stands beside the board on the left, with the
       // card's text, like the rival panel on the right.
-      const rank = rankWords(u, x), sub = uniq([x.race, [...(x.tags || []), u.sub || x.subtype || x.type].filter(Boolean).join(' ')]).filter(Boolean).join(' · '); // v0.76: tags first
+      const rank = rankWords(u, x), sub = uniq([x.race, [...(x.tags || []), u.sub || x.subtype || x.type].filter(Boolean).join(' '), x.weapon]).filter(Boolean).join(' · '); // v0.76: tags first
       const schoolTag = u.magic ? ' · <span class="sc-' + String(u.school || 'arcane').toLowerCase() + '">' + esc(u.school || 'Magic') + ' damage</span>' : ''; // v0.44: school in its colour
       const text = x.kind === 'card' ? lines(x) : '';
       const R = app.replay, sign = v => (v > 0 ? '+' : '') + v, part = ([v, l]) => sign(v) + l;
@@ -441,6 +444,9 @@
         if (u.enr) buffs.push({ name: 'Enraged (' + ENR_WHY[u.enr] + ')', text: '+' + enrPct() + '% damage dealt' + (enrTaken() ? ', +' + enrTaken() + '% taken' : '') }); // v0.71 Enrage keyword (Q-237); v0.73 damage taken (Q-238)
         const fz = fireMap(R)[u.key]; if (fz) { const M = R.meter[u.key], side = Object.entries(R.meter).filter(([k]) => (R.units[k] || {}).side === u.side).reduce((a, [, mm]) => a + mm.dealt, 0); buffs.push({ name: 'Blazing', text: Math.round(100 * M.dealt / side) + '% of its side\'s damage' }); }
       }
+      // v0.219 (Q-378): Strongoak's aura on a Sword unit, while he stands.
+      const sw = x.weapon === 'Sword' && unitsShown().find(q => q.side === u.side && q.hp > 0 && (V.UNIT_FX[q.id] || {}).swords), SW = sw && V.UNIT_FX[sw.id].swords;
+      if (SW) buffs.push({ name: entry(sw.id).name, text: `+${Math.round(SW.damage * 100)}% damage dealt${u.focusMax ? `, +${SW.focus} Focus a hit` : ''}` });
       const gk = /^p(\d+):(.+)$/.exec(u.key || ''), GP = gk && !u.token && (+gk[1] === ME ? myView() : rivalView()).players[+gk[1]], gear = GP && app.engine.heirloomOn(GP, gk[2]); // v0.184 (Q-360): the Heirloom it carries
       if (gear) buffs.push({ name: entry(gear.id).name, text: 'Heirloom' });
       const buffHTML = buffs.length ? `<ul class="buffs21">${buffs.map(b => `<li class="${b.neg ? 'neg' : ''}"><span>${esc(b.name)}</span><b>${esc(b.text)}</b></li>`).join('')}</ul>` : '';
@@ -514,7 +520,7 @@
         changed = true; done.push(ev);
         battleSound(ev);
         if (ev.k === 'move' && u) { u.c = ev.c; u.r = ev.r; u.hop = ev.n || 1; follow(R.units, u); } // hop: hexes a flying unit crosses at once, at a step's pace each (v0.193, Q-363)
-        else if (ev.k === 'hit' && tg) { tg.hp = ev.hp; if (u && u !== tg) u.tgt = ev.to; if (u && ev.fo !== undefined) u.fo = ev.fo; if (ev.tfo !== undefined) tg.fo = ev.tfo; floatAt(board, tg, ev.dmg ? '-' + ev.dmg + (ev.crit ? '!' : '') : ev.im ? 'Immune' : 'Blocked', schoolCls(ev) + (ev.crit ? ' crit' : '')); meterAdd(R, ev); // v0.166 (Q-349): im = a hit on a unit mid-leap
+        else if (ev.k === 'hit' && tg) { tg.hp = ev.hp; if (u && u !== tg) u.tgt = ev.to; if (u && ev.fo !== undefined) u.fo = ev.fo; if (ev.tfo !== undefined) tg.fo = ev.tfo; if (ev.sh !== undefined) tg.sh = ev.sh; floatAt(board, tg, ev.dmg ? '-' + ev.dmg + (ev.crit ? '!' : '') : ev.im ? 'Immune' : 'Blocked', schoolCls(ev) + (ev.crit ? ' crit' : '')); meterAdd(R, ev); // v0.166 (Q-349): im = a hit on a unit mid-leap
           if (ev.crit && ev.dmg) feed(R, 'crit', ev.t, `${nameOf(ev.u)} crits ${nameOf(ev.to)} for ${ev.dmg}`, schoolCls(ev)); } // v0.44: crits pop and go in the log
         // v0.166 (Q-349): a Leader's share of its Retainers' damage (ev.share) lands a point or two a hit, so its number gathers (floated below the loop).
         else if (ev.k === 'heal' && tg) { tg.hp = ev.hp; meterAdd(R, ev); if (ev.share) tg.shareSum = (tg.shareSum || 0) + ev.amt; else floatAt(board, tg, '+' + ev.amt, 'heal'); }
@@ -522,6 +528,7 @@
           // v0.202 (Q-370): Armor and Magic Resist for a while. The gain is named with how long it lasts; the event that ends it only sets the numbers back.
           if (ev.gain) { const [a, w] = ev.gain, words = a === w ? `+${a} Armor and Magic Resist` : `${a ? '+' + a + ' Armor, ' : ''}+${w} Magic Resist`; gainAt(board, u, a, w); feed(R, 'ability', ev.t, `${nameOf(ev.u)}: ${words} for ${ev.secs} s`); }
           else if (gain > 0) floatAt(board, u, '+' + gain + ' ' + 'Armor', 'armor'); }
+        else if (ev.k === 'shield' && u) { u.sh = ev.sh; feed(R, 'ability', ev.t, `${nameOf(ev.u)}: shield full again (${ev.sh})`); } // v0.219 (Q-378)
         else if (ev.k === 'die' && u) { u.hp = 0; u.tgt = null; Object.values(R.units).forEach(o => { if (o.tgt === ev.u) o.tgt = null; }); follow(R.units, u); skullAt(board, u); feed(R, 'death', ev.t, `${nameOf(ev.u)} falls${ev.by ? ' to ' + nameOf(ev.by) : ''}`); }
         else if (ev.k === 'revive' && u) { // on another hex it stands up there: the old Chip goes, so nothing slides across the board
           if (ev.c !== u.c || ev.r !== u.r) { const old = board && [...board.querySelectorAll('.u')].find(n => n.dataset.u === ev.u); if (old) old.remove(); }

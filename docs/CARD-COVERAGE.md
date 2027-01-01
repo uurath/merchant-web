@@ -2,7 +2,7 @@
 
 What the engine does with every Leader, card, Monster, Trade Route, roguelike effect, boon, Resource, Guild and keyword in the workbook, and whether a test proves it. Written by `node tests/cards.js --write` from `tests/card-specs.js`; CI runs `node tests/cards.js`, which fails on a BROKEN or UNTESTED slot or a stale copy of this file.
 
-443 live entries (17 retired), 1349 effect slots: 1349 tested, 0 broken, 0 not built, 0 untested. 1417 specs.
+444 live entries (17 retired), 1351 effect slots: 1351 tested, 0 broken, 0 not built, 0 untested. 1422 specs.
 
 A slot is one thing the workbook says the entry does: its printed Stats, that it can be played (Play), its Upkeep, and each effect column (Passive, On Play, Start of Turn, End Phase, Operation, Combat, On Death), its Ability and its Max Stack bonus. "also in v21.js" means tests/v21.js names the card too.
 
@@ -256,7 +256,7 @@ Nothing.
 - **Stonecutter's Workshop** (Structure / Workshop, Dwarf, Basic): Play ok, Upkeep ok, Start of Turn ok, Max Stack ok; also in v21.js
 - **Strangling Vines** (Magic / Sabotage, Elf, Rare): Play ok, Upkeep ok, Passive ok, Combat ok
 - **Swamp Hag Srah** (Army / Witch, Neutral, Legendary): Stats ok, Play ok, Upkeep ok, Passive ok, On Play ok, Ability ok; also in v21.js
-- **Sword Captain Strongoak** (Army / Tank, Elf, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok
+- **Sword Captain Strongoak** (Army / Tank, Elf, Retainer): Stats ok, Upkeep ok, Passive ok, Combat ok, Ability ok
 - **Tabby Cat** (Civilian / Worker, Neutral, Legendary): Play ok, Upkeep ok, On Play ok, Start of Turn ok; also in v21.js
 - **Tariff** (Economy, Neutral, Basic): Play ok, Upkeep ok, On Play ok; also in v21.js
 - **Tarot Deck** (Magic / Umbral, Neutral, Rare): Play ok, Upkeep ok, Passive ok, Combat ok, Max Stack ok; also in v21.js
@@ -443,7 +443,7 @@ Guilds are tags apart from the Sylvan Circle perk (Q-48); the others are listed 
 - **Ruined Kingdom** (Guild): Passive ok
 - **Sylvan Circle** (Guild): Passive ok
 
-## Keywords (46)
+## Keywords (47)
 
 A keyword is tested when a passing spec names it; the line lists which cards exercised it.
 
@@ -485,6 +485,7 @@ A keyword is tested when a passing spec names it; the line lists which cards exe
 - **Shakedown** (Keyword): Keyword ok (v0.77 (doc 5c Q-255 A): Corvin wins a player fight and takes 1 Gold from the beaten rival (v0.82 Q-270, was 2), logged on both Ledgers; King Dom winning takes none)
 - **Spellguard** (Keyword): Keyword ok (one cast is one ability: a stun, a slow, a silence and a Taunt that come with it miss too; basic attacks, opening shots and On Death effects are not abilities and never use it up, elven-raiding-party, glade-bulwark, hammer-paladin, Spellguard)
 - **Stack growth** (Keyword): Keyword ok (v0.74 (Q-261 A) and v0.75: an Army or Token Stack gets 5% more Attack and Health and 2% more Armor and Magic Resist per card past the first, before its Max Stack bonus (5 Men-at-Arms: 20 x 1.2 + 5 = 29 Attack, 156 Health, 10 x 1.08 = 11 Armor; 3 Elven Spearmen: 12 x 1.1 = 13, 53 Health; 5 Templars, a Token: 24 Attack, 144 Health; Health with the v0.90 +6 a card); one card and Heroes get none)
+- **Sword** (Keyword): Keyword ok (v0.219 (Q-378): the units the Weapon column marks, Leaders too; long blades count, knives, cleavers and axes do not; the type line and the search box say Sword, sword-captain-strongoak)
 - **Take Captives** (Keyword): Keyword ok (Orc & Goblin Warclans: win a player fight, a Captive Basic Army card from the rival's Field of Play joins your hand at 1 Gold less; a Captive in a Stack that dies, or a sold Captive (v0.87, Q-281 A), goes to the Exhaust Pile)
 - **Tank** (Keyword): Keyword ok (a Tank is a front line subtype (row 0, range 1) with about twice a Soldier's Health at the same cost, dwarven-shieldbearer, glade-bulwark, bone-hulk, tower-guard, ironhold-bulwark, anvilguard-warden, hill-troll)
 - **Taunt** (Keyword): Keyword ok (gilded-coinguard, orc-brawler, ironhold-bulwark, anvilguard-warden)
