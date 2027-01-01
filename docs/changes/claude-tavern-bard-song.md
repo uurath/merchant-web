@@ -24,4 +24,4 @@ The Bard for the Harrow Knights was already King Dom's better pick at 2 hexes. H
 
 **Balance check** against main (v0.212): eco v eco 49% before and after, eco v rush 46% before and after, every game the same (the guard decks hold no Bard).
 
-New specs: each Bard's song reaches an ally 3 hexes away and none further, and its ring says so. Workbook Cards row 89 carries the same text, note and Backlog.
+The two song Bards' specs now also check that the song reaches an ally 3 hexes away and none further, and that its ring says so. Workbook Cards row 89 carries the same text, note and Backlog.

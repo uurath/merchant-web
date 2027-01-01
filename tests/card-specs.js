@@ -586,20 +586,21 @@ module.exports = function (T) {
     const h = ev(r, 'hit', x => x.u === m.key && x.t === tc && x.dmg > 1);
     return all(is(h.map(x => x.to + ':' + x.dmg + ':' + x.sc).sort().join(), 'nb:10:Fire,tg:50:Fire'));
   }, { keywords: ['Magic schools'] });
+  // v0.215 (Q-377): a song reaches an ally 3 hexes away and none further, and says so to its ring on the board. Nobody moves here, so the distances hold:
+  // the Bard in the back row, an ally 3 hexes ahead in the front row and one more than 3 hexes away.
+  const songReach = id => {
+    const still = (key, c, r) => D(key, { atk: 1, slot: { c, r }, fx: { immobile: true } }), u = Object.assign(real(id, 1, { slot: { c: 3, r: 3 } }), { fx: { immobile: true } });
+    const r = fight([u, still('near', 3, 0), still('far', 6, 0)], [still('x', 3, 0), still('y', 6, 0)], Object.assign({ fightCap: 10 }, QUICK)), c = cast(r, u.key)[0], at = k => r.start.find(z => z.key === k), gap = k => { const t = hitsBy(r, k).map(h => h.t).filter(x => x > c.t + 1.5 && x <= c.t + 6); return Math.round((t[t.length - 1] - t[0]) / (t.length - 1) * 10) / 10; };
+    return all(is(V.hexDist(at(u.key), at('near')), 3), is(V.hexDist(at(u.key), at('far')) > 3, true), is(gap('near') <= 0.8, true, gap('near')), is(gap('far'), 1), is(c.radius, 3));
+  };
   const songSpec = (id, slot, n, haste, dur, name) => spec(id, slot, name, () => {
     const u = real(id, n, back), r = fight([u, D('a', Object.assign({ atk: 1 }, front))], [D('x', Object.assign({ atk: 1 }, front))], Object.assign({ fightCap: dur + 4 }, QUICK)), tc = cast(r, u.key)[0].t;
     const t = hitsBy(r, 'a').map(h => h.t), late = t.filter(x => x > tc + dur - 2.5 && x <= tc + dur), gaps = late.slice(1).map((x, i) => Math.round((x - late[i]) * 10) / 10);
     const want = Math.round(10 / (1 + haste)) / 10;
-    return all(is(gaps.length >= 1 && gaps.every(g => Math.round(g * 10) <= Math.round((want + 0.1) * 10)), true, gaps)); // the 0.1 s tick rounds a 0.71 s cooldown to 0.7 or 0.8 (compare in tenths: 0.7 + 0.1 is 0.7999 in floating point)
+    return all(slot === 'Ability' ? songReach(id) : true, is(gaps.length >= 1 && gaps.every(g => Math.round(g * 10) <= Math.round((want + 0.1) * 10)), true, gaps)); // the 0.1 s tick rounds a 0.71 s cooldown to 0.7 or 0.8 (compare in tenths: 0.7 + 0.1 is 0.7999 in floating point)
   }, { keywords: slot === 'Max Stack' ? ['Max Stack'] : [] });
   songSpec('tavern-bard', 'Ability', 1, 0.4, 6, 'Rousing Song: allies within 3 hexes attack 40% faster for 6 s (a 1 s swing every 0.7 s)');
   songSpec('tavern-bard', 'Max Stack', 5, 0.4, 10, 'a full Stack\'s song lasts 10 s');
-  // Nobody moves here, so the distances hold: the Bard in the back row, an ally 3 hexes ahead of him in the front row and one more than 3 hexes away.
-  ['tavern-bard', 'glade-minstrel'].forEach(id => spec(id, 'Ability', 'v0.215 (Q-377): the song reaches an ally 3 hexes away and none further, and its ring on the board is as wide', () => {
-    const still = (key, c, r) => D(key, { atk: 1, slot: { c, r }, fx: { immobile: true } }), u = Object.assign(real(id, 1, { slot: { c: 3, r: 3 } }), { fx: { immobile: true } });
-    const r = fight([u, still('near', 3, 0), still('far', 6, 0)], [still('x', 3, 0), still('y', 6, 0)], Object.assign({ fightCap: 10 }, QUICK)), c = cast(r, u.key)[0], at = k => r.start.find(z => z.key === k), gap = k => { const t = hitsBy(r, k).map(h => h.t).filter(x => x > c.t + 1.5 && x <= c.t + 6); return Math.round((t[t.length - 1] - t[0]) / (t.length - 1) * 10) / 10; };
-    return all(is(V.hexDist(at(u.key), at('near')), 3), is(V.hexDist(at(u.key), at('far')) > 3, true), is(gap('near') <= 0.8, true, gap('near')), is(gap('far'), 1), is(c.radius, 3));
-  }));
   const tokenSpec = (id, slot, n, tok, hp, atk, name) => spec(id, slot, name, () => {
     const u = real(id, n, back), r = fight([u], [D('x', front)], QUICK), sp = ev(r, 'spawn', x => x.id === tok)[0];
     return all(is(!!sp, true), is(sp && sp.hp, hp), is(sp && sp.atk, atk), is(sp && sp.side, 0));
