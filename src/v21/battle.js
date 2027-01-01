@@ -63,6 +63,7 @@
     // v0.40: Focus per attack by unit type (a plain number still works for every unit), +1 Focus when struck, and Critical Strikes
     // rolled from the fight seed (10% for x1.5; Assassins and Heroes 20%). No crit option means no roll.
     const FPA = opts.focusPerAttack || 10, fStruck = opts.focusWhenStruck || 0, CRIT = opts.crit || null, HOLY_X = opts.holyVsBlightborne || 1;
+    const STATS = (V.SWORD_STATS = V.SWORD_STATS || {});
     const fpaOf = x => typeof FPA !== 'object' ? FPA : (x.isLeader ? FPA.leader : x.isHero ? FPA.hero : x.isRetainer ? FPA.retainer : x.isToken ? FPA.token : FPA.army) || FPA.army || 10;
     const critChance = x => !CRIT ? 0 : x.subtype === 'Assassin' ? CRIT.assassin : x.isHero ? CRIT.hero : CRIT.chance;
     const S = opts.hpScale || 1, SP = opts.speedScale || 1, cap100 = opts.armorCap || 0.75, FX = opts.effect || '';
@@ -431,6 +432,14 @@
       else if (A.kind === 'smite' && foes.length) { const near = foes.filter(o => dist(o, x) <= A.radius); if (!near.length) return; const tg = near.sort((a, b) => a.hp - b.hp || a.order - b.order)[0]; /* Q-234: never past 3 hexes; with nobody that close the caster holds its full bar and walks in (smiteHold) */ damage(tg, amt(A.amount), x, 'magic', A.school); }
       // Deflect (Raider): the next ranged attack against it within the duration does nothing.
       else if (A.kind === 'deflect') x.deflectUntil = t + A.duration * pw;
+      else if (A.kind === 'cleave' && foes.length) { const tg = x.target && alive(x.target) && reachTo(x, x.target) <= 1 ? x.target : foes.filter(o => reachTo(x, o) <= 1).sort((a, b) => a.order - b.order)[0];
+        if (tg) { const grp = [tg].concat(foes.filter(o => o !== tg && dist(o, tg) <= 1 && reachTo(x, o) <= 1)); STATS.cleave = STATS.cleave || [0, 0]; STATS.cleave[0]++; STATS.cleave[1] += grp.length; grp.forEach(o => damage(o, amt(A.amount), x, 'phys')); } }
+      else if (A.kind === 'unison') { const rad = x.bonus.unisonRadius || A.radius; const band = [x].concat(allies.filter(o => o !== x && o.weapon === 'Sword' && !o.boundTo && dist(o, x) <= rad));
+        let n = 0; band.forEach(y => { const near = foesOf(y).filter(o => reachTo(y, o) <= y.range); const tg = y.target && alive(y.target) && near.includes(y.target) ? y.target : near.sort((a, b) => a.hp - b.hp || a.order - b.order)[0]; if (!tg) return; n++;
+          const k = A.share || 1; damage(tg, Math.round(y.atk * k), y, undefined, undefined, false, true); bladesOf(y).forEach(b => { if (alive(tg)) damage(tg, Math.round(b.atk * k), b, undefined, undefined, false, true); }); });
+        STATS.unison = STATS.unison || [0, 0]; STATS.unison[0]++; STATS.unison[1] += n; }
+      else if (A.kind === 'parry') { x.parryUntil = t + A.duration; x.parryN = x.bonus.parryCount || A.count; x.parryAmt = amt(A.amount); STATS.parry = STATS.parry || [0, 0]; STATS.parry[0]++; }
+      else if (A.kind === 'lunge' && foes.length) { const near = foes.filter(o => dist(o, x) <= A.radius).sort((a, b) => a.hp - b.hp || a.order - b.order).slice(0, x.bonus.lungeTargets || A.targets); near.forEach(o => damage(o, amt(A.amount), x, 'phys')); }
       // Bone Slam (Bone Hulk): the amount split evenly, rounded up, between its target and every enemy next to the target. Physical.
       else if (A.kind === 'split' && foes.length) { const tg = x.target && alive(x.target) ? x.target : foes.slice().sort((a, b) => dist(x, a) - dist(x, b) || a.order - b.order)[0]; const grp = [tg].concat(foes.filter(o => o !== tg && dist(o, tg) <= 1)); const each = Math.ceil(amt(A.amount + (A.perExtra || 0) * ((x.n || 1) - 1)) / grp.length); /* Q-239 B: Bone Slam grows with the Stack */ grp.forEach(o => damage(o, each, x, 'phys')); }
       else if (A.kind === 'slam') foes.filter(o => reachTo(x, o) <= 1).forEach(o => { damage(o, amt(A.amount), x, 'phys'); if (!shrugs(o)) o.stunUntil = t + A.stun; });
@@ -681,6 +690,7 @@
         if (reachTo(x, tg) > x.range) { if (x.blocked) x.tStuck = (x.tStuck || 0) + B.tick; else x.tWalk = (x.tWalk || 0) + B.tick; }
       });
       hits.forEach(h => { if (alive(whereIs(h.x)) || whereIs(h.x).died === t) {
+        if (h.tg.parryN > 0 && h.tg.parryUntil >= t && alive(h.tg)) { h.tg.parryN--; STATS.parry[1]++; out.events.push({ t, k: 'deflect', u: h.tg.key, by: h.x.key }); const A = whereIs(h.x); if (reachTo(h.tg, A) <= 1) damage(A, h.tg.parryAmt, h.tg, 'phys'); return; }
         if (h.tg.deflectUntil >= t && h.x.range > 1 && alive(h.tg)) { h.tg.deflectUntil = -1; out.events.push({ t, k: 'deflect', u: h.tg.key, by: h.x.key }); return; } // v0.70 Deflect
         if (h.x.fx.weave) { const wv = h.x.fx.weave; h.x.weaveN = h.x.weaveN || 0; h.x.school = wv[h.x.weaveN++ % wv.length]; } // v0.114 Pure Weave (Saelith Twinfire): her attacks take Fire and Light in turn
         const d = damage(h.tg, h.dmg, h.x, undefined, undefined, h.crit, true);

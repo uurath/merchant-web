@@ -310,6 +310,7 @@
     'blackpurse-knife': { kind: 'strike', amount: 10, target: 'lowest' }, 'grove-keeper': { kind: 'whirl', amount: 8, magic: true }, 'sword-captain-strongoak': { kind: 'taunt', duration: 2.5, radius: 1 } /* v0.196 (Q-366): Stand Like Oak, every adjacent enemy */,
     'mine-foreman': { kind: 'heal', amount: 12, targets: 1 }, 'orc-boss': { kind: 'song', haste: 0.25, radius: 2, duration: 4 },
     'dwarven-pathfinder': { kind: 'slam', amount: 6, stun: 1 },
+    'elven-swordsman': { kind: 'cleave', amount: 8 }, 'century-blade': { kind: 'unison', radius: 1 }, 'longvow-sentinel': { kind: 'parry', amount: 10, duration: 3, count: 1 }, 'courtblade': { kind: 'lunge', amount: 12, radius: 3, targets: 1 },
     'aimless-retainer': { kind: 'guard', amount: 10 }, 'hill-troll': { kind: 'split', amount: 20 }, // v0.152 (Q-341): Sworn Shield, Boulder Slam
   });
   // Short ability names for the battle callouts, for cards whose ability text has no "Name..." of its own.
@@ -328,6 +329,7 @@
     // v0.28 Workshops: Max Stack pays 1 more Gold a turn (4 for a Stack of 3).
     'workshop': { goldPerTurn: 1 }, 'bowyers-workshop': { goldPerTurn: 1 }, 'stonecutters-workshop': { goldPerTurn: 1 },
     'scrap-workshop': { goldPerTurn: 1 }, 'bonewrights-workshop': { goldPerTurn: 1 },
+    'elven-swordsman': { speed: 0.2 }, 'century-blade': { unisonRadius: 2 }, 'longvow-sentinel': { parryCount: 2 }, 'courtblade': { lungeTargets: 2 },
     'templar': { armor: 5 }, // v0.45 Cathedral Token (Q-175)
     'town-militia': { armor: 10 }, 'man-at-arms': { attack: 5 }, 'sellsword': { armor: 5 } /* v0.104 (Q-300) */, 'goblin-rabble': { attack: 5 }, 'orc-brawler': { attack: 5 },
     'royal-scout': { speed: 0.2 }, 'elven-bladedancer': { speed: 0.2 }, 'goblin-sneak': { speed: 0.2 }, 'ghoul-stalker': { speed: 0.2 },
@@ -521,7 +523,7 @@
     'strangling-vines', 'torch-the-works'];
   // v0.179 Promote (Q-358): the Militia whose full Stack the card may be played onto, and the Gold that costs: the price between the two full Stacks
   // and 1 more.
-  V.PROMOTE = { 'man-at-arms': { from: 'town-militia', cost: 6 }, 'glade-bulwark': { from: 'elven-warden', cost: 6 }, 'goblin-sneak': { from: 'goblin-rabble', cost: 6 },
+  V.PROMOTE = { 'elven-swordsman': { from: 'elven-spearman', cost: 6 }, 'man-at-arms': { from: 'town-militia', cost: 6 }, 'glade-bulwark': { from: 'elven-warden', cost: 6 }, 'goblin-sneak': { from: 'goblin-rabble', cost: 6 },
     'dwarven-shieldbearer': { from: 'dwarven-miner', cost: 11 }, 'ghoul-stalker': { from: 'skeleton-levy', cost: 11 } };
   V.KEYWORDS = [
     ['Population', 'The Civilians you control, one per card. Every 2 pay 1 Gold at the Start of Turn (rounded down), on top of what the cards themselves do.', 'From Jacob, Dec 1 2026 (Population) and Dec 5 2026 (1 Gold per 2, v0.62; rounding Q-213)'],
