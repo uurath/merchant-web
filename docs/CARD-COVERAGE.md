@@ -2,7 +2,7 @@
 
 What the engine does with every Leader, card, Monster, Trade Route, roguelike effect, boon, Resource, Guild and keyword in the workbook, and whether a test proves it. Written by `node tests/cards.js --write` from `tests/card-specs.js`; CI runs `node tests/cards.js`, which fails on a BROKEN or UNTESTED slot or a stale copy of this file.
 
-444 live entries (17 retired), 1351 effect slots: 1351 tested, 0 broken, 0 not built, 0 untested. 1422 specs.
+444 live entries (17 retired), 1351 effect slots: 1351 tested, 0 broken, 0 not built, 0 untested. 1430 specs.
 
 A slot is one thing the workbook says the entry does: its printed Stats, that it can be played (Play), its Upkeep, and each effect column (Passive, On Play, Start of Turn, End Phase, Operation, Combat, On Death), its Ability and its Max Stack bonus. "also in v21.js" means tests/v21.js names the card too.
 
@@ -40,7 +40,7 @@ Nothing.
 - **Aimless Retainer** (Army / Soldier, Neutral, Rare): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok, Max Stack ok
 - **Aldric the Lightsworn** (Hero / Paladin, Human, Hero): Stats ok, Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Aldruin the Sword Master** (Hero / Soldier, Human, Hero): Stats ok, Play ok, Upkeep ok, Ability ok; also in v21.js
-- **Almanac** (Structure / Farm, Neutral, Basic): Play ok, Upkeep ok, On Play ok; also in v21.js
+- **Almanac** (Technology / Supply, Neutral, Basic): Play ok, Upkeep ok, On Play ok; also in v21.js
 - **Ancient King's Guard** (Army / Soldier, Blightborne, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Anvil Drummer** (Army / Bard, Dwarf, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Anvilguard Warden** (Army / Tank, Dwarf, Epic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
@@ -473,7 +473,7 @@ A keyword is tested when a passing spec names it; the line lists which cards exe
 - **Mercenary** (Keyword): Keyword ok (v0.193 (Q-363): short on Upkeep, a Mercenary sells for its sell price like any Army card, and there is no letting them go; the sale cuts the Upkeep still owed, and owing it all is still offered, v0.193 (Q-363): every Mercenary shows the price it pays in the End Phase: full cost for Army, half with an On Play effect or carried from the chapter before, what was paid the turn it was played (Corvin's discount and a Captive's too), 1 for a Hero, 0 for one printed at 0, v0.193 (Q-363): a Mercenary that sells for 0 never leaves the End Phase stuck: with a Debt that would fell the Trading Post it can be sold for 0 one card at a time, and the step ends when the last is gone, v0.76 (Q-260 T1): Mercenary is a tag on 17 cards with a role subtype each (v0.104: the Sellsword; v0.110: Paymaster Hesk); nothing is subtype Mercenary any more, bandit-king-theratrix, corvin-blackpurse, mercenary-knight, captain-odile-varrow, hiring-hall, sellswords-contract)
 - **Oathmark** (Keyword): Keyword ok (a Paladin, or a Human, Elf or Dwarf ally within 2 hexes of one, receives 5 more from every heal; an Blightborne ally does not, at the fight's pacing scale the 5 more grows like every heal: on turn 5 (scale 4.62) a Temple Priest's Mending Prayer of 25 lands 116 on a Man-at-Arms Stack, and 139 (23 more) with a Gilded Flame Paladin in the fight, dawn-marshal, orla-kindlevow)
 - **One per deck** (Keyword): Keyword ok (windfall, royal-mint, hall-of-champions)
-- **Operation** (Keyword): Keyword ok (rockbomb-the-mad, skreellem-de-booma, wall, church, market, blacksmith, hiring-hall, siege-foundry, royal-stables, deep-forge)
+- **Operation** (Keyword): Keyword ok (rockbomb-the-mad, skreellem-de-booma, wall, church, market, blacksmith, hiring-hall, engineering-bay, siege-foundry, royal-stables, boomas-bonfire, deep-forge)
 - **Plunder** (Keyword): Keyword ok (every standing Stack pays its own N; a Stack that fell pays nothing; Monsters pay nothing, road-agent, dwarven-raiding-party, blightborne-mercenary, raider, cutthroat, Plunder, toll-ring)
 - **Population** (Keyword): Keyword ok (tax-office)
 - **Promote** (Keyword): Keyword ok (a promoted Stack sells for what was paid into it, its copies leave the game, Militia that mustered for free add nothing, a cost cut does not touch the Promote cost, and a benched Stack stays on the bench, man-at-arms, glade-bulwark, goblin-sneak, dwarven-shieldbearer, ghoul-stalker, Promote)

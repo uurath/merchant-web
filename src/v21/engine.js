@@ -70,6 +70,8 @@
     }
     const randInt = (s, n) => Math.floor(rand(s) * n);
     const shuffle = (s, a) => { for (let i = a.length - 1; i > 0; i--) { const j = randInt(s, i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    // v0.220 (Q-380): after a search of the deck, found or not: the deck shuffles, and a card a Scry kept on top is no longer known to be there.
+    const reshuffle = (s, pl) => { pl.deck = shuffle(s, pl.deck); pl.knownTop = null; };
     const log = (s, text, p) => s.log.push({ turn: s.turn, p: p === undefined ? null : p, text });
 
     // ---------- small helpers ----------
@@ -1753,7 +1755,7 @@
     }
     // v0.41: Windfall in the opening hand offers its choice until it is taken (a Mulligan that draws it again offers it again).
     // v0.63: the opening hand is 4 (cfg.openingHand) and Mulligans are free; the Noble Lineage perk still adds 1 and forbids the Mulligan.
-    const windfallOffer = (s, p) => { const pl = s.players[p]; if (pl.kept || pl.windfallDone || !pl.hand.some(id => (V.CARD_FX[id] || {}).opening === 'caravanSearch')) return null; return { search: pl.deck.some(opener) }; };
+    const windfallOffer = (s, p) => { const pl = s.players[p]; if (pl.kept || pl.windfallDone || !pl.hand.some(id => (V.CARD_FX[id] || {}).opening === 'caravanSearch')) return null; return { search: !pl.hand.some(opener) }; }; // v0.220 (Q-380): refused only for a Caravan Master you can see in your hand
     // v0.41 (Almanac and the like put cards into play): one shared path for a card an effect puts into the Field of Play. It still gets
     // its On Play (a Peasant found this way still draws), unlike before, when only plays from hand did.
     // v0.168 (Q-350 B): the Stack a copy joins when an effect puts it into play: the seat's fullest Stack of that card that still has room, a
@@ -1775,8 +1777,8 @@
     function finds(s, p, id, d, fx) {
       const pl = s.players[p];
       // v0.95 Tax Collector: put the named card from the deck into your hand, then shuffle; nothing when the deck holds none.
-      if (fx.handTutorTag) { const i = pl.deck.findIndex(x => V.hasTag(def(x), fx.handTutorTag) && (def(x) || {}).type !== 'Hero' && (def(x) || {}).name !== d.name && !(fx.handTutorNot || []).includes(x)); if (i >= 0) { const id = pl.deck.splice(i, 1)[0]; pl.hand.push(id); pl.deck = shuffle(s, pl.deck); ledger(pl, 'draw', d.name, 0, { card: id }); log(s, d.name + ' finds ' + (def(id) || {}).name, p); } else log(s, d.name + ' finds no ' + fx.handTutorTag + ' card in the deck', p); } // v0.152 (Q-341) Pilgrim
-      if (fx.handTutor) { const i = pl.deck.indexOf(fx.handTutor); if (i >= 0) { pl.deck.splice(i, 1); pl.hand.push(fx.handTutor); pl.deck = shuffle(s, pl.deck); ledger(pl, 'draw', d.name, 0, { card: fx.handTutor }); log(s, d.name + ' finds ' + (def(fx.handTutor) || {}).name, p); } else log(s, d.name + ' finds no ' + (def(fx.handTutor) || { name: fx.handTutor }).name + ' in the deck', p); }
+      if (fx.handTutorTag) { const i = pl.deck.findIndex(x => V.hasTag(def(x), fx.handTutorTag) && (def(x) || {}).type !== 'Hero' && (def(x) || {}).name !== d.name && !(fx.handTutorNot || []).includes(x)); if (i >= 0) { const id = pl.deck.splice(i, 1)[0]; pl.hand.push(id); reshuffle(s, pl); ledger(pl, 'draw', d.name, 0, { card: id }); log(s, d.name + ' finds ' + (def(id) || {}).name, p); } else { reshuffle(s, pl); log(s, d.name + ' finds no ' + fx.handTutorTag + ' card in the deck', p); } } // v0.152 (Q-341) Pilgrim
+      if (fx.handTutor) { const i = pl.deck.indexOf(fx.handTutor); if (i >= 0) { pl.deck.splice(i, 1); pl.hand.push(fx.handTutor); reshuffle(s, pl); ledger(pl, 'draw', d.name, 0, { card: fx.handTutor }); log(s, d.name + ' finds ' + (def(fx.handTutor) || {}).name, p); } else { reshuffle(s, pl); log(s, d.name + ' finds no ' + (def(fx.handTutor) || { name: fx.handTutor }).name + ' in the deck', p); } }
       // v0.180 Ragpicker (Q-359): one Technology or Magic card back from the Discard Pile, or none (the same pick list as the Resin Seal).
       if (fx.discardTutor && s.phase === 'market' && !pl.tutor) { const picks = discardPicks(pl, fx.discardTutor); if (picks.length) pl.tutor = { by: id, from: 'discard', left: 1, picks, types: fx.discardTutor }; else log(s, d.name + ' finds nothing to take in the Discard Pile', p); }
     }
@@ -1794,7 +1796,7 @@
       return f;
     }
     // v0.46 Rally, shared with Emergency Muster (v0.58): play up to fx.count cards of the subtype from the deck for free, then shuffle.
-    function rallyFrom(s, p, d, fx) { const pl = s.players[p]; let k = 0; for (; k < fx.count; k++) { const m = pl.deck.find(x => (def(x) || {}).type === 'Army' && (def(x) || {}).subtype === fx.subtype); if (!m) break; pl.deck.splice(pl.deck.indexOf(m), 1); placeByEffect(s, p, m, d.name + ': ' + def(m).name + ' answers the call and joins for free'); } pl.deck = shuffle(s, pl.deck); if (!k) log(s, d.name + ' finds no ' + fx.subtype + ' in the deck', p); return k; }
+    function rallyFrom(s, p, d, fx) { const pl = s.players[p]; let k = 0; for (; k < fx.count; k++) { const m = pl.deck.find(x => (def(x) || {}).type === 'Army' && (def(x) || {}).subtype === fx.subtype); if (!m) break; pl.deck.splice(pl.deck.indexOf(m), 1); placeByEffect(s, p, m, d.name + ': ' + def(m).name + ' answers the call and joins for free'); } reshuffle(s, pl); if (!k) log(s, d.name + ' finds no ' + fx.subtype + ' in the deck', p); return k; }
     // v0.96 Tabby Cat (Q-296): the answer to its search. pick is a Civilian card id from pl.tutor.picks, or null for none. The card leaves the deck, the
     // deck shuffles, the Civilian joins the Field of Play for free with its own On Play (a found Peasant draws, the Almanac precedent), then you draw 1.
     function resolveTutor(s, p, pick) {
@@ -1807,8 +1809,15 @@
         } else log(s, nm + ': nothing more taken from the Discard Pile', p);
         return;
       }
-      if (pick && t.picks.includes(pick) && pl.deck.includes(pick)) { pl.deck.splice(pl.deck.indexOf(pick), 1); pl.deck = shuffle(s, pl.deck); placeByEffect(s, p, pick, nm + ': ' + def(pick).name + ' is found and joins for free'); }
-      else { pl.deck = shuffle(s, pl.deck); log(s, nm + ': no Civilian taken; the deck shuffles', p); }
+      // v0.220 (Q-380): a tutor Operation's answer: the card goes to the hand, or none does, and the deck shuffles.
+      if (t.from === 'deck') {
+        const got = pick && t.picks.includes(pick) && pl.deck.includes(pick);
+        if (got) { pl.deck.splice(pl.deck.indexOf(pick), 1); pl.hand.push(pick); ledger(pl, 'draw', nm, 0, { card: pick }); }
+        reshuffle(s, pl); log(s, nm + (got ? ' finds ' + def(pick).name : ': no card taken; the deck shuffles'), p);
+        return;
+      }
+      if (pick && t.picks.includes(pick) && pl.deck.includes(pick)) { pl.deck.splice(pl.deck.indexOf(pick), 1); reshuffle(s, pl); placeByEffect(s, p, pick, nm + ': ' + def(pick).name + ' is found and joins for free'); }
+      else { reshuffle(s, pl); log(s, nm + ': no Civilian taken; the deck shuffles', p); }
       draw(s, p, 1, nm);
     }
     // v0.91 Swamp Hag Srah (Q-289): play up to fx.count Tarot Decks from the deck for free, into one open Stack (a new one when none is open), then shuffle.
@@ -1819,8 +1828,8 @@
         const open = pl.field.find(f => f.id === fx.id && f.n < stackMaxOf(fx.id));
         pl.deck.splice(i, 1); paidNote(s, addToField(s, p, fx.id, open ? open.uid : 'new'), 0);
       }
-      pl.deck = shuffle(s, pl.deck);
-      log(s, d.name + (k ? ': ' + k + ' ' + (def(fx.id) || {}).name + (k > 1 ? 's' : '') + ' laid out for free' : ' finds no ' + (def(fx.id) || {}).name + ' in the deck'), p);
+      reshuffle(s, pl);
+      log(s, d.name + (k ? ': ' + k + ' ' + (def(fx.id) || {}).name + (k > 1 ? 's' : '') + ' laid out for free' : atFieldLimit(pl, fx.id) ? ' finds no room for another ' + (def(fx.id) || {}).name + ' (Field limit ' + fieldLimitOf(fx.id) + ')' : ' finds no ' + (def(fx.id) || {}).name + ' in the deck'), p);
     }
     // v0.184 Commissions (Q-360): a won player fight counts towards every Commission of the wins kind; settleCommissions pays the ones whose task is done,
     // once the turn's fights have paid.
@@ -1837,7 +1846,6 @@
           if (b) (b.commission = b.commission || []).push({ p, id: f.id, text }); // for the result card
           log(s, nm + ' is done: ' + text, p); }); });
     }
-    const isFarm = id => /Farm/.test((def(id) || {}).name || '');
     function playCard(s, p, idx, into) {
       const pl = s.players[p], id = pl.hand[idx], d = def(id), fx = V.CARD_FX[id] || {};
       // Every Gold change is a ledger line, so the turn's sheet always sums to Gold now.
@@ -1856,17 +1864,17 @@
       armyOnPlay(s, p, d, fx);
       if (fx.playDraw) draw(s, p, fx.playDraw, d.name); // v0.38 Peasant, Drudge and City Elf draw 1 on play
       finds(s, p, id, d, fx);
-      if (fx.play === 'heroTutor') { const h = pl.deck.find(x => (def(x) || {}).type === 'Hero'); if (h) { pl.deck.splice(pl.deck.indexOf(h), 1); pl.hand.push(h); pl.deck = shuffle(s, pl.deck); ledger(pl, 'draw', d.name, 0, { card: h }); log(s, d.name + ' finds ' + def(h).name, p); } }
+      if (fx.play === 'heroTutor') { const h = pl.deck.find(x => (def(x) || {}).type === 'Hero'); if (h) { pl.deck.splice(pl.deck.indexOf(h), 1); pl.hand.push(h); ledger(pl, 'draw', d.name, 0, { card: h }); } reshuffle(s, pl); log(s, d.name + (h ? ' finds ' + def(h).name : ' finds no Hero in the deck'), p); }
       if (fx.play === 'tithe') { const g = fx.base + fx.per * pl.field.filter(f => ['church', 'cathedral'].includes(f.id)).reduce((a, f) => a + f.n, 0); pl.gold += g; ledger(pl, 'play', d.name, g); }
       // v0.46 Almanac: on play, find a card with Farm in its name in the deck and play it for free, then shuffle. The card itself goes to the Exhaust
-      // Pile below, as every card with a play effect leaves (v0.218, Q-379).
-      if (fx.play === 'farmTutor') { const fm = pl.deck.find(isFarm); if (fm) { pl.deck.splice(pl.deck.indexOf(fm), 1); pl.deck = shuffle(s, pl.deck); placeByEffect(s, p, fm, d.name + ': ' + def(fm).name + ' is found and joins for free'); } }
+      // Pile below, as every card with a play effect leaves (v0.218, Q-379). With no Farm in the deck the search comes up empty and the card is spent.
+      if (fx.play === 'farmTutor') { const fm = pl.deck.find(x => /Farm/.test((def(x) || {}).name || '')); if (fm) pl.deck.splice(pl.deck.indexOf(fm), 1); reshuffle(s, pl); if (fm) placeByEffect(s, p, fm, d.name + ': ' + def(fm).name + ' is found and joins for free'); else log(s, d.name + ' finds no Farm in the deck', p); }
       // v0.96 Tabby Cat (Q-296): the search is a pick from the Civilians in the deck (one entry per card), or none; the pick resolves it (tutor action).
       // v0.168: never a card already at its Field limit (v0.95: the limit holds for effect plays too), so with a Village Reeve standing a second one is not offered.
       if (fx.civilianTutor) { const picks = []; pl.deck.forEach(x => { if ((def(x) || {}).type === 'Civilian' && !picks.includes(x) && !atFieldLimit(pl, x)) picks.push(x); });
-        if (picks.length) pl.tutor = { by: id, picks }; else { pl.deck = shuffle(s, pl.deck); draw(s, p, 1, d.name); log(s, d.name + ' finds no Civilian in the deck; the deck shuffles and you draw 1', p); } }
+        if (picks.length) pl.tutor = { by: id, picks }; else { reshuffle(s, pl); draw(s, p, 1, d.name); log(s, d.name + ' finds no Civilian to play; the deck shuffles and you draw 1', p); } }
       // v0.94 Dwarven Steam Drill (Q-297 C): with no Gold Mine or Mountain Home standing, it plays a Gold Mine from the deck for free, then shuffles.
-      if (fx.mineTutor && !pl.field.some(f => fx.mineTutor.unless.includes(f.id))) { const m = pl.deck.find(x => x === fx.mineTutor.card); if (m) { pl.deck.splice(pl.deck.indexOf(m), 1); pl.deck = shuffle(s, pl.deck); placeByEffect(s, p, m, d.name + ': ' + def(m).name + ' is found and joins for free'); } else log(s, d.name + ' finds no ' + (def(fx.mineTutor.card) || { name: fx.mineTutor.card }).name + ' in the deck', p); }
+      if (fx.mineTutor && !pl.field.some(f => fx.mineTutor.unless.includes(f.id))) { const m = pl.deck.find(x => x === fx.mineTutor.card); if (m) { pl.deck.splice(pl.deck.indexOf(m), 1); reshuffle(s, pl); placeByEffect(s, p, m, d.name + ': ' + def(m).name + ' is found and joins for free'); } else { reshuffle(s, pl); log(s, d.name + ' finds no ' + (def(fx.mineTutor.card) || { name: fx.mineTutor.card }).name + ' in the deck', p); } }
       // v0.46 Rally: play up to two Militia from the deck for free, then shuffle.
       if (fx.play === 'rally') rallyFrom(s, p, d, fx);
       if (fx.tarotTutor) tarotFrom(s, p, d, fx.tarotTutor); // v0.91 Swamp Hag Srah (Q-289)
@@ -1891,12 +1899,12 @@
       if (!affords(pl, costOf(s, p, id))) return false;
       if (atFieldLimit(pl, id)) return false; // v0.95 Field limit (Tarot Deck 3, the only-one Structures 1)
       if (d.type === 'Hero' && heroStacks(pl).length >= heroSlots(s, pl)) return false; // Hero slots (v0.24): no Hero beyond your open slots
-      if ((V.CARD_FX[id] || {}).play === 'heroTutor' && !pl.deck.some(x => (def(x) || {}).type === 'Hero')) return false;
-      if ((V.CARD_FX[id] || {}).play === 'farmTutor' && !pl.deck.some(isFarm)) return false; // v0.218 (Q-379): the Almanac needs a Farm in the deck, as Rally needs a Militia
-      if ((V.CARD_FX[id] || {}).play === 'rally' && !pl.deck.some(x => (def(x) || {}).type === 'Army' && (def(x) || {}).subtype === (V.CARD_FX[id] || {}).subtype)) return false; // v0.46: Rally needs a Militia in the deck
+      // v0.220 (Q-380): a search is never refused because the deck holds nothing for it. That would tell the player what is left in the deck; the card is
+      // paid for and finds nothing. What everyone can see (Gold, Hero slots, a Field limit, the Trading Post) still stops a play.
       if (d.type === 'Structure' && !pl.fort) return false; // Structures only once the Trading Post is built
       const fx = V.CARD_FX[id] || {};
       if (fx.equip && !freeBearers(pl).length) return false; // v0.184 (Q-360): one Heirloom a bearer
+      if (fx.play === 'farmTutor' && !pl.fort) return false; // v0.220 (Q-379): the Farm is a Structure, so the Almanac waits for the Trading Post; never for a Farm in the deck, which the player can't see
       if (fx.commission && pl.field.some(f => V.commissionOf(f.id))) return false; // one Commission at a time
       if (fx.oneStack && pl.field.some(f => f.id === id) && !pl.field.some(f => f.id === id && f.n < stackMaxOf(id))) return false;
       return true;
@@ -1957,28 +1965,33 @@
     // Operations (v0.22, v0.21). A built Structure with an Operation can use it once a turn in the Planning phase by
     // paying its cost.
     function opCost(f) { const O = V.OPERATIONS[f.id]; return Array.isArray(O.cost) ? O.cost[Math.min(f.opUses || 0, O.cost.length - 1)] : O.cost; }
+    // The cards in the deck a tutor Operation may take, one entry per card: by type, subtype or tag. Only an Operation already paid for reads it (v0.220,
+    // Q-380), and the bots' own count of their deck (V.botSearchEmpty).
+    const tutorPicks = (pl, O) => [...new Set(pl.deck.filter(id => { const d = def(id) || {}; return (!O.type || d.type === O.type) && (!O.subtype || d.subtype === O.subtype) && (!O.tag || V.hasTag(d, O.tag)); }))];
     function operations(s, p) {
       const pl = s.players[p];
       return settledField(s, pl).filter(f => V.OPERATIONS[f.id]).map(f => { // Operations open the turn after the Structure is played (v0.38)
         const O = V.OPERATIONS[f.id], cost = opCost(f), life = lifeOf(pl);
-        let ok = f.opTurn !== s.turn && affords(pl, cost) && !isOff(s, f), picks; // v0.79: a Disabled Structure's Operation can't be used
-        if (O.kind === 'tutor') { picks = [...new Set(pl.deck.filter(id => { const d = def(id) || {}; return (!O.type || d.type === O.type) && (!O.subtype || d.subtype === O.subtype) && (!O.tag || V.hasTag(d, O.tag)); }))]; ok = ok && picks.length > 0; } // v0.51: by subtype too (Hiring Hall)
+        let ok = f.opTurn !== s.turn && affords(pl, cost) && !isOff(s, f); // v0.79: a Disabled Structure's Operation can't be used
         if (O.kind === 'exhume') ok = ok && exhumePicks(pl, O).length > 0; // v0.180 (Q-359)
         if (O.kind === 'heal') ok = ok && life && life.hp < life.max;
-        return { uid: f.uid, id: f.id, name: O.name, text: O.text, cost, ok, picks, off: isOff(s, f) ? f.off.until : 0 };
+        return { uid: f.uid, id: f.id, name: O.name, text: O.text, cost, ok, off: isOff(s, f) ? f.off.until : 0 };
       });
     }
-    function operate(s, p, uid, pick) {
+    function operate(s, p, uid) {
       const pl = s.players[p], f = pl.field.find(x => x.uid === uid), O = V.OPERATIONS[f.id], cost = opCost(f), nm = (def(f.id) || {}).name;
       pl.gold -= cost; f.opTurn = s.turn; f.opUses = (f.opUses || 0) + 1;
       if (cost) ledger(pl, 'operation', nm + ': ' + O.name, -cost);
-      if (O.kind === 'tutor') { pl.deck.splice(pl.deck.indexOf(pick), 1); pl.hand.push(pick); pl.deck = shuffle(s, pl.deck); pl.knownTop = null; }
+      // v0.220 (Q-380): paid, then the pick from the deck; with nothing there to find the deck shuffles and the Gold is spent.
+      let miss = '';
+      if (O.kind === 'tutor') { const picks = tutorPicks(pl, O); if (picks.length) pl.tutor = { by: f.id, from: 'deck', picks, what: O.tag || O.subtype || O.type }; else { reshuffle(s, pl); miss = nm + ' finds no ' + (O.tag || O.subtype || O.type) + ' card in the deck'; } }
       else if (O.kind === 'exhume') pl.tutor = { by: f.id, from: 'discard', left: 1, picks: exhumePicks(pl, O), types: O.types }; // v0.180: paid, then the pick from the Discard Pile
       else if (O.kind === 'upgrade') { f.id = O.to; }
       else if (O.kind === 'armyAttack') pl.sharpen += O.amount * f.n;
       else if (O.kind === 'heal') { const life = lifeOf(pl); life.hp = Math.min(life.max, life.hp + O.amount * f.n); }
       else if (O.kind === 'drawCut') pl.haggle = (pl.haggle || 0) + O.amount;
-      log(s, 'Operation: ' + nm + ', ' + O.name + (cost ? ' (' + cost + ' Gold)' : '') + (pick ? ': ' + (def(pick) || {}).name : ''), p);
+      log(s, 'Operation: ' + nm + ', ' + O.name + (cost ? ' (' + cost + ' Gold)' : ''), p);
+      if (miss) log(s, miss, p);
     }
     const raidCost = f => V.CARD_FX[f.id].reuse + ((def(f.id) || {}).cost || 0);
     // v0.43 Resources: Start of Turn Gold from Gold (per copy) and Fertilizer (per copy, per 3 Population), itemised for the screen.
@@ -2030,7 +2043,7 @@
       if (!locked(p, 'sell')) { sellable(pl).forEach(f => A.push({ type: 'sell', p, uid: f.uid })); handSellable(pl).forEach(h => A.push({ type: 'sellHand', p, idx: h.idx })); } // v0.106: selling arrives in chapter 3
       armyStacks(pl).forEach(f => { if (!f.bench || fighting(pl).length < unitCap(pl)) A.push({ type: 'bench', p, uid: f.uid }); });
       heroStacks(pl).forEach(f => A.push({ type: 'bench', p, uid: f.uid })); // v0.134 (Q-331 A): a Hero benches and comes back any time; it keeps its Hero slot
-      operations(s, p).forEach(o => { if (o.ok) (o.picks || [undefined]).forEach(id => A.push({ type: 'operate', p, uid: o.uid, id })); });
+      operations(s, p).forEach(o => { if (o.ok) A.push({ type: 'operate', p, uid: o.uid }); });
       held(pl).forEach(f => {
         if (isOff(s, f)) return; // v0.79: a Disabled Technology card can't be used
         if (isDisabler(f.id) && !f.armed) { // v0.79: a Disable card is used before a player fight, aimed at a card in the rival's Field of Play
@@ -2080,10 +2093,10 @@
         const wi = pl.hand.findIndex(id => (V.CARD_FX[id] || {}).opening === 'caravanSearch'), id = pl.hand[wi];
         pl.hand.splice(wi, 1); pl.windfallDone = true;
         if (a.pick === 'search') {
-          const cm = pl.deck.find(opener); pl.deck.splice(pl.deck.indexOf(cm), 1);
+          const cm = pl.deck.find(opener); if (cm) pl.deck.splice(pl.deck.indexOf(cm), 1);
           pl.deck = shuffle(s, pl.deck); pl.deck.push(id);
-          log(s, def(id).name + ': ' + def(cm).name + ' is found and joins for free; Windfall goes to the bottom of the deck', a.p);
-          placeByEffect(s, a.p, cm, null);
+          log(s, def(id).name + (cm ? ': ' + def(cm).name + ' is found and joins for free' : ' finds no Caravan Master in the deck') + '; Windfall goes to the bottom of the deck', a.p);
+          if (cm) placeByEffect(s, a.p, cm, null);
         } else { pl.deck = shuffle(s, pl.deck.concat([id])); log(s, def(id).name + ' is shuffled back for 2 cards', a.p); draw(s, a.p, 2, def(id).name); }
       } else if (a.type === 'mulligan') {
         // v0.65 (Q-215 B): one free Mulligan, then none.
@@ -2109,7 +2122,7 @@
         pl.hand.splice(a.idx, 1); pl.discard.push(id); pl.gold -= c; pl.barterTurn = s.turn;
         ledger(pl, 'buy', 'Bartered ' + nm, -c); log(s, 'Bartered ' + nm + ' for a card', a.p); draw(s, a.p, 1);
       }
-      else if (a.type === 'operate') operate(s, a.p, a.uid, a.id);
+      else if (a.type === 'operate') operate(s, a.p, a.uid);
       else if (a.type === 'tutor') resolveTutor(s, a.p, a.pick);
       else if (a.type === 'scry') {
         const q = pl.scry, id = q.card, left = (q.left || 1) - 1; pl.scry = null;
@@ -2294,7 +2307,7 @@
     }
 
     return { cfg, db, def, benchedNow, stackOwes, locked, lockOf: (p, k) => (LOCKS[p] || {})[k] || null, fortHit, operations, newGame, apply, legalActions, actor, timerFor, economyOf, incomeOf, upkeepOf, upkeepLines, costOf, drawPrice, mulliganPrice, sellPrice,
-      tcsOf, buildSide, biomeUnits, evilGlow, encounter, disableTargets, aimable, isOff, deckFor, themesFor, starterFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, debtDamageFor, mustSell, biomeOf, effectPool, unitCap, stackGrowthOf, perk, heroCard, deckProblems, poolProblem, windfallOffer, placeByEffect,
+      tcsOf, buildSide, biomeUnits, evilGlow, encounter, disableTargets, aimable, isOff, deckFor, themesFor, starterFor, isNeutralTurn, isExcursion, isBossTurn, notBuilt, debtDamage, debtDamageFor, mustSell, biomeOf, effectPool, unitCap, stackGrowthOf, perk, heroCard, deckProblems, poolProblem, windfallOffer, tutorPicks, placeByEffect,
       heroSlots, resourceInfo, canUseResource, guildPerk: (s, p) => perk(s.players[p]), perkLabel: (s, p) => perkLabel(s.players[p]), mendRoom, raidCost, stackMaxOf, musterOnPlay, musterOnUse, promoteOptions, barterable, effectStack, fieldCount, tcsBreakdown, xpInfo, canTrain, leaderGrowth, bossTurn: BOSS, lastExcursion: LAST,
       bearerOf, heirloomOn, freeBearers, commissionDone, // v0.184 Heirlooms and Commissions (Q-360)
       fieldLimitOf, atFieldLimit, salePrice, // v0.95: Field limit keyword, same-turn sale price (Q-293)

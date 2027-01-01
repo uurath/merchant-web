@@ -110,7 +110,7 @@
       else if (a === 'routeres') act({ type: 'routeRes', id: el.dataset.id }, { beat: true }); // v0.135 (Q-330)
       else if (a === 'owe') act({ type: 'owe' }, { beat: true });
       else if (a === 'sell') act({ type: 'sell', uid: el.dataset.uid });
-      else if (a === 'operate') act({ type: 'operate', uid: el.dataset.uid, id: el.dataset.id || undefined });
+      else if (a === 'operate') act({ type: 'operate', uid: el.dataset.uid });
       else if (a === 'sellhand') act({ type: 'sellHand', idx: +el.dataset.idx });
       else if (a === 'bench') act({ type: 'bench', uid: el.dataset.uid });
       else if (a === 'use') act({ type: 'use', uid: el.dataset.uid, target: el.dataset.target || undefined, pick: el.dataset.pick === undefined ? undefined : +el.dataset.pick });

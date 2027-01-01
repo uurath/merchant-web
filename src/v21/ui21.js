@@ -626,12 +626,15 @@
     else if (a.type === 'decree') sfx('decree'); // card-play-spell stands in until decree has a file
     else if (a.type === 'use') sfx(app.s.rolls.length > (before.rolls || []).length ? 'dice-roll' : 'card-play-spell');
     else if (a.type === 'train') { const x = e.xpInfo(app.s, ME), up = x.level > before.players[ME].lead.level; sfx(up ? 'stinger-level-up' : 'train'); }
+    // v0.220 (Q-380): a search that finds nothing leaves nothing on the table to see, so the log's line shows. Windfall's says so
+    // on the opening hand, which covers the toasts (ui-overlays.js).
+    if (['play', 'operate', 'tutor'].includes(a.type)) { const miss = app.s.log.slice(before.log.length).find(l => l.p === ME && / finds no(thing)? /.test(l.text)); if (miss) toast(miss.text + '.', 'warn'); }
   }
   // v0.35: every Operation on your built Structures, with its cost, effect and a Use button.
   function opsInfo() {
     const s = app.s, pl = s.players[ME], ops = app.engine.operations(s, ME);
-    const why = o => { const f = pl.field.find(x => x.uid === o.uid); return s.phase !== 'market' ? 'Planning phase only' : f && f.opTurn === s.turn ? 'Used this turn' : o.cost > 0 && pl.gold < o.cost ? 'Not enough Gold' : o.picks && !o.picks.length ? 'Nothing to find' : o.id === 'wall' || o.id === 'infirmary' ? 'Already at full Health' : 'Not now'; };
-    const rows = ops.map(o => `<li><span><b>${esc(entry(o.id).name)}</b>: ${esc(o.name)}. ${esc(o.text)}${(V.OPERATIONS[o.id] || {}).kind === 'upgrade' ? ` <button class="lnk" data-a="previewcard" data-id="${esc(V.OPERATIONS[o.id].to)}">See the ${esc(entry(V.OPERATIONS[o.id].to).name)} card</button>` : ''}</span>${o.ok ? (o.picks || [undefined]).map(id => `<button class="btn play" data-a="operate" data-uid="${esc(o.uid)}" data-id="${esc(id || '')}">Use${id ? ' (' + esc(entry(id).name) + ')' : ''} · ${o.cost ? o.cost + ' ' + ICON.gold : 'free'}</button>`).join('') : `<b>${esc(why(o))}</b>`}</li>`);
+    const why = o => { const f = pl.field.find(x => x.uid === o.uid); return s.phase !== 'market' ? 'Planning phase only' : f && f.opTurn === s.turn ? 'Used this turn' : o.cost > 0 && pl.gold < o.cost ? 'Not enough Gold' : o.id === 'wall' || o.id === 'infirmary' ? 'Already at full Health' : 'Not now'; };
+    const rows = ops.map(o => `<li><span><b>${esc(entry(o.id).name)}</b>: ${esc(o.name)}. ${esc(o.text)}${(V.OPERATIONS[o.id] || {}).kind === 'upgrade' ? ` <button class="lnk" data-a="previewcard" data-id="${esc(V.OPERATIONS[o.id].to)}">See the ${esc(entry(V.OPERATIONS[o.id].to).name)} card</button>` : ''}</span>${o.ok ? `<button class="btn play" data-a="operate" data-uid="${esc(o.uid)}">Use · ${o.cost ? o.cost + ' ' + ICON.gold : 'free'}</button>` : `<b>${esc(why(o))}</b>`}</li>`);
     popup(`<h2>${ICON.ops} Operations</h2><p>Pay to use a Structure's effect, once a turn in the Planning phase.</p>${rows.length ? `<ul class="ledger ops21">${rows.join('')}</ul>` : '<p>No built Structure of yours has an Operation yet.</p>'}`);
   }
   // r.ps lists the two players in index order (v0.52), so the names follow it: at a bigger table they are not seats 0 and 1.
