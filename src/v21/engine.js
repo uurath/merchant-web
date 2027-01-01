@@ -1837,6 +1837,7 @@
           if (b) (b.commission = b.commission || []).push({ p, id: f.id, text }); // for the result card
           log(s, nm + ' is done: ' + text, p); }); });
     }
+    const isFarm = id => /Farm/.test((def(id) || {}).name || '');
     function playCard(s, p, idx, into) {
       const pl = s.players[p], id = pl.hand[idx], d = def(id), fx = V.CARD_FX[id] || {};
       // Every Gold change is a ledger line, so the turn's sheet always sums to Gold now.
@@ -1857,8 +1858,9 @@
       finds(s, p, id, d, fx);
       if (fx.play === 'heroTutor') { const h = pl.deck.find(x => (def(x) || {}).type === 'Hero'); if (h) { pl.deck.splice(pl.deck.indexOf(h), 1); pl.hand.push(h); pl.deck = shuffle(s, pl.deck); ledger(pl, 'draw', d.name, 0, { card: h }); log(s, d.name + ' finds ' + def(h).name, p); } }
       if (fx.play === 'tithe') { const g = fx.base + fx.per * pl.field.filter(f => ['church', 'cathedral'].includes(f.id)).reduce((a, f) => a + f.n, 0); pl.gold += g; ledger(pl, 'play', d.name, g); }
-      // v0.46 Almanac: on play, find a card with Farm in its name in the deck and play it for free, then shuffle.
-      if (fx.farmTutor) { const fm = pl.deck.find(x => /Farm/.test((def(x) || {}).name || '')); if (fm) { pl.deck.splice(pl.deck.indexOf(fm), 1); pl.deck = shuffle(s, pl.deck); placeByEffect(s, p, fm, d.name + ': ' + def(fm).name + ' is found and joins for free'); } else log(s, d.name + ' finds no Farm in the deck', p); }
+      // v0.46 Almanac: on play, find a card with Farm in its name in the deck and play it for free, then shuffle. The card itself goes to the Exhaust
+      // Pile below, as every card with a play effect leaves (v0.218, Q-379).
+      if (fx.play === 'farmTutor') { const fm = pl.deck.find(isFarm); if (fm) { pl.deck.splice(pl.deck.indexOf(fm), 1); pl.deck = shuffle(s, pl.deck); placeByEffect(s, p, fm, d.name + ': ' + def(fm).name + ' is found and joins for free'); } }
       // v0.96 Tabby Cat (Q-296): the search is a pick from the Civilians in the deck (one entry per card), or none; the pick resolves it (tutor action).
       // v0.168: never a card already at its Field limit (v0.95: the limit holds for effect plays too), so with a Village Reeve standing a second one is not offered.
       if (fx.civilianTutor) { const picks = []; pl.deck.forEach(x => { if ((def(x) || {}).type === 'Civilian' && !picks.includes(x) && !atFieldLimit(pl, x)) picks.push(x); });
@@ -1890,6 +1892,7 @@
       if (atFieldLimit(pl, id)) return false; // v0.95 Field limit (Tarot Deck 3, the only-one Structures 1)
       if (d.type === 'Hero' && heroStacks(pl).length >= heroSlots(s, pl)) return false; // Hero slots (v0.24): no Hero beyond your open slots
       if ((V.CARD_FX[id] || {}).play === 'heroTutor' && !pl.deck.some(x => (def(x) || {}).type === 'Hero')) return false;
+      if ((V.CARD_FX[id] || {}).play === 'farmTutor' && !pl.deck.some(isFarm)) return false; // v0.218 (Q-379): the Almanac needs a Farm in the deck, as Rally needs a Militia
       if ((V.CARD_FX[id] || {}).play === 'rally' && !pl.deck.some(x => (def(x) || {}).type === 'Army' && (def(x) || {}).subtype === (V.CARD_FX[id] || {}).subtype)) return false; // v0.46: Rally needs a Militia in the deck
       if (d.type === 'Structure' && !pl.fort) return false; // Structures only once the Trading Post is built
       const fx = V.CARD_FX[id] || {};

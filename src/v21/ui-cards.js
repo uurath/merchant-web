@@ -480,7 +480,7 @@
       const sell = A.find(a => a.type === 'sellHand' && a.idx === idx);
       let why = '';
       if (!plays.length) why = s.phase !== 'market' ? 'You can play cards in the Planning phase.' : d.type === 'Structure' && !pl.fort ? (app.engine.cfg.caravanTurns > 20 ? 'No Trading Post on this road: Structures stay in hand (sell them in the End Phase if you need the Gold).' : 'Structures wait until your Trading Post is built (end of turn ' + app.engine.cfg.caravanTurns + ').')
-        : e.atFieldLimit(pl, id) ? `You already have ${e.fieldCount(pl, id)} on your Field of Play (Field limit ${e.fieldLimitOf(id)}).` : e.costOf(s, ME, id) > pl.gold ? `Costs ${e.costOf(s, ME, id)} Gold; you have ${pl.gold}.` : 'Can\'t be played now.';
+        : e.atFieldLimit(pl, id) ? `You already have ${e.fieldCount(pl, id)} on your Field of Play (Field limit ${e.fieldLimitOf(id)}).` : e.costOf(s, ME, id) > pl.gold ? `Costs ${e.costOf(s, ME, id)} Gold; you have ${pl.gold}.` : (V.CARD_FX[id] || {}).play === 'farmTutor' ? 'No Farm is left in your deck.' /* v0.218 (Q-379) */ : 'Can\'t be played now.';
       if (!sell && s.phase === 'market' && e.heroCard(d)) why += (why ? ' ' : '') + 'Hero and Legendary cards can\'t be sold from hand.';
       if (!plays.length && d.type === 'Hero' && s.phase === 'market') { const eco = e.economyOf(s, ME); if (eco.heroes >= eco.heroSlots) why += (why ? ' ' : '') + `Hero slots ${eco.heroes}/${eco.heroSlots}: a new slot opens after each Excursion (up to ${e.cfg.heroSlotsMax}).`; }
       // v0.179 (Q-358): Barter trades the card for a draw, and Promote plays it onto a full Stack of its Militia (one button per such Stack).

@@ -50,7 +50,7 @@ check('every Operation kind is known to the bot (V.BOT_OPERATIONS)', strayOps.le
 const resKeys = V.BOT_RESOURCE_ACTIVES.fight.concat(V.BOT_RESOURCE_ACTIVES.now);
 const strayRes = [].concat(...Object.entries(V.RESOURCES).map(([id, r]) => Object.keys(r.active || {}).filter(k => !resKeys.includes(k)).map(k => id + '.' + k)));
 check('every Resource active key is a fight buff or a use-now effect to the bot (V.BOT_RESOURCE_ACTIVES)', strayRes.length === 0, strayRes);
-const pins = { 'gold-mine': 'economy', 'moonmere-library': 'economy', 'dwarven-steam-drill': 'economy', 'tempered-blades': 'support', 'infirmary': 'support', 'barracks': 'support',
+const pins = { 'gold-mine': 'economy', 'moonmere-library': 'economy', 'dwarven-steam-drill': 'economy', 'almanac': 'economy', 'tempered-blades': 'support', 'infirmary': 'support', 'barracks': 'support',
   'tithe': 'free', 'tariff': 'free', 'crown-charter': 'free', 'bank-loan': 'loan', 'royal-summons': 'dig', 'market-rumors': 'dig', 'tarot-deck': 'hold', 'sabotage': 'hold',
   'night-raid': 'comeback', 'caravan-master': 'civilian', 'tabby-cat': 'civilian', 'mountain-home': 'seat', 'swamp-hag-srah': 'unit', 'barracks-recruit': 'token' };
 const wrongPins = Object.entries(pins).filter(([id, role]) => V.botRole(db.cards[id]) !== role).map(([id, role]) => `${id}: ${V.botRole(db.cards[id])} (want ${role})`);

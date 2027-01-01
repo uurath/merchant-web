@@ -1931,11 +1931,11 @@ check('v0.35: the Night Raid encounter row is retired and never drawn', db.effec
     const o = e.economyOf(t, 0).other, farm = o.filter(x => /^Farmland/.test(x[0])).reduce((a, x) => a + x[1], 0), tax = o.filter(x => /^Tax Office/.test(x[0])).reduce((a, x) => a + x[1], 0);
     check('v0.86 (Q-277): 4 Farmland in 3 Stacks with 8 Population pay 4 x 1 + 4 once = 8 (was 20); 2 Tax Offices pay 4 once (was 8)', farm === 8 && tax === 4, [farm, tax, o]);
   }
-  // Almanac: on play, a Farm from the deck joins for free.
+  // Almanac: on play, a Farm from the deck joins for free; v0.218 (Q-379): then the card is Exhausted.
   let a = withHand(clone(s), 0, ['almanac']); a.players[0].deck = ['man-at-arms', 'farmland', 'man-at-arms'].concat(a.players[0].deck.filter(id => id !== 'farmland'));
-  a = e.apply(a, { type: 'play', p: 0, idx: 0, into: 'new' });
-  check('v0.46 Almanac: 2 Gold, on play finds a Farm in the deck and plays it free', a.players[0].gold === 28 && a.players[0].field.some(f => f.id === 'almanac') && a.players[0].field.filter(f => f.id === 'farmland').reduce((x, f) => x + f.n, 0) === 3 && !a.players[0].deck.includes('farmland') && a.log.some(l => /Almanac: Farmland is found/.test(l.text)));
-  check('v0.46 Almanac: only one Stack (oneStack)', V.CARD_FX['almanac'].oneStack && db.cards['almanac'].stackMax === 1 && db.cards['almanac'].cost === 2);
+  a = e.apply(a, { type: 'play', p: 0, idx: 0, into: undefined });
+  check('v0.46 Almanac: 2 Gold, on play finds a Farm in the deck and plays it free; v0.218 (Q-379): the card goes to the Exhaust Pile, not the Field of Play', a.players[0].gold === 28 && !a.players[0].field.some(f => f.id === 'almanac') && a.players[0].exhaust.includes('almanac') && a.players[0].field.filter(f => f.id === 'farmland').reduce((x, f) => x + f.n, 0) === 3 && !a.players[0].deck.includes('farmland') && a.log.some(l => /Almanac: Farmland is found/.test(l.text)));
+  check('v0.218 Almanac (Q-379): still a 2 Gold Structure, its text says it Exhausts, and no Field limit is printed on it', /Then Exhaust Almanac\.$/.test(db.cards['almanac'].effects['On Play']) && db.cards['almanac'].type === 'Structure' && db.cards['almanac'].cost === 2 && !db.cards['almanac'].fieldLimit && V.deckGroupOf(db.cards['almanac']) === 'economy');
   // Rally: up to two Militia from the deck join for free; unplayable with none in the deck.
   let r = withHand(clone(s), 0, ['rally']); r.players[0].deck = ['town-militia', 'man-at-arms', 'town-militia', 'town-militia'].concat(r.players[0].deck.filter(id => id !== 'town-militia'));
   const before = r.players[0].field.filter(f => f.id === 'town-militia').reduce((x, f) => x + f.n, 0);
