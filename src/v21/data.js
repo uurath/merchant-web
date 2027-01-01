@@ -20,7 +20,7 @@
   const TABLES = {
     leaders: { file: 'leaders.csv', read: r => ({
       kind: 'leader', type: 'Leader', title: r['Title'], guild: r['Guild'], subtype: r['Subtype'] || '',
-      attack: num(r['Attack']), health: num(r['Health']), armor: num(r['Armor']) || 0, ward: num(r['Ward']) || 0, ...speed(r),
+      attack: num(r['Attack']), health: num(r['Health']), armor: num(r['Armor']) || 0, ward: num(r['Ward']) || 0, ...speed(r), weapon: r['Weapon'] || '',
       startingCards: refs(r['Starting Cards']), passive: r['Passive'] || '', ability: r['Combat Ability'] || '',
       focus: num(r['Focus Bar']), abilityType: r['Ability Type'] || '', factionName: r['Faction'] || '', short: r['Short name'] || '',
       bossOnly: /^y/i.test(r['Boss only'] || '') /* v0.104: a campaign boss only (Borguth), never a pick, a deck Leader or a ladder seat */ }) }, // Q-282 A: Short name for tight screens
@@ -32,7 +32,7 @@
       const folk = r['Type'] === 'Token' && Object.values(V.FACTION_FOLK || {}).includes(r['ID']); // v0.207 (Q-372): a Faction's Civilian token counts as a Civilian
       return { kind: 'card', type: fieldToken ? 'Army' : folk ? 'Civilian' : r['Type'], typeLabel: r['Type'], subtype: r['Subtype'] || '', tags: list(r['Tags'] || ''), cost: num(r['Gold Cost']), upkeep: num(r['Upkeep']),
         upkeepBasis: r['Upkeep Basis'] || '', attack: num(r['Attack']), health: num(r['Health']), armor: num(r['Armor']) || 0, ward: num(r['Ward']) || 0,
-        rarity: r['Rarity'] || '', stackMax: num(r['Stack Max']), fieldLimit: num(r['Field Limit']) /* v0.95 Field limit keyword */, leader: r['Leader'] || '', guild: r['Guild'] || '', factionNames: list(r['Faction'] || ''),
+        rarity: r['Rarity'] || '', stackMax: num(r['Stack Max']), fieldLimit: num(r['Field Limit']) /* v0.95 Field limit keyword */, leader: r['Leader'] || '', guild: r['Guild'] || '', factionNames: list(r['Faction'] || ''), weapon: r['Weapon'] || '' /* v0.219 (Q-378): only Sword is filled in, the one weapon a card asks for */,
         ...speed(r), focus: num(r['Focus']), ability: r['Ability'] || '', maxStackBonus: r['Max Stack Bonus'] || '', details: r['Details'] || '', effects }; // Details: the long rules text, shown on the zoomed card only
     } },
     routes: { file: 'trade-routes.csv', read: r => ({

@@ -293,7 +293,7 @@
     // and stats; on Field of Play and hand cards, the card's name and text (v0.24).
     function cardTip(d, extra) {
       const t = [d.ability, ...Object.values(d.effects || {})].filter(Boolean)[0] || '';
-      return `<b>${esc(d.name)}</b>${extra ? ' ' + esc(extra) : ''}<br><small>${esc(uniq([d.race, d.typeLabel || d.type, [...(d.tags || []), d.subtype].filter(Boolean).join(' ')]).filter(Boolean).join(' · '))}</small>${t ? `<br>${esc(t.length > 140 ? t.slice(0, 137) + '...' : t)}` : ''}`;
+      return `<b>${esc(d.name)}</b>${extra ? ' ' + esc(extra) : ''}<br><small>${esc(uniq([d.race, d.typeLabel || d.type, [...(d.tags || []), d.subtype].filter(Boolean).join(' '), d.weapon]).filter(Boolean).join(' · '))}</small>${t ? `<br>${esc(t.length > 140 ? t.slice(0, 137) + '...' : t)}` : ''}`;
     }
     // D6 (v0.32): tooltips for Gold and the rest of the rail, and the deck, on a mouse hover.
     function railTip(el) {
@@ -344,7 +344,7 @@
       if (tip) tip.style.transform = '';
       const u = unitsShown().find(x => x.key === el.dataset.u); if (!u) return;
       if (!tip) { tip = document.createElement('div'); tip.className = 'tip21'; document.body.appendChild(tip); }
-      tip.innerHTML = `<b>${esc(entry(u.id).name)}${u.n > 1 ? ' x' + u.n : ''}</b>${rankWords(u, entry(u.id)) ? ' · ' + esc(rankWords(u, entry(u.id))) : ''}<br>${ICON.atk} ${u.atk} ${ICON.spd} ${secs(u.spd)} s${u.bound ? '' : ` ${ICON.hp} ${Math.max(0, Math.round(u.hp))}/${u.max} ${ICON.armor} ${u.armor || 0} ${ICON.ward} ${u.ward || 0} ${ICON.range} ${u.range || 1}${u.magic ? '<br>' + esc(u.school || 'Magic') + ' damage' : ''}`}`;
+      tip.innerHTML = `<b>${esc(entry(u.id).name)}${u.n > 1 ? ' x' + u.n : ''}</b>${rankWords(u, entry(u.id)) ? ' · ' + esc(rankWords(u, entry(u.id))) : ''}<br>${ICON.atk} ${u.atk} ${ICON.spd} ${secs(u.spd)} s${u.bound ? '' : ` ${ICON.hp} ${Math.max(0, Math.round(u.hp))}/${u.max}${u.shMax ? ` (Shield ${u.sh || 0})` : ''} ${ICON.armor} ${u.armor || 0} ${ICON.ward} ${u.ward || 0} ${ICON.range} ${u.range || 1}${u.magic ? '<br>' + esc(u.school || 'Magic') + ' damage' : ''}`}`;
       const b = el.getBoundingClientRect();
       tip.style.left = Math.min(innerWidth - 200, b.right + 6) + 'px'; tip.style.top = Math.max(4, b.top - 6) + 'px';
     }
