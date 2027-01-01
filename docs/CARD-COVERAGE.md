@@ -2,7 +2,7 @@
 
 What the engine does with every Leader, card, Monster, Trade Route, roguelike effect, boon, Resource, Guild and keyword in the workbook, and whether a test proves it. Written by `node tests/cards.js --write` from `tests/card-specs.js`; CI runs `node tests/cards.js`, which fails on a BROKEN or UNTESTED slot or a stale copy of this file.
 
-443 live entries (17 retired), 1349 effect slots: 1349 tested, 0 broken, 0 not built, 0 untested. 1417 specs.
+443 live entries (17 retired), 1349 effect slots: 1349 tested, 0 broken, 0 not built, 0 untested. 1418 specs.
 
 A slot is one thing the workbook says the entry does: its printed Stats, that it can be played (Play), its Upkeep, and each effect column (Passive, On Play, Start of Turn, End Phase, Operation, Combat, On Death), its Ability and its Max Stack bonus. "also in v21.js" means tests/v21.js names the card too.
 
@@ -40,7 +40,7 @@ Nothing.
 - **Aimless Retainer** (Army / Soldier, Neutral, Rare): Stats ok, Play ok, Upkeep ok, Passive ok, Ability ok, Max Stack ok
 - **Aldric the Lightsworn** (Hero / Paladin, Human, Hero): Stats ok, Play ok, Upkeep ok, Passive ok; also in v21.js
 - **Aldruin the Sword Master** (Hero / Soldier, Human, Hero): Stats ok, Play ok, Upkeep ok, Ability ok; also in v21.js
-- **Almanac** (Structure / Farm, Neutral, Basic): Play ok, Upkeep ok, On Play ok; also in v21.js
+- **Almanac** (Technology / Supply, Neutral, Basic): Play ok, Upkeep ok, On Play ok; also in v21.js
 - **Ancient King's Guard** (Army / Soldier, Blightborne, Retainer): Stats ok, Upkeep ok, Passive ok, Ability ok; also in v21.js
 - **Anvil Drummer** (Army / Bard, Dwarf, Basic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js
 - **Anvilguard Warden** (Army / Tank, Dwarf, Epic): Stats ok, Play ok, Upkeep ok, Ability ok, Max Stack ok; also in v21.js

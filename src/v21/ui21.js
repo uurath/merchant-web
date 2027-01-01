@@ -614,6 +614,9 @@
       // Raid's dice still show, and an Army card over the unit cap says it went to the bench.
       if (id === 'night-raid') { const r = app.s.rolls[app.s.rolls.length - 1]; if (r) toast(rollText(r), 'raid'); }
       else if (d.type === 'Army') { const f = pl.field.filter(x => x.id === id).sort((x, y) => y.n - x.n)[0]; if (f && f.bench) toast(d.name + ' is over the unit cap, so it waits on the bench.', 'warn'); }
+      // v0.218 (Q-379): a search that finds nothing leaves nothing on the table to see, so the log's line shows.
+      const miss = app.s.log.slice(before.log.length).find(l => l.p === ME && / finds no(thing)? /.test(l.text));
+      if (miss) toast(miss.text + '.', 'warn');
     } else if (a.type === 'sell' || a.type === 'sellHand') { sfx('card-sell'); sfx('gold-gain'); } // Ready's sound plays in act, at the tap
     else if (a.type === 'boon') sfx('boon-pick');
     else if (a.type === 'owe') sfx('upkeep'); // the Upkeep step's Pay or Owe button: coins out

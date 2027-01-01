@@ -1095,15 +1095,20 @@ module.exports = function (T) {
     let s = field(game(), 0, [[id, 2], ['peasant', 5]]); const o = Object.fromEntries(e.economyOf(s, 0).other); s = endTurn(s);
     return all(is(o[db.cards[id].name + ' x2'], 4), is(ledger(s, 0, new RegExp('^' + db.cards[id].name + ' x2$'))[0].gold, 4));
   }, { keywords: ['Farm'] }));
-  spec('almanac', 'On Play', 'plays a card with Farm in its name from the deck for free, shuffles, then goes to the Exhaust Pile at once (v0.218, Q-379): never on the Field of Play, never in the Discard Pile; unplayable with no Farm in the deck, and before the Trading Post stands', () => {
+  spec('almanac', 'On Play', 'plays a card with Farm in its name from the deck for free, shuffles, then goes to the Exhaust Pile at once (v0.218, Q-379): never on the Field of Play, never in the Discard Pile; not before the Trading Post stands, since the Farm is a Structure', () => {
     let s = hand(game(), 0, ['almanac']); pl(s, 0).deck = ['man-at-arms', 'glade-farm', 'town-militia']; const g = pl(s, 0).gold; s = play(s, 0);
-    const none = hand(game(), 0, ['almanac']), early = hand(game({ turn: 3 }), 0, ['almanac']); pl(none, 0).deck = ['man-at-arms', 'town-militia']; pl(early, 0).deck = ['man-at-arms', 'glade-farm'];
+    const early = hand(game({ turn: 3 }), 0, ['almanac']); pl(early, 0).deck = ['man-at-arms', 'glade-farm'];
     return all(is(pl(s, 0).field.map(f => f.id + ' ' + f.n).join(), 'glade-farm 1'), is(pl(s, 0).deck.slice().sort().join(), 'man-at-arms,town-militia'), is(g - pl(s, 0).gold, 2), is(pl(s, 0).exhaust.join(), 'almanac'), is(pl(s, 0).discard.length, 0), is(pl(s, 0).hand.length, 0),
-      is(canPlay(none, 0), false), is(canPlay(early, 0), false));
+      is(canPlay(early, 0), false));
   }, { keywords: ['Farm'] });
-  spec('almanac', 'On Play', 'a spent Almanac is no Structure of yours (Q-379): Tariff counts the Farm it found and not the Almanac, and a second Almanac can be played the same turn while a Farm is left', () => {
-    let s = hand(game(), 0, ['almanac', 'almanac', 'tariff']); pl(s, 0).deck = ['glade-farm', 'man-at-arms', 'farmland']; s = play(s, 0); const two = canPlay(s, 0); s = play(s, 0); const g = pl(s, 0).gold, cost = e.costOf(s, 0, 'tariff'); s = play(s, 0);
-    return all(is(two, true), is(pl(s, 0).field.map(f => f.id).sort().join(), 'farmland,glade-farm'), is(pl(s, 0).exhaust.join(), 'almanac,almanac'), is(pl(s, 0).gold - g + cost, 2));
+  spec('almanac', 'On Play', 'a deck with no Farm left does not stop it (Q-379): it can be played, costs its 2 Gold, finds nothing, says so in the log and Exhausts; a bot that counts its own deck keeps the Gold', () => {
+    let s = hand(game(), 0, ['almanac']); pl(s, 0).deck = ['man-at-arms', 'town-militia']; const can = canPlay(s, 0), g = pl(s, 0).gold, skip = V.botSearchEmpty(db.cards.almanac, pl(s, 0), id => db.cards[id]); s = play(s, 0);
+    return all(is(can, true), is(skip, true), is(g - pl(s, 0).gold, 2), is(pl(s, 0).field.length, 0), is(pl(s, 0).exhaust.join(), 'almanac'), is(pl(s, 0).deck.slice().sort().join(), 'man-at-arms,town-militia'), is(s.log.some(l => l.p === 0 && /^Almanac finds no Farm in the deck$/.test(l.text)), true),
+      is(V.botSearchEmpty(db.cards.almanac, { deck: ['glade-farm'] }, id => db.cards[id]), false));
+  }, { keywords: ['Farm'] });
+  spec('almanac', 'On Play', 'a Technology card, no Structure (Q-379): Tariff counts the Farm it found and not the Almanac, Woodworkers make a Farm cheaper and not the Almanac, two Goblin Hewers make the Almanac cheaper, and a second Almanac can be played the same turn while a Farm is left', () => {
+    let s = hand(game(), 0, ['almanac', 'almanac', 'tariff']); pl(s, 0).deck = ['glade-farm', 'man-at-arms', 'farmland']; s = play(s, 0); const two = canPlay(s, 0); s = play(s, 0); const g = pl(s, 0).gold, cost = e.costOf(s, 0, 'tariff'), cut = field(game(), 0, [['woodworker', 5]]); s = play(s, 0);
+    return all(is(two, true), is(db.cards.almanac.type, 'Technology'), is(e.costOf(field(game(), 0, [['goblin-hewer', 2]]), 0, 'almanac'), 1), is(e.costOf(cut, 0, 'almanac'), 2), is(e.costOf(cut, 0, 'farmland'), 1), is(pl(s, 0).field.map(f => f.id).sort().join(), 'farmland,glade-farm'), is(pl(s, 0).exhaust.join(), 'almanac,almanac'), is(pl(s, 0).gold - g + cost, 2));
   }, { keywords: ['Farm'] });
   // v0.96 Tabby Cat (Q-296, ruled by Jacob Dec 9 2026): the Hearth Cat.
   spec('tabby-cat', 'On Play', 'offers a pick of the Civilians in the deck (one entry per card); the pick leaves the deck, the deck shuffles, the Civilian joins for free with its own On Play (a Peasant draws), then the Cat draws 1; Take none still shuffles and draws 1; with no Civilian in the deck it shuffles and draws 1 at once', () => {

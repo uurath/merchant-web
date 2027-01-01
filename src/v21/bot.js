@@ -76,6 +76,9 @@
     if (fx.armyAttack || fx.armyArmor || fx.armyUpkeepCut) return armies.length > 0;
     return true;
   };
+  // v0.218 (Q-379): a search for a kind of card its deck has run out of. The card may still be played, as at a table; the bot counts its own deck, as a
+  // careful player does, and keeps the Gold.
+  V.botSearchEmpty = (d, pl, def) => (V.CARD_FX[(d || {}).id] || {}).play === 'farmTutor' && !pl.deck.some(id => /Farm/.test((def(id) || {}).name || ''));
   // v0.184 (Q-360): the bearer that gains most from an Heirloom, out of the keys given ('leader' or a uid): the most strength added (V.unitScore) for Attack
   // and Attack Speed, the biggest ability for Focus, the most Health for Plunder. Units on the bench come last.
   V.botBearer = function (engine, s, p, id, keys) {
@@ -208,7 +211,7 @@
     const gather = sharp && !pl.fort && !!O && O.neutral && O.mine >= O.foe;
     const Rz = V.botReserve(engine, s, p, gather ? 'boss' : style, eco, O);
     const reserve = Rz.reserve, danger = Rz.danger;
-    const plays = A.filter(a => a.type === 'play');
+    const plays = A.filter(a => a.type === 'play' && !V.botSearchEmpty(def(pl.hand[a.idx]), pl, def));
     const after = a => pl.gold - engine.costOf(s, p, pl.hand[a.idx]);
     // The Upkeep a play really adds (v0.25): growing a Stack that pays per unit, or reaching Max Stack, costs Upkeep too.
     // Dry runs (a play's Upkeep, what a card nets, the fight lookahead) go on V.botDryState: a state's bytes are mostly the last fights' replay.
