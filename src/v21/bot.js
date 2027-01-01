@@ -146,8 +146,11 @@
       if (c.type === 'Civilian' && (c.rarity !== 'Legendary' || (V.CARD_FX[id] || {}).folkEvery)) return s.turn <= 10 || pl.field.some(f => f.id === id && f.n < engine.stackMaxOf(id));
       if (c.type === 'Structure') return s.turn <= 9 && !pl.field.some(f => f.id === id && f.n >= engine.stackMaxOf(id));
       if (c.type === 'Economy') return s.turn <= 9;
+      if ((V.CARD_FX[id] || {}).play === 'farmTutor') return s.turn <= 9 && !V.botSearchEmpty(c, pl, def); // v0.218 (Q-379): the Almanac is worth what its Farm is
       return true;
     };
+    // v0.218 (Q-379): an Almanac this seat would never play: no Farm left, or too late for a Farm to pay back. A tutor Operation doesn't fetch it.
+    const deadAlmanac = id => (V.CARD_FX[id] || {}).play === 'farmTutor' && (s.turn > V.BOT_TUNE.econUntil || V.botSearchEmpty(def(id), pl, def));
     const scry = A.filter(a => a.type === 'scry');
     if (scry.length) return scry[wanted(pl.scry.card) ? 0 : 1];
     // v0.113 Amber's Resin Seal (Q-313): take the dearest card back from the Discard Pile each time.
@@ -314,11 +317,11 @@
       return same.find(a => a.into === V.botBearer(engine, s, p, id, same.map(x => x.into))) || g; }
     // Operations (v0.22), by kind (V.BOT_OPERATIONS): heal (Repair) once the Trading Post is missing what one use heals, tutor (Requisition, Kindle, Hire,
     // Forge, Remount, Temper) when the use is free or the hand runs thin (v0.51), armyAttack (Sharpen) before a player fight that is close.
-    const ops = engine.operations(s, p).filter(o => o.ok && V.BOT_OPERATIONS[V.OPERATIONS[o.id].kind] && (o.cost === 0 || pl.gold - o.cost >= eco.upkeep + reserve)); // v0.193 (Q-363): a free use costs no reserve, in Debt too
+    const ops = engine.operations(s, p).filter(o => o.ok && V.BOT_OPERATIONS[V.OPERATIONS[o.id].kind] && (!o.picks || !o.picks.every(deadAlmanac)) && (o.cost === 0 || pl.gold - o.cost >= eco.upkeep + reserve)); // v0.193 (Q-363): a free use costs no reserve, in Debt too
     const life0 = pl.fort || pl.caravan, opKind = o => V.OPERATIONS[o.id].kind, close = O && !O.neutral && O.win > 0.2 && O.win < 0.8;
     const op = ops.find(o => opKind(o) === 'heal' && life0.max - life0.hp >= V.OPERATIONS[o.id].amount) || ops.find(o => ['tutor', 'exhume'].includes(opKind(o)) && (o.cost === 0 || pl.hand.length < 4))
       || ((style === 'rush' || close) && !engine.isNeutralTurn(s.turn) && ops.find(o => opKind(o) === 'armyAttack'));
-    if (op) return A.find(a => a.type === 'operate' && a.uid === op.uid);
+    if (op) return A.find(a => a.type === 'operate' && a.uid === op.uid && !deadAlmanac(a.id));
     // v0.180 Reprisal (Q-359): one set at a time, since one goes off a fight; Emergency Muster only while a Militia is left in the deck.
     const trap = !pl.field.some(f => V.isReprisal(f.id)) && plays.find(a => role(a) === 'set' && ok(a) && (fxOf(a).reprisal !== 'muster' || pl.deck.some(c => def(c).type === 'Army' && def(c).subtype === fxOf(a).subtype)));
     if (trap) return trap;
