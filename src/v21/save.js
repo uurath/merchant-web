@@ -97,12 +97,15 @@
 
   // v0.184 (Q-360): before The Deadheader was an Heirloom it always went to the Leader, so a play recorded then names no bearer.
   const oldGear = (s, a) => a.type === 'play' && (a.into === undefined || a.into === 'new') && V.equipOf(((s.players[a.p] || {}).hand || [])[a.idx]) ? Object.assign({}, a, { into: 'leader' }) : a;
+  // v0.220 (Q-380): before then a tutor Operation named its card in the one move; now the card is picked in a move of its own.
+  const oldOperate = a => a.type === 'operate' && a.id ? [{ type: 'operate', p: a.p, uid: a.uid }, { type: 'tutor', p: a.p, pick: a.id }] : [a];
   // Replays a record. onStep(state, action, index) runs after each action. Throws on an action the rules refuse.
   V.replayRecord = function (engine, rec, onStep) {
     V.renameOldIds(rec);
     let s = engine.newGame({ seed: rec.seed, leaders: rec.leaders, route: rec.route || undefined, resources: rec.resources || undefined, races: rec.races || undefined, themes: rec.themes || undefined, decks: rec.decks || undefined, deckNames: rec.deckNames || undefined, leads: rec.leads || undefined, company: rec.company || undefined }); // v0.101: a seat's deck from the deck builder; v0.125: the Leader XP carried in; v0.126: the company
     // Older exports (no format number) saved the route that came up, not the one asked for: try Random Route's own roll first.
     if (!rec.format && rec.route) { const w = engine.newGame({ seed: rec.seed, leaders: rec.leaders }); if (w.route === rec.route) s = w; }
+    rec.actions = rec.actions.flatMap(oldOperate);
     rec.actions.forEach((was, i) => {
       const a = rec.actions[i] = oldGear(s, was);
       try { s = V.applyLogged(engine, s, a); } catch (err) { throw new Error('action ' + i + ' (' + a.type + ', turn ' + s.turn + '): ' + err.message); }

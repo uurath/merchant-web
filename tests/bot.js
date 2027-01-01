@@ -243,6 +243,15 @@ check('every card in every ladder deck has a role the bot plays from the hand', 
     check('sharp: on turn 4 the rush and boss styles field the units they held', go.every(g => g.ready && g.played.includes('man-at-arms') && g.played.includes('tower-guard')), go.map(g => g.played));
     check('sharp: on turn 4 the eco style goes back to its own plan and keeps its Interest tier through a fight it reads as lost', read <= V.BOT_TUNE.lostWin && bank.ready && !bank.played.length && bank.t.players[q4].gold === 20, { read, played: bank.played, gold: bank.t.players[q4].gold }); }
 
+  // v0.220 (Q-379): a bot counts the Farms left in its deck before it keeps an Almanac on top with a Scry or fetches one with Requisition.
+  { const at = (turn, deck, extra) => { const s = table(13, turn), q = seatOf(s); Object.assign(s.players[q], { hand: [], deck, gold: 30, tutor: null, scry: null, found: null }, extra); return [s, q]; };
+    const kept = (turn, deck) => { const [s, q] = at(turn, deck, { scry: { card: 'almanac', left: 1 } }); return V.botMove(E, s, q, 'eco', () => 0.5).pick; };
+    const bay = (turn, deck) => { const [s, q] = at(turn, deck, { field: [{ uid: 'eb', id: 'engineering-bay', n: 1, turn: 1 }] }); let t = s; for (let i = 0; i < 30; i++) { const a = V.botMove(E, t, q, 'eco', () => 0.5); if (a.type === 'tutor') return a.pick; if (a.type === 'ready') break; t = E.apply(t, a); } return 'none'; };
+    const scry = [kept(5, ['almanac', 'glade-farm']), kept(5, ['almanac', 'man-at-arms']), kept(13, ['almanac', 'glade-farm'])];
+    check('a Scry keeps the Almanac on top while a Farm is in the deck and can still pay back, else it goes to the bottom', scry.join() === '0,1,1', scry);
+    const got = [bay(5, ['almanac', 'battering-ram', 'glade-farm']), bay(5, ['almanac', 'battering-ram']), bay(13, ['almanac', 'battering-ram', 'glade-farm']), bay(13, ['almanac', 'man-at-arms'])];
+    check('Requisition fetches the Almanac for its Farm, and passes it over with no Farm left or too late', got.join() === 'almanac,battering-ram,battering-ram,none', got); }
+
   // Answering a formation (V.botFormation, v0.182, Q-357): from the same Planning phase, with nothing left to buy, each rival is asked for its moves on
   // Hard and on Normal. Seat 0 is yours, and only the rival about to fight it, and one that fights its ghost, answers.
   { const H = eng('hard'), idle = (seed, turn) => { const s = table(seed, turn); s.players.forEach(pl => { pl.hand = []; pl.deck = []; pl.gold = 0; pl.tutor = null; pl.scry = null; pl.found = null; }); return s; };

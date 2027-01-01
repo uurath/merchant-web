@@ -9,6 +9,8 @@ module.exports = function (T) {
   const all = (...xs) => { const bad = xs.find(x => x !== true); return bad === undefined ? true : bad; };
 
   // ---------- states ----------
+  // v0.220 (Q-380): a tutor Operation is paid for first, then the card is picked from the deck.
+  const fetch = (s, uid, pick) => e.apply(e.apply(s, { type: 'operate', p: 0, uid }), { type: 'tutor', p: 0, pick });
   const keep = (s, p) => { const w = e.legalActions(s, p).find(a => a.type === 'windfall' && a.pick === 'draw'); if (w) s = e.apply(s, w); return e.apply(s, { type: 'keep', p }); };
   const base2 = (() => { let s = e.newGame({ seed: 7, route: 'saltcliff-crossing' }); return keep(keep(s, 0), 1); })(); // turn 2, Planning phase
   // A Planning phase to play in: Gold to spend, an empty board, a Trading Post from turn 4 (so Structures can be played).
@@ -267,7 +269,7 @@ module.exports = function (T) {
   });
   spec('rockbomb-the-mad', 'Passive', 'Engineering Bay: Requisition fetches a Technology card from the deck, free the first time', () => {
     let s = field(game({ leaders: ['rockbomb-the-mad', 'king-dom'] }), 0, [['engineering-bay', 1]]); pl(s, 0).deck = ['whetstone', 'man-at-arms'];
-    s = e.apply(s, { type: 'operate', p: 0, uid: 'f00', id: 'whetstone' });
+    s = fetch(s, 'f00', 'whetstone');
     return all(is(pl(s, 0).hand.includes('whetstone'), true), is(pl(s, 0).gold, 60));
   }, { also: [['engineering-bay', 'Operation']], keywords: ['Operation'] });
   spec('rockbomb-the-mad', 'Ability', 'Rocket Barrage: five rockets of 8 (v0.66; a d4 misfire can send one at an ally)', () => {
@@ -278,8 +280,8 @@ module.exports = function (T) {
   // v0.84 new Leaders (from Jacob's large patch wishlist, Dec 6 2026; kits Claude's drafts, Q-273).
   spec('skreellem-de-booma', 'Passive', "Booma's Bonfire: Kindle fetches a Magic card from the deck, free the first time; his Wizards start each fight with 25% Focus", () => {
     let s = field(game({ leaders: ['skreellem-de-booma', 'king-dom'] }), 0, [['boomas-bonfire', 1]]); pl(s, 0).deck = ['blood-rite', 'whetstone', 'orc-warrior'];
-    const bad = e.legalActions(s, 0).some(a => a.type === 'operate' && a.id === 'whetstone');
-    s = e.apply(s, { type: 'operate', p: 0, uid: 'f00', id: 'blood-rite' });
+    const bad = e.apply(s, { type: 'operate', p: 0, uid: 'f00' }).players[0].tutor.picks.includes('whetstone');
+    s = fetch(s, 'f00', 'blood-rite');
     const wiz = L => unit(field(game({ leaders: [L, 'king-dom'] }), 0, [['goblin-pyromancer', 1], ['orc-warrior', 1]]), 0, 'goblin-pyromancer');
     const w = wiz('skreellem-de-booma'), o = wiz('rockbomb-the-mad'), war = unit(field(game({ leaders: ['skreellem-de-booma', 'king-dom'] }), 0, [['orc-warrior', 1]]), 0, 'orc-warrior');
     return all(is(pl(s, 0).hand.includes('blood-rite'), true), is(pl(s, 0).gold, 60), is(bad, false), is(w.focus0, Math.floor(w.focusMax * 0.25)), is(o.focus0 || 0, 0), is(war.focus0 || 0, 0));
@@ -1023,10 +1025,12 @@ module.exports = function (T) {
     return all(is(unit(s, 0, 'man-at-arms').armor, 10 + 10), is(unit(s, 0, 'town-militia').armor, 20));
   });
   spec('tax-office', 'Start of Turn', '1 Gold per 2 Civilians (9 Civilians: 4), beside the 4 Gold Population itself pays since v0.62', () => { const s = field(game(), 0, [['tax-office', 1], ['peasant', 4], ['drudge', 3], ['lens-crafter', 2]]), o = Object.fromEntries(e.economyOf(s, 0).other); return all(is(o['Tax Office'], 4), is(o['Population (9 Civilians)'], 4)); }, { keywords: ['Population'] });
-  ['royal-summons', 'elders-call', 'oathstone-horn', 'warchiefs-drum', 'grave-summons'].forEach(id => spec(id, 'On Play', 'puts a Hero from the deck into your hand and shuffles; unplayable with no Hero in the deck', () => {
+  ['royal-summons', 'elders-call', 'oathstone-horn', 'warchiefs-drum', 'grave-summons'].forEach(id => spec(id, 'On Play', 'puts a Hero from the deck into your hand and shuffles; with no Hero left it can still be played (v0.220, Q-380): 2 Gold, nothing found, and a bot that counts its deck keeps the Gold', () => {
     let s = hand(game(), 0, [id]); pl(s, 0).deck = ['man-at-arms', 'aldric-the-lightsworn', 'town-militia']; const none = hand(game(), 0, [id]); none.players[0].deck = ['man-at-arms'];
+    const can = canPlay(none, 0), m = play(none, 0), look = x => V.botSearchEmpty(db.cards[id], pl(x, 0), c => db.cards[c]), full = look(s);
     s = play(s, 0);
-    return all(is(pl(s, 0).hand.includes('aldric-the-lightsworn'), true), is(pl(s, 0).deck.includes('aldric-the-lightsworn'), false), is(canPlay(none, 0), false));
+    return all(is(pl(s, 0).hand.includes('aldric-the-lightsworn'), true), is(pl(s, 0).deck.includes('aldric-the-lightsworn'), false), is(can, true), is(pl(none, 0).gold - pl(m, 0).gold, 2), is(pl(m, 0).hand.length, 0), is(pl(m, 0).discard.join(), id),
+      is(m.log.some(l => l.p === 0 && / finds no Hero in the deck$/.test(l.text)), true), is(look(none), true), is(full, false));
   }));
   spec('market-rumors', 'On Play', 'draws 1 card', () => { let s = hand(game(), 0, ['market-rumors']); const d = pl(s, 0).deck.length; s = play(s, 0); return all(is(pl(s, 0).deck.length, d - 1), is(pl(s, 0).hand.length, 1)); });
   spec('whetstone', 'Combat', 'used: Armies get +2 Attack this fight (per Whetstone), the Leader not', () => {
@@ -1095,15 +1099,20 @@ module.exports = function (T) {
     let s = field(game(), 0, [[id, 2], ['peasant', 5]]); const o = Object.fromEntries(e.economyOf(s, 0).other); s = endTurn(s);
     return all(is(o[db.cards[id].name + ' x2'], 4), is(ledger(s, 0, new RegExp('^' + db.cards[id].name + ' x2$'))[0].gold, 4));
   }, { keywords: ['Farm'] }));
-  spec('almanac', 'On Play', 'plays a card with Farm in its name from the deck for free, shuffles, then goes to the Exhaust Pile at once (v0.218, Q-379): never on the Field of Play, never in the Discard Pile; unplayable with no Farm in the deck, and before the Trading Post stands', () => {
+  spec('almanac', 'On Play', 'plays a card with Farm in its name from the deck for free, shuffles, then goes to the Exhaust Pile at once (v0.218, Q-379): never on the Field of Play, never in the Discard Pile; not before the Trading Post stands, since the Farm is a Structure', () => {
     let s = hand(game(), 0, ['almanac']); pl(s, 0).deck = ['man-at-arms', 'glade-farm', 'town-militia']; const g = pl(s, 0).gold; s = play(s, 0);
-    const none = hand(game(), 0, ['almanac']), early = hand(game({ turn: 3 }), 0, ['almanac']); pl(none, 0).deck = ['man-at-arms', 'town-militia']; pl(early, 0).deck = ['man-at-arms', 'glade-farm'];
+    const early = hand(game({ turn: 3 }), 0, ['almanac']); pl(early, 0).deck = ['man-at-arms', 'glade-farm'];
     return all(is(pl(s, 0).field.map(f => f.id + ' ' + f.n).join(), 'glade-farm 1'), is(pl(s, 0).deck.slice().sort().join(), 'man-at-arms,town-militia'), is(g - pl(s, 0).gold, 2), is(pl(s, 0).exhaust.join(), 'almanac'), is(pl(s, 0).discard.length, 0), is(pl(s, 0).hand.length, 0),
-      is(canPlay(none, 0), false), is(canPlay(early, 0), false));
+      is(canPlay(early, 0), false));
   }, { keywords: ['Farm'] });
-  spec('almanac', 'On Play', 'a spent Almanac is no Structure of yours (Q-379): Tariff counts the Farm it found and not the Almanac, and a second Almanac can be played the same turn while a Farm is left', () => {
-    let s = hand(game(), 0, ['almanac', 'almanac', 'tariff']); pl(s, 0).deck = ['glade-farm', 'man-at-arms', 'farmland']; s = play(s, 0); const two = canPlay(s, 0); s = play(s, 0); const g = pl(s, 0).gold, cost = e.costOf(s, 0, 'tariff'); s = play(s, 0);
-    return all(is(two, true), is(pl(s, 0).field.map(f => f.id).sort().join(), 'farmland,glade-farm'), is(pl(s, 0).exhaust.join(), 'almanac,almanac'), is(pl(s, 0).gold - g + cost, 2));
+  spec('almanac', 'On Play', 'a deck with no Farm left does not stop it (Q-379): it can be played, costs its 2 Gold, finds nothing, says so in the log and Exhausts; a bot that counts its own deck keeps the Gold', () => {
+    let s = hand(game(), 0, ['almanac']); pl(s, 0).deck = ['man-at-arms', 'town-militia']; const can = canPlay(s, 0), g = pl(s, 0).gold, skip = V.botSearchEmpty(db.cards.almanac, pl(s, 0), id => db.cards[id]); s = play(s, 0);
+    return all(is(can, true), is(skip, true), is(g - pl(s, 0).gold, 2), is(pl(s, 0).field.length, 0), is(pl(s, 0).exhaust.join(), 'almanac'), is(pl(s, 0).deck.slice().sort().join(), 'man-at-arms,town-militia'), is(s.log.some(l => l.p === 0 && /^Almanac finds no Farm in the deck$/.test(l.text)), true),
+      is(V.botSearchEmpty(db.cards.almanac, { deck: ['glade-farm'] }, id => db.cards[id]), false));
+  }, { keywords: ['Farm'] });
+  spec('almanac', 'On Play', 'a Technology card, no Structure (Q-379): Tariff counts the Farm it found and not the Almanac, Woodworkers make a Farm cheaper and not the Almanac, two Goblin Hewers make the Almanac cheaper, and a second Almanac can be played the same turn while a Farm is left', () => {
+    let s = hand(game(), 0, ['almanac', 'almanac', 'tariff']); pl(s, 0).deck = ['glade-farm', 'man-at-arms', 'farmland']; s = play(s, 0); const two = canPlay(s, 0); s = play(s, 0); const g = pl(s, 0).gold, cost = e.costOf(s, 0, 'tariff'), cut = field(game(), 0, [['woodworker', 5]]); s = play(s, 0);
+    return all(is(two, true), is(db.cards.almanac.type, 'Technology'), is(e.costOf(field(game(), 0, [['goblin-hewer', 2]]), 0, 'almanac'), 1), is(e.costOf(cut, 0, 'almanac'), 2), is(e.costOf(cut, 0, 'farmland'), 1), is(pl(s, 0).field.map(f => f.id).sort().join(), 'farmland,glade-farm'), is(pl(s, 0).exhaust.join(), 'almanac,almanac'), is(pl(s, 0).gold - g + cost, 2));
   }, { keywords: ['Farm'] });
   // v0.96 Tabby Cat (Q-296, ruled by Jacob Dec 9 2026): the Hearth Cat.
   spec('tabby-cat', 'On Play', 'offers a pick of the Civilians in the deck (one entry per card); the pick leaves the deck, the deck shuffles, the Civilian joins for free with its own On Play (a Peasant draws), then the Cat draws 1; Take none still shuffles and draws 1; with no Civilian in the deck it shuffles and draws 1 at once', () => {
@@ -1144,10 +1153,10 @@ module.exports = function (T) {
     let s = field(game(), 0, [['the-deadheader', 1]]); s = endTurn(s);
     return all(is(e.legalActions(s, 0).filter(a => a.type === 'scry').length, 2), is(pl(s, 0).scry && pl(s, 0).scry.left, 2));
   }, { keywords: ['Scry'] });
-  spec('rally', 'On Play', 'plays up to two Militia from the deck for free; unplayable with none there', () => {
+  spec('rally', 'On Play', 'plays up to two Militia from the deck for free; with none left it can still be played (v0.220, Q-380): 3 Gold, nothing found', () => {
     let s = hand(game(), 0, ['rally']); pl(s, 0).deck = ['town-militia', 'man-at-arms', 'elven-spearman', 'goblin-rabble']; const g = pl(s, 0).gold; s = play(s, 0);
     const none = hand(game(), 0, ['rally']); none.players[0].deck = ['man-at-arms'];
-    return all(is(pl(s, 0).field.filter(f => db.cards[f.id].subtype === 'Militia').length, 2), is(pl(s, 0).deck.filter(id => db.cards[id].subtype === 'Militia').length, 1), is(g - pl(s, 0).gold, 3), is(canPlay(none, 0), false));
+    return all(is(pl(s, 0).field.filter(f => db.cards[f.id].subtype === 'Militia').length, 2), is(pl(s, 0).deck.filter(id => db.cards[id].subtype === 'Militia').length, 1), is(g - pl(s, 0).gold, 3), is(canPlay(none, 0), true), is(pl(none, 0).gold - pl(play(none, 0), 0).gold, 3), is(pl(play(none, 0), 0).field.length, 0), is(V.botSearchEmpty(db.cards.rally, pl(none, 0), c => db.cards[c]), true));
   });
   // v0.168 (Q-350, ruled B by Jacob, Dec 23 2026): a copy an effect puts into play joins your fullest Stack of that card that still has room (a
   // fighting Stack before a benched one when two are as full), and starts a new Stack only when none has. Before it, each such copy started a Stack
@@ -1182,7 +1191,7 @@ module.exports = function (T) {
   }, { keywords: ['Mercenary'] });
   spec('hiring-hall', 'Operation', 'Hire: a Mercenary from the deck to hand, free the first time, then 2 Gold', () => {
     let s = field(game({ leaders: ['prince-thibault', 'king-dom'] }), 0, [['hiring-hall', 1]]); pl(s, 0).deck = ['man-at-arms', 'raider', 'cutthroat'];
-    const picks = e.operations(s, 0)[0].picks.sort().join(); s = e.apply(s, { type: 'operate', p: 0, uid: 'f00', id: 'raider' }); const g = pl(s, 0).gold; s.turn++; pl(s, 0).field[0].opTurn = 0;
+    const picks = e.apply(s, { type: 'operate', p: 0, uid: 'f00' }).players[0].tutor.picks.sort().join(); s = fetch(s, 'f00', 'raider'); const g = pl(s, 0).gold; s.turn++; pl(s, 0).field[0].opTurn = 0;
     return all(is(picks, 'cutthroat,raider'), is(pl(s, 0).hand.includes('raider'), true), is(g, 60), is(e.operations(s, 0)[0].cost, 2));
   }, { keywords: ['Operation', 'Mercenary'] });
   spec('sellswords-contract', 'On Play', '1 Gold per different Mercenary Army card (max 6); a second Stack of one card adds nothing (v0.197, Q-363), nor does Population (v0.185, Q-356)', () => {
@@ -1380,11 +1389,20 @@ module.exports = function (T) {
     return all(is(u.atk, b.attack * 2 + 4), is(u.armor, b.armor * 2 + 10), is(unit(s, 0, 'royal-longbowman').atk, db.cards['royal-longbowman'].attack), onlyOne('siege-foundry'));
   }, { keywords: ['Artillery'] });
   const tutorSpec = (id, name, deck, picks, got) => spec(id, 'Operation', name, () => {
-    let s = field(game(), 0, [[id, 1]]); pl(s, 0).deck = deck.slice(); const O = e.operations(s, 0)[0], none = field(game(), 0, [[id, 1]]); none.players[0].deck = ['man-at-arms'];
-    s = e.apply(s, { type: 'operate', p: 0, uid: 'f00', id: got });
-    return all(is(O.picks.sort().join(), picks), is(O.cost, 2), is(pl(s, 0).hand.includes(got), true), is(pl(s, 0).deck.includes(got), false), is(pl(s, 0).deck.length, deck.length - 1), is(pl(s, 0).gold, 58), is(e.operations(none, 0)[0].ok, false));
+    let s = field(game(), 0, [[id, 1]]); pl(s, 0).deck = deck.slice(); const O = e.operations(s, 0)[0], A = e.legalActions(s, 0).filter(a => a.type === 'operate'), paid = e.apply(s, { type: 'operate', p: 0, uid: 'f00' });
+    s = fetch(s, 'f00', got);
+    return all(is(Object.keys(O).includes('picks'), false), is(A.map(a => Object.keys(a).join()).join(';'), 'type,p,uid'), is(pl(paid, 0).tutor.picks.slice().sort().join(), picks), is(pl(paid, 0).gold, 58), is(O.cost, 2), is(pl(s, 0).hand.includes(got), true), is(pl(s, 0).deck.includes(got), false), is(pl(s, 0).deck.length, deck.length - 1), is(pl(s, 0).gold, 58));
   }, { keywords: ['Operation'] });
-  tutorSpec('siege-foundry', 'Forge: 2 Gold puts an Artillery card from the deck into hand (a Ballista or Trebuchet, not a Longbowman), then shuffles; nothing to fetch, nothing to use', ['royal-longbowman', 'ballista', 'trebuchet', 'man-at-arms'], 'ballista,trebuchet', 'ballista');
+  // v0.220 (Q-380): nothing on the table says what is left in the deck. With no match the Operation stays open, is paid for and finds nothing; the same
+  // legal moves stand with a match and without one. Bots count their own deck and leave it.
+  Object.keys(V.OPERATIONS).filter(id => V.OPERATIONS[id].kind === 'tutor').forEach(id => spec(id, 'Operation', 'v0.220 (Q-380): with nothing left to find it can still be used: its Gold is spent, nothing comes, the log says so; the moves offered are the same with a match in the deck and without; a pick may be declined', () => {
+    const O = V.OPERATIONS[id], hit = Object.values(db.cards).find(c => c.status !== 'Retired' && (!O.type || c.type === O.type) && (!O.subtype || c.subtype === O.subtype) && (!O.tag || V.hasTag(c, O.tag))).id;
+    const at = deck => { const s = field(game(), 0, [[id, 1, { opUses: 1 }]]); pl(s, 0).deck = deck; return s; }, none = at(['peasant', 'peasant']), some = at([hit, 'peasant']);
+    const moves = s => JSON.stringify(e.legalActions(s, 0)), t = e.apply(none, { type: 'operate', p: 0, uid: 'f00' }), no = fetch(some, 'f00', null);
+    return all(is(moves(none), moves(some)), is(e.operations(none, 0)[0].ok, true), is(pl(none, 0).gold - pl(t, 0).gold, 2), is(pl(t, 0).tutor || null, null), is(pl(t, 0).hand.length, pl(none, 0).hand.length), is(t.log.some(l => l.p === 0 && / finds no .+ card in the deck$/.test(l.text)), true),
+      is(pl(no, 0).hand.length, pl(some, 0).hand.length), is(pl(no, 0).deck.slice().sort().join(), [hit, 'peasant'].sort().join()), is(e.tutorPicks(pl(none, 0), O).length, 0));
+  }, { keywords: ['Operation'] }));
+  tutorSpec('siege-foundry', 'Forge: 2 Gold puts an Artillery card from the deck into hand (a Ballista or Trebuchet, not a Longbowman), then shuffles', ['royal-longbowman', 'ballista', 'trebuchet', 'man-at-arms'], 'ballista,trebuchet', 'ballista');
   tutorSpec('royal-stables', 'Remount: 2 Gold puts a Cavalry card from the deck into hand (a Raiding Party or a Knight), then shuffles', ['royal-raiding-party', 'knight-of-the-crown', 'man-at-arms'], 'knight-of-the-crown,royal-raiding-party', 'knight-of-the-crown');
   tutorSpec('deep-forge', 'Temper: 2 Gold puts an Armament card from the deck into hand (Tempered Blades or a Whetstone, not a Fire Tome), then shuffles', ['tempered-blades', 'whetstone', 'fire-tome', 'man-at-arms'], 'tempered-blades,whetstone', 'tempered-blades');
   spec('royal-stables', 'Passive', 'Cavalry get +1 Attack and +3 Armor per card in their Stack (2 Royal Raiding Parties: +2 and +6); a Man-at-Arms gets none; only one Stables', () => {
@@ -1999,8 +2017,8 @@ module.exports = function (T) {
   });
   [['hiring-hall', 'Hire', 'free-company-pikeman'], ['engineering-bay', 'Requisition', 'whetstone'], ['boomas-bonfire', 'Kindle', 'fire-tome']].forEach(([id, name, pick]) => spec(id, 'Operation', 'v0.193 (Q-363): ' + name + '\'s free first use works in Debt and leaves the Debt as it is; the next turn\'s use, at 2 Gold, does not', () => {
     const s = field(game({ gold: -4 }), 0, [[id, 1]]); pl(s, 0).deck = [pick, pick, 'peasant'];
-    const ops = x => e.legalActions(x, 0).filter(a => a.type === 'operate'), t = e.apply(s, { type: 'operate', p: 0, uid: 'f00', id: pick }), n = clone(t); n.turn++;
-    return all(is(ops(s).map(a => a.id).join(), pick), is(pl(t, 0).gold, -4), is(pl(t, 0).hand.includes(pick), true), is(ops(t).length, 0), is(ops(n).length, 0), is(e.operations(n, 0)[0].cost, 2));
+    const ops = x => e.legalActions(x, 0).filter(a => a.type === 'operate'), t = fetch(s, 'f00', pick), n = clone(t); n.turn++;
+    return all(is(ops(s).length, 1), is(pl(t, 0).gold, -4), is(pl(t, 0).hand.includes(pick), true), is(ops(t).length, 0), is(ops(n).length, 0), is(e.operations(n, 0)[0].cost, 2));
   }));
   spec('silverleaf-broker', 'Passive', 'v0.193 (Q-363): a draw its cuts make free can be bought in Debt; one that still costs Gold can not', () => {
     const at = n => { const s = field(game({ gold: -4 }), 0, [['silverleaf-broker', n]]); pl(s, 0).deck = ['wall', 'wall']; return s; }, can = s => e.legalActions(s, 0).some(a => a.type === 'draw'), s = at(4), t = e.apply(s, { type: 'draw', p: 0 });
@@ -2096,7 +2114,8 @@ module.exports = function (T) {
     let one = hand(game(), 0, ['swamp-hag-srah']); pl(one, 0).deck = ['man-at-arms', 'tarot-deck']; one = play(one, 0);
     const none = hand(game(), 0, ['swamp-hag-srah']); pl(none, 0).deck = ['man-at-arms'];
     let lim = hand(field(game(), 0, [['tarot-deck', 2]]), 0, ['swamp-hag-srah']); pl(lim, 0).deck = ['tarot-deck', 'tarot-deck', 'tarot-deck']; lim = play(lim, 0); // v0.95 Field limit 3: 2 on the Field, she lays out 1
-    return all(is(T.length, 1), is(T[0].n, 3), is(pl(s, 0).deck.filter(id => id === 'tarot-deck').length, 1), is(pl(s, 0).deck.length, 3), is(g - pl(s, 0).gold, 9),
+    let full = hand(field(game(), 0, [['tarot-deck', 3]]), 0, ['swamp-hag-srah']); pl(full, 0).deck = ['tarot-deck', 'wall']; full = play(full, 0); // v0.220 (Q-380): at the limit the log names the limit, not the deck
+    return all(is(full.log.some(l => l.p === 0 && /^Swamp Hag Srah finds no room for another Tarot Deck \(Field limit 3\)$/.test(l.text)) && !full.log.some(l => /in the deck/.test(l.text)), true), is(T.length, 1), is(T[0].n, 3), is(pl(s, 0).deck.filter(id => id === 'tarot-deck').length, 1), is(pl(s, 0).deck.length, 3), is(g - pl(s, 0).gold, 9),
       is(pl(s, 0).field.some(f => f.id === 'swamp-hag-srah'), true), is(pl(one, 0).field.find(f => f.id === 'tarot-deck').n, 1), is(canPlay(none, 0), true),
       is(e.fieldCount(pl(lim, 0), 'tarot-deck'), 3), is(pl(lim, 0).deck.filter(id => id === 'tarot-deck').length, 2));
   });
@@ -2267,6 +2286,10 @@ module.exports = function (T) {
     return all(is(pl(a, 0).hand.join(), 'temple-priest'), is(pl(a, 0).deck.length, 5), is(pl(a, 0).deck.includes('tithe'), true), is(pl(b, 0).deck.includes('tithe'), true), is(pl(a, 0).deck.includes('aldric-the-lightsworn'), true), is(pl(b, 0).hand.length, 0),
       is(pl(b, 0).field.some(f => f.id === 'pilgrim'), true), is(db.cards.pilgrim.cost, 0), is(db.cards.pilgrim.tags.includes('Blessed'), true));
   });
+  spec('pilgrim', 'On Play', 'a search of the deck shuffles it whether it finds a card or not (v0.220, Q-380), and a card a Scry kept on top is no longer known: Pilgrim, Tax Collector, Dwarven Steam Drill, the Almanac, Royal Summons, Rally and Swamp Hag Srah', () =>
+    all(...['pilgrim', 'tax-collector', 'dwarven-steam-drill', 'almanac', 'royal-summons', 'rally', 'swamp-hag-srah'].map(id => { const deck = Array.from({ length: 12 }, (_, i) => ['man-at-arms', 'wall', 'blasting-powder', 'market'][i % 4]);
+      let s = hand(game(), 0, [id]); pl(s, 0).deck = deck.slice(); pl(s, 0).gold = 30; pl(s, 0).knownTop = 'man-at-arms'; s = play(s, 0); const d = pl(s, 0).deck;
+      return is([d.length, d.join() !== deck.join(), d.slice().sort().join() === deck.slice().sort().join(), pl(s, 0).knownTop].join(), '12,true,true,', id); })));
   spec('pilgrim', 'Max Stack', 'a full Stack of 5 gives Scry 1 at the Start of Turn (4: none)', () => {
     let s = field(game(), 0, [['pilgrim', 5]]); s = endTurn(s); const top = pl(s, 0).deck[0];
     let t = field(game(), 0, [['pilgrim', 4]]); t = endTurn(t);

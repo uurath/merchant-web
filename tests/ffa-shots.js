@@ -665,7 +665,7 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
     await page.goto(url + '?seed=7&fast&nocoach&mode=ffa&leader=prince-thibault#play'); await page.waitForSelector('.g21');
 
     // Operations, the popup where a move is made. It stays open 3 s with 1.2 s left: no Ready, the same time left; Use then lands (one move, an
-    // operate, the hired card in hand), the popup goes and the timer runs on from the time it had.
+    // operate), the popup goes, the timer runs on from the time it had and the pick from the deck puts the hired card in hand.
     await step('the Operations popup', async () => {
       if (await walk(4) !== 'plan' || !await page.$('[data-a=ops]')) problems.push(tag + ': no Operations tile to open on turn 4');
       else {
@@ -678,9 +678,13 @@ const engineDeck = (() => { let e = null; return id => { if (!e) { const L = req
         else {
           const t0 = Date.now(); await page.click('.zoom [data-a=operate]', quick); const r = await A(), dt = Date.now() - t0;
           await page.evaluate(() => { const a = Merchant._app21; if (a.deadline) { a.deadline = Date.now() + 20000; a.heldMs = null; } });
-          if (r.acts !== s0.acts + 1 || r.last !== 'operate' || r.hand !== s0.hand + 1) bad.push(`Use did not land (moves ${s0.acts} to ${r.acts}, last ${r.last}, hand ${s0.hand} to ${r.hand})`);
-          if (r.zoom || r.held) bad.push('the popup or its hold is still there after Use');
+          if (r.acts !== s0.acts + 1 || r.last !== 'operate' || r.hand !== s0.hand) bad.push(`Use did not land (moves ${s0.acts} to ${r.acts}, last ${r.last}, hand ${s0.hand} to ${r.hand})`);
+          if (r.zoom) bad.push('the popup is still there after Use');
           if (r.left === null || r.left > u0.left || r.left < u0.left - dt - 100) bad.push(`the time left after Use is ${r.left} ms, it was ${u0.left} ms (${dt} ms went by)`);
+          // v0.220 (Q-380): what the deck holds shows only now, once the Operation is used: the pick list, then the card in hand
+          const pick = '.ov21 [data-a=tutor][data-id]';
+          if (!await page.waitForSelector(pick, quick).catch(() => null)) bad.push('no pick list from the deck after Use');
+          else { await page.waitForTimeout(500); await page.click(pick, quick); const t = await A(); if (t.last !== 'tutor' || t.hand !== s0.hand + 1) bad.push(`the pick did not land (last ${t.last}, hand ${s0.hand} to ${t.hand})`); if (t.held) bad.push('the pick list\'s hold is still there after the pick'); }
         }
         if (bad.length) problems.push(`${tag}: the Operations popup: ${bad.join('; ')}`);
       }
