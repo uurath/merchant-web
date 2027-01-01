@@ -231,11 +231,12 @@ module.exports = function (T) {
   const atLevel = n => { const s = game({ leaders: ['forest-king-illendhevar', 'king-dom'] }); s.players[0].lead = { xp: 0, level: n, slot: null }; return e.buildSide(s, 0); };
   const kingAt = (n, x) => Object.assign(atLevel(n).find(u => u.isLeader), front, x || {}), oakAt = (n, x) => Object.assign(atLevel(n).find(u => u.id === 'sword-captain-strongoak'), front, x || {});
   const soaked = (r, key) => hitsOn(r, key).map(h => h.dmg + ':' + (h.sh === undefined ? '-' : h.sh) + ':' + h.hp).join();
-  spec('forest-king-illendhevar', 'Passive', 'starts each fight with a shield of 15 a level (60 at level 4): it takes the hit first, after Armor, and the rest of the hit goes to Health; on a late turn, when Health grows, it is still 60', () => {
-    const foe = D('x', Object.assign({ atk: 25, spd: 1 }, front)), calm = { ability: undefined, armor: 0, hp: 500 }, r = fight([kingAt(4, calm)], [foe], { fightCap: 4.9 }), arm = fight([kingAt(4, Object.assign({}, calm, { armor: 20 }))], [foe], { fightCap: 1.9 });
+  spec('forest-king-illendhevar', 'Passive', 'starts each fight with a shield of 15 a level (60 at level 4): it soaks the hit 1:1, Armor and Magic Resist lower only what gets past it to Health; on a late turn, when Health grows, it is still 60', () => {
+    const foe = D('x', Object.assign({ atk: 25, spd: 1 }, front)), calm = { ability: undefined, armor: 0, hp: 500 }, r = fight([kingAt(4, calm)], [foe], { fightCap: 4.9 }), arm = fight([kingAt(4, Object.assign({}, calm, { armor: 20 }))], [foe], { fightCap: 4.9 }),
+      res = fight([kingAt(4, Object.assign({}, calm, { ward: 20 }))], [D('x', Object.assign({ atk: 25, spd: 1, subtype: 'Wizard', magic: true, school: 'Fire' }, front))], { fightCap: 4.9 });
     const late = fight([kingAt(4, calm)], [foe], { fightCap: 1, hpScale: 5 }).start[0];
     return all(is([1, 2, 4, 7].map(n => kingAt(n).shield).join(), '15,30,60,105'), is([r.start[0].sh, r.start[0].shMax].join(), '60,60'), is(soaked(r, r.start[0].key).split(',').slice(0, 4).join(), '25:35:500,25:10:500,25:0:485,25:-:460'),
-      is(soaked(arm, arm.start[0].key).split(',')[0], '20:40:500'), is([late.sh, late.max].join(), '60,2500'));
+      is([arm, res].map(f => soaked(f, f.start[0].key).split(',').slice(0, 4).join()).join(' '), '25:35:500,25:10:500,22:0:488,20:-:468 25:35:500,25:10:500,22:0:488,20:-:468'), is([late.sh, late.max].join(), '60,2500'));
   });
   spec('forest-king-illendhevar', 'Ability', 'Whirling Blade fills his shield back to full, never past it, once a cast: the copy Lumidia makes fills nothing; a full shield stays as it is', () => {
     const [k, l] = [kingAt(4, { hp: 5000, armor: 0, spd: 0.2 }), atLevel(4).find(u => u.id === 'lumidia-of-the-culling')], r = fight([k, l], [D('x', Object.assign({ atk: 25, hp: 9000 }, front))], Object.assign({}, QUICK, { fightCap: 9 })), calm = fight([k, l], [D('x', front)], QUICK);

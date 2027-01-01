@@ -247,13 +247,16 @@
       if (t >= ot && otDmg !== 1) dmg = Math.round(dmg * otDmg);
       const res = type === 'magic' ? x.ward + runeWard(x) : type === 'phys' && !(basic && from && from.fx && from.fx.ignoreArmor) ? x.armor : 0; // v0.90 Gorblash's attacks ignore Armor
       const cut = Math.min(cap100, Math.max(0, res) / 100);
-      dmg = Math.max(1, Math.round(dmg * (1 - cut)));
-      if (type === 'phys' && x.fx.physCut) dmg = Math.max(1, dmg - x.fx.physCut); // v0.40: Orc Brawler takes 2 less from Physical hits
-      if (V.schoolIs(sch, 'Light') && V.hasRace(x, 'Blightborne') && HOLY_X !== 1) dmg = Math.round(dmg * HOLY_X); // v0.50 (Q-182 C): HOLY_X is 1, so Light does no extra damage to the Blightborne; the multiplier stays for a later ruling
-      // v0.219 (Q-378): a shield takes the hit first, and what is left of the hit goes to Health. The hit still counts in full as damage dealt (Lumidia's
-      // heal, lifesteal, the tallies) and as being struck; rules that read Health (the lowest Health, half Health) do not see the shield.
-      const soak = Math.min(x.shield, dmg); x.shield -= soak;
-      x.hp -= dmg - soak;
+      // v0.219 (Q-378): a shield soaks the hit point for point, before Armor and Magic Resist; they lower only what gets past it to Health. Both parts
+      // count as damage dealt (Lumidia's heal, lifesteal, the tallies), and a soaked hit counts as being struck; rules that read Health (the lowest
+      // Health, half Health) do not see the shield.
+      const soak = Math.min(x.shield, dmg); x.shield -= soak; dmg -= soak;
+      if (dmg > 0) {
+        dmg = Math.max(1, Math.round(dmg * (1 - cut)));
+        if (type === 'phys' && x.fx.physCut) dmg = Math.max(1, dmg - x.fx.physCut); // v0.40: Orc Brawler takes 2 less from Physical hits
+        if (V.schoolIs(sch, 'Light') && V.hasRace(x, 'Blightborne') && HOLY_X !== 1) dmg = Math.round(dmg * HOLY_X); // v0.50 (Q-182 C): HOLY_X is 1, so Light does no extra damage to the Blightborne; the multiplier stays for a later ruling
+      }
+      x.hp -= dmg; dmg += soak;
       if (x.hp > 0 && fStruck && x.ability && x.focusMax && x.focus < x.focusMax) x.focus += fStruck; // v0.40: +1 Focus when struck
       if (x.hp <= 0 && x.guardOnce) { x.guardOnce = false; x.hp = 1; }
       // v0.114 Stake and Silver (Hodric Palebane, Q-299 6 A): a unit he kills can't rise again, so none of the saves and revives below fire.
