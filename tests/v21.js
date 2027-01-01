@@ -3618,20 +3618,20 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   check('v0.150 (Q-338 ruled 1 C): at Easy no seat\'s Base Income changes; Easy keeps no Income handicap and the difficulty row says so',
     !D.easy.edge.incomeBonus && es.players.every((pl, p) => !pl.incomeBonus && ez.incomeOf(es, p).base === nz.incomeOf(ns, p).base)
     && /Easy rivals never read the fight ahead/.test((V.NUMBERS.find(x => x[0] === 'difficulty') || [])[2] || '') && /v0\.150/.test((V.NUMBERS.find(x => x[0] === 'difficulty') || [])[3] || '') && verAtLeast('0.150'), es.players.map(pl => pl.incomeBonus));
-  // Q-340 (ruled D by Jacob, Dec 16 2026): Easy rivals play loosely instead: blind to the fight ahead, and buying nothing one Planning phase in four, on turns a hash
+  // Q-340 (ruled D by Jacob, Dec 16 2026): Easy rivals play loosely instead: blind to the fight ahead, and buying nothing in 45 of 100 Planning phases (v0.214; 25 before), on turns a hash
   // of the seed, the turn and the seat picks (a replay sits out the same turns).
-  const outs = []; for (let seed = 1; seed <= 100; seed++) for (let q = 1; q <= 4; q++) outs.push(V.botSitsOut({ seed, turn: 1 + (seed % 9) }, q, 4));
+  const SIT = D.easy.edge.sitOut, outs = []; for (let seed = 1; seed <= 100; seed++) for (let q = 1; q <= 4; q++) outs.push(V.botSitsOut({ seed, turn: 1 + (seed % 9) }, q, SIT));
   const sitShare = outs.filter(Boolean).length / outs.length;
-  check('Q-340: Easy\'s edge is blind and one sit-out in four; V.botSitsOut is the same every time, about one turn in four (100 seeds, 4 seats), and not the whole table at once',
-    D.easy.edge.blind === true && D.easy.edge.sitOut === 4 && sitShare > 0.18 && sitShare < 0.32 && V.botSitsOut({ seed: 9, turn: 5 }, 2, 4) === V.botSitsOut({ seed: 9, turn: 5 }, 2, 4)
-    && Array.from({ length: 40 }, (_, i) => [1, 2, 3, 4].filter(q => V.botSitsOut({ seed: i + 1, turn: 4 }, q, 4)).length).some(n => n > 0 && n < 4)
-    && V.botEase(ez, 1).sitOut === 4 && V.botEase(ez, 1).blind === true && !V.botEase(ez, 0).sitOut && !V.botEase(nz, 1).sitOut && !V.botEase(V.createEngine(db, V.defaultConfig()), 1).sitOut, sitShare);
+  check('Q-340: Easy\'s edge is blind and a sit-out in 45 of 100 Planning phases (v0.214); V.botSitsOut is the same every time, about that often (100 seeds, 4 seats), and not the whole table at once',
+    D.easy.edge.blind === true && SIT === 45 && Math.abs(sitShare - SIT / 100) < 0.07 && V.botSitsOut({ seed: 9, turn: 5 }, 2, SIT) === V.botSitsOut({ seed: 9, turn: 5 }, 2, SIT)
+    && Array.from({ length: 40 }, (_, i) => [1, 2, 3, 4].filter(q => V.botSitsOut({ seed: i + 1, turn: 4 }, q, SIT)).length).some(n => n > 0 && n < 4)
+    && V.botEase(ez, 1).sitOut === SIT && V.botEase(ez, 1).blind === true && !V.botEase(ez, 0).sitOut && !V.botEase(nz, 1).sitOut && !V.botEase(V.createEngine(db, V.defaultConfig()), 1).sitOut, sitShare);
   { const rnd = V.seededRandom(5), step = (e, st, q) => { let g = 0; while (g++ < 300 && !(st.phase === 'market' && e.actor(st) === q)) st = e.apply(st, V.botMove(e, st, e.actor(st), 'versus', rnd)); return st; };
-    let seat = 0, seed = 0; for (seed = 1; seed <= 60 && !seat; seed++) for (let q = 1; q <= 4 && !seat; q++) if (V.botSitsOut({ seed, turn: 1 }, q, 4)) seat = q;
+    let seat = 0, seed = 0; for (seed = 1; seed <= 60 && !seat; seed++) for (let q = 1; q <= 4 && !seat; q++) if (V.botSitsOut({ seed, turn: 1 }, q, SIT)) seat = q;
     seed--; const sit = step(ez, ez.newGame({ seed, leaders: ids.slice(0, 5) }), seat);
     const bo = V.botOutlook, calls = { easy: 0, normal: 0 }; let who = null; V.botOutlook = function () { if (who) calls[who]++; return bo.apply(this, arguments); };
     const mv = V.botMove(ez, sit, seat, 'versus', rnd);
-    let awake = 0; for (let q = 1; q <= 4 && !awake; q++) if (!V.botSitsOut({ seed, turn: 1 }, q, 4)) awake = q;
+    let awake = 0; for (let q = 1; q <= 4 && !awake; q++) if (!V.botSitsOut({ seed, turn: 1 }, q, SIT)) awake = q;
     const st2 = step(ez, ez.newGame({ seed, leaders: ids.slice(0, 5) }), awake); who = 'easy'; V.botMove(ez, st2, awake, 'versus', rnd); who = null;
     const st3 = step(nz, nz.newGame({ seed, leaders: ids.slice(0, 5) }), awake); who = 'normal'; V.botMove(nz, st3, awake, 'versus', rnd); who = null; V.botOutlook = bo;
     check('Q-340: on a sit-out turn an Easy rival readies at once; on its other turns it never reads the fight ahead, where a Normal rival does',
