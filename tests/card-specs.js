@@ -2178,11 +2178,11 @@ module.exports = function (T) {
       is(first('siege-foundry'), true), is(db.cards['tarot-deck'].fieldLimit, 3), is(db.cards['hall-of-champions'].fieldLimit, 1), is(e.fieldLimitOf('man-at-arms'), 0),
       is(['hall-of-champions', 'royal-mint', 'moonmere-sanctum', 'siege-foundry', 'royal-stables', 'elderwood-court', 'deep-forge', 'blood-pit'].every(id => db.cards[id].fieldLimit === 1 && !/only have one/.test(db.cards[id].effects.Passive || '')), true));
   });
-  spec('Legendary', 'Keyword', 'v0.95 (doc question 5 A): every live Legendary card has Max Stack 1 in the data and in the engine; a second copy of a Legendary Army (Crown Vanguard) that reaches the Field starts its own Stack instead of joining; a deck holds 1 copy of each, 4 Legendaries at most', () => {
+  spec('Legendary', 'Keyword', 'v0.95 (doc question 5 A): every live Legendary card has Max Stack 1 in the data and in the engine; a second copy of a Legendary Army (Crown Vanguard) that reaches the Field starts its own Stack instead of joining; a deck holds one Legendary of each Type (v0.223, Q-381), 4 at most', () => {
     const L = Object.values(db.cards).filter(c => c.rarity === 'Legendary' && c.status !== 'Retired');
     let s = hand(field(game(), 0, [['crown-vanguard', 1]]), 0, ['crown-vanguard']); const opts = e.legalActions(s, 0).filter(a => a.type === 'play').map(a => a.into); s = play(s, 0);
     return all(is(L.every(c => c.stackMax === 1), true, L.filter(c => c.stackMax !== 1).map(c => c.id)), is(L.every(c => e.stackMaxOf(c.id) === 1), true), is(opts.join(), 'new'),
-      is(pl(s, 0).field.filter(f => f.id === 'crown-vanguard').map(f => f.n).join(), '1,1'), is(e.cfg.deckCopies.Legendary, 1), is(e.cfg.legendaryMax, 4));
+      is(pl(s, 0).field.filter(f => f.id === 'crown-vanguard').map(f => f.n).join(), '1,1'), is(e.cfg.deckCopies.Legendary, 1), is(e.cfg.legendaryMax, 4), is(e.cfg.legendaryPerType, 1), is(e.deckProblems(fill50(['tabby-cat', 'caravan-master'])).some(p => /^2 Legendary Civilians \(max 1 of each Type\)/.test(p)), true));
   });
   spec('swamp-hag-srah', 'Passive', 'Witches\' attacks deal 5 more Umbral damage (Srah\'s own: a hit lands 9 Umbral then 5 more Umbral); Never Stacks: Max Stack 1, one copy a deck', () => {
     const u = real('swamp-hag-srah', 1, back), r = fight([u], [D('tg', front)], { fightCap: 3 }), h = hitsBy(r, u.key);

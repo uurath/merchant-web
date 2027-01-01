@@ -772,7 +772,8 @@
     }
 
     // ---------- setup ----------
-    // Deck legality: deckSize cards (55, Q-224); copies per card by rarity (deckCopies); at most comebackMax Comeback and legendaryMax Legendary cards;
+    // Deck legality: deckSize cards (55, Q-224); copies per card by rarity (deckCopies); at most comebackMax Comeback and legendaryMax Legendary cards,
+    // and no more than legendaryPerType different Legendaries of one card Type (v0.223, Q-381);
     // no Retainers or Tokens; Heroes 1 each. Returns a list of problems, empty when legal.
     // v0.77 Faction deck pool (Q-241 C, Q-242 A, Q-266 A, Q-267): why a card is outside a Leader's pool, or ''. Neutral cards are open to all; the
     // Faction's core race and the Leader's own race are in; an opening tag (V.FACTION_POOL.open) brings any race in; a banned tag keeps it out.
@@ -802,7 +803,7 @@
       const lo = cfg.deckMin || 0;
       if (lo === cfg.deckSize) { if (deck.length !== cfg.deckSize) P.push(deck.length + ' cards (a deck is exactly ' + cfg.deckSize + ')'); }
       else { if (deck.length > cfg.deckSize) P.push(deck.length + ' cards (at most ' + cfg.deckSize + ')'); if (deck.length < lo) P.push(deck.length + ' cards (at least ' + lo + ')'); }
-      let leg = 0, cb = 0, heroes = 0;
+      let leg = 0, cb = 0, heroes = 0; const legOf = {};
       Object.entries(count).forEach(([id, n]) => {
         const d = def(id); if (!d) { P.push('unknown card ' + id); return; }
         const band = d.type === 'Comeback' ? 'Comeback' : d.type === 'Hero' ? 'Hero' : d.rarity || 'Basic';
@@ -813,10 +814,12 @@
         const lim = (V.DECK_LIMIT || {})[id]; // v0.50 (Q-181): a card's own limit (Windfall: One per deck) beats its rarity's
         const max = lim || cfg.deckCopies[band];
         if (max && n > max) P.push(n + ' ' + d.name + ' (' + (lim ? 'one per deck' : band + ', max ' + max) + ')');
-        if (band === 'Legendary') leg += n; if (band === 'Comeback') cb += n; if (band === 'Hero') heroes += n;
+        if (band === 'Legendary') { leg += n; (legOf[d.type] = legOf[d.type] || []).push(d.name); } if (band === 'Comeback') cb += n; if (band === 'Hero') heroes += n;
         if (leader) { const why = poolProblem(d, leader); if (why) P.push(why); }
       });
       if (leg > cfg.legendaryMax) P.push(leg + ' Legendary cards (max ' + cfg.legendaryMax + ')');
+      // v0.223 (Q-381): different cards only; a second copy of one is the copy limit's line above. The cards are named, so the builder can say which to swap.
+      if (cfg.legendaryPerType) Object.entries(legOf).forEach(([type, names]) => { if (names.length > cfg.legendaryPerType) P.push(names.length + ' Legendary ' + (/^(Civilian|Structure)$/.test(type) ? type + 's' : type + ' cards') + ' (max ' + cfg.legendaryPerType + ' of each Type): ' + names.join(', ')); });
       if (cb > cfg.comebackMax) P.push(cb + ' Comeback cards (max ' + cfg.comebackMax + ')');
       if (cfg.heroMax && heroes > cfg.heroMax) P.push(heroes + ' Hero cards (max ' + cfg.heroMax + ')'); // v0.86 (Q-278 C)
       return P;

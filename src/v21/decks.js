@@ -168,13 +168,14 @@
 
   // ---------- the totals sheet (Ledger rows behind the 41 of 55 count) ----------
   // The shape every Standard and starter deck keeps (v0.200, v0.206), as [least, most] for 55 cards: about 25 Army in deep Stacks, 22 Civilians, 4 economy
-  // cards (2 Farms, the Almanac, Windfall) and 2 Heroes with 2 searches for them. The Civilians pay for the Upkeep, so a deck can run up to 7 Gold a turn by
-  // turn 8 and 8 by turn 12. Cards seen by those turns (16.5 and 24.5 of 55) are measured averages.
-  V.DECK_SHAPE = { army: [24, 26], healers: [4, 10], civilians: [21, 22], economy: [4, 4], spice: [0, 1], hero: [4, 4], cost: [1.6, 2.4], upkeep8: 7, upkeep12: 8 };
+  // cards (2 Farms, the Almanac, Windfall; a Tax Office with its three Tax Collectors makes a fifth, v0.223) and 2 Heroes with 2 searches for them. The
+  // Civilians pay for the Upkeep, so a deck can run up to 7 Gold a turn by turn 8 and 8 by turn 12. Cards seen by those turns (16.5 and 24.5 of 55) are
+  // measured averages.
+  V.DECK_SHAPE = { army: [24, 26], healers: [4, 10], civilians: [21, 22], economy: [4, 5], spice: [0, 1], hero: [4, 4], cost: [1.6, 2.4], upkeep8: 7, upkeep12: 8 };
   V.DECK_SEEN = { 8: 16.5, 12: 24.5 };
   // Not every card seen is played by then: the share that is, set so the standard King Dom deck reads 5.0 on turn 8 against the measured 4 to 6.
   V.DECK_PLAYED = 0.75;
-  const ECON_KEYS = ['sot', 'interestMax', 'farm', 'popGoldPer', 'perCivilian', 'heldPer', 'civGold', 'upkeepCut', 'armyUpkeepCut'];
+  const ECON_KEYS = ['sot', 'interestMax', 'farm', 'popGoldPer', 'perCivilian', 'perTwoCivilians', 'heldPer', 'civGold', 'upkeepCut', 'armyUpkeepCut'];
   // Which of the five groups a card counts in: Heroes and the Hero tutors are the Hero package; Army; Civilians; Economy cards and the
   // Structures and Technology that pay or save Gold; everything else (Magic, Comeback, fighting Structures and Technology) is spice.
   V.deckGroupOf = function (c) {
@@ -202,15 +203,15 @@
   V.deckShape = function (db, cfg, deck) {
     const cards = deck.cards || {}, size = V.deckSize(cards), g = { army: 0, civilians: 0, economy: 0, spice: 0, hero: 0 }, byCost = {};
     V.DECK_COSTS.forEach(k => { byCost[k] = 0; });
-    let healers = 0, legendaries = 0, heroes = 0, comeback = 0, costSum = 0, costN = 0, civ = 0;
+    const legOf = {}; let healers = 0, legendaries = 0, heroes = 0, comeback = 0, costSum = 0, costN = 0, civ = 0;
     Object.entries(cards).forEach(([id, n]) => { const c = db.cards[id]; if (!c || n <= 0) return;
       g[V.deckGroupOf(c)] += n;
       if (V.isHealer(id)) healers += n;
-      if (c.rarity === 'Legendary') legendaries += n; if (c.type === 'Hero') heroes += n; if (c.type === 'Comeback') comeback += n;
+      if (c.rarity === 'Legendary') { legendaries += n; legOf[c.type] = (legOf[c.type] || 0) + 1; } if (c.type === 'Hero') heroes += n; if (c.type === 'Comeback') comeback += n;
       if (c.type === 'Civilian') civ += n;
       if (c.cost !== null && c.cost !== undefined) { byCost[costBand(c.cost)] += n; costSum += c.cost * n; costN += n; } });
     const upkeep8 = upkeepAt(db, cfg, cards, 8), upkeep12 = upkeepAt(db, cfg, cards, 12);
-    return { size, groups: g, byCost, healers, legendaries, heroes, comeback, civilians: civ, avgCost: costN ? Math.round(costSum / costN * 10) / 10 : 0, upkeep8, upkeep12 };
+    return { size, groups: g, byCost, healers, legendaries, legendaryOfType: Math.max(0, ...Object.values(legOf)), heroes, comeback, civilians: civ, avgCost: costN ? Math.round(costSum / costN * 10) / 10 : 0, upkeep8, upkeep12 };
   };
   // The sheet's rows in Ledger order: [{ sec }] section heads and [{ label, mine, guide, bad }] lines; the last row is the card count.
   V.deckTotals = function (db, engine, deck) {
@@ -229,6 +230,7 @@
     line('Hero package (Heroes and their searches)', S.groups.hero, span(T.hero));
     rows.push({ sec: 'Limits' });
     line('Legendary cards', S.legendaries, cfg.legendaryMax + ' at most', S.legendaries > cfg.legendaryMax);
+    if (cfg.legendaryPerType) line('Legendary cards of one Type', S.legendaryOfType, cfg.legendaryPerType + ' at most', S.legendaryOfType > cfg.legendaryPerType); // v0.223 (Q-381)
     line('Hero cards', S.heroes, cfg.heroMax + ' at most', S.heroes > cfg.heroMax);
     line('Comeback cards', S.comeback, cfg.comebackMax + ' at most', S.comeback > cfg.comebackMax);
     rows.push({ sec: 'Upkeep (about, from the cards seen by then)' });
