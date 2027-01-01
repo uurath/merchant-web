@@ -388,7 +388,7 @@
     function castNow(x) {
       const A = x.ability, pw = x.bonus.power || A.power || 1, foes = foesOf(x), allies = alliesOf(x); // v0.61: a Max Stack can double an ability's power (the Bards)
       const amt = n => Math.ceil(n * pw * S);
-      const cev = { t, k: 'ability', u: x.key, name: A.name || A.kind, kind: A.kind }; out.events.push(cev); // v0.69: kind so the screen can pick a sound
+      const cev = { t, k: 'ability', u: x.key, name: A.name || A.kind, kind: A.kind }; if (A.kind === 'song') cev.radius = A.radius; out.events.push(cev); // v0.69: kind so the screen can pick a sound; v0.215: how far a song reaches, for its ring
       const healX = x.bonus.healX || 1;
       if (A.kind === 'heal') mostWounded(allies, x.bonus.healTargets || A.targets).forEach(o => heal(o, amt(A.amount) * healX, x)); // v0.51: Max Stack can add targets (Camp Surgeon)
       else if (A.kind === 'paladin') { heal(x, amt(A.amount) * healX, x); mostWounded(allies.filter(o => o !== x && dist(o, x) <= 1), 1).forEach(o => heal(o, amt(A.amount) * healX, x)); }

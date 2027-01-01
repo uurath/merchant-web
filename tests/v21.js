@@ -4046,7 +4046,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     const SHOT = ['fireball', 'random', 'lowest', 'multi', 'drain', 'hex', 'strike', 'bounty', 'rockets', 'split', 'ambush'];
     const X = (id, more) => { const c = db.leaders[id] || db.cards[id] || db.monsters[id]; return Object.assign({ key: 'X', side: 0, id, leader: !!db.leaders[id], c: 3, r: 5, range: 1, sub: c.subtype || '' }, more); };
     const planOf = (id, more, far) => { const A = V.ABILITIES[id], st = [X(id, more), { key: 'a', side: 0, c: 2, r: 5, range: 1 }, { key: 'f', side: 1, c: 3, r: far ? 1 : 4, range: 1 }, { key: 'g', side: 1, c: 3, r: 2, range: 1 }];
-      const E = [{ t: 2, k: 'ability', u: 'X', name: id, kind: A.kind, to: 'f' }];
+      const E = [{ t: 2, k: 'ability', u: 'X', name: id, kind: A.kind, radius: A.radius, to: 'f' }];
       if (SHOT.includes(A.kind)) ['f', 'g'].forEach(to => E.push({ t: 2, k: 'hit', u: 'X', to, dmg: 8, hp: 40, ty: 'phys', sc: 'Physical' }));
       if (A.kind === 'payday') E.push({ t: 2, k: 'attack', u: 'a', atk: 5, gain: 2 });
       E.push({ t: 2, k: 'hit', u: 'X', to: 'f', dmg: 5, hp: 35, ty: 'phys', sc: 'Physical', b: 1 }); // the swing that filled the bar lands in the same moment
@@ -4071,6 +4071,8 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     const both = FX.plan([{ t: 2, k: 'ability', u: 'X', name: 'a', kind: 'healAll' }, { t: 2, k: 'ability', u: 'Y', name: 'b', kind: 'healAll' }], [X('priestess-kari', { leader: true }), X('goldraham', { key: 'Y', side: 1, r: 2, leader: true })]);
     const sp = both.filter(c => c.fx === 'splash').map(c => c.at), firstCast = Math.min(...both.filter(c => c.fx === 'cast').map(c => c.at));
     check('animations: two Leaders who first cast in the same moment get their splashes one after the other, both before either moves', sp.length === 2 && Math.abs(sp[0] - sp[1]) > 0.0005 && Math.max(...sp) < firstCast, [sp, firstCast]);
+    const wide = id => planOf(id).filter(c => c.fx === 'ring' && c.look === 'song').map(c => c.radius)[0];
+    check('v0.215 (Q-377): a Bard\'s ring on the board is as wide as the song reaches', wide('tavern-bard') === V.ABILITIES['tavern-bard'].radius && wide('glade-minstrel') === V.ABILITIES['glade-minstrel'].radius && wide('tavern-bard') === 3, [wide('tavern-bard'), wide('glade-minstrel')]);
     const gain = id => planOf(id).filter(c => c.fx === 'burst' && c.to === 'a').map(c => c.look).join();
     check('animations: a war horn, a war cry and a banner sharpen their side with a glint under a ring of sound, a Mercenary captain\'s Pay Day pays in coins; the Grave Piper\'s dirge is umbral, not leaves',
       ['goblin-hornblower', 'orc-warlord', 'crown-vanguard'].every(id => gain(id) === 'glint' && planOf(id).some(c => c.fx === 'ring' && c.look === 'song')) && ['captain-odile-varrow', 'odile-the-turncoat'].every(id => gain(id) === 'coins')
