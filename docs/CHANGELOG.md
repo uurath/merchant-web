@@ -6,6 +6,16 @@ Since Dec 13 2026 a PR never edits this file: it adds docs/changes/<branch>.md, 
 puts that entry on top with the merge date and PR number (tools/changes.js fold; docs/changes/README.md). One entry per PR:
 what changed, the source ("from Jacob, <date>" or the Q number).
 
+## Exchange crests: Silver, Copper, Precious Gems, Wine and Timber at row size (Dec 31 2026)
+
+_Merged Jan 1 2027, PR #386._
+
+From Jacob, Dec 31 2026: "Let's get more resources in the game". The five new Resources are traded on the Gloriandum Exchange as
+well, so each gets a 24x24 picture for the rows of the board. Art and its tool only: nothing in the game reads these files until
+the Exchange is built, and the 64x64 pictures are the Resource icons.
+
+- art/exchange now holds 86 crests. Cells moved again: take crests-24.png, crests-64.png and crests.json together.
+
 ## v0.214 Easy rivals sit out more turns, so Easy is easy again (Dec 31 2026)
 
 _Merged Jan 1 2027, PR #385._
