@@ -3900,8 +3900,28 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
   check('animations: an Archer\'s shot flies as an arrow that leaves before the hit and lands on it, with a spark and a jolt there',
     arrow && arrow.look === 'arrow' && arrow.at < 1 && arrow.at > 0.6 && at(1, 'burst', { to: 'f1', look: 'spark' }).length === 1 && at(1, 'jolt', { to: 'f1', u: 'a' }).length === 1, arrow);
   const lunge = cues.find(c => c.fx === 'lunge' && c.u === 'm' && c.to === 'f1');
-  check('animations: a melee hit leans the attacker at its target, peaking as the hit lands, and swipes across the target',
-    lunge && Math.abs(lunge.at - (1.2 - FX.LUNGE_LEAD)) < 1e-9 && at(1.2, 'slash', { u: 'm', to: 'f1', look: 'phys' }).length === 1, lunge);
+  check('animations: a melee hit draws the attacker back and leans it at its target, peaking as the hit lands, and swipes across the target',
+    lunge && lunge.land === 1.2 && Math.abs(lunge.at - (1.2 - FX.WIND.share)) < 1e-9 && at(1.2, 'slash', { u: 'm', to: 'f1', look: 'phys' }).length === 1, lunge);
+  { // the wind-up of a basic attack, counted back from the moment the fight gives it
+    const P = (key, o) => Object.assign({ key, id: key, side: 0, c: 3, r: 4, range: 1, sub: 'Soldier' }, o), foe = P('f', { side: 1, r: 3 }), far = P('g', { side: 1, r: 1 }), B = (t, o) => H(t, 'u', 'f', Object.assign({ b: 1 }, o)), near = (a, b) => Math.abs(a - b) < 1e-6;
+    const lead = (sec, o, more) => { const c = FX.plan([H(5, 'u', o && o.range ? 'g' : 'f', { b: 1 })].concat(more || []), [P('u', Object.assign({ spd: 1 / sec }, o)), foe, far]).find(c => c.wind); return c ? c.land - c.at : 0; };
+    check('wind-up: a unit draws back for 24% of the time between its attacks, so the fastest (0.69 s) flicks and a slow one (1.5 s) heaves, never longer than 0.4 s',
+      near(lead(1.09), 1.09 * 0.24) && near(lead(0.69), 0.69 * 0.24) && near(lead(1.5), 0.36) && near(lead(3.45, { range: 5, sub: 'Artillery' }), 0.4), [0.69, 1.09, 1.5].map(x => lead(x)));
+    const shot = o => FX.plan([H(5, 'u', 'g', { b: 1 })], [P('u', Object.assign({ range: 4, spd: 1 }, o)), foe, far]), bow = shot({ sub: 'Archer' }), mage = shot({ sub: 'Wizard', magic: true, school: 'Fire' });
+    check('wind-up: an Archer bends its bow and a caster lifts its staff before the shot leaves, the shot flies as before, and the draw alone poses the shooter',
+      [bow, mage].every(q => { const d = q.find(c => c.fx === 'draw'), b = q.find(c => c.fx === 'bolt'); return d && b && near(d.land, b.at) && near(d.land - d.at, 0.24) && b.land === 5 && near(5 - b.at, FX.flight(b.look, 3)) && b.drawn; }), [bow, mage]);
+    const quick = FX.plan([B(5), B(5.5), B(5.6), H(6.6, 'u', 'f', { b: 1 }), H(6.6, 'u', 'f', { b: 1 })], [P('u', { spd: 1 }), foe]).filter(c => c.fx === 'lunge').sort((a, b) => a.land - b.land);
+    check('wind-up: a unit that strikes faster than its own speed draws for a share of the gap, a gap too short has no wind-up, and a swing that strikes two enemies at once is drawn back for once',
+      near(quick[1].land - quick[1].at, 0.12) && near(quick[2].land - quick[2].at, FX.LUNGE_LEAD) && !quick[2].wind && quick.slice(3).filter(c => c.wind).length === 1 && quick.slice(3).filter(c => c.still).length === 1, quick);
+    const made = FX.plan([{ t: 4.7, k: 'spawn', u: 'n', id: 'n', side: 0, c: 3, r: 4, hp: 9, max: 9 }, H(5, 'n', 'g', { b: 1 }), { t: 7, k: 'spawn', u: 'e', id: 'e', side: 1, c: 3, r: 3, hp: 9, max: 9 }, H(7.2, 'n', 'e', { b: 1 })], [foe, far], [P('n', { range: 4, sub: 'Archer', spd: 1 }), P('e', { side: 1, r: 3 })]).filter(c => c.u === 'n' && (c.fx === 'draw' || c.fx === 'bolt'));
+    check('wind-up: nobody draws before they stand on the board, or at a Token that does not stand there yet', made.filter(c => c.fx === 'draw').every(c => c.at >= (c.to === 'e' ? 7 : 4.7)) && made.filter(c => c.fx === 'bolt').length === 2, made);
+    const up = (t, u) => ({ t, k: 'revive', u, c: 3, r: 4, hp: 9 }), back = FX.plan([up(2, 'u'), B(2), { t: 3, k: 'die', u: 'u' }, up(5, 'u'), B(5.05), B(7)], [P('u', { spd: 1 }), foe]).filter(c => c.fx === 'lunge').sort((a, b) => a.land - b.land).map(c => !!c.wind);
+    check('wind-up: a unit raised from its fall strikes without one if it has only just stood up; one saved where it stands draws back as ever', back.join() === 'true,false,true', back);
+    const cast = (t, k) => ({ t, k: 'ability', u: 'u', name: 'x', kind: k || 'healAll' }), lp = FX.plan([cast(5), B(5), cast(8), B(8.55), cast(12), B(12.1)], [P('u', { spd: 1, leader: true, id: 'priestess-kari' }), foe]), of = (t, fx) => lp.find(c => c.fx === fx && Math.abs((c.land === undefined ? c.at : c.land) - t) < 0.08);
+    check('wind-up: the swing that fills the bar is drawn back, then the ability\'s move takes the figure over at the moment it always did; a swing just after a cast waits for that move to end; the splash still comes right before the cast',
+      near(of(5, 'lunge').at, 4.76) && of(5, 'lunge').still && near(of(5, 'cast').at, 5 - FX.LUNGE_LEAD) && near(of(5, 'lunge').until, of(5, 'cast').at) && near(of(5, 'splash').at, of(5, 'cast').at - 0.001)
+      && !of(8.55, 'lunge').still && near(of(8.55, 'lunge').at, 8.48) && of(12.1, 'lunge').still && near(of(12.1, 'lunge').until, 12), lp.filter(c => ['lunge', 'cast', 'splash'].includes(c.fx)));
+  }
   const fb = at(1.5, 'bolt', { u: 'w' });
   check('animations: a Fireball flies once to its target as a big orb in the Fire colour and bursts there, the splash bursts on the unit next to it; the Wizard\'s own swing that turn is a second, small orb',
     fb.length === 2 && fb.filter(c => c.big && c.to === 'f1' && c.look === 'orb' && c.sc === 'fire').length === 1 && fb.filter(c => !c.big && c.to === 'f1').length === 1
@@ -3924,6 +3944,11 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     const p = e.actor(g); if (p === null) break; g = e.apply(g, V.botMove(e, g, p, 'eco', rnd));
   }
   const all = fights.map(b => b.result.events), hits = [].concat(...all).filter(ev => ev.k === 'hit'), real = [].concat(...fights.map(b => FX.plan(b.result.events, b.result.start)));
+  // Every wind-up of a real fight: it ends on a hit the fight has, in its order, and starts once the strike before it has been seen.
+  { let n = 0; const off = []; fights.forEach(b => { const q = FX.plan(b.result.events, b.result.start, b.result.end), W = q.filter(c => c.wind).sort((x, y) => (x.hit || x.land) - (y.hit || y.land)), was = {};
+      W.forEach(c => { const t = c.hit === undefined ? c.land : c.hit; n++; if (c.land - c.at > FX.WIND.max + 1e-9 || c.at > c.land || (was[c.u] !== undefined && t > was[c.u] && c.fx === 'lunge' && c.at < was[c.u] + 0.1)
+        || !b.result.events.some(ev => ev.k === 'hit' && ev.b && ev.t === t && ev.u === c.u && ev.to === c.to)) off.push([c, was[c.u]]); was[c.u] = t; }); });
+    check('wind-up: in real fights every wind-up ends on a basic attack of that unit and that target, and never starts before the strike before it has been seen', n > 200 && !off.length, [n].concat(off.slice(0, 3))); }
   // A heal with nobody to mend shows no heal, and the healer's own basic attack may follow it in the same moment: a heal (Lay on Hands, kind paladin, too) never hits, so it is not asked.
   check('animations: battle.js marks a basic attack\'s hit (b), always from a unit, and never a spell\'s', hits.some(ev => ev.b) && hits.some(ev => !ev.b) && hits.filter(ev => ev.b).every(ev => ev.u)
     && all.every(E => E.every((ev, i) => !(ev.k === 'ability' && !/^(heal|paladin)/.test(ev.kind) && E[i + 1] && E[i + 1].k === 'hit' && E[i + 1].u === ev.u && E[i + 1].t === ev.t && E[i + 1].b))), hits.length);
@@ -3933,7 +3958,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     [...looks].every(l => css.includes('.b-' + l + ' ') || css.includes('.b-' + l + ',')) && rings.every(l => css.includes('.r-' + l + ' ')) && real.filter(c => c.fx === 'bolt').every(c => FX.SPRITES[c.look])
     && Object.values(FX.SPRITES).every(([rows, pal]) => rows.every(r => r.length === rows[0].length && [...r].every(ch => ch === '.' || pal[ch]))), [...looks].filter(l => !css.includes('.b-' + l)));
   check('animations: Calm motion and the system\'s reduce-motion setting skip every cue; the board redraw keeps the effects; the old class flash is gone',
-    /const calm = calmNow\(\), board = /.test(ui) && /if \(ctx\) try \{ M\.FX21\.play\(c, ctx\); \}/.test(ui) && ui.includes("'.float, .fx, .fx21, .skull21") && !/classList\.add\('hit'\)/.test(ui)
+    ui.includes('ctx = calmNow() || !board || !(C[R.ci].at <= R.t) ? null : cueCtx(R, board);') && /if \(ctx\) playCue\(c, ctx\); \}/.test(ui) && /const playCue = \(c, ctx\) => \{ try \{ M\.FX21\.play\(c, ctx\); \}/.test(ui) && ui.includes("'.float, .fx, .fx21, .skull21") && !/classList\.add\('hit'\)/.test(ui)
     && css.includes('.calm21 .fx21 { display: none; }') && ui.includes("'On: no lunges, shakes or spell effects'"));
   // Calm motion is off by default and only the player turns it on (Jacob, Dec 14 2026: "when i tested the sprite campaign i didnt see any
   // animations at all", then "the game should never start with that on, the default is movement and animations": a device set to reduce
@@ -4024,11 +4049,22 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     check('effect sprites: an orb leaves nothing running behind it: its flicker is cancelled at the moment the orb leaves the board, and no other effect is endless',
       loops === 1 && gone.length === 1 && ends.length === 1 && ends[0] === gone[0] && gone[0] > 0, [loops, gone, ends]);
     // The fight's clock over a list of looks [time, held?]: the lines of stepReplay from the hold to the clock, run alone.
-    const hold = /if \(fightHeld\(\)\) \{ R\.last[\s\S]*?\n\s*R\.last = now;\n/.exec(src('ui-board.js')), run = hold && new Function('R', 'now', 'held', `const FRAME_GAP = 5000, STEP_MAX = 100, fightHeld = () => held, stepIn = () => {}; ${hold[0]}`);
+    const hold = /if \(fightHeld\(\)\) \{ R\.last[\s\S]*?\n\s*stand\(R, false, !ran\);\n/.exec(src('ui-board.js')), run = hold && new Function('R', 'now', 'held', `const FRAME_GAP = 5000, STEP_MAX = 100, fightHeld = () => held, stepIn = () => {}, stand = (R, on, gap) => { R.stood = on; R.gap = !!gap; }; ${hold[0]}`);
     const playedMs = (R, looks) => { R = Object.assign({ t: 0, last: 1000, hold: 0, speed: 1 }, R); looks.forEach(([at, held]) => run && run(R, at, !!held)); return Math.round(R.t * 1000); };
     const at = [playedMs({}, [[1020], [1040]]), playedMs({ speed: 4 }, [[1020, 1], [1120, 1], [1215], [1235]]), playedMs({ hold: 1100, speed: 2 }, [[1090], [1110]]), playedMs({ hold: 1100, speed: 4 }, [[1050], [1070]]), playedMs({ hold: 1100 }, [[1090], [7000], [7020]])];
     check('fight clock: no held time is played: a pause at 4x adds nothing, a Leader splash gives the clock back from the moment it ends, one cut short by 4x adds nothing for it, and a device that slept through one goes on from where it stood',
       at.join() === '40,80,20,80,20', at);
+    const stood = [[{}, 1020, true], [{}, 1020, false], [{ hold: 1100, stood: true }, 1050, false], [{ hold: 1100, stood: true }, 1110, false], [{ last: null }, 1020, false]].map(([R, now, held]) => { R = Object.assign({ t: 0, last: 1000, hold: 0, speed: 1 }, R); if (run) run(R, now, held); return (R.stood ? 'held' : 'on') + (R.gap ? ' again' : ''); });
+    check('fight clock: the figures in the middle of a wind-up stand still with it: through a pause, through a Leader splash, and not a moment longer; time the clock did not count (a hidden tab) has them taken up again', stood.join() === 'held,on,held,on,on again'
+      && /playCues\(R\);\n\s*if \(R\.hold\) stand\(R, true\);/.test(src('ui-board.js')), stood);
+    // stand(): which wind-ups are put back on the clock, and when.
+    const from = src('ui-board.js'), body = from.slice(from.indexOf('    function stand(R, on, gap) {'), from.indexOf('    // Combat animations (ui-fx.js): each cue plays when'));
+    let page = 'one', calm = false; const told = [], mkStand = new Function('M', '$', 'calmNow', 'playCue', 'cueCtx', body + '\nreturn stand;')({ FX21: FX }, () => page, () => calm, (c, ctx) => told.push(c.n + (ctx.held ? ' held' : '')), (R, board, held) => ({ held }));
+    const Q = { t: 1.1, speed: 1, ci: 4, cues: [{ n: 'old', at: 0.2, land: 1.3, wind: true }, { n: 'landed', at: 0.8, land: 1, wind: true }, { n: 'open', at: 1, land: 1.25, wind: true }, { n: 'burst', at: 1.1 }, { n: 'next', at: 1.2, land: 1.4, wind: true }] };
+    const step = (on, gap) => { told.length = 0; mkStand(Q, on, gap); return told.join('+') || '-'; }, seen = [step(false), step(false), step(true), step(true)];
+    page = 'two'; seen.push(step(true), step(false), step(false)); Q.speed = 4; seen.push(step(false), step(false), step(false, true)); calm = true; seen.push(step(true));
+    check('fight clock: a wind-up in progress is held or taken up again once for each thing that breaks the clock\'s run: a hold, a board built anew (the pause button draws the screen again), another speed, a gap; never one that has landed or not begun, and none with Calm motion',
+      seen.join() === 'open,-,open held,-,open held,open,-,open,-,open,-', seen);
   }
   { // An animation with no end that moves a shadow, a background or a filter makes the browser paint the page again in every frame for as long as it is on
     // screen; one that moves a transform or an opacity does not. Only marks that come and go may paint: a fight's Blazing and Enrage, a teaching tip's ring,
@@ -4069,6 +4105,28 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
       swing && swing[0][0].transform === fr6(2) && swing[0][1].transform === fr6(3) && swing[0].every(k => !k.easing || k.easing === 'steps(1, end)')
       && flinch && flinch[0][0].transform === fr6(4), [swing && swing[0], flinch && flinch[0]]);
   }
+  { // play(): the wind-up of a lunge and of a shot, on figures that only keep what they are told
+    const mk = () => { const el = { anims: [], dataset: { n: '6' }, animate(kf, o) { const a = { kf, o, currentTime: 0, playbackRate: 1, playState: 'running', pause() { a.playState = 'paused'; }, play() { a.playState = 'running'; }, cancel() { a.playState = 'idle'; } }; el.anims.push(a); return a; } }; return el; }, keep = { CSS: globalThis.CSS }; globalThis.CSS = { escape: x => x };
+    const on = {}, el = (k, part) => on[k + part] || (on[k + part] = mk()), B = { clientWidth: 360, clientHeight: 360, querySelectorAll: () => [], querySelector: q => { const k = (/data-u="(\w+)"/.exec(q) || [])[1]; return !k ? null : q.endsWith('.st') ? el(k, 'st') : q.endsWith('.fr') ? el(k, 'fr') : null; }, appendChild() {} };
+    const ctx = (now, speed, held) => ({ board: B, held, units: { a: { c: 1, r: 1, hp: 5, side: 0 }, b: { c: 2, r: 1, hp: 5, side: 1 } }, pos: (c, r) => ({ x: c * 10, y: r * 10 }), speed: speed || 1, cols: 7, now }), fr6 = f => `translateX(${-100 * f / 6}%)`, x = t => parseFloat(/\((-?[\d.]+)px/.exec(t)[1]);
+    const go = (c, now, speed) => { Object.keys(on).forEach(k => { delete on[k]; }); FX.play(c, ctx(now, speed)); return { move: el('a', 'fr').anims[0], pose: el('a', 'st').anims[0] }; }, L = { at: 1, land: 1.26, fx: 'lunge', u: 'a', to: 'b', wind: true };
+    const peak = q => { const k = q.move.kf.reduce((m, f) => x(f.transform) > x(m.transform) ? f : m); return Math.round(k.offset * q.move.o.duration); }, strike = q => Math.round(q.pose.kf[1].offset * q.pose.o.duration);
+    const one = go(L, 1), two = go(L, 1, 2), four = go(L, 1, 4), late = go(L, 1.1), gone = go(L, 1.25), on0 = q => Math.round(q.move.currentTime) + '/' + Math.round(q.pose.currentTime);
+    check('wind-up: the attacker steps back from its target, then rushes at it and is furthest forward as the hit lands, at every fight speed and when the page is late for it; it holds the wind-up frame until the rush, then the strike frame',
+      [one, two, four, late].every(q => x(q.move.kf[1].transform) < 0 && x(q.move.kf[3].transform) > 0 && q.pose.kf[0].transform === fr6(2) && q.pose.kf[1].transform === fr6(3)) && [peak(one), peak(two), peak(four), peak(late)].join() === '260,130,65,260'
+      && [one, late, gone].map(on0).join() === '0/0,100/100,190/190' && strike(one) > 190 && strike(one) < 260 && strike(four) < 65, [peak(one), peak(two), peak(four), peak(late), strike(one), strike(four), on0(one), on0(late), on0(gone)]);
+    const draw = go({ at: 1, land: 1.26, fx: 'draw', u: 'a', to: 'b', wind: true }, 1), quiet = go(Object.assign({}, L, { still: true, until: 1.19 }), 1), none = go(Object.assign({}, L, { still: true, until: 0.9 }), 1);
+    check('wind-up: a shooter draws until its shot leaves, at 4x too, and only then lets go; before an ability\'s move the figure shows the draw alone, up to that move',
+      strike(draw) === 260 && !!go({ at: 1, land: 1.26, fx: 'draw', u: 'a', to: 'b', wind: true }, 1, 4).pose && quiet.pose.kf.every(k => k.transform === fr6(2)) && Math.round(quiet.pose.o.duration) === 190 && !!none.move && !none.pose, [draw.pose, quiet.pose, none.pose]);
+    go(L, 1); FX.play({ at: 1.1, fx: 'jolt', u: 'b', to: 'a' }, ctx(1.1)); const mid = el('a', 'st').anims.length, pushed = el('a', 'fr').anims.length;
+    const say = () => ['fr', 'st'].map(p => { const A = el('a', p).anims, x = A[0]; return [A.length, x.playState, Math.round(x.currentTime), x.playbackRate].join(' '); }).join(), put = (now, speed, held) => { FX.play(L, ctx(now, speed, held)); return say(); };
+    const stood = put(1.08, 1, true), again = put(1.1), faster = put(1.12, 4); delete on.afr; delete on.ast; const anew = put(1.12, 4, true);
+    check('wind-up: a hit taken in the middle of one knocks the figure back but does not wipe its pose; played again it is not drawn twice, it is put where the fight\'s clock stands: held there, set going from there, at another speed, and on figures drawn anew',
+      mid === 1 && pushed === 2 && stood === '2 paused 80 1,1 paused 80 1' && again === '2 running 100 1,1 running 100 1' && faster === '2 running 120 4,1 running 120 4' && anew === '1 paused 30 1,1 paused 30 1', [mid, pushed, stood, again, faster, anew]);
+    const Q = Object.assign({}, L, { still: true, until: 1.1 }); go(Q, 1); FX.play(Q, ctx(1.2)); // the draw has been handed over to the ability's move
+    check('wind-up: a draw that is over is not started again when the clock goes on', el('a', 'st').anims[0].playState === 'idle' && el('a', 'fr').anims[0].playState === 'running', [el('a', 'st').anims[0].playState]);
+    Object.assign(globalThis, keep);
+  }
   { // every ability moves its caster (from Jacob, Dec 29 2026: "make sprites and animations for anything else that needs it"): healers, drummers, horn blowers and
     // summoners used to stand still while they cast, because only a ring or a shot posed the figure
     const live = Object.keys(V.ABILITIES).filter(id => { const c = db.leaders[id] || db.cards[id] || (db.monsters || {})[id]; return c && c.status !== 'Retired'; });
@@ -4080,8 +4138,10 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
       if (A.kind === 'payday') E.push({ t: 2, k: 'attack', u: 'a', atk: 5, gain: 2 });
       E.push({ t: 2, k: 'hit', u: 'X', to: 'f', dmg: 5, hp: 35, ty: 'phys', sc: 'Physical', b: 1 }); // the swing that filled the bar lands in the same moment
       return FX.plan(E, st); };
-    const bad = (id, more, far) => { const q = planOf(id, more, far), own = q.filter(c => c.u === 'X' && (c.fx === 'cast' || (c.fx === 'bolt' || c.fx === 'lunge') && !c.still)), swings = q.filter(c => c.u === 'X' && (c.fx === 'bolt' || c.fx === 'lunge'));
-      return own.length !== 1 || own[0].fx !== 'cast' || swings.some(c => c.at < own[0].at) || q.some(c => c.fx === 'cast' && c.u !== 'X'); };
+    const bad = (id, more, far) => { const q = planOf(id, more, far), own = q.filter(c => c.u === 'X' && (c.fx === 'cast' || (c.fx === 'bolt' || c.fx === 'lunge' || c.fx === 'draw') && !c.still)), swings = q.filter(c => c.u === 'X' && (c.fx === 'bolt' || c.fx === 'lunge'));
+      // A swing sets off when its wind-up is done; the wind-up comes before the move, and hands the figure over to it (until).
+      const off = c => c.wind ? c.land - FX.LUNGE_LEAD : c.at;
+      return own.length !== 1 || own[0].fx !== 'cast' || swings.some(c => off(c) < own[0].at - 1e-9) || q.some(c => c.wind && c.u === 'X' && Math.abs(c.until - own[0].at) > 1e-9) || q.some(c => c.fx === 'cast' && c.u !== 'X'); };
     const still = live.filter(id => bad(id) || bad(id, { range: 4 }) || bad(id, {}, true));
     check('animations: the caster of every live ability makes one move of its own, starting with the first shot or lean of that moment, and neither its shots nor the swing that filled its bar cut it off',
       live.length > 60 && !still.length, still);
@@ -4231,14 +4291,14 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     check('v0.167: an ambush cast with no leap draws no dash, even when the caster takes an ordinary step in the same tick', !C.some(c => c.fx === 'dash') && C.some(c => c.fx === 'slash'), C.map(c => c.fx));
   }
   check('Leader splash: each of the 14 Leaders draws its own signature (a crown, a purse, a pillar of light, vines, elven blades, a rune, a slam, rockets, a dash, a grave light, tower shields, a fade, a ring of fire, a trail of coins)', !miss.length, miss);
-  // Real fights: one splash per Leader that casts, nothing of that cast before it, and every new look drawn by the style sheet.
+  // Real fights: one splash per Leader that casts, nothing of that cast before it (but the wind-up of its own blow, which stands still under it), and every new look drawn by the style sheet.
   const ids = ['gorblash-of-the-mountain', 'prince-thibault', 'eldewyhen', 'corvin-blackpurse'], bad = [], used = new Set(); let splashes = 0;
   ids.forEach((A, i) => { let g = e.newGame({ seed: 21 + i, leaders: [A, ids[(i + 1) % ids.length]] }); const rnd = V.seededRandom(3); let seen = 0, n = 0;
     for (let j = 0; j < 20000 && g.phase !== 'over' && n < 4; j++) {
       if (g.battles.length && g.battleTurn !== seen) { seen = g.battleTurn; g.battles.forEach(b => { n++; const C = FX.plan(b.result.events, b.result.start), S = C.filter(c => c.fx === 'splash');
         C.forEach(c => used.add(c.fx + ':' + (c.look || ''))); splashes += S.length;
         const casters = new Set(b.result.events.filter(ev => (ev.k === 'ability' || ev.k === 'aura') && b.result.start.some(u => u.key === ev.u && u.leader)).map(ev => ev.u));
-        if (S.length !== casters.size || S.some(s => C.some(c => c.cast === s.cast && c !== s && c.at <= s.at))) bad.push(A + ' turn ' + seen); }); }
+        if (S.length !== casters.size || S.some(s => C.some(c => c.cast === s.cast && c !== s && (c.wind ? c.land : c.at) <= s.at))) bad.push(A + ' turn ' + seen); }); }
       const p = e.actor(g); if (p === null) break; g = e.apply(g, V.botMove(e, g, p, 'eco', rnd)); } });
   check('Leader splash: in real fights every Leader that casts gets exactly one splash, ahead of its cast\'s cues', splashes > 4 && !bad.length, { splashes, bad });
   const LOOKS = { ring: ['royal', 'hymn', 'gale', 'gild'], burst: ['crack'], dash: ['umbral', 'gold'], pillar: ['light', 'grave'] };
@@ -4891,7 +4951,7 @@ check('v0.111: chapter 8\'s last round, Vorrakh the Sealed, is fought at scale 4
     /w: 'up', arrowup: 'up', s: 'down', arrowdown: 'down', a: 'left', arrowleft: 'left', d: 'right', arrowright: 'right'/.test(ro) && /k === 'e' && down/.test(ro) && !/' ': '|k === ' '/.test(ro)
     && /trail\.roamKey\(e, true\)/.test(ui) && /addEventListener\('keyup', ev => trail\.roamKey\(ev, false\)\)/.test(ui) && /addEventListener\('contextmenu'/.test(ui) && /trail\.roamPoint\(ev\)\) return;/.test(ui));
   check('v0.144: the scene player waits on a walk, offers no Skip past a town (but on a test page), and a town on a tile map draws its people as figures facing their way',
-    /d === 'roam'/.test(tr) && /\(!roaming\(\) \|\| FAST\)/.test(tr) && /if \(!sc\.wait \|\| sc\.wait === 'roam'\) return;/.test(tr) && /fig: !!TMap/.test(ui) && /u\.face \? \(u\.face === 'left' \? ' left' : ''\)/.test(ui)
+    /d === 'roam'/.test(tr) && /\(!roaming\(\) \|\| FAST\)/.test(tr) && /if \(!sc\.wait \|\| sc\.wait === 'roam'\) return;/.test(tr) && /fig: !!TMap/.test(ui) && /looksLeft = \(u, tg\) => u\.face \? u\.face === 'left' :/.test(ui) && /face = sp && looksLeft\(u, tg\) \? ' left' : ''/.test(ui)
     && /\.g21 \.board\.tiles21\.roam21 \.u \{ --mv: \.19s;/.test(css) && /\.calm21 \.g21 \.talk21 \{ animation: none; \}/.test(css));
   check('v0.144: on a tile map a figure takes the map\'s own pixel size (--tpx from tileStyle), the nearer row stands in front, and the text box, marks, Skip and the door sit above every row',
     /--tpx:\$\{\(R\.w \/ \(m\.size\[0\] \* m\.tile\)\)\.toFixed\(4\)\}px/.test(ui) && /z = opts\.fig \? String\(2 \+ \(u\.r \| 0\)\)/.test(ui) && ui.includes("${z ? ';z-index:' + z : ''}") && /o\.style\.zIndex = n\.style\.zIndex/.test(ui)
