@@ -1194,7 +1194,7 @@ details.tiny { text-align: left; }
 .g21 .bars { left: 2px; right: 2px; bottom: -6px; gap: 2px; }
 .g21 .bars i { height: 4px; border-radius: 2px; background: #110c0edd; box-shadow: 0 0 0 1px #110c0e; }
 .g21 .bars .hp s { background: #8ae89a; } .g21 .bars .hp.mid s { background: #f8b838; } .g21 .bars .hp.low s { background: #d45250; }
-.g21 .bars .hp { display: flex; } .g21 .bars .hp s { flex: none; } .g21 .bars .hp .sh21 { background: #c4ecf2; box-shadow: inset 1px 0 #110c0e; } /* v0.219 (Q-378): a shield, past the Health it guards */
+.g21 .bars .hp { display: flex; } .g21 .bars .hp s { flex: 0 1 auto; } .g21 .bars .hp s.sh21 { flex: none; min-width: 3px; background: #c4ecf2; box-shadow: inset 1px 0 #110c0e; } /* v0.219 (Q-378): a shield, past the Health it guards: pale at any Health, and wide enough to see on a phone; the Health piece gives way */
 .g21 .bars .fo { height: 3px; } .g21 .bars .fo s { background: var(--gold-light); }
 
 /* A small arrow on each Chip points at the unit it is attacking (Jacob's notes) */

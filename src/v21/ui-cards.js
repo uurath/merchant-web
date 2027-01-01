@@ -151,7 +151,7 @@
       z.className = 'zoom';
       // v0.28: reminder text for keywords on the card (Scry and friends).
       const text = ['passive', 'onPlay', 'startOfTurn', 'endPhase', 'operation', 'combat', 'onDeath', 'ability', 'maxStackBonus', 'details'].map(k => (x && x[k]) || '').join(' ') + ' ' + ((x && x.effects) ? JSON.stringify(x.effects) : '');
-      const kws = (V.KEYWORDS || []).filter(([k]) => new RegExp('\\b' + k + '\\b').test(text + (x && x.fieldLimit ? ' Field limit' : '') + (x && x.rarity === 'Legendary' && x.kind === 'card' ? ' Legendary' : ''))); // v0.95: the printed chips get their line too
+      const kws = (V.KEYWORDS || []).filter(([k]) => new RegExp('\\b' + k + '\\b').test(text + (x && x.fieldLimit ? ' Field limit' : '') + (x && x.weapon ? ' ' + x.weapon : '') + (x && x.rarity === 'Legendary' && x.kind === 'card' ? ' Legendary' : ''))); // v0.95: the printed chips get their line too
       // Card text cleanup: one short player line per keyword, not the full rule and its design notes.
       const kwHTML = kws.length ? `<div class="why kw21">${kws.map(([k, t]) => `<p><b>${esc(k)}:</b> ${esc((V.KEYWORD_TEXT || {})[k] || t)}</p>`).join('')}</div>` : '';
       // With copts.pin the buttons sit in a footer pinned to the bottom of the box, so they never fall below a small phone's screen.

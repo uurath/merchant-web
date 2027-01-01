@@ -239,8 +239,11 @@ module.exports = function (T) {
   });
   spec('forest-king-illendhevar', 'Ability', 'Whirling Blade fills his shield back to full, never past it, once a cast: the copy Lumidia makes fills nothing; a full shield stays as it is', () => {
     const [k, l] = [kingAt(4, { hp: 5000, armor: 0, spd: 0.2 }), atLevel(4).find(u => u.id === 'lumidia-of-the-culling')], r = fight([k, l], [D('x', Object.assign({ atk: 25, hp: 9000 }, front))], Object.assign({}, QUICK, { fightCap: 9 })), calm = fight([k, l], [D('x', front)], QUICK);
+    // A blast takes some of the shield between his cast and Lumidia's copy, so a copy that filled it would show.
+    const boom = fight([k, l], [D('x', Object.assign({ hp: 10, fx: V.UNIT_FX['goblin-fusebearer'] }, front)), D('y', front2)], Object.assign({}, QUICK, { fightCap: 4 }));
     const casts = cast(r, k.key).map(x => x.t), fills = ev(r, 'shield'), at = r.events.indexOf(fills[0]), on = x => x.k === 'hit' && x.to === k.key, before = r.events.slice(0, at).filter(on).pop(), after = r.events.slice(at).find(on);
-    return all(is(casts.length, 2), is(cast(r, l.key).length, 2), is(fills.map(x => x.u + x.t + ':' + x.sh + '/' + x.max).join(), casts.map(t => k.key + t + ':60/60').join()), is(before.sh < 60, true, before), is(after.sh, 60 - after.dmg), is(ev(calm, 'shield').length, 0));
+    return all(is(casts.length, 2), is(cast(r, l.key).length, 2), is(fills.map(x => x.u + x.t + ':' + x.sh + '/' + x.max).join(), casts.map(t => k.key + t + ':60/60').join()), is(before.sh < 60, true, before), is(after.sh, 60 - after.dmg), is(ev(calm, 'shield').length, 0),
+      is(ev(boom, 'shield').length, 0), is(boom.events.some(x => on(x) && x.sh < 60), true), is(cast(boom, l.key).length, 1));
   });
   spec('goldraham', 'Passive', 'Mountain Home: Dwarf units have 5 more Armor (a Dwarven Miner 7, Man-at-Arms stays 2) and it pays 2 Gold at Start of Turn', () => {
     const s = field(game({ leaders: ['goldraham', 'king-dom'] }), 0, [['mountain-home', 1], ['dwarven-miner', 1], ['man-at-arms', 1]]);
