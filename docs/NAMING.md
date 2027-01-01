@@ -10,7 +10,7 @@ Why this exists: on Dec 11 2026 the deck builder's filter panel showed 18 Army s
 
 The doc changed no rule, card or name by itself. Everything it found wrong was a numbered question at the end; the ones Jacob picked got Q numbers when they were built (v0.103).
 
-## The hierarchy: card type, then Role, then subtype, then tag
+## The hierarchy: card type, then Role, then subtype, then tag, then weapon
 
 A card is found by its type, filtered by its Role, read by its subtype and gated by its tags. Each level has one job and nothing else does that job.
 
@@ -22,6 +22,7 @@ A card is found by its type, filtered by its Role, read by its subtype and gated
    - Healer (casts heals): Priest, Cleric.
 3. **Subtype** (column Subtype on the Cards, Leaders and Monsters tabs). What the engine treats differently in a fight: battlefield row, range, Charge, the Tank flag, the Artillery corner and dead zone, caster targeting, magic school. 16 Army subtypes since v0.103 (Berserker folded into Soldier and Beastmaster into Archer, Q-302); Heroes, Tokens and Monsters reuse the Army list. Other card types keep short lists of their own: Civilian (Artisan, Merchant, Worker), Structure (Defense, Farm, Library, Market, Religious, Seat, Workshop), Technology (Armament, Gadget, Siege, Supply, Trap), Magic (Arcane, Fire, Frost, Holy, Nature, Shadow, Sabotage, Summons). Economy and Comeback have none.
 4. **Tag** (column Tags). A label on top of race and subtype that gates deck pools, Faction rules and tutors: Mercenary, Bandit, Blessed, Corrupted. A tag never changes how a unit fights. Q-260 turned Mercenary from a subtype into a tag; that is the model.
+5. **Weapon** (column Weapon on the Cards and Leaders tabs). What the unit fights with, for the cards that ask. One value so far: Sword (v0.219, Q-378), which Sword Captain Strongoak's aura looks for. Mark what the picture and the battle figure hold: a long blade is a Sword; a knife, a dagger, a cleaver, a scythe, an axe or a hammer is not. Any other weapon stays blank until a card asks for it. A new Army card, Hero, Leader or Token that fights with a long blade gets Sword in the same PR.
 
 **When a new unit subtype is allowed.** All five must hold. Otherwise the card takes the nearest subtype and keeps its flavour in its name.
 
@@ -127,7 +128,7 @@ Names are Jacob's voice: plain English, concrete, medieval merchant. Title Case 
 
 Each list has one home for its data and one for its rule. The rules doc wins a conflict and the conflict gets flagged.
 
-- **Card types, subtypes, tags, races, rarities**: the workbook Cards tab (columns Type, Subtype, Tags, Race, Rarity), exported to data/v21/cards.csv. The rule per subtype (row, range, flags) is V.SUBTYPES in src/v21/rules.js; schools are V.SCHOOL_BY_SUBTYPE and V.SCHOOL_BY_ID. The rules doc Cards section lists them for players. The race list is fixed in tests/data.js.
+- **Card types, subtypes, tags, weapons, races, rarities**: the workbook Cards tab (columns Type, Subtype, Tags, Weapon, Race, Rarity), exported to data/v21/cards.csv. The rule per subtype (row, range, flags) is V.SUBTYPES in src/v21/rules.js; schools are V.SCHOOL_BY_SUBTYPE and V.SCHOOL_BY_ID. The rules doc Cards section lists them for players. The race list is fixed in tests/data.js.
 - **Roles**: V.ARMY_ROLES and V.armyRole in src/v21/decks.js, derived from V.SUBTYPES; named once in the rules doc Cards section. Never a workbook column.
 - **Keywords**: V.KEYWORDS (full rule with its source), V.KEYWORD_TEXT (one short line) and V.KEYWORD_GROUPS (which of the five groups it files under) in rules.js; the rules doc Core terms; docs/CARD-TEXT.md rule 5. A new keyword lands in all of them in one PR, with a spec in tests/card-specs.js.
 - **Faction bonuses and Guild perks**: the Factions and Guilds tabs (Passive), FACTION_FX in rules.js, the Heraldry tap.

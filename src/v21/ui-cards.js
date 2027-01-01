@@ -62,11 +62,13 @@
       Retainer: 'Your Leader\'s companion: never Stacks, no Upkeep, not a deck card.' + (rule('leaderRetainerHeal') ? ' Your Leader heals for ' + Math.round(rule('leaderRetainerHeal') * 100) + '% of the damage its Retainers deal in a fight (' + Math.round(V.UNIT_FX['lumidia-of-the-culling'].bound.heal * 100) + '% for Lumidia, the Culling).' : ''),
       Operation: 'Pay to use a Structure\'s effect once a turn in the Planning phase.',
     }, Object.fromEntries((V.KEYWORDS || []).map(([k, t]) => [k, (V.KEYWORD_TEXT || {})[k] || t]))); // The short player line (rules.js KEYWORD_TEXT)
-    let kwRe; // built once: the words are fixed when rules.js has loaded
+    let kwRe, kwWords; // built once: the words are fixed when rules.js has loaded
     function kwText(t) {
-      const re = kwRe || (kwRe = new RegExp('\\b(' + Object.keys(GLOSSARY()).sort((a, b) => b.length - a.length)
-        .map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\b', 'g'));
-      return esc(t).replace(re, m => `<button class="kw" data-a="kw" data-k="${m}">${m}</button>`);
+      if (!kwRe) { const words = kwWords = GLOSSARY(), any = L => L.sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), keys = any(Object.keys(words)), has = new RegExp('\\b(' + keys + ')\\b');
+        // v0.219 (Q-378): a name with a keyword in it (Sword Captain Strongoak) is matched whole, ahead of the keyword, and stays plain text.
+        const names = [app.db.leaders, app.db.cards, app.db.monsters].flatMap(T => Object.values(T).map(c => esc(c.name))).filter(n => has.test(n) && !words[n]);
+        kwRe = new RegExp('\\b(' + [any([...new Set(names)]), keys].filter(Boolean).join('|') + ')\\b', 'g'); }
+      return esc(t).replace(kwRe, m => kwWords[m] ? `<button class="kw" data-a="kw" data-k="${m}">${m}</button>` : m);
     }
     const secs = rate => rate ? Math.round(100 / rate) / 100 : '?'; // attacks per second to seconds between attacks (v0.27)
     function statChips(x) {
@@ -126,8 +128,8 @@
       const coin = x.cost === undefined || x.kind === 'leader' || x.kind === 'monster' ? ''
         : x.cost === null && costMark(x) ? costMark(x, 32, 'coin mark21')
         : `<div class="coin${x.cost === null ? ' tbd' : ''}">${x.cost === null ? '-' : esc(x.cost)}</div>`;
-      const type = x.kind === 'leader' ? [x.race, 'Leader', x.subtype].filter(Boolean).join(' · ') : x.kind === 'route' ? 'Trade Route · ' + x.race
-        : x.kind === 'monster' ? 'Monster' : x.kind === 'effect' ? (x.effectKind === 'Excursion Boon' ? 'Boon' : 'Roguelike effect') : x.kind === 'biome' ? 'Biome' : uniq([x.race, x.typeLabel || x.type, [...(x.tags || []), x.subtype].filter(Boolean).join(' ')]).filter(Boolean).join(' · '); // no "Civilian · Civilian"; v0.76 (Q-260, Q-244): tags before the subtype, Field Tokens print Token
+      const type = x.kind === 'leader' ? [x.race, 'Leader', x.subtype, x.weapon].filter(Boolean).join(' · ') : x.kind === 'route' ? 'Trade Route · ' + x.race
+        : x.kind === 'monster' ? 'Monster' : x.kind === 'effect' ? (x.effectKind === 'Excursion Boon' ? 'Boon' : 'Roguelike effect') : x.kind === 'biome' ? 'Biome' : uniq([x.race, x.typeLabel || x.type, [...(x.tags || []), x.subtype].filter(Boolean).join(' '), x.weapon]).filter(Boolean).join(' · '); // no "Civilian · Civilian"; v0.76 (Q-260, Q-244): tags before the subtype, Field Tokens print Token; v0.219 (Q-378): Sword last
       const leg = isLeg(x);
       // v0.97: every card that Stacks prints its Max Stack; in a game the chip reads Stack 2/3, elsewhere Max Stack 3. A hand card counts the Stack
       // its next copy would join (stackOf); a card on a Field of Play counts its own Stack, and says so (opts.stackTitle).
@@ -149,7 +151,7 @@
       z.className = 'zoom';
       // v0.28: reminder text for keywords on the card (Scry and friends).
       const text = ['passive', 'onPlay', 'startOfTurn', 'endPhase', 'operation', 'combat', 'onDeath', 'ability', 'maxStackBonus', 'details'].map(k => (x && x[k]) || '').join(' ') + ' ' + ((x && x.effects) ? JSON.stringify(x.effects) : '');
-      const kws = (V.KEYWORDS || []).filter(([k]) => new RegExp('\\b' + k + '\\b').test(text + (x && x.fieldLimit ? ' Field limit' : '') + (x && x.rarity === 'Legendary' && x.kind === 'card' ? ' Legendary' : ''))); // v0.95: the printed chips get their line too
+      const kws = (V.KEYWORDS || []).filter(([k]) => new RegExp('\\b' + k + '\\b').test(text + (x && x.fieldLimit ? ' Field limit' : '') + (x && x.weapon ? ' ' + x.weapon : '') + (x && x.rarity === 'Legendary' && x.kind === 'card' ? ' Legendary' : ''))); // v0.95: the printed chips get their line too
       // Card text cleanup: one short player line per keyword, not the full rule and its design notes.
       const kwHTML = kws.length ? `<div class="why kw21">${kws.map(([k, t]) => `<p><b>${esc(k)}:</b> ${esc((V.KEYWORD_TEXT || {})[k] || t)}</p>`).join('')}</div>` : '';
       // With copts.pin the buttons sit in a footer pinned to the bottom of the box, so they never fall below a small phone's screen.

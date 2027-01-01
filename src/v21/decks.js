@@ -112,8 +112,8 @@
   const RARITY_ORDER = { Basic: 0, Rare: 1, Epic: 2, Legendary: 3, Hero: 4 };
   const costBand = c => c === null || c === undefined ? '' : c >= 6 ? '6+' : String(c);
   const upkeepBand = u => !u ? '0' : u >= 2 ? '2+' : '1';
-  // Every word a card prints, lower case, for the search box: name, type line, tags, Guild, each effect, the ability and the long rules text.
-  V.cardText = c => [c.name, c.race, c.typeLabel || c.type, c.subtype, (c.tags || []).join(' '), c.guild, c.rarity, c.ability, c.maxStackBonus, c.details].concat(Object.values(c.effects || {})).filter(Boolean).join(' ').toLowerCase();
+  // Every word a card prints, lower case, for the search box: name, type line, weapon, tags, Guild, each effect, the ability and the long rules text.
+  V.cardText = c => [c.name, c.race, c.typeLabel || c.type, c.subtype, c.weapon, (c.tags || []).join(' '), c.guild, c.rarity, c.ability, c.maxStackBonus, c.details].concat(Object.values(c.effects || {})).filter(Boolean).join(' ').toLowerCase();
   // The keywords a card carries (for the Keyword filter): every V.KEYWORDS name found in its text, plus the printed chips.
   V.cardKeywords = function (c) {
     const text = V.cardText(c), out = [];
