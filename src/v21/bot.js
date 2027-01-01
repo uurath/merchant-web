@@ -14,7 +14,7 @@
   // hero, dig, unit, support, Operations, hold, then Train and bought draws.
   V.BOT_ROLE_KEYS = {
     // economy: pays Gold or cards each turn, or cuts a running cost; the eco and boss styles buy these before units
-    economy: ['sot', 'workshop', 'farm', 'farmTutor', 'upkeepCut', 'fullUpkeepCut', 'interestMax', 'perTwoCivilians', 'popGoldPer', 'perCivilian',
+    economy: ['sot', 'workshop', 'farm', 'upkeepCut', 'fullUpkeepCut', 'interestMax', 'perTwoCivilians', 'popGoldPer', 'perCivilian',
       'harbor', 'titheEvery', 'mineTutor', 'handTutor', 'civilianTutor', 'scry', 'otherGold', 'civGold', 'playDraw', 'interestBonusPer', 'drawCutPer',
       'fightWinGold', 'fightDeathGold', 'fightKillGold', 'killGold', 'winStealPer', 'openingFree', 'keepGold',
       'upkeepPerTwo', 'sotXp', 'structureCutPer', 'folkEvery', 'handTutorTag', 'techCutPer', // v0.152 (Q-341)
@@ -37,8 +37,8 @@
       'oneStack', 'perCivilianMax', 'scryPerStack', 'tokenEvery', 'muster', 'playScry', 'scryDraw', 'playDrawWith', 'choices', 'discardTutor'],
   };
   // free: an Economy card whose On Play pays now (played once it nets Gold, or at once when it raises Base Income); loan: Gold now against Upkeep later
-  // (play 'gold' with turns); dig: draws and searches; comeback: only while behind on Trading Post Health (the Comeback type says so too).
-  V.BOT_PLAY_ROLES = { tithe: 'free', gold: 'free', income: 'free', contract: 'free', structureGold: 'free', draw: 'dig', heroTutor: 'dig', rally: 'dig', nightRaid: 'comeback' };
+  // (play 'gold' with turns); economy: the Almanac, bought as the Farm it finds is; dig: draws and searches; comeback: only while behind on Trading Post Health (the Comeback type says so too).
+  V.BOT_PLAY_ROLES = { tithe: 'free', gold: 'free', income: 'free', contract: 'free', structureGold: 'free', farmTutor: 'economy', draw: 'dig', heroTutor: 'dig', rally: 'dig', nightRaid: 'comeback' };
   // Resource actives (the keys of V.RESOURCES[id].active): fight buffs wait for the first player fight (turn 4); the rest are used as soon as they are legal.
   V.BOT_RESOURCE_ACTIVES = { fight: ['armor', 'focusShare', 'bigHealth', 'shatter', 'shatterCost', 'speed'], now: ['gold', 'popGold', 'grow', 'heal', 'marketDay', 'draw', 'fromDiscard', 'interest', 'structureGold', 'structureMax', 'richNow', 'postMax'] }; // v0.113: the four new Resources (Q-313); Starmetal has no active (v0.148, Q-327 item 2 C)
   // Operation kinds (V.OPERATIONS[id].kind) the bot uses: heal when the Trading Post is missing what one use heals, tutor when the use is free or the hand
