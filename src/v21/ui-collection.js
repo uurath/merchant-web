@@ -168,10 +168,14 @@
       const sm = c.stackMax || 1, fillTo = Math.min(lim, sm > 1 ? sm : lim), canFill = !why && n < fillTo;
       return `<div class="dkctl21"><div class="dkstep21"><button class="btn alt stepbtn21" data-a="dk" data-k="minus" data-id="${esc(id)}" aria-label="One fewer"${n ? '' : ' disabled'}>&minus;</button><span class="n"><b>${n}</b>${lim ? ' of ' + lim : ''}${sm > 1 && n >= sm ? ', a full Stack' : ''}</span><button class="btn stepbtn21" data-a="dk" data-k="plus" data-id="${esc(id)}" aria-label="One more"${why ? ' disabled' : ''}>+</button></div>
         <div class="btnrow">${sm > 1 ? `<button class="btn alt small" data-a="dk" data-k="fill" data-id="${esc(id)}"${canFill ? '' : ' disabled'}>Fill the Stack (${sm})</button>` : ''}${n ? `<button class="btn alt small" data-a="dk" data-k="none" data-id="${esc(id)}">Take all out</button>` : ''}</div>
-        ${why ? `<p class="why bad">${esc(whyText(why, n, lim))}</p>` : `<p class="why">${n ? 'Tap plus or minus; hold to repeat.' : 'Add a copy with plus, or fill the Stack.'}</p>`}</div>`;
+        ${why ? `<p class="why bad">${esc(whyText(why, n, lim, c.name))}</p>` : `<p class="why">${n ? 'Tap plus or minus; hold to repeat.' : 'Add a copy with plus, or fill the Stack.'}</p>`}</div>`;
     }
     // The engine's copy-limit line reads "11 Man-at-Arms (Basic, max 10)": at the limit, say it the player's way.
-    function whyText(why, n, lim) { const m = /\(([^,()]+), max (\d+)\)$/.exec(why); return m && n >= lim ? `At its limit: ${m[2]} cop${m[2] === '1' ? 'y' : 'ies'} of a ${m[1]} card.` : why; }
+    // v0.223 (Q-381): "2 Legendary Civilians (max 1 of each Type): Tabby Cat, Village Reeve" says which card in the deck holds the place.
+    function whyText(why, n, lim, name) {
+      const t = /^\d+ Legendary (.+)s \(max 1 of each Type\): (.+)$/.exec(why); if (t) { const held = t[2].split(', ').filter(x => x !== name); return `A deck holds one Legendary ${t[1]}, and ${held.join(' and ')} ${held.length > 1 ? 'are' : 'is'} already in it.`; }
+      const m = /\(([^,()]+), max (\d+)\)$/.exec(why); return m && n >= lim ? `At its limit: ${m[2]} cop${m[2] === '1' ? 'y' : 'ies'} of a ${m[1]} card.` : why;
+    }
     function openSheet(d, id) { const c = app.db.cards[id]; if (!c) return; zoom(c, sheetControls(d, id), '', { pin: true }); }
     function refreshSheet(d, id) { const el = $('.zoom .dkctl21'); if (el) el.outerHTML = sheetControls(d, id); }
     // Redraw the builder under an open sheet without closing it (render() closes every zoom).
