@@ -55,7 +55,7 @@ From Jacob, Jan 1 2027: "Illendhevar needs increased health and he also gains a 
 - He casts every 5.3 s at Focus 60 (4.0 s on v0.216), every 3.8 s at 40, every 6.0 s at 70, every 6.8 s at 75.
 - Five-seat Versus: first place 21% at Focus 60, 17% at 65, 14% at 70, 50% at 40. So 60 is the slowest bar that still leaves him stronger than before in both modes.
 
-Balance check: this code against origin/main (554b9171)
+Balance check: this code against origin/main (4cf31a1d)
 - eco v eco, the frozen guard decks, 300 games: King Dom wins 49%, the average game ends on turn 14.4. Every game came out the same.
 - eco v rush, the workbook Test Decks, 200 games: King Dom wins 51%, the average game ends on turn 13.8. Every game came out the same.
 - He is in neither matchup, so this check only shows that nobody else changed.
