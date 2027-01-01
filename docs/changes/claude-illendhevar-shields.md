@@ -17,6 +17,7 @@ From Jacob, Jan 1 2027: "Illendhevar needs increased health and he also gains a 
 
 **How a shield works**
 - It soaks the full hit, point for point, before Armor and Magic Resist; those lower only what gets past it to Health. Nothing heals it. From Jacob, Jan 1 2027, 10:16 AM Kelowna: "Shields (like Power Word: Shield from World of Warcraft) do not use Armor and Magic Resist. Shields are purely a damage absorption 1:1 unless something states otherwise."
+- It loses whole points, at least 1 a hit, as Health does.
 - What raises or halves the hit itself (Enrage, a crit, Overtime, a unit that takes half damage) still counts before the shield.
 - Illendhevar at level 4 has 60. Each cast of Whirling Blade fills it back to 60; it never goes past that. The copy Lumidia makes fills nothing.
 - Strongoak has none at level 1, 30 at levels 2 and 3, 60 at 4 and 5. Nothing fills his again.

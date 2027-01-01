@@ -249,7 +249,8 @@
       const cut = Math.min(cap100, Math.max(0, res) / 100);
       // v0.219 (Q-378): a shield soaks the hit point for point, before Armor and Magic Resist; they lower only what gets past it to Health. Both parts
       // count as damage dealt (Lumidia's heal, lifesteal, the tallies), and a soaked hit counts as being struck; rules that read Health (the lowest
-      // Health, half Health) do not see the shield.
+      // Health, half Health) do not see the shield. A shield takes whole points, at least 1 a hit, as Health does: a Monster's Attack can hold a part.
+      if (x.shield > 0) dmg = Math.max(1, Math.round(dmg));
       const soak = Math.min(x.shield, dmg); x.shield -= soak; dmg -= soak;
       if (dmg > 0) {
         dmg = Math.max(1, Math.round(dmg * (1 - cut)));

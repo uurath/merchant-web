@@ -448,7 +448,8 @@
   V.LEADER_FX = { 'gorblash-of-the-mountain': { ignoreArmor: true }, 'goldraham': { wardPerArmor: 10 },
     'forest-king-illendhevar': { shield: { amount: 15, levels: 1, onCast: true } } }; // v0.219 (Q-378): 15 a level, full again each time he casts Whirling Blade
   // v0.219 (Q-378): a shield a unit starts each fight with (fx.shield). amount is paid for every `levels` whole levels of its side's Leader (an odd level
-  // rounds down); onCast fills it again at each cast of the unit's own ability. battle.js: it takes damage ahead of Health, after Armor and Magic Resist.
+  // rounds down); onCast fills it again at each cast of the unit's own ability. battle.js: it soaks damage 1:1, before Armor and
+  // Magic Resist, which lower only what gets past it to Health.
   V.shieldAt = (fx, level) => fx && fx.shield ? fx.shield.amount * Math.floor((level || 0) / fx.shield.levels) : 0;
   V.isGoblin = (id, race) => String(race || '').includes('Goblin') && !V.ORC_ENRAGE.includes(id) && !V.ORC_LEADERS.includes(id);
   // Monster effects (IDEA-25), from the Monsters tab's Effect text. A Monster has no Leader, so its Enrage trigger is half Health. v0.88: Guild Enforcer

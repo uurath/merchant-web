@@ -234,8 +234,8 @@ module.exports = function (T) {
   spec('forest-king-illendhevar', 'Passive', 'starts each fight with a shield of 15 a level (60 at level 4): it soaks the hit 1:1, Armor and Magic Resist lower only what gets past it to Health; on a late turn, when Health grows, it is still 60', () => {
     const foe = D('x', Object.assign({ atk: 25, spd: 1 }, front)), calm = { ability: undefined, armor: 0, hp: 500 }, r = fight([kingAt(4, calm)], [foe], { fightCap: 4.9 }), arm = fight([kingAt(4, Object.assign({}, calm, { armor: 20 }))], [foe], { fightCap: 4.9 }),
       res = fight([kingAt(4, Object.assign({}, calm, { ward: 20 }))], [D('x', Object.assign({ atk: 25, spd: 1, subtype: 'Wizard', magic: true, school: 'Fire' }, front))], { fightCap: 4.9 });
-    const late = fight([kingAt(4, calm)], [foe], { fightCap: 1, hpScale: 5 }).start[0];
-    return all(is([1, 2, 4, 7].map(n => kingAt(n).shield).join(), '15,30,60,105'), is([r.start[0].sh, r.start[0].shMax].join(), '60,60'), is(soaked(r, r.start[0].key).split(',').slice(0, 4).join(), '25:35:500,25:10:500,25:0:485,25:-:460'),
+    const late = fight([kingAt(4, calm)], [foe], { fightCap: 1, hpScale: 5 }).start[0], part = fight([kingAt(1, calm)], [D('x', Object.assign({ atk: 2.6, spd: 1 }, front))], { fightCap: 6.9 }); // a Monster's Attack can hold a part: the shield loses whole points
+    return all(is(soaked(part, part.start[0].key).split(',').slice(0, 6).join(), '3:12:500,3:9:500,3:6:500,3:3:500,3:0:500,3:-:497'), is([1, 2, 4, 7].map(n => kingAt(n).shield).join(), '15,30,60,105'), is([r.start[0].sh, r.start[0].shMax].join(), '60,60'), is(soaked(r, r.start[0].key).split(',').slice(0, 4).join(), '25:35:500,25:10:500,25:0:485,25:-:460'),
       is([arm, res].map(f => soaked(f, f.start[0].key).split(',').slice(0, 4).join()).join(' '), '25:35:500,25:10:500,22:0:488,20:-:468 25:35:500,25:10:500,22:0:488,20:-:468'), is([late.sh, late.max].join(), '60,2500'));
   });
   spec('forest-king-illendhevar', 'Ability', 'Whirling Blade fills his shield back to full, never past it, once a cast: the copy Lumidia makes fills nothing; a full shield stays as it is', () => {
