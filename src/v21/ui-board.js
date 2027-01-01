@@ -94,6 +94,8 @@
     // (A boss who rides up in a scene comes straight from his seat, engine.js buildSide, with isLeader and isRetainer.)
     const rankOf = (u, x) => u.leader || u.isLeader ? 'leader' : u.ret || u.isRetainer ? 'retainer' : x.type === 'Hero' ? 'hero' : '';
     const rankWords = (u, x) => ({ leader: 'Leader' + (u.lv ? ', level ' + u.lv : ''), retainer: 'Retainer', hero: 'Hero' }[rankOf(u, x)] || '');
+    // Which way a figure looks: a scene's own word, else at its target, else across the board (yours look right, the rest left).
+    const looksLeft = (u, tg) => u.face ? u.face === 'left' : tg && u.hp > 0 ? (tg.at || pos(tg.c, tg.r)).x < (u.at || pos(u.c, u.r)).x - 0.5 : u.side !== 0;
     // One Chip in pieces: what a fight changes from one moment to the next (its class, place, bars and aim) and the whole of it (html). A running fight
     // writes only the pieces that changed (patchFight); every other paint takes the whole.
     function unitBits(u, opts) {
@@ -118,8 +120,8 @@
       // v0.29: sides read by shape, not only colour: yours rounded (with a gold pennant while you plan), a rival cut corners, wild Monsters a hexagon; crown,
       // star and shield badges for Leader, Hero and Retainer. Frame colour by side (style21.css --side-me, --side-foe).
       const badge = tags && rank ? { leader: ICON.crown, retainer: ICON.ret, hero: ICON.star }[rank] : '';
-      // Sprites pilot (6 A): a figure faces its target; with none it faces across the board (yours look right, the rest left).
-      const sp = unitSprite(u.id, opts.fig), face = !sp ? '' : u.face ? (u.face === 'left' ? ' left' : '') : tg && u.hp > 0 ? ((tg.at || pos(tg.c, tg.r)).x < p.x - 0.5 ? ' left' : '') : side === 'mine' ? '' : ' left';
+      // Sprites pilot (6 A): a figure faces its target; with none it faces across the board (looksLeft).
+      const sp = unitSprite(u.id, opts.fig), face = sp && looksLeft(u, tg) ? ' left' : '';
       const cls = `u ${side}${role}${sp ? ' spr' + face : ''}${u.bound ? ' bound21' : ''}${isLeg(x) ? ' legendary' : ''}${sel ? ' sel' : ''}${u.hp <= 0 ? ' dead' : ''}${u.enr ? ' enraged' : ''}${crowd ? ' crowd' : ''}${opts.big && opts.big.has(u.key) ? ' big' : ''}${opts.trail ? trail.unitCls(u) : ''}${aw ? aw.cls : ''}`;
       const left = q.x + '%', top = q.y + '%', walk = aw ? aw.style : '', z = opts.fig ? String(2 + (u.r | 0)) : '', hop = u.hop > 1 && opts.mv ? opts.mv * u.hop + 's' : '';
       const style = `left:${left};top:${top}${walk}${z ? ';z-index:' + z : ''}${hop ? ';--mv:' + hop : ''}`;
@@ -507,11 +509,12 @@
       if (!R || location.hash !== '#play') { if (R) R.running = false; return; }
       // A held fight is looked at a few times a second, so the time since the last look may be held time, and none of that is played: after a pause the
       // clock starts from the first look, after a Leader splash from the moment the splash ends.
-      if (fightHeld()) { R.last = null; stepIn(R, STEP_MAX); return; }
+      if (fightHeld()) { R.last = null; stand(R, true); stepIn(R, STEP_MAX); return; }
       if (R.hold) { if (now < R.hold && R.speed <= 2) { R.last = now; stepIn(R, R.hold - now); return; }
         if (R.last !== null && now - R.last < FRAME_GAP) R.last = Math.max(R.last, Math.min(now, R.hold)); R.hold = 0; }
-      if (R.last !== null && now - R.last < FRAME_GAP) R.t += (now - R.last) / 1000 * R.speed;
+      const ran = R.last !== null && now - R.last < FRAME_GAP; if (ran) R.t += (now - R.last) / 1000 * R.speed;
       R.last = now;
+      stand(R, false, !ran);
       while (R.sp && R.si < R.sp.length && R.sp[R.si].at <= R.t) { const c = R.sp[R.si++]; if (splashOn(R)) { R.t = c.at; R.hold = now + splashMs(R); break; } }
       const evs = R.b.result.events, board = $('.g21 .board'), done = [];
       let changed = false;
@@ -560,8 +563,10 @@
       const ct = $('.g21 .timer.ctimer');
       if (ct) { const sec = String(combatSecs()), b = ct.querySelector('b'); if (b.textContent !== sec) b.textContent = sec; ct.classList.toggle('ot', R.t >= (R.ot || 1e9)); }
       if (R.ev >= evs.length && R.t > R.b.result.duration + 0.8) { endReplay(); return; }
+      if (turnFigures(R)) changed = true;
       if (changed || !R.shown) { R.shown = true; renderBoardOnly(); }
       playCues(R);
+      if (R.hold) stand(R, true);
       // The selected unit's panel (stats and its buffs) follows the fight live.
       if (changed && (app.inspect || app.sel) && now - (R.stripDrawn || 0) > 400) { const st = $('.g21 .strip21'); if (st) { R.stripDrawn = now; const h = infoStrip(); if (h) st.outerHTML = h; } }
       if (changed && app.settings.log && app.logTab === 'meter' && now - (R.meterDrawn || 0) > 300) { R.meterDrawn = now; const lines = $('.log21 .lines'); if (lines) lines.innerHTML = meterHTML(); }
@@ -678,14 +683,30 @@
       f.style.left = p.x + '%'; f.style.setProperty('--y', p.y + '%');
       board.appendChild(f); setTimeout(() => f.remove(), 1500);
     }
+    // A figure turns to its target as it draws back (c.wind), not when the blow lands. True when one looks the other way for it, so the board is painted.
+    function turnFigures(R) {
+      const C = R.cues || []; let turned = false; if (calmNow()) return false;
+      for (let i = R.ci; i < C.length && C[i].at <= R.t; i++) { const c = C[i], u = c.wind && R.units[c.u], tg = R.units[c.to];
+        if (u && tg && u.hp > 0 && tg.hp > 0 && u.tgt !== c.to) { if (looksLeft(u, R.units[u.tgt]) !== looksLeft(u, tg)) turned = true; u.tgt = c.to; } }
+      return turned;
+    }
+    // What a cue is drawn with (ui-fx.js play). held: the fight's clock stands still.
+    const cueCtx = (R, board, held) => ({ board, held, size: sizeOf(board), units: R.units, pos, speed: R.speed, cols: BD().cols, now: R.t, splashMs: splashMs(R), nameOf,
+      art: id => ({ src: (app.art && app.art[id]) || 'art/' + id + '.png', get ph() { return M.placeholderURL(entry(id)); } }) });
+    const playCue = (c, ctx) => { try { M.FX21.play(c, ctx); } catch (err) { app.fxErrors = (app.fxErrors || []).concat(c.fx + ': ' + err.message).slice(-5); } }; // an effect never stops the fight (the shot tests read app.fxErrors)
+    // The figures in the middle of a wind-up keep to the fight's clock. Whatever breaks its steady run (a pause, a Leader splash, another speed, a button
+    // that draws the screen anew, a hidden tab: gap) has each of them held where the clock stands, or taken up again from there.
+    function stand(R, on, gap) {
+      const B = $('.g21 .board'), was = R.wind || {}, C = R.cues; if (!gap && was.B === B && was.on === on && was.speed === R.speed) return;
+      R.wind = { B, on, speed: R.speed }; if (!C || !B || calmNow()) return;
+      let ctx = null; for (let i = R.ci - 1; i >= 0 && C[i].at > R.t - M.FX21.WIND.max - 0.01; i--) if (C[i].wind && C[i].land > R.t) playCue(C[i], ctx = ctx || cueCtx(R, B, on));
+    }
     // Combat animations (ui-fx.js): each cue plays when the fight's clock reaches it. Calm motion skips them all (calmNow: the setting, or the device's
     // reduce-motion setting unless the player chose full motion).
     function playCues(R) {
       const C = R.cues; if (!C || R.ci >= C.length) return;
-      const calm = calmNow(), board = $('.g21 .board');
-      const ctx = calm || !board || !(C[R.ci].at <= R.t) ? null : { board, size: sizeOf(board), units: R.units, pos, speed: R.speed, cols: BD().cols, now: R.t, splashMs: splashMs(R), nameOf,
-        art: id => ({ src: (app.art && app.art[id]) || 'art/' + id + '.png', get ph() { return M.placeholderURL(entry(id)); } }) };
-      while (R.ci < C.length && C[R.ci].at <= R.t) { const c = C[R.ci++]; if (ctx) try { M.FX21.play(c, ctx); } catch (err) { app.fxErrors = (app.fxErrors || []).concat(c.fx + ': ' + err.message).slice(-5); } } // an effect never stops the fight (the shot tests read app.fxErrors)
+      const board = $('.g21 .board'), ctx = calmNow() || !board || !(C[R.ci].at <= R.t) ? null : cueCtx(R, board);
+      while (R.ci < C.length && C[R.ci].at <= R.t) { const c = C[R.ci++]; if (ctx) playCue(c, ctx); }
     }
     // Q-234: a Deflect shows its word rising slowly from the unit, the way the death skull does.
     function wordAt(board, u, text) {
